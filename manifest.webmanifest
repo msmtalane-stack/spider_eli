@@ -1,0 +1,12 @@
+{
+  "name": "Spider-Eli | دستیار شخصی",
+  "short_name": "Spider-Eli",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080c14",
+  "theme_color": "#090d16",
+  "description": "نسخه اولیه دستیار شخصی Spider-Eli"
+}

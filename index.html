@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d16">
+  <meta name="description" content="Spider-Eli - دستیار شخصی هوشمند">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <title>Spider-Eli | الی</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="spider-mark">S</div>
+        <div><div class="brand-name">SPIDER-ELI</div><div class="brand-sub">دستیار شخصی تو</div></div>
+      </div>
+      <div class="status"><span class="status-dot"></span><span id="connectionText">آماده</span></div>
+    </header>
+
+    <main>
+      <section class="hero card">
+        <div class="eyebrow">سیستم همراه هوشمند</div>
+        <h1>سلام، من الی‌ام.</h1>
+        <p id="greeting">برنامه‌هات رو مدیریت می‌کنم و چیزهای مهم رو یادت می‌اندازم.</p>
+        <div class="hero-actions">
+          <button class="primary" id="quickTask">＋ افزودن کار</button>
+          <button class="secondary" id="quickReminder">⏰ یادآوری جدید</button>
+        </div>
+        <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+      </section>
+
+      <section class="stats">
+        <div class="stat card"><span>کارهای امروز</span><strong id="todayCount">۰</strong></div>
+        <div class="stat card"><span>قرارهای آینده</span><strong id="reminderCount">۰</strong></div>
+        <div class="stat card"><span>انجام‌شده</span><strong id="doneCount">۰</strong></div>
+      </section>
+
+      <section class="card section-card">
+        <div class="section-head"><div><div class="eyebrow">برنامه تو</div><h2>کارهای امروز</h2></div><button class="text-btn" id="showAllTasks">همه کارها</button></div>
+        <div id="taskList" class="item-list"><div class="empty">فعلاً کاری ثبت نشده.</div></div>
+      </section>
+
+      <section class="card section-card">
+        <div class="section-head"><div><div class="eyebrow">فراموش نکن</div><h2>یادآوری‌ها</h2></div><button class="text-btn" id="showAllReminders">همه</button></div>
+        <div id="reminderList" class="item-list"><div class="empty">هنوز یادآوری‌ای نداری.</div></div>
+      </section>
+
+      <section class="card section-card eli-card">
+        <div class="section-head"><div><div class="eyebrow">مرکز فرمان</div><h2>با الی صحبت کن</h2></div><span class="mini-badge">نسخه ۰.۱</span></div>
+        <div class="chat-log" id="chatLog"><div class="bubble eli">من آماده‌ام. فعلاً می‌تونم کارها و یادآوری‌هات رو مدیریت کنم. قابلیت مکالمه هوشمند در مرحله بعد وصل می‌شه.</div></div>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" autocomplete="off" placeholder="مثلاً: فردا ساعت ۹ جلسه دارم..." aria-label="پیام به الی">
+          <button class="send-btn" aria-label="ارسال">➤</button>
+        </form>
+        <div class="hint">این نسخه هنوز به مدل هوش مصنوعی متصل نیست؛ اطلاعاتت روی همین دستگاه ذخیره می‌شود.</div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-scroll="top">⌂<span>خانه</span></button>
+      <button class="nav-item" data-scroll="taskList">☷<span>کارها</span></button>
+      <button class="nav-item" data-scroll="reminderList">◷<span>یادآورها</span></button>
+      <button class="nav-item" data-scroll="chatLog">✧<span>الی</span></button>
+    </nav>
+  </div>
+
+  <dialog id="taskDialog">
+    <form method="dialog" id="taskForm" class="dialog-form">
+      <div class="dialog-title"><h2>کار جدید</h2><button class="close" value="cancel">×</button></div>
+      <label>عنوان کار<input id="taskTitle" required maxlength="90" placeholder="مثلاً تمرین، خرید، تماس..."></label>
+      <label>زمان (اختیاری)<input id="taskTime" type="time"></label>
+      <div class="dialog-actions"><button class="secondary" value="cancel">لغو</button><button class="primary" id="saveTask" value="default">ذخیره کار</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="reminderDialog">
+    <form method="dialog" id="reminderForm" class="dialog-form">
+      <div class="dialog-title"><h2>یادآوری جدید</h2><button class="close" value="cancel">×</button></div>
+      <label>موضوع یادآوری<input id="reminderTitle" required maxlength="90" placeholder="مثلاً قرار دکتر"></label>
+      <label>تاریخ و ساعت<input id="reminderAt" type="datetime-local" required></label>
+      <div class="dialog-actions"><button class="secondary" value="cancel">لغو</button><button class="primary" id="saveReminder" value="default">ثبت یادآوری</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
