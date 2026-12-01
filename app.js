@@ -1,182 +1,229 @@
-/* Spider-Eli V2: camera-first interface. Camera and backup are user-initiated. */
+/* Spider-Eli V2 - camera-first phone prototype */
+"use strict";
 const $ = id => document.getElementById(id);
-const STORE = "spider-eli-v1";
-const BACKUP_VERSION = 1;
-let state;
-try {
-  state = JSON.parse(localStorage.getItem(STORE) || '{"tasks":[],"reminders":[],"fired":[]}');
-  if (!state || !Array.isArray(state.tasks) || !Array.isArray(state.reminders)) throw new Error("bad state");
-} catch {
-  state = {tasks:[], reminders:[], fired:[]};
-}
+const STORE = "spider-eli-v2";
+const DEFAULT_STATE = {tasks: [], reminders: []};
+let state = loadState();
 let cameraStream = null;
 let clockTimer = null;
+let toastTimer = null;
+let facingMode = "environment";
 
-function save(){ localStorage.setItem(STORE, JSON.stringify(state)); }
-function toast(message){
-  const node=$("toast"); node.textContent=message; node.classList.add("show");
-  clearTimeout(toast.timer); toast.timer=setTimeout(()=>node.classList.remove("show"),2500);
+function loadState() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORE) || "null");
+    if (parsed && Array.isArray(parsed.tasks) && Array.isArray(parsed.reminders)) return parsed;
+  } catch (error) { console.warn("Could not read saved data", error); }
+  return structuredCloneSafe(DEFAULT_STATE);
 }
-function showPanel(id){ $(id).classList.remove("hidden"); }
-function hidePanel(id){ $(id).classList.add("hidden"); }
-function stopCamera(){
-  if(cameraStream){ cameraStream.getTracks().forEach(track=>track.stop()); cameraStream=null; }
-  $("cameraVideo").srcObject=null;
-  $("cameraStage").classList.remove("camera-on");
-  hidePanel("hud"); hidePanel("snapshotPreview");
-  $("cameraMessage").textContent="دوربین خاموش است";
-  $("startCamera").classList.remove("hidden");
+function structuredCloneSafe(value) { return JSON.parse(JSON.stringify(value)); }
+function saveState() {
+  try { localStorage.setItem(STORE, JSON.stringify(state)); }
+  catch (error) { showToast("ذخیره‌سازی انجام نشد؛ فضای مرورگر را بررسی کن."); }
 }
-async function startCamera(){
-  if(!navigator.mediaDevices?.getUserMedia){
-    toast("این مرورگر دسترسی دوربین را پشتیبانی نمی‌کند یا سایت HTTPS نیست."); return;
-  }
-  try{
-    cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
-    $("cameraVideo").srcObject=cameraStream;
-    $("cameraStage").classList.add("camera-on");
-    showPanel("hud"); $("startCamera").classList.add("hidden");
-    toast("دوربین فعال شد");
-  }catch(error){
-    const message=error.name==="NotAllowedError"?"اجازه دوربین داده نشد.":"دوربین در دسترس نیست.";
-    toast(message);
-  }
+function showToast(message) {
+  const el = $("toast");
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
 }
-$("startCamera").addEventListener("click",startCamera);
-$("closeCamera").addEventListener("click",()=>{stopCamera();toast("دوربین خاموش شد");});
-$("menuToggle").addEventListener("click",()=>showPanel("controlPanel"));
-$("hidePanel").addEventListener("click",()=>hidePanel("controlPanel"));
-$("clockButton").addEventListener("click",()=>{
-  $("clockOverlay").classList.toggle("hidden");
-  if(!$("clockOverlay").classList.contains("hidden")) updateClock();
-});
-function updateClock(){
-  $("clockOverlay").textContent=new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit"}).format(new Date());
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-clockTimer=setInterval(()=>{if(!$("clockOverlay").classList.contains("hidden"))updateClock();},1000);
-
-function openWork(title,content){
-  $("workTitle").textContent=title;
-  $("workContent").innerHTML=content;
-  showPanel("workPanel"); hidePanel("controlPanel");
-}
-$("closeWorkPanel").addEventListener("click",()=>hidePanel("workPanel"));
-function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-}
-function renderTasks(){
-  const rows=state.tasks.length?state.tasks.map(task=>`
-    <div class="work-item" data-id="${escapeHTML(task.id)}">
-      <span>${task.done?"✓ ":""}${escapeHTML(task.title)} ${task.time?`<small>${escapeHTML(task.time)}</small>`:""}</span>
-      <button class="toggle-task" aria-label="تغییر وضعیت">◯</button>
-      <button class="delete-task" aria-label="حذف">×</button>
-    </div>`).join(""):'<p class="panel-note">هنوز کاری ثبت نشده.</p>';
-  openWork("کارها",`<div class="work-list">${rows}</div>`);
-  $("quickTaskForm").classList.remove("hidden"); $("quickReminderForm").classList.add("hidden");
-  $("workContent").querySelectorAll(".work-item").forEach(row=>{
-    const task=state.tasks.find(t=>t.id===row.dataset.id);
-    row.querySelector(".toggle-task").onclick=()=>{task.done=!task.done;save();renderTasks();};
-    row.querySelector(".delete-task").onclick=()=>{state.tasks=state.tasks.filter(t=>t.id!==task.id);save();renderTasks();};
+function renderTasks() {
+  const list = $("taskList");
+  list.replaceChildren();
+  state.tasks.forEach(task => {
+    const li = document.createElement("li");
+    if (task.done) li.classList.add("done");
+    const text = document.createElement("span");
+    text.textContent = task.text;
+    const done = document.createElement("button");
+    done.type = "button"; done.textContent = task.done ? "بازگردانی" : "انجام شد";
+    done.addEventListener("click", () => { task.done = !task.done; saveState(); renderTasks(); });
+    const del = document.createElement("button");
+    del.type = "button"; del.textContent = "حذف";
+    del.addEventListener("click", () => { state.tasks = state.tasks.filter(x => x.id !== task.id); saveState(); renderTasks(); });
+    li.append(text, done, del); list.append(li);
   });
 }
-function dateText(value){
-  try{return new Date(value).toLocaleString("fa-IR",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});}
-  catch{return value;}
-}
-function renderReminders(){
-  const rows=state.reminders.slice().sort((a,b)=>new Date(a.at)-new Date(b.at));
-  const html=rows.length?rows.map(r=>`
-    <div class="work-item" data-id="${escapeHTML(r.id)}">
-      <span>${escapeHTML(r.title)}<br><small>${escapeHTML(dateText(r.at))}</small></span>
-      <button class="delete-reminder" aria-label="حذف">×</button>
-    </div>`).join(""):'<p class="panel-note">هنوز یادآوری‌ای نداری.</p>';
-  openWork("یادآورها",`<div class="work-list">${html}</div>`);
-  $("quickTaskForm").classList.add("hidden"); $("quickReminderForm").classList.remove("hidden");
-  $("workContent").querySelectorAll(".work-item").forEach(row=>{
-    row.querySelector(".delete-reminder").onclick=()=>{state.reminders=state.reminders.filter(r=>r.id!==row.dataset.id);save();renderReminders();};
+function renderReminders() {
+  const list = $("reminderList");
+  list.replaceChildren();
+  state.reminders.forEach(reminder => {
+    const li = document.createElement("li");
+    const text = document.createElement("span");
+    const date = new Date(reminder.time);
+    text.textContent = `${reminder.text} — ${Number.isNaN(date.getTime()) ? reminder.time : date.toLocaleString("fa-IR")}`;
+    const del = document.createElement("button");
+    del.type = "button"; del.textContent = "حذف";
+    del.addEventListener("click", () => { state.reminders = state.reminders.filter(x => x.id !== reminder.id); saveState(); renderReminders(); });
+    li.append(text, del); list.append(li);
   });
 }
-$("tasksButton").addEventListener("click",renderTasks);
-$("remindersButton").addEventListener("click",renderReminders);
-$("quickTaskForm").addEventListener("submit",event=>{
-  event.preventDefault(); const title=$("quickTaskInput").value.trim(); if(!title)return;
-  state.tasks.push({id:crypto.randomUUID?.()||String(Date.now()),title,time:"",done:false,created:Date.now()});
-  save(); $("quickTaskInput").value=""; renderTasks(); toast("کار ذخیره شد");
-});
-$("quickReminderForm").addEventListener("submit",event=>{
-  event.preventDefault(); const title=$("quickReminderInput").value.trim(),at=$("quickReminderAt").value;
-  if(!title||!at){toast("عنوان و زمان را وارد کن");return;}
-  if(new Date(at).getTime()<=Date.now()){toast("زمان باید در آینده باشد");return;}
-  state.reminders.push({id:crypto.randomUUID?.()||String(Date.now()),title,at,fired:false});
-  save(); $("quickReminderInput").value=""; $("quickReminderAt").value=""; renderReminders(); toast("یادآوری ثبت شد");
-  if("Notification" in window && Notification.permission==="default") Notification.requestPermission();
-});
-
-$("captureButton").addEventListener("click",()=>{
-  if(!cameraStream){toast("اول دوربین را فعال کن");return;}
-  const video=$("cameraVideo"),canvas=$("captureCanvas");
-  if(!video.videoWidth){toast("تصویر دوربین هنوز آماده نیست");return;}
-  canvas.width=video.videoWidth; canvas.height=video.videoHeight;
-  canvas.getContext("2d").drawImage(video,0,0);
-  $("snapshotImage").src=canvas.toDataURL("image/jpeg",.88);
-  showPanel("snapshotPreview"); hidePanel("controlPanel");
-});
-$("retakePhoto").addEventListener("click",()=>hidePanel("snapshotPreview"));
-$("closePreview").addEventListener("click",()=>hidePanel("snapshotPreview"));
-
-function exportBackup(){
-  const payload={product:"Spider-Eli",backupVersion:BACKUP_VERSION,createdAt:new Date().toISOString(),state};
-  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download=`spider-eli-backup-${new Date().toISOString().slice(0,10)}.json`;
-  a.click();URL.revokeObjectURL(url);
-  toast("فایل پشتیبان روی دستگاه ذخیره شد");
+function addTask(event) {
+  event.preventDefault();
+  const input = $("taskInput");
+  const text = input.value.trim();
+  if (!text) return;
+  state.tasks.push({id: makeId(), text, done: false});
+  input.value = ""; saveState(); renderTasks(); showToast("کار ذخیره شد.");
 }
-$("backupButton").addEventListener("click",()=>{
-  const confirmed=confirm("پشتیبان شامل کارها و یادآوری‌هاست. فایل را در جای امن نگه دار. ادامه می‌دهی؟");
-  if(confirmed)exportBackup();
-});
-$("restoreButton").addEventListener("click",()=>$("restoreFile").click());
-$("restoreFile").addEventListener("change",async event=>{
-  const file=event.target.files?.[0]; if(!file)return;
-  try{
-    const backup=JSON.parse(await file.text());
-    if(backup.product!=="Spider-Eli"||!backup.state||!Array.isArray(backup.state.tasks)||!Array.isArray(backup.state.reminders))throw new Error("invalid");
-    if(!confirm("بازیابی، اطلاعات فعلی این مرورگر را جایگزین می‌کند. ادامه می‌دهی؟"))return;
-    state={tasks:backup.state.tasks,reminders:backup.state.reminders,fired:Array.isArray(backup.state.fired)?backup.state.fired:[]};
-    save();toast("اطلاعات بازیابی شد");
-  }catch{toast("فایل پشتیبان معتبر نیست");}
-  finally{event.target.value="";}
-});
-$("privacyButton").addEventListener("click",()=>{
-  openWork("حریم خصوصی",`
-    <div class="work-list">
-      <div class="work-item"><span>دوربین</span><small>${cameraStream?"فعال":"خاموش"}</small></div>
-      <div class="work-item"><span>میکروفون</span><small>در این نسخه استفاده نمی‌شود</small></div>
-      <div class="work-item"><span>ذخیره‌سازی</span><small>حافظه همین مرورگر</small></div>
-      <div class="work-item"><span>قفل مالک و تشخیص صدا</span><small>هنوز پیاده‌سازی نشده</small></div>
-    </div>
-    <p class="panel-note">این نسخه هنوز قفل امنیتی واقعی، تشخیص صدای مالک، پشتیبان ابری یا اتصال هوش مصنوعی ندارد. فایل پشتیبان فعلی رمزگذاری نشده است؛ آن را فقط در محل امن نگه دار.</p>`);
-  $("quickTaskForm").classList.add("hidden"); $("quickReminderForm").classList.add("hidden");
-});
+function addReminder(event) {
+  event.preventDefault();
+  const text = $("reminderText").value.trim();
+  const time = $("reminderTime").value;
+  if (!text || !time) return;
+  const when = new Date(time);
+  if (Number.isNaN(when.getTime())) return showToast("زمان یادآور معتبر نیست.");
+  state.reminders.push({id: makeId(), text, time: when.toISOString(), notified: false});
+  $("reminderText").value = ""; $("reminderTime").value = "";
+  saveState(); renderReminders(); showToast("یادآور ثبت شد.");
+}
+function makeId() { return `${Date.now()}-${Math.random().toString(16).slice(2)}`; }
 
-function checkReminders(){
-  const now=Date.now(); let changed=false;
-  state.reminders.forEach(r=>{
-    if(!r.fired && new Date(r.at).getTime()<=now){
-      r.fired=true;changed=true;toast("یادآوری: "+r.title);
-      if("Notification" in window && Notification.permission==="granted"){
-        new Notification("Spider-Eli",{body:r.title,tag:r.id});
-      }
-      if("vibrate" in navigator)navigator.vibrate([180,80,180]);
+async function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast("این مرورگر به دوربین دسترسی نمی‌دهد. سایت را با Chrome و آدرس HTTPS باز کن.");
+    return;
+  }
+  $("startCamera").disabled = true;
+  $("cameraHint").textContent = "در حال درخواست اجازه دوربین...";
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {facingMode: {ideal: facingMode}, width: {ideal: 1280}, height: {ideal: 720}}
+    });
+    const video = $("cameraVideo");
+    video.srcObject = cameraStream;
+    await video.play();
+    $("cameraStage").classList.add("active");
+    $("cameraPlaceholder").hidden = true;
+    $("cameraState").textContent = "روشن";
+    $("privacyCamera").textContent = "روشن";
+    $("stopCamera").disabled = false;
+    $("takePhoto").disabled = false;
+    $("switchCamera").disabled = false;
+    $("cameraHint").textContent = "دوربین فعال است. تصویر فقط در همین صفحه نمایش داده می‌شود.";
+    showToast("دوربین فعال شد.");
+  } catch (error) {
+    console.error("Camera error:", error);
+    let message = "دسترسی به دوربین انجام نشد.";
+    if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") message = "اجازه دوربین رد شده؛ مجوز دوربین Chrome را فعال کن.";
+    else if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") message = "دوربینی در دستگاه پیدا نشد.";
+    else if (error.name === "NotReadableError") message = "دوربین در برنامه دیگری در حال استفاده است.";
+    else if (error.name === "OverconstrainedError") message = "تنظیم دوربین پشتیبانی نشد؛ دوباره تلاش کن.";
+    $("cameraHint").textContent = message;
+    showToast(message);
+  } finally {
+    $("startCamera").disabled = false;
+  }
+}
+function stopCamera() {
+  if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+  cameraStream = null;
+  $("cameraVideo").srcObject = null;
+  $("cameraStage").classList.remove("active");
+  $("cameraPlaceholder").hidden = false;
+  $("cameraState").textContent = "خاموش";
+  $("privacyCamera").textContent = "خاموش";
+  $("stopCamera").disabled = true;
+  $("takePhoto").disabled = true;
+  $("switchCamera").disabled = true;
+  $("cameraHint").textContent = "دوربین خاموش است. برای شروع دوباره دکمه فعال‌کردن دوربین را بزن.";
+}
+async function switchCamera() {
+  facingMode = facingMode === "environment" ? "user" : "environment";
+  const wasActive = Boolean(cameraStream);
+  if (wasActive) { stopCamera(); await startCamera(); }
+}
+function takePhoto() {
+  const video = $("cameraVideo");
+  if (!cameraStream || !video.videoWidth) return showToast("اول دوربین را فعال کن.");
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  $("photoPreview").src = canvas.toDataURL("image/jpeg", .88);
+  $("photoResult").hidden = false;
+  showToast("تصویر ثبت شد؛ فقط در همین صفحه است.");
+}
+function toggleClock() {
+  const overlay = $("clockOverlay");
+  if (clockTimer) {
+    clearInterval(clockTimer); clockTimer = null; overlay.hidden = true;
+    $("toggleClock").textContent = "نمایش ساعت";
+    return;
+  }
+  const update = () => overlay.textContent = new Date().toLocaleTimeString("fa-IR", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+  update(); clockTimer = setInterval(update, 1000); overlay.hidden = false;
+  $("toggleClock").textContent = "پنهان‌کردن ساعت";
+}
+function exportBackup() {
+  const blob = new Blob([JSON.stringify({version: 2, exportedAt: new Date().toISOString(), data: state}, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = "spider-eli-backup.json"; a.click();
+  URL.revokeObjectURL(url);
+  showToast("فایل پشتیبان ساخته شد؛ آن را خصوصی نگه دار.");
+}
+function importBackup() { $("backupFile").click(); }
+async function readBackup(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    const imported = data.data || data;
+    if (!Array.isArray(imported.tasks) || !Array.isArray(imported.reminders)) throw new Error("invalid");
+    if (!confirm("اطلاعات فعلی با نسخه پشتیبان جایگزین شود؟")) return;
+    state = {tasks: imported.tasks, reminders: imported.reminders};
+    saveState(); renderTasks(); renderReminders(); showToast("پشتیبان بازیابی شد.");
+  } catch (error) { showToast("فایل پشتیبان معتبر نیست."); }
+  finally { event.target.value = ""; }
+}
+function checkReminders() {
+  const now = Date.now();
+  let changed = false;
+  state.reminders.forEach(item => {
+    const time = new Date(item.time).getTime();
+    if (!item.notified && Number.isFinite(time) && time <= now) {
+      item.notified = true; changed = true;
+      showToast(`یادآور: ${item.text}`);
+      if ("Notification" in window && Notification.permission === "granted") new Notification("یادآور Spider-Eli", {body:item.text});
     }
   });
-  if(changed)save();
+  if (changed) saveState();
 }
-function updateConnection(){}
-window.addEventListener("pagehide",stopCamera);
-document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCamera();});
-if("serviceWorker" in navigator && location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+async function setupNotifications() {
+  if (!("Notification" in window) || Notification.permission !== "default") return;
+  // Request only after an explicit reminder is added, not on page load.
 }
-checkReminders();setInterval(checkReminders,15000);
+function setup() {
+  $("taskForm").addEventListener("submit", addTask);
+  $("reminderForm").addEventListener("submit", addReminder);
+  $("startCamera").addEventListener("click", startCamera);
+  $("stopCamera").addEventListener("click", stopCamera);
+  $("takePhoto").addEventListener("click", takePhoto);
+  $("switchCamera").addEventListener("click", switchCamera);
+  $("toggleClock").addEventListener("click", toggleClock);
+  $("deletePhoto").addEventListener("click", () => { $("photoPreview").removeAttribute("src"); $("photoResult").hidden = true; });
+  $("exportBackup").addEventListener("click", exportBackup);
+  $("importBackup").addEventListener("click", importBackup);
+  $("backupFile").addEventListener("change", readBackup);
+  renderTasks(); renderReminders();
+  $("connectionStatus").textContent = navigator.onLine ? "آماده" : "آفلاین";
+  window.addEventListener("online", () => $("connectionStatus").textContent = "آماده");
+  window.addEventListener("offline", () => $("connectionStatus").textContent = "آفلاین");
+  window.addEventListener("pagehide", stopCamera);
+  setInterval(checkReminders, 15000);
+  setupServiceWorker();
+}
+async function setupServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    const registration = await navigator.serviceWorker.register("./sw.js", {updateViaCache:"none"});
+    registration.update().catch(() => {});
+  } catch (error) { console.warn("Service worker registration failed", error); }
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup);
+else setup();

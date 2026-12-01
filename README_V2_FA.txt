@@ -1,21 +1,25 @@
-# Spider-Eli V2 (camera-first prototype)
+Spider-Eli V2 - نسخه کامل آزمایشی
 
-## Files
-Replace `index.html`, `style.css`, and `app.js` in the GitHub repository with the matching files from this package. Keep `manifest.webmanifest` and `sw.js` from the existing repository.
+روش انتشار:
+1) این ZIP را در گوشی استخراج کن.
+2) وارد مخزن GitHub با نام spider_eli شو.
+3) Add file > Upload files را انتخاب کن.
+4) تمام فایل‌های داخل این پوشه را انتخاب و در ریشه مخزن آپلود کن:
+   index.html
+   style.css
+   app.js
+   sw.js
+   manifest.webmanifest
+   README_V2_FA.txt
+5) در پایین صفحه Commit changes را بزن و مستقیم روی main ثبت کن.
+6) چند دقیقه صبر کن و سایت را با این آدرس باز کن:
+   https://msmtalane-stack.github.io/spider_eli/?v=3
 
-## Current functionality
-- Minimal camera-first interface; camera starts only after the user taps the permission button.
-- Rear camera preference on supported phones.
-- Camera off control; camera also stops when the page is hidden.
-- Optional clock overlay, still-image capture and preview.
-- Existing tasks and reminders stored in browser localStorage.
-- Manual JSON backup and restore for tasks/reminders.
-
-## Not implemented yet
-- AI vision analysis or live AI conversation.
-- Voice recognition or owner voice authentication.
-- Real owner lock, encrypted backup, cloud sync, automatic daily backup.
-- Reliable alarms while the browser is closed.
-- The JSON backup is currently NOT encrypted. Store it privately.
-
-Camera access requires HTTPS (GitHub Pages is HTTPS). This is a prototype, not a native Android app.
+نکته مهم:
+- فایل‌های هم‌نام در همان مسیر جایگزین می‌شوند؛ فایل‌های دیگر مخزن باقی می‌مانند.
+- این نسخه رابط دوربین، ثبت عکس محلی، ساعت، فهرست کارها، یادآورها و پشتیبان‌گیری دستی دارد.
+- برای دوربین باید سایت با HTTPS و مرورگر دارای مجوز دوربین باز شود.
+- تصویر دوربین در این نسخه به هوش مصنوعی یا سرور ارسال نمی‌شود.
+- این نسخه هنوز به مدل هوش مصنوعی، مکالمه صوتی، تشخیص اشیا یا تماس/SMS متصل نیست.
+- فایل پشتیبان JSON رمزگذاری نشده است؛ آن را در جای خصوصی نگه دار.
+- یادآورها در این نسخه وقتی صفحه باز باشد بررسی می‌شوند؛ هشدار مطمئن در پس‌زمینه هنوز پیاده‌سازی نشده است.

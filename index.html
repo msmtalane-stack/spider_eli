@@ -3,77 +3,82 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#05070b">
+  <meta name="theme-color" content="#080d16">
   <meta name="description" content="Spider-Eli - دستیار شخصی">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css">
-  <title>Spider-Eli</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <title>Spider-Eli V2</title>
 </head>
 <body>
-  <main id="cameraStage" class="camera-stage">
-    <video id="cameraVideo" autoplay playsinline muted></video>
-    <div id="cameraPlaceholder" class="camera-placeholder" aria-live="polite">
-      <span class="camera-mark">S</span>
-      <span id="cameraMessage">برای فعال‌کردن دوربین لمس کن</span>
-      <button id="startCamera" class="start-camera">فعال‌کردن دوربین</button>
-    </div>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">S</span><div><strong>SPIDER-ELI</strong><small>نسخه آزمایشی V2</small></div></div>
+    <span id="connectionStatus" class="status">در حال آماده‌سازی</span>
+  </header>
 
-    <div id="hud" class="hud hidden">
-      <div class="hud-top">
-        <span class="live-dot"></span>
-        <span id="cameraStatus">دوربین فعال</span>
-        <button id="closeCamera" class="icon-button" aria-label="خاموش کردن دوربین">×</button>
+  <main class="page">
+    <section class="camera-card panel">
+      <div class="section-head">
+        <div><p class="eyebrow">بینایی الی</p><h1>نمای دوربین</h1></div>
+        <span class="live-dot" id="cameraState">خاموش</span>
       </div>
-      <div id="clockOverlay" class="clock-overlay hidden"></div>
-      <div id="snapshotPreview" class="snapshot-preview hidden">
-        <img id="snapshotImage" alt="تصویر گرفته‌شده">
-        <div class="snapshot-actions">
-          <button id="retakePhoto" class="small-button">عکس دوباره</button>
-          <button id="closePreview" class="small-button">بستن</button>
+      <div class="camera-stage" id="cameraStage">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <div class="camera-placeholder" id="cameraPlaceholder">
+          <div class="camera-symbol">◉</div>
+          <strong>دوربین هنوز فعال نیست</strong>
+          <span>برای شروع، دکمه زیر را لمس کن</span>
         </div>
+        <div class="clock-overlay" id="clockOverlay" hidden></div>
       </div>
-      <div id="hudMessage" class="hud-message hidden"></div>
-    </div>
-
-    <button id="menuToggle" class="menu-toggle" aria-label="نمایش کنترل‌ها">•••</button>
-    <section id="controlPanel" class="control-panel hidden" aria-label="کنترل‌های الی">
-      <div class="panel-heading">
-        <strong>Spider-Eli</strong>
-        <button id="hidePanel" class="icon-button" aria-label="بستن">×</button>
+      <div class="button-row">
+        <button id="startCamera" class="primary">فعال‌کردن دوربین</button>
+        <button id="stopCamera" class="secondary" disabled>خاموش‌کردن</button>
+        <button id="takePhoto" class="secondary" disabled>ثبت تصویر</button>
       </div>
-      <div class="panel-grid">
-        <button id="clockButton" class="panel-button">نمایش ساعت</button>
-        <button id="captureButton" class="panel-button">گرفتن عکس</button>
-        <button id="tasksButton" class="panel-button">کارها</button>
-        <button id="remindersButton" class="panel-button">یادآورها</button>
-        <button id="backupButton" class="panel-button">پشتیبان‌گیری</button>
-        <button id="restoreButton" class="panel-button">بازیابی</button>
-        <button id="privacyButton" class="panel-button">حریم خصوصی</button>
+      <div class="button-row compact">
+        <button id="toggleClock" class="ghost">نمایش ساعت</button>
+        <button id="switchCamera" class="ghost" disabled>تعویض دوربین</button>
       </div>
-      <p class="panel-note">دوربین فقط با اجازه تو فعال می‌شود. تحلیل هوشمند تصویر هنوز متصل نیست.</p>
+      <p class="hint" id="cameraHint">دوربین فقط با لمس دکمه و اجازه خودت فعال می‌شود. تصویر در این نسخه به جایی ارسال نمی‌شود.</p>
+      <div id="photoResult" class="photo-result" hidden>
+        <img id="photoPreview" alt="تصویر ثبت‌شده">
+        <button id="deletePhoto" class="ghost">بستن تصویر</button>
+      </div>
     </section>
 
-    <section id="workPanel" class="work-panel hidden">
-      <div class="work-heading">
-        <strong id="workTitle">کارها</strong>
-        <button id="closeWorkPanel" class="icon-button" aria-label="بستن">×</button>
-      </div>
-      <div id="workContent"></div>
-      <form id="quickTaskForm" class="quick-form hidden">
-        <input id="quickTaskInput" maxlength="90" placeholder="کار جدید..." autocomplete="off">
-        <button type="submit">+</button>
+    <section class="panel">
+      <div class="section-head"><div><p class="eyebrow">مدیریت شخصی</p><h2>کارها و یادآورها</h2></div></div>
+      <form id="taskForm" class="entry-row">
+        <input id="taskInput" type="text" maxlength="120" placeholder="یک کار برای الی بنویس..." autocomplete="off">
+        <button class="primary" type="submit">افزودن</button>
       </form>
-      <form id="quickReminderForm" class="quick-form hidden">
-        <input id="quickReminderInput" maxlength="90" placeholder="عنوان یادآوری..." autocomplete="off">
-        <input id="quickReminderAt" type="datetime-local" aria-label="زمان یادآوری">
-        <button type="submit">ثبت</button>
+      <ul id="taskList" class="item-list"></ul>
+      <div class="divider"></div>
+      <form id="reminderForm" class="reminder-form">
+        <input id="reminderText" type="text" maxlength="120" placeholder="عنوان یادآور" required>
+        <input id="reminderTime" type="datetime-local" required>
+        <button class="secondary" type="submit">ثبت یادآور</button>
       </form>
+      <ul id="reminderList" class="item-list"></ul>
     </section>
 
-    <div id="toast" class="toast" role="status"></div>
-    <input id="restoreFile" type="file" accept="application/json,.json" hidden>
-    <canvas id="captureCanvas" hidden></canvas>
+    <section class="panel">
+      <div class="section-head"><div><p class="eyebrow">وضعیت سامانه</p><h2>حریم خصوصی و پشتیبان</h2></div></div>
+      <div class="privacy-grid">
+        <div><span>دوربین</span><strong id="privacyCamera">خاموش</strong></div>
+        <div><span>ارسال تصویر</span><strong>غیرفعال</strong></div>
+        <div><span>ذخیره اطلاعات</span><strong>روی همین دستگاه</strong></div>
+      </div>
+      <p class="hint">این نسخه هنوز به هوش مصنوعی متصل نیست. تصویر فقط در همین صفحه نمایش داده می‌شود.</p>
+      <div class="button-row">
+        <button id="exportBackup" class="secondary">گرفتن نسخه پشتیبان</button>
+        <button id="importBackup" class="ghost">بازیابی پشتیبان</button>
+        <input id="backupFile" type="file" accept="application/json" hidden>
+      </div>
+    </section>
+    <footer>Spider-Eli V2 · نمونه اولیه روی گوشی</footer>
   </main>
-  <script src="app.js"></script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js" defer></script>
 </body>
 </html>
