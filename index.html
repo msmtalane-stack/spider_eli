@@ -3,82 +3,84 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#080d16">
-  <meta name="description" content="Spider-Eli - دستیار شخصی">
+  <meta name="theme-color" content="#05070d">
+  <meta name="description" content="Spider-Eli personal assistant prototype">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
-  <title>Spider-Eli V2</title>
+  <title>Spider-Eli</title>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark">S</span><div><strong>SPIDER-ELI</strong><small>نسخه آزمایشی V2</small></div></div>
-    <span id="connectionStatus" class="status">در حال آماده‌سازی</span>
-  </header>
-
-  <main class="page">
-    <section class="camera-card panel">
-      <div class="section-head">
-        <div><p class="eyebrow">بینایی الی</p><h1>نمای دوربین</h1></div>
-        <span class="live-dot" id="cameraState">خاموش</span>
+  <main id="cameraStage" class="camera-stage">
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <div id="cameraPlaceholder" class="camera-placeholder">
+      <div class="eye-logo">E</div>
+      <p>SPIDER-ELI</p>
+      <small>دستیار شخصی تو</small>
+    </div>
+    <div id="hud" class="hud" hidden>
+      <div class="hud-top">
+        <span id="clockOverlay" class="clock"></span>
+        <span id="connectionStatus" class="connection">آفلاین‌یار آماده</span>
       </div>
-      <div class="camera-stage" id="cameraStage">
-        <video id="cameraVideo" autoplay playsinline muted></video>
-        <div class="camera-placeholder" id="cameraPlaceholder">
-          <div class="camera-symbol">◉</div>
-          <strong>دوربین هنوز فعال نیست</strong>
-          <span>برای شروع، دکمه زیر را لمس کن</span>
-        </div>
-        <div class="clock-overlay" id="clockOverlay" hidden></div>
-      </div>
-      <div class="button-row">
-        <button id="startCamera" class="primary">فعال‌کردن دوربین</button>
-        <button id="stopCamera" class="secondary" disabled>خاموش‌کردن</button>
-        <button id="takePhoto" class="secondary" disabled>ثبت تصویر</button>
-      </div>
-      <div class="button-row compact">
-        <button id="toggleClock" class="ghost">نمایش ساعت</button>
-        <button id="switchCamera" class="ghost" disabled>تعویض دوربین</button>
-      </div>
-      <p class="hint" id="cameraHint">دوربین فقط با لمس دکمه و اجازه خودت فعال می‌شود. تصویر در این نسخه به جایی ارسال نمی‌شود.</p>
-      <div id="photoResult" class="photo-result" hidden>
-        <img id="photoPreview" alt="تصویر ثبت‌شده">
-        <button id="deletePhoto" class="ghost">بستن تصویر</button>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="section-head"><div><p class="eyebrow">مدیریت شخصی</p><h2>کارها و یادآورها</h2></div></div>
-      <form id="taskForm" class="entry-row">
-        <input id="taskInput" type="text" maxlength="120" placeholder="یک کار برای الی بنویس..." autocomplete="off">
-        <button class="primary" type="submit">افزودن</button>
-      </form>
-      <ul id="taskList" class="item-list"></ul>
-      <div class="divider"></div>
-      <form id="reminderForm" class="reminder-form">
-        <input id="reminderText" type="text" maxlength="120" placeholder="عنوان یادآور" required>
-        <input id="reminderTime" type="datetime-local" required>
-        <button class="secondary" type="submit">ثبت یادآور</button>
-      </form>
-      <ul id="reminderList" class="item-list"></ul>
-    </section>
-
-    <section class="panel">
-      <div class="section-head"><div><p class="eyebrow">وضعیت سامانه</p><h2>حریم خصوصی و پشتیبان</h2></div></div>
-      <div class="privacy-grid">
-        <div><span>دوربین</span><strong id="privacyCamera">خاموش</strong></div>
-        <div><span>ارسال تصویر</span><strong>غیرفعال</strong></div>
-        <div><span>ذخیره اطلاعات</span><strong>روی همین دستگاه</strong></div>
-      </div>
-      <p class="hint">این نسخه هنوز به هوش مصنوعی متصل نیست. تصویر فقط در همین صفحه نمایش داده می‌شود.</p>
-      <div class="button-row">
-        <button id="exportBackup" class="secondary">گرفتن نسخه پشتیبان</button>
-        <button id="importBackup" class="ghost">بازیابی پشتیبان</button>
-        <input id="backupFile" type="file" accept="application/json" hidden>
-      </div>
-    </section>
-    <footer>Spider-Eli V2 · نمونه اولیه روی گوشی</footer>
+      <div id="assistantMessage" class="assistant-message" aria-live="polite"></div>
+      <div id="listeningStatus" class="listening-status" hidden>در حال شنیدن…</div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </main>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <button id="wakeButton" class="wake-button" type="button">بیدار کردن الی</button>
+  <button id="settingsButton" class="settings-button" type="button" aria-label="تنظیمات">⚙</button>
+
+  <section id="controlPanel" class="control-panel" hidden>
+    <header class="panel-header">
+      <div><strong>Spider-Eli</strong><small>کنترل و حافظه محلی</small></div>
+      <button id="closePanel" class="icon-button" type="button" aria-label="بستن">×</button>
+    </header>
+
+    <h3>دوربین</h3>
+    <div class="button-grid">
+      <button id="startCamera" type="button">روشن کردن</button>
+      <button id="stopCamera" type="button">خاموش کردن</button>
+      <button id="switchCamera" type="button">تعویض دوربین</button>
+      <button id="takePhoto" type="button">ثبت تصویر</button>
+    </div>
+    <p class="hint">تصویر دوربین در این نسخه فقط در همین صفحه نمایش داده می‌شود و به سرور ارسال نمی‌شود.</p>
+
+    <h3>صدا و نمایش</h3>
+    <div class="button-grid">
+      <button id="startListening" type="button">شروع شنیدن</button>
+      <button id="stopListening" type="button">توقف شنیدن</button>
+      <button id="toggleClock" type="button">نمایش ساعت</button>
+      <button id="clearScreen" type="button">خالی کردن صفحه</button>
+    </div>
+    <p class="hint">تشخیص گفتار مرورگر ممکن است به اینترنت نیاز داشته باشد. فرمان‌های متنی پایه آفلاین‌اند.</p>
+
+    <h3>فرمان متنی</h3>
+    <form id="commandForm" class="command-row">
+      <input id="commandInput" type="text" maxlength="300" placeholder="مثلاً: ساعت را نشان بده" autocomplete="off">
+      <button type="submit">ارسال</button>
+    </form>
+
+    <h3>حافظه الی</h3>
+    <form id="memoryForm" class="memory-row">
+      <textarea id="memoryInput" rows="2" maxlength="1000" placeholder="چیزی برای ذخیره در حافظه محلی بنویس..."></textarea>
+      <button type="submit">ذخیره</button>
+    </form>
+    <ul id="memoryList" class="memory-list"></ul>
+
+    <h3>پشتیبان‌گیری</h3>
+    <div class="button-grid">
+      <button id="exportBackup" type="button">خروجی پشتیبان</button>
+      <button id="importBackup" type="button">بازیابی پشتیبان</button>
+      <input id="backupFile" type="file" accept="application/json,.json" hidden>
+    </div>
+
+    <div class="privacy-note">
+      <strong>وضعیت واقعی نسخه:</strong>
+      این نسخه دارای دوربین، گفتار مرورگر، حافظه محلی و فرمان‌های پایه است؛ هنوز به یک مدل هوش مصنوعی متصل نیست. برای مکالمه هوشمند آفلاین باید بعداً مدل محلی سازگار با سخت‌افزار گوشی اضافه شود.
+    </div>
+  </section>
+
   <script src="./app.js" defer></script>
 </body>
 </html>

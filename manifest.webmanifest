@@ -1,13 +1,13 @@
 {
   "name": "Spider-Eli",
-  "short_name": "Spider-Eli",
-  "description": "دستیار شخصی Spider-Eli",
+  "short_name": "Eli",
+  "description": "Personal assistant prototype",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080d16",
-  "theme_color": "#080d16",
-  "icons": []
+  "background_color": "#03050a",
+  "theme_color": "#05070d",
+  "orientation": "portrait"
 }

@@ -1,229 +1,245 @@
-/* Spider-Eli V2 - camera-first phone prototype */
+/* Spider-Eli local prototype */
 "use strict";
+
 const $ = id => document.getElementById(id);
-const STORE = "spider-eli-v2";
-const DEFAULT_STATE = {tasks: [], reminders: []};
+const STORE_KEY = "spider-eli-v3";
+const defaults = { memories: [], settings: { clock: false } };
 let state = loadState();
-let cameraStream = null;
+let stream = null;
+let recognition = null;
 let clockTimer = null;
-let toastTimer = null;
 let facingMode = "environment";
+let toastTimer = null;
 
 function loadState() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORE) || "null");
-    if (parsed && Array.isArray(parsed.tasks) && Array.isArray(parsed.reminders)) return parsed;
-  } catch (error) { console.warn("Could not read saved data", error); }
-  return structuredCloneSafe(DEFAULT_STATE);
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (saved && Array.isArray(saved.memories)) return {
+      memories: saved.memories.filter(x => x && typeof x.text === "string"),
+      settings: { clock: !!(saved.settings && saved.settings.clock) }
+    };
+  } catch (e) { console.warn("Memory load failed", e); }
+  return structuredClone(defaults);
 }
-function structuredCloneSafe(value) { return JSON.parse(JSON.stringify(value)); }
 function saveState() {
-  try { localStorage.setItem(STORE, JSON.stringify(state)); }
-  catch (error) { showToast("ذخیره‌سازی انجام نشد؛ فضای مرورگر را بررسی کن."); }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch (e) { toast("فضای ذخیره‌سازی دستگاه کافی نیست."); }
 }
-function showToast(message) {
+function toast(message) {
   const el = $("toast");
-  if (!el) return;
   el.textContent = message;
   el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
 }
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function renderTasks() {
-  const list = $("taskList");
-  list.replaceChildren();
-  state.tasks.forEach(task => {
-    const li = document.createElement("li");
-    if (task.done) li.classList.add("done");
-    const text = document.createElement("span");
-    text.textContent = task.text;
-    const done = document.createElement("button");
-    done.type = "button"; done.textContent = task.done ? "بازگردانی" : "انجام شد";
-    done.addEventListener("click", () => { task.done = !task.done; saveState(); renderTasks(); });
-    const del = document.createElement("button");
-    del.type = "button"; del.textContent = "حذف";
-    del.addEventListener("click", () => { state.tasks = state.tasks.filter(x => x.id !== task.id); saveState(); renderTasks(); });
-    li.append(text, done, del); list.append(li);
-  });
-}
-function renderReminders() {
-  const list = $("reminderList");
-  list.replaceChildren();
-  state.reminders.forEach(reminder => {
-    const li = document.createElement("li");
-    const text = document.createElement("span");
-    const date = new Date(reminder.time);
-    text.textContent = `${reminder.text} — ${Number.isNaN(date.getTime()) ? reminder.time : date.toLocaleString("fa-IR")}`;
-    const del = document.createElement("button");
-    del.type = "button"; del.textContent = "حذف";
-    del.addEventListener("click", () => { state.reminders = state.reminders.filter(x => x.id !== reminder.id); saveState(); renderReminders(); });
-    li.append(text, del); list.append(li);
-  });
-}
-function addTask(event) {
-  event.preventDefault();
-  const input = $("taskInput");
-  const text = input.value.trim();
-  if (!text) return;
-  state.tasks.push({id: makeId(), text, done: false});
-  input.value = ""; saveState(); renderTasks(); showToast("کار ذخیره شد.");
-}
-function addReminder(event) {
-  event.preventDefault();
-  const text = $("reminderText").value.trim();
-  const time = $("reminderTime").value;
-  if (!text || !time) return;
-  const when = new Date(time);
-  if (Number.isNaN(when.getTime())) return showToast("زمان یادآور معتبر نیست.");
-  state.reminders.push({id: makeId(), text, time: when.toISOString(), notified: false});
-  $("reminderText").value = ""; $("reminderTime").value = "";
-  saveState(); renderReminders(); showToast("یادآور ثبت شد.");
-}
-function makeId() { return `${Date.now()}-${Math.random().toString(16).slice(2)}`; }
-
-async function startCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showToast("این مرورگر به دوربین دسترسی نمی‌دهد. سایت را با Chrome و آدرس HTTPS باز کن.");
-    return;
+function say(message, speak = true) {
+  $("assistantMessage").textContent = message;
+  $("hud").hidden = false;
+  if (speak && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(message);
+    utterance.lang = "fa-IR";
+    utterance.rate = 1;
+    window.speechSynthesis.speak(utterance);
   }
-  $("startCamera").disabled = true;
-  $("cameraHint").textContent = "در حال درخواست اجازه دوربین...";
+}
+function openPanel() { $("controlPanel").hidden = false; }
+function closePanel() { $("controlPanel").hidden = true; }
+function showClock() {
+  const el = $("clockOverlay");
+  const update = () => el.textContent = new Date().toLocaleTimeString("fa-IR", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+  update();
+  if (clockTimer) clearInterval(clockTimer);
+  clockTimer = setInterval(update, 1000);
+  $("hud").hidden = false;
+  state.settings.clock = true;
+  saveState();
+}
+function hideClock() {
+  if (clockTimer) clearInterval(clockTimer);
+  clockTimer = null;
+  $("clockOverlay").textContent = "";
+  state.settings.clock = false;
+  saveState();
+}
+async function startCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) return toast("برای دوربین باید سایت با HTTPS و مرورگر سازگار باز شود.");
   try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({
+    stopCamera();
+    stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: {facingMode: {ideal: facingMode}, width: {ideal: 1280}, height: {ideal: 720}}
+      video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }
     });
-    const video = $("cameraVideo");
-    video.srcObject = cameraStream;
-    await video.play();
+    $("cameraVideo").srcObject = stream;
+    await $("cameraVideo").play();
     $("cameraStage").classList.add("active");
     $("cameraPlaceholder").hidden = true;
-    $("cameraState").textContent = "روشن";
-    $("privacyCamera").textContent = "روشن";
-    $("stopCamera").disabled = false;
-    $("takePhoto").disabled = false;
-    $("switchCamera").disabled = false;
-    $("cameraHint").textContent = "دوربین فعال است. تصویر فقط در همین صفحه نمایش داده می‌شود.";
-    showToast("دوربین فعال شد.");
-  } catch (error) {
-    console.error("Camera error:", error);
-    let message = "دسترسی به دوربین انجام نشد.";
-    if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") message = "اجازه دوربین رد شده؛ مجوز دوربین Chrome را فعال کن.";
-    else if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") message = "دوربینی در دستگاه پیدا نشد.";
-    else if (error.name === "NotReadableError") message = "دوربین در برنامه دیگری در حال استفاده است.";
-    else if (error.name === "OverconstrainedError") message = "تنظیم دوربین پشتیبانی نشد؛ دوباره تلاش کن.";
-    $("cameraHint").textContent = message;
-    showToast(message);
-  } finally {
-    $("startCamera").disabled = false;
+    toast("دوربین فعال شد.");
+  } catch (e) {
+    console.error(e);
+    toast(e.name === "NotAllowedError" ? "اجازه دوربین داده نشد." : "فعال‌سازی دوربین ناموفق بود.");
   }
 }
 function stopCamera() {
-  if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
-  cameraStream = null;
+  if (stream) stream.getTracks().forEach(track => track.stop());
+  stream = null;
   $("cameraVideo").srcObject = null;
   $("cameraStage").classList.remove("active");
   $("cameraPlaceholder").hidden = false;
-  $("cameraState").textContent = "خاموش";
-  $("privacyCamera").textContent = "خاموش";
-  $("stopCamera").disabled = true;
-  $("takePhoto").disabled = true;
-  $("switchCamera").disabled = true;
-  $("cameraHint").textContent = "دوربین خاموش است. برای شروع دوباره دکمه فعال‌کردن دوربین را بزن.";
 }
 async function switchCamera() {
   facingMode = facingMode === "environment" ? "user" : "environment";
-  const wasActive = Boolean(cameraStream);
-  if (wasActive) { stopCamera(); await startCamera(); }
+  if (stream) await startCamera();
 }
 function takePhoto() {
   const video = $("cameraVideo");
-  if (!cameraStream || !video.videoWidth) return showToast("اول دوربین را فعال کن.");
+  if (!stream || !video.videoWidth) return toast("اول دوربین را روشن کن.");
   const canvas = document.createElement("canvas");
   canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-  $("photoPreview").src = canvas.toDataURL("image/jpeg", .88);
-  $("photoResult").hidden = false;
-  showToast("تصویر ثبت شد؛ فقط در همین صفحه است.");
+  canvas.getContext("2d").drawImage(video, 0, 0);
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/jpeg", .9);
+  a.download = "spider-eli-photo.jpg";
+  a.click();
+  toast("عکس برای ذخیره آماده شد.");
 }
-function toggleClock() {
-  const overlay = $("clockOverlay");
-  if (clockTimer) {
-    clearInterval(clockTimer); clockTimer = null; overlay.hidden = true;
-    $("toggleClock").textContent = "نمایش ساعت";
-    return;
+function renderMemories() {
+  const list = $("memoryList");
+  list.replaceChildren();
+  state.memories.forEach(item => {
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.textContent = item.text;
+    const del = document.createElement("button");
+    del.type = "button"; del.textContent = "حذف";
+    del.addEventListener("click", () => {
+      state.memories = state.memories.filter(x => x.id !== item.id);
+      saveState(); renderMemories();
+    });
+    li.append(span, del); list.append(li);
+  });
+}
+function addMemory(event) {
+  event.preventDefault();
+  const input = $("memoryInput");
+  const text = input.value.trim();
+  if (!text) return;
+  state.memories.unshift({ id: makeId(), text, createdAt: new Date().toISOString() });
+  state.memories = state.memories.slice(0, 200);
+  input.value = "";
+  saveState(); renderMemories();
+  say("این مورد در حافظه محلی ذخیره شد.");
+}
+function makeId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+function handleCommand(raw) {
+  const command = raw.trim().toLowerCase();
+  if (!command) return;
+  if (command.includes("ساعت")) {
+    showClock();
+    say("ساعت را نمایش دادم.");
+  } else if (command.includes("دوربین") && (command.includes("روشن") || command.includes("فعال"))) {
+    startCamera(); say("در حال روشن کردن دوربین هستم.", false);
+  } else if (command.includes("دوربین") && (command.includes("خاموش") || command.includes("ببند"))) {
+    stopCamera(); say("دوربین خاموش شد.");
+  } else if (command.includes("صفحه") && (command.includes("خالی") || command.includes("پاک"))) {
+    clearScreen();
+  } else if (command.includes("تنظیم")) {
+    openPanel(); say("تنظیمات باز شد.");
+  } else if (command.includes("پشتیبان") || command.includes("بکاپ")) {
+    exportBackup(); say("در حال آماده‌سازی نسخه پشتیبان هستم.", false);
+  } else if (command.startsWith("یادآوری کن") || command.startsWith("به خاطر بسپار") || command.startsWith("ذخیره کن")) {
+    const memory = raw.replace(/^(یادآوری کن|به خاطر بسپار|ذخیره کن)\s*/i, "").trim();
+    if (memory) {
+      state.memories.unshift({id: makeId(), text: memory, createdAt: new Date().toISOString()});
+      saveState(); renderMemories(); say("در حافظه محلی ذخیره کردم.");
+    } else say("متن موردنظر را هم بگو.");
+  } else {
+    say("این فرمان در نسخه فعلی تعریف نشده. می‌توانی ساعت، دوربین، تنظیمات، حافظه یا پشتیبان را درخواست کنی.");
   }
-  const update = () => overlay.textContent = new Date().toLocaleTimeString("fa-IR", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
-  update(); clockTimer = setInterval(update, 1000); overlay.hidden = false;
-  $("toggleClock").textContent = "پنهان‌کردن ساعت";
+}
+function clearScreen() {
+  closePanel();
+  $("hud").hidden = true;
+  $("assistantMessage").textContent = "";
+  toast("صفحه پاک شد.");
 }
 function exportBackup() {
-  const blob = new Blob([JSON.stringify({version: 2, exportedAt: new Date().toISOString(), data: state}, null, 2)], {type:"application/json"});
+  const payload = { app: "Spider-Eli", version: 3, exportedAt: new Date().toISOString(), data: state };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a"); a.href = url; a.download = "spider-eli-backup.json"; a.click();
-  URL.revokeObjectURL(url);
-  showToast("فایل پشتیبان ساخته شد؛ آن را خصوصی نگه دار.");
+  const a = document.createElement("a");
+  a.href = url; a.download = "spider-eli-backup.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 function importBackup() { $("backupFile").click(); }
 async function readBackup(event) {
-  const file = event.target.files && event.target.files[0];
+  const file = event.target.files?.[0];
   if (!file) return;
   try {
-    const data = JSON.parse(await file.text());
-    const imported = data.data || data;
-    if (!Array.isArray(imported.tasks) || !Array.isArray(imported.reminders)) throw new Error("invalid");
-    if (!confirm("اطلاعات فعلی با نسخه پشتیبان جایگزین شود؟")) return;
-    state = {tasks: imported.tasks, reminders: imported.reminders};
-    saveState(); renderTasks(); renderReminders(); showToast("پشتیبان بازیابی شد.");
-  } catch (error) { showToast("فایل پشتیبان معتبر نیست."); }
+    const parsed = JSON.parse(await file.text());
+    const incoming = parsed.data || parsed;
+    if (!incoming || !Array.isArray(incoming.memories)) throw new Error("Invalid backup");
+    if (!confirm("حافظه فعلی با نسخه پشتیبان جایگزین شود؟")) return;
+    state = { memories: incoming.memories.filter(x => x && typeof x.text === "string"), settings: { clock: false } };
+    saveState(); renderMemories(); say("نسخه پشتیبان بازیابی شد.");
+  } catch (e) { toast("فایل پشتیبان معتبر نیست."); }
   finally { event.target.value = ""; }
 }
-function checkReminders() {
-  const now = Date.now();
-  let changed = false;
-  state.reminders.forEach(item => {
-    const time = new Date(item.time).getTime();
-    if (!item.notified && Number.isFinite(time) && time <= now) {
-      item.notified = true; changed = true;
-      showToast(`یادآور: ${item.text}`);
-      if ("Notification" in window && Notification.permission === "granted") new Notification("یادآور Spider-Eli", {body:item.text});
-    }
-  });
-  if (changed) saveState();
+function startListening() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) return toast("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. از فرمان متنی استفاده کن.");
+  if (recognition) recognition.stop();
+  recognition = new SpeechRecognition();
+  recognition.lang = "fa-IR";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.onstart = () => { $("listeningStatus").hidden = false; $("hud").hidden = false; };
+  recognition.onend = () => { $("listeningStatus").hidden = true; };
+  recognition.onerror = event => toast("خطای میکروفون/گفتار: " + event.error);
+  recognition.onresult = event => {
+    const text = event.results[0][0].transcript;
+    $("commandInput").value = text;
+    handleCommand(text);
+  };
+  try { recognition.start(); }
+  catch (e) { toast("شروع شنیدن ممکن نشد."); }
 }
-async function setupNotifications() {
-  if (!("Notification" in window) || Notification.permission !== "default") return;
-  // Request only after an explicit reminder is added, not on page load.
+function stopListening() {
+  if (recognition) recognition.stop();
+  $("listeningStatus").hidden = true;
 }
 function setup() {
-  $("taskForm").addEventListener("submit", addTask);
-  $("reminderForm").addEventListener("submit", addReminder);
+  $("wakeButton").addEventListener("click", () => {
+    $("hud").hidden = false;
+    say("بیدارم. فرمانت را بگو یا تنظیمات را باز کن.");
+  });
+  $("settingsButton").addEventListener("click", openPanel);
+  $("closePanel").addEventListener("click", closePanel);
   $("startCamera").addEventListener("click", startCamera);
   $("stopCamera").addEventListener("click", stopCamera);
-  $("takePhoto").addEventListener("click", takePhoto);
   $("switchCamera").addEventListener("click", switchCamera);
-  $("toggleClock").addEventListener("click", toggleClock);
-  $("deletePhoto").addEventListener("click", () => { $("photoPreview").removeAttribute("src"); $("photoResult").hidden = true; });
+  $("takePhoto").addEventListener("click", takePhoto);
+  $("startListening").addEventListener("click", startListening);
+  $("stopListening").addEventListener("click", stopListening);
+  $("toggleClock").addEventListener("click", () => state.settings.clock ? hideClock() : showClock());
+  $("clearScreen").addEventListener("click", clearScreen);
+  $("commandForm").addEventListener("submit", e => {
+    e.preventDefault(); handleCommand($("commandInput").value); $("commandInput").value = "";
+  });
+  $("memoryForm").addEventListener("submit", addMemory);
   $("exportBackup").addEventListener("click", exportBackup);
   $("importBackup").addEventListener("click", importBackup);
   $("backupFile").addEventListener("change", readBackup);
-  renderTasks(); renderReminders();
-  $("connectionStatus").textContent = navigator.onLine ? "آماده" : "آفلاین";
-  window.addEventListener("online", () => $("connectionStatus").textContent = "آماده");
-  window.addEventListener("offline", () => $("connectionStatus").textContent = "آفلاین");
-  window.addEventListener("pagehide", stopCamera);
-  setInterval(checkReminders, 15000);
-  setupServiceWorker();
-}
-async function setupServiceWorker() {
-  if (!("serviceWorker" in navigator)) return;
-  try {
-    const registration = await navigator.serviceWorker.register("./sw.js", {updateViaCache:"none"});
-    registration.update().catch(() => {});
-  } catch (error) { console.warn("Service worker registration failed", error); }
+  renderMemories();
+  if (state.settings.clock) showClock();
+  $("connectionStatus").textContent = navigator.onLine ? "اتصال اینترنت" : "حالت آفلاین";
+  window.addEventListener("online", () => $("connectionStatus").textContent = "اتصال اینترنت");
+  window.addEventListener("offline", () => $("connectionStatus").textContent = "حالت آفلاین");
+  window.addEventListener("pagehide", () => { stopCamera(); stopListening(); });
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("./sw.js").catch(err => console.warn("SW", err));
+  }
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup);
 else setup();
