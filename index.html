@@ -2,85 +2,54 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#05070d">
-  <meta name="description" content="Spider-Eli personal assistant prototype">
+  <meta name="description" content="ELI - دستیار هوشمند شخصی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
-  <title>Spider-Eli</title>
+  <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
-  <main id="cameraStage" class="camera-stage">
+  <main class="stage">
     <video id="cameraVideo" autoplay playsinline muted></video>
-    <div id="cameraPlaceholder" class="camera-placeholder">
-      <div class="eye-logo">E</div>
-      <p>SPIDER-ELI</p>
-      <small>دستیار شخصی تو</small>
+    <div id="cameraPlaceholder" class="placeholder">
+      <div class="orb"><span></span></div>
+      <h1>ELI</h1>
+      <p>دستیار هوشمند شخصی</p>
     </div>
-    <div id="hud" class="hud" hidden>
-      <div class="hud-top">
-        <span id="clockOverlay" class="clock"></span>
-        <span id="connectionStatus" class="connection">آفلاین‌یار آماده</span>
-      </div>
-      <div id="assistantMessage" class="assistant-message" aria-live="polite"></div>
-      <div id="listeningStatus" class="listening-status" hidden>در حال شنیدن…</div>
+    <div class="topbar">
+      <span class="brand">ELI</span>
+      <span id="connectionStatus" class="status">آماده</span>
     </div>
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <section class="conversation" aria-live="polite">
+      <p id="assistantMessage">الی آماده است. درخواستت را بنویس یا صحبت کن.</p>
+    </section>
+    <div class="dock">
+      <button id="voiceButton" class="round" aria-label="شروع گفتار">🎙</button>
+      <input id="commandInput" type="text" placeholder="هر کاری داری به الی بگو..." autocomplete="off">
+      <button id="sendButton" class="send">ارسال</button>
+      <button id="settingsButton" class="round" aria-label="تنظیمات">⚙</button>
+    </div>
   </main>
 
-  <button id="wakeButton" class="wake-button" type="button">بیدار کردن الی</button>
-  <button id="settingsButton" class="settings-button" type="button" aria-label="تنظیمات">⚙</button>
-
-  <section id="controlPanel" class="control-panel" hidden>
-    <header class="panel-header">
-      <div><strong>Spider-Eli</strong><small>کنترل و حافظه محلی</small></div>
-      <button id="closePanel" class="icon-button" type="button" aria-label="بستن">×</button>
-    </header>
-
-    <h3>دوربین</h3>
-    <div class="button-grid">
-      <button id="startCamera" type="button">روشن کردن</button>
-      <button id="stopCamera" type="button">خاموش کردن</button>
-      <button id="switchCamera" type="button">تعویض دوربین</button>
-      <button id="takePhoto" type="button">ثبت تصویر</button>
+  <aside id="settingsPanel" class="panel hidden">
+    <header><h2>تنظیمات ELI</h2><button id="closeSettings" class="round">✕</button></header>
+    <label>نشانی هستهٔ ELI (Worker URL)
+      <input id="apiUrl" type="url" placeholder="https://your-eli-worker.workers.dev">
+    </label>
+    <p class="hint">نشانی Worker را پس از استقرار وارد کن. کلید API را داخل این برنامه ننویس؛ فقط در Secretهای Cloudflare ذخیره کن.</p>
+    <div class="actions">
+      <button id="saveSettings">ذخیره تنظیمات</button>
+      <button id="cameraStart">روشن‌کردن دوربین</button>
+      <button id="cameraSwitch">تعویض دوربین</button>
+      <button id="takePhoto">گرفتن عکس</button>
+      <button id="cameraStop">خاموش‌کردن دوربین</button>
+      <button id="backupExport">پشتیبان‌گیری</button>
+      <label class="fileButton">بازیابی پشتیبان<input id="backupImport" type="file" accept="application/json"></label>
+      <button id="clearChat">پاک‌کردن گفتگو</button>
     </div>
-    <p class="hint">تصویر دوربین در این نسخه فقط در همین صفحه نمایش داده می‌شود و به سرور ارسال نمی‌شود.</p>
-
-    <h3>صدا و نمایش</h3>
-    <div class="button-grid">
-      <button id="startListening" type="button">شروع شنیدن</button>
-      <button id="stopListening" type="button">توقف شنیدن</button>
-      <button id="toggleClock" type="button">نمایش ساعت</button>
-      <button id="clearScreen" type="button">خالی کردن صفحه</button>
-    </div>
-    <p class="hint">تشخیص گفتار مرورگر ممکن است به اینترنت نیاز داشته باشد. فرمان‌های متنی پایه آفلاین‌اند.</p>
-
-    <h3>فرمان متنی</h3>
-    <form id="commandForm" class="command-row">
-      <input id="commandInput" type="text" maxlength="300" placeholder="مثلاً: ساعت را نشان بده" autocomplete="off">
-      <button type="submit">ارسال</button>
-    </form>
-
-    <h3>حافظه الی</h3>
-    <form id="memoryForm" class="memory-row">
-      <textarea id="memoryInput" rows="2" maxlength="1000" placeholder="چیزی برای ذخیره در حافظه محلی بنویس..."></textarea>
-      <button type="submit">ذخیره</button>
-    </form>
-    <ul id="memoryList" class="memory-list"></ul>
-
-    <h3>پشتیبان‌گیری</h3>
-    <div class="button-grid">
-      <button id="exportBackup" type="button">خروجی پشتیبان</button>
-      <button id="importBackup" type="button">بازیابی پشتیبان</button>
-      <input id="backupFile" type="file" accept="application/json,.json" hidden>
-    </div>
-
-    <div class="privacy-note">
-      <strong>وضعیت واقعی نسخه:</strong>
-      این نسخه دارای دوربین، گفتار مرورگر، حافظه محلی و فرمان‌های پایه است؛ هنوز به یک مدل هوش مصنوعی متصل نیست. برای مکالمه هوشمند آفلاین باید بعداً مدل محلی سازگار با سخت‌افزار گوشی اضافه شود.
-    </div>
-  </section>
-
-  <script src="./app.js" defer></script>
+    <p class="hint">حافظهٔ محلی این نسخه در همین مرورگر ذخیره می‌شود. از فایل پشتیبان محافظت کن.</p>
+  </aside>
+  <script src="./app.js"></script>
 </body>
 </html>

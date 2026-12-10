@@ -1,7 +1,7 @@
 {
-  "name": "Spider-Eli",
-  "short_name": "Eli",
-  "description": "Personal assistant prototype",
+  "name": "ELI - دستیار هوشمند",
+  "short_name": "ELI",
+  "description": "دستیار هوشمند شخصی ELI",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",
