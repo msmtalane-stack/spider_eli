@@ -35,7 +35,8 @@
     <label>نشانی هستهٔ ELI (Worker URL)
       <input id="apiUrl" type="url" value="https://eli-core.msmtalane.workers.dev" placeholder="https://eli-core.msmtalane.workers.dev">
     </label>
-    <p class="hint">هستهٔ ELI روی Cloudflare مستقر شده است. کلید Gemini را فقط در Secret با نام GEMINI_API_KEY در Cloudflare ذخیره کن؛ هرگز در این برنامه وارد نکن.</p>
+    <p class="hint">هستهٔ ELI روی Cloudflare است. کلید Gemini فقط در Secret سرور نگهداری می‌شود و نباید در این برنامه وارد شود.</p>
+    <label class="voiceSetting"><input id="voiceEnabled" type="checkbox" checked> خواندن پاسخ‌ها با صدای گوشی</label>
     <div class="actions">
       <button id="saveSettings">ذخیره تنظیمات</button>
       <button id="checkConnection">آزمایش اتصال هسته</button>
