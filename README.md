@@ -1,20 +1,19 @@
-# ELI CORE — Cloudflare Worker
+# ELI CORE — Cloudflare Worker (Gemini)
 
-این پوشه هستهٔ API است. این Worker فعلاً از OpenAI API استفاده می‌کند. اشتراک ChatGPT به‌تنهایی شامل اعتبار API نیست؛ برای پاسخ‌گویی آنلاین باید API key معتبر و دارای اعتبار داشته باشی.
+- Worker: `eli-core`
+- URL: `https://eli-core.msmtalane.workers.dev`
+- Health check: `https://eli-core.msmtalane.workers.dev/health`
+- Chat endpoint: `POST https://eli-core.msmtalane.workers.dev/api/chat`
 
-## استقرار بدون حذف Worker قبلی
-1. در Cloudflare داشبورد، Workers & Pages را باز کن.
-2. یک Worker جدید با نام `eli-core` بساز؛ فعلاً Worker قدیمی `spider-eli` را حذف یا ویرایش نکن.
-3. از Quick Edit یا ویرایشگر کد، محتوای `worker.js` را جایگزین کن و Deploy بزن.
-4. در Settings → Variables and Secrets یک Secret بساز:
-   - Name: `OPENAI_API_KEY`
-   - Value: کلید API خودت
-5. (اختیاری) یک متغیر متنی `OPENAI_MODEL` با مقدار `gpt-4o-mini` بساز.
-6. نشانی Worker جدید را در تنظیمات اپ ELI وارد کن.
-7. نشانی `https://YOUR-WORKER.workers.dev/health` باید JSON با `ok:true` برگرداند.
+## Cloudflare configuration
 
-## نکات
-- کلید API را در `app/`، GitHub یا چت قرار نده.
-- این Worker هیچ تغییری در D1 موجود نمی‌دهد و به D1 وصل نیست؛ اول باید ساختار پایگاه دادهٔ فعلی شناسایی و پشتیبان‌گیری شود.
-- CORS فعلاً برای نمونه باز است. برای انتشار عمومی باید دامنهٔ اپ در `Access-Control-Allow-Origin` محدود شود و احراز هویت/محدودسازی درخواست اضافه شود.
-- این نمونه هنوز ابزار اجرای واقعی مانند GPS، دسترسی به فایل‌های گوشی یا کنترل برنامه‌های Android ندارد؛ اینها به ابزارهای مجزا، مجوز سیستم‌عامل و تأیید کاربر نیاز دارند.
+The deployed Worker already has a Secret binding named `GEMINI_API_KEY`. The secret value must remain in Cloudflare and must never be copied into GitHub or the app. Optional text variable: `GEMINI_MODEL=gemini-2.5-flash`.
+
+The Worker source in this folder is aligned with the currently deployed `eli-core` Gemini Worker. Do not replace the deployed Worker unless you intentionally need to redeploy it. If redeploying, preserve the existing `GEMINI_API_KEY` Secret binding.
+
+## API behavior
+
+- `GET /health` reports online status and whether the Secret binding exists.
+- `POST /api/chat` sends Persian conversation history to Gemini `generateContent`.
+- CORS allows the GitHub Pages origin `https://msmtalane-stack.github.io`.
+- The API key is read only from `env.GEMINI_API_KEY` on the server.

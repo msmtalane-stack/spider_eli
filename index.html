@@ -21,9 +21,7 @@
       <span class="brand">ELI</span>
       <span id="connectionStatus" class="status">آماده</span>
     </div>
-    <section class="conversation" aria-live="polite">
-      <p id="assistantMessage">الی آماده است. درخواستت را بنویس یا صحبت کن.</p>
-    </section>
+    <section class="conversation" aria-live="polite"><div id="conversationHistory" class="history"></div><p id="assistantMessage">الی آماده است. درخواستت را بنویس یا صحبت کن.</p></section>
     <div class="dock">
       <button id="voiceButton" class="round" aria-label="شروع گفتار">🎙</button>
       <input id="commandInput" type="text" placeholder="هر کاری داری به الی بگو..." autocomplete="off">
@@ -35,11 +33,12 @@
   <aside id="settingsPanel" class="panel hidden">
     <header><h2>تنظیمات ELI</h2><button id="closeSettings" class="round">✕</button></header>
     <label>نشانی هستهٔ ELI (Worker URL)
-      <input id="apiUrl" type="url" placeholder="https://your-eli-worker.workers.dev">
+      <input id="apiUrl" type="url" value="https://eli-core.msmtalane.workers.dev" placeholder="https://eli-core.msmtalane.workers.dev">
     </label>
-    <p class="hint">نشانی Worker را پس از استقرار وارد کن. کلید API را داخل این برنامه ننویس؛ فقط در Secretهای Cloudflare ذخیره کن.</p>
+    <p class="hint">هستهٔ ELI روی Cloudflare مستقر شده است. کلید Gemini را فقط در Secret با نام GEMINI_API_KEY در Cloudflare ذخیره کن؛ هرگز در این برنامه وارد نکن.</p>
     <div class="actions">
       <button id="saveSettings">ذخیره تنظیمات</button>
+      <button id="checkConnection">آزمایش اتصال هسته</button>
       <button id="cameraStart">روشن‌کردن دوربین</button>
       <button id="cameraSwitch">تعویض دوربین</button>
       <button id="takePhoto">گرفتن عکس</button>

@@ -2,8 +2,9 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const STORE = "eli-v1";
-const defaults = {apiUrl:"", memories:[], messages:[]};
+const defaults = {apiUrl:"https://eli-core.msmtalane.workers.dev", memories:[], messages:[]};
 let state = {...defaults, ...load()};
+if (!state.apiUrl) state.apiUrl = defaults.apiUrl;
 let stream = null, facing = "environment";
 function load(){
   try {
@@ -30,17 +31,28 @@ function save(){localStorage.setItem(STORE,JSON.stringify(state))}
 function say(text){$("assistantMessage").textContent=text; try{if("speechSynthesis" in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="fa-IR";speechSynthesis.speak(u)}}catch{}}
 function status(s){$("connectionStatus").textContent=s}
 function showPanel(show){$("settingsPanel").classList.toggle("hidden",!show)}
+function renderConversation(){
+  const root=$("conversationHistory"); if(!root) return;
+  root.innerHTML=state.messages.slice(-30).map(m=>`<div class="bubble ${m.role==='user'?'user':'eli'}"><small>${m.role==='user'?'تو':'الی'}</small><div>${escapeHtml(m.content)}</div></div>`).join("");
+  root.scrollTop=root.scrollHeight;
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function checkConnection(){
+  status("در حال بررسی اتصال...");
+  try{const r=await fetch(state.apiUrl.replace(/\/$/,"")+"/health",{cache:"no-store"});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"پاسخ نامعتبر");status(d.configured?"هسته متصل · کلید آماده":"هسته متصل · کلید API تنظیم نشده");say(d.configured?"اتصال هسته برقرار است. آماده دریافت درخواست هستم.":"هسته آنلاین است، اما Secret با نام GEMINI_API_KEY هنوز در Cloudflare تنظیم نشده است.")}
+  catch(e){status("اتصال ناموفق");say("ارتباط با هسته برقرار نشد: "+e.message)}
+}
 async function ask(text){
   const q=text.trim(); if(!q)return;
-  $("commandInput").value=""; state.messages.push({role:"user",content:q}); save(); say("در حال بررسی درخواست...");
-  if(!state.apiUrl){say("برای فعال‌شدن هوش آنلاین، نشانی هستهٔ ELI را در تنظیمات وارد کن. فعلاً می‌توانم درخواستت را دریافت کنم، اما مدل هوش مصنوعی متصل نیست.");return}
+  $("commandInput").value=""; state.messages.push({role:"user",content:q}); save(); renderConversation(); say("در حال بررسی درخواست...");
+  if(!state.apiUrl){say("نشانی هسته تنظیم نشده است.");return}
   status("در حال اتصال");
   try{
     const response=await fetch(state.apiUrl.replace(/\/$/,"")+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q,history:state.messages.slice(-12),memories:state.memories.slice(-30)})});
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||"خطای سرور");
     const answer=String(data.reply||"پاسخی دریافت نشد.");
-    state.messages.push({role:"assistant",content:answer});save();say(answer);status("متصل");
+    state.messages.push({role:"assistant",content:answer});save();renderConversation();say(answer);status("متصل");
   }catch(e){status("آفلاین");say("اتصال به هستهٔ ELI برقرار نشد: "+e.message)}
 }
 async function startCamera(){
@@ -54,8 +66,9 @@ $("sendButton").addEventListener("click",()=>ask($("commandInput").value));
 $("commandInput").addEventListener("keydown",e=>{if(e.key==="Enter")ask($("commandInput").value)});
 $("voiceButton").addEventListener("click",listen);
 $("settingsButton").addEventListener("click",()=>{$("apiUrl").value=state.apiUrl;showPanel(true)});
+$("checkConnection").addEventListener("click",checkConnection);
 $("closeSettings").addEventListener("click",()=>showPanel(false));
-$("saveSettings").addEventListener("click",()=>{state.apiUrl=$("apiUrl").value.trim().replace(/\/$/,"");save();showPanel(false);say("تنظیمات ذخیره شد.")});
+$("saveSettings").addEventListener("click",()=>{state.apiUrl=$("apiUrl").value.trim().replace(/\/$/,"");save();showPanel(false);say("تنظیمات ذخیره شد.");checkConnection()});
 $("cameraStart").addEventListener("click",startCamera);
 $("cameraStop").addEventListener("click",stopCamera);
 $("cameraSwitch").addEventListener("click",()=>{facing=facing==="environment"?"user":"environment";startCamera()});
@@ -65,5 +78,6 @@ $("backupImport").addEventListener("change",async e=>{const f=e.target.files[0];
 $("clearChat").addEventListener("click",()=>{if(confirm("گفتگو پاک شود؟")){state.messages=[];save();say("گفتگو پاک شد.")}});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 status(navigator.onLine?"آماده":"بدون اینترنت");
+renderConversation();
 window.addEventListener("online",()=>status("آنلاین"));window.addEventListener("offline",()=>status("آفلاین"));
 })();
