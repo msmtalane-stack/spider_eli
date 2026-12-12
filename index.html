@@ -3,53 +3,79 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#05070d">
-  <meta name="description" content="ELI - دستیار هوشمند شخصی">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="stylesheet" href="./style.css">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
-  <main class="stage">
-    <video id="cameraVideo" autoplay playsinline muted></video>
-    <div id="cameraPlaceholder" class="placeholder">
-      <div class="orb"><span></span></div>
-      <h1>ELI</h1>
-      <p>دستیار هوشمند شخصی</p>
-    </div>
-    <div class="topbar">
-      <span class="brand">ELI</span>
-      <span id="connectionStatus" class="status">آماده</span>
-    </div>
-    <section class="conversation" aria-live="polite"><div id="conversationHistory" class="history"></div><p id="assistantMessage">الی آماده است. درخواستت را بنویس یا صحبت کن.</p></section>
-    <div class="dock">
-      <button id="voiceButton" class="round" aria-label="شروع گفتار">🎙</button>
-      <input id="commandInput" type="text" placeholder="هر کاری داری به الی بگو..." autocomplete="off">
-      <button id="sendButton" class="send">ارسال</button>
-      <button id="settingsButton" class="round" aria-label="تنظیمات">⚙</button>
-    </div>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark"><span class="brand-orb">E</span><div><strong>ELI</strong><small>دستیار هوشمند شخصی</small></div></div>
+      <div class="status-wrap"><span class="status-dot"></span><span id="connectionStatus">در حال بررسی هسته...</span></div>
+      <button id="settingsButton" class="icon-button" aria-label="تنظیمات">⚙</button>
+    </header>
+
+    <section class="vision-stage" aria-label="نمای دوربین الی">
+      <video id="cameraVideo" autoplay playsinline muted></video>
+      <div id="cameraPlaceholder" class="camera-placeholder">
+        <div class="core-orb"><i></i><i></i><i></i></div>
+        <h1>ELI VISION</h1>
+        <p>چشم‌های الی هنوز فعال نشده‌اند</p>
+        <button id="cameraStart" class="primary-button">فعال‌کردن دوربین</button>
+      </div>
+      <div class="vision-topline"><span class="live-indicator"><i></i> LIVE VIEW</span><span id="analysisStatus">پس از روشن‌شدن دوربین فعال می‌شود</span></div>
+      <div class="assistant-caption"><span class="caption-avatar">E</span><p id="assistantMessage">الی آماده است. دوربین را روشن کن تا بتوانم محیط را ببینم.</p></div>
+      <div class="stage-actions">
+        <button id="cameraSwitch" class="round-control" title="تعویض دوربین" aria-label="تعویض دوربین">⇄</button>
+        <button id="takePhoto" class="round-control" title="ثبت تصویر" aria-label="ثبت تصویر">◎</button>
+        <button id="cameraStop" class="round-control danger-control" title="خاموش‌کردن دوربین" aria-label="خاموش‌کردن دوربین">■</button>
+      </div>
+    </section>
+
+    <section class="vision-controls">
+      <label class="analysis-toggle"><input id="analysisToggle" type="checkbox" checked><span class="toggle-track"></span><span><b>تحلیل زنده</b><small>به‌صورت پیش‌فرض با روشن‌شدن دوربین شروع می‌شود</small></span></label>
+      <label class="interval-control">فاصله تحلیل
+        <select id="analysisInterval"><option value="6000">۶ ثانیه</option><option value="8000" selected>۸ ثانیه</option><option value="12000">۱۲ ثانیه</option></select>
+      </label>
+    </section>
+
+    <section class="conversation-panel">
+      <div class="section-heading"><div><b>گفت‌وگو با الی</b><small>می‌توانی هنگام روشن‌بودن دوربین سؤال بپرسی</small></div><button id="stopSpeaking" class="text-button">توقف صدا</button></div>
+      <div id="conversationHistory" class="conversation-history" aria-live="polite">
+        <div class="empty-state">هنوز گفت‌وگویی شروع نشده است.</div>
+      </div>
+      <div class="composer">
+        <button id="voiceButton" class="mic-button" aria-label="شروع گوش‌دادن">🎙</button>
+        <input id="commandInput" type="text" placeholder="الی، اینجا چه چیزی می‌بینی؟" autocomplete="off">
+        <button id="sendButton" class="send-button">ارسال</button>
+      </div>
+      <p class="privacy-note">تصویر فقط هنگام فعال‌بودن تحلیل زنده یا ارسال یک سؤال با دوربین روشن به هسته ارسال می‌شود. برای توقف، تحلیل زنده را خاموش یا دوربین را ببند.</p>
+    </section>
   </main>
 
-  <aside id="settingsPanel" class="panel hidden">
-    <header><h2>تنظیمات ELI</h2><button id="closeSettings" class="round">✕</button></header>
-    <label>نشانی هستهٔ ELI (Worker URL)
-      <input id="apiUrl" type="url" value="https://eli-core.msmtalane.workers.dev" placeholder="https://eli-core.msmtalane.workers.dev">
-    </label>
-    <p class="hint">هستهٔ ELI روی Cloudflare است. کلید Gemini فقط در Secret سرور نگهداری می‌شود و نباید در این برنامه وارد شود.</p>
-    <label class="voiceSetting"><input id="voiceEnabled" type="checkbox" checked> خواندن پاسخ‌ها با صدای گوشی</label>
-    <div class="actions">
-      <button id="saveSettings">ذخیره تنظیمات</button>
-      <button id="checkConnection">آزمایش اتصال هسته</button>
-      <button id="cameraStart">روشن‌کردن دوربین</button>
-      <button id="cameraSwitch">تعویض دوربین</button>
-      <button id="takePhoto">گرفتن عکس</button>
-      <button id="cameraStop">خاموش‌کردن دوربین</button>
-      <button id="backupExport">پشتیبان‌گیری</button>
-      <label class="fileButton">بازیابی پشتیبان<input id="backupImport" type="file" accept="application/json"></label>
-      <button id="clearChat">پاک‌کردن گفتگو</button>
+  <aside id="settingsPanel" class="settings-panel hidden">
+    <div class="settings-card">
+      <header><div><b>تنظیمات ELI</b><small>اتصال، صدا و داده‌ها</small></div><button id="closeSettings" class="icon-button">✕</button></header>
+      <label>نشانی هسته ELI<input id="apiUrl" type="url" value="https://eli-core.msmtalane.workers.dev" autocomplete="url"></label>
+      <label class="check-row"><input id="voiceEnabled" type="checkbox" checked><span>پاسخ صوتی الی فعال باشد</span></label>
+      <div class="settings-actions">
+        <button id="checkConnection" class="secondary-button">بررسی اتصال</button>
+        <button id="saveSettings" class="primary-button">ذخیره تنظیمات</button>
+        <button id="backupExport" class="secondary-button">خروجی پشتیبان</button>
+        <label class="file-button">بازیابی پشتیبان<input id="backupImport" type="file" accept="application/json"></label>
+        <button id="clearChat" class="danger-button">پاک‌کردن گفتگو</button>
+      </div>
+      <p class="settings-hint">کلید Gemini داخل اپ قرار نمی‌گیرد و فقط در Secretهای Cloudflare نگهداری می‌شود.</p>
     </div>
-    <p class="hint">حافظهٔ محلی این نسخه در همین مرورگر ذخیره می‌شود. از فایل پشتیبان محافظت کن.</p>
   </aside>
+
+  <div id="blankScreen" class="blank-screen" aria-live="polite">
+    <strong>ELI</strong>
+    <small>صفحه خالی است · برای بازگشت بگو «الی برگرد»</small>
+  </div>
   <script src="./app.js"></script>
 </body>
 </html>
