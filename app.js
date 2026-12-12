@@ -5,7 +5,7 @@ const STORE = "eli-v1";
 const defaults = {apiUrl:"https://eli-core.msmtalane.workers.dev", memories:[], messages:[]};
 let state = {...defaults, ...load()};
 if (!state.apiUrl) state.apiUrl = defaults.apiUrl;
-let stream = null, facing = "environment";
+let stream = null, facing = "environment", sending = false;
 function load(){
   try {
     const current = localStorage.getItem(STORE);
@@ -43,17 +43,30 @@ async function checkConnection(){
   catch(e){status("اتصال ناموفق");say("ارتباط با هسته برقرار نشد: "+e.message)}
 }
 async function ask(text){
-  const q=text.trim(); if(!q)return;
-  $("commandInput").value=""; state.messages.push({role:"user",content:q}); save(); renderConversation(); say("در حال بررسی درخواست...");
-  if(!state.apiUrl){say("نشانی هسته تنظیم نشده است.");return}
-  status("در حال اتصال");
+  const q=text.trim(); if(!q || sending)return;
+  sending=true;
+  const sendButton=$("sendButton");
+  if(sendButton)sendButton.disabled=true;
+  $("commandInput").value="";
+  state.messages.push({role:"user",content:q}); save(); renderConversation();
+  say("در حال اتصال به هستهٔ الی...");
+  if(!state.apiUrl){say("نشانی هسته تنظیم نشده است.");sending=false;if(sendButton)sendButton.disabled=false;return}
+  status("در حال ارسال پیام");
   try{
-    const response=await fetch(state.apiUrl.replace(/\/$/,"")+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q,history:state.messages.slice(-12),memories:state.memories.slice(-30)})});
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.error||"خطای سرور");
+    const response=await fetch(state.apiUrl.replace(/\/$/,"")+"/api/chat",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message:q,history:state.messages.slice(-20),memories:state.memories.slice(-30)}),cache:"no-store"
+    });
+    let data={};
+    try{data=await response.json()}catch{throw new Error("پاسخ هسته قابل خواندن نیست (HTTP "+response.status+").")}
+    if(!response.ok)throw new Error((data.error||"خطای سرور")+" ["+(data.code||response.status)+"]");
     const answer=String(data.reply||"پاسخی دریافت نشد.");
-    state.messages.push({role:"assistant",content:answer});save();renderConversation();say(answer);status("متصل");
-  }catch(e){status("آفلاین");say("اتصال به هستهٔ ELI برقرار نشد: "+e.message)}
+    state.messages.push({role:"assistant",content:answer});save();renderConversation();say(answer);status("متصل · "+(data.model||"Gemini"));
+  }catch(e){
+    status("خطا در ارتباط چت");
+    const detail=e instanceof TypeError?"ارتباط شبکه یا CORS برقرار نشد. اینترنت و نشانی هسته را بررسی کن.":e.message;
+    say("الی نتوانست پاسخ بگیرد: "+detail);
+  }finally{sending=false;if(sendButton)sendButton.disabled=false;}
 }
 async function startCamera(){
   if(!navigator.mediaDevices?.getUserMedia){say("مرورگر این دستگاه از دوربین پشتیبانی نمی‌کند.");return}
