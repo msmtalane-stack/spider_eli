@@ -669,7 +669,9 @@
     try{
       if(stage==="target"&&echoReference===null) throw new Error("ابتدا مرجع را ثبت کن.");
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
-      const motionReady=await prepareMotionSensor();\n      if(motionReady) $("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";\n      const capture=await captureEchoLevel(), level=capture.values;
+      const motionReady=await prepareMotionSensor();
+      if(motionReady) $("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
+      const capture=await captureEchoLevel(), level=capture.values;
       drawEchoProfile(capture.traces);
       if(stage==="baseline"){
         echoReference=level.slice(); echoAdvancedReference=capture;
