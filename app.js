@@ -461,7 +461,7 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) { stopVisionLoop(); } else if ($("analysisToggle").checked && stream) startVisionLoop(); });
 
   // ECHO EYE: experimental room-acoustic comparison, not subsurface imaging.
-  let echoContext=null, echoStream=null, echoReference=null;
+  let echoContext=null, echoStream=null, echoReference=null, echoReferenceMeta=null, echoLatestScan=null;
   let motionPermissionReady=false, motionSamples=[], motionListener=null;
   async function prepareMotionSensor(){
     if(motionPermissionReady)return true;
@@ -502,7 +502,7 @@
       setTimeout(()=>finish(false),timeoutMs+100);
     });
   }
-  async function captureEchoLevel(){
+  async function captureEchoSingle(){
     if(!navigator.mediaDevices?.getUserMedia) throw new Error("دسترسی میکروفون پشتیبانی نمی‌شود.");
     if(!echoContext) echoContext=new (window.AudioContext||window.webkitAudioContext)();
     await echoContext.resume();
@@ -535,6 +535,39 @@
       await new Promise(resolve=>setTimeout(resolve,180));
     }
     source.disconnect(); return {values,traces,motionFlags};
+  }
+  async function captureEchoLevel(){
+    const rounds=[];
+    for(let r=0;r<3;r++){
+      $("echoStatus").textContent="کالیبراسیون تکرار "+(r+1)+" از ۳ · هر بار گوشی را ثابت نگه دار.";
+      rounds.push(await captureEchoSingle());
+    }
+    const traces=Array.from({length:5},(_,pulse)=>Array.from({length:20},(_,sample)=>{
+      const values=rounds.map(run=>run.traces[pulse]?.[sample]||0);
+      return values.reduce((sum,v)=>sum+v,0)/values.length;
+    }));
+    const values=traces.map(t=>t.reduce((sum,v)=>sum+v,0)/Math.max(1,t.length));
+    const motionFlags=Array.from({length:5},(_,pulse)=>rounds.every(run=>run.motionFlags[pulse]));
+    const repeatability=traces.map((trace,pulse)=>{
+      const levels=rounds.map(run=>run.traces[pulse]?.reduce((s,v)=>s+v,0)/20||0);
+      const mean=levels.reduce((s,v)=>s+v,0)/levels.length;
+      const cv=mean>1e-7?Math.sqrt(levels.reduce((s,v)=>s+(v-mean)**2,0)/levels.length)/mean:1;
+      return Math.max(0,Math.min(100,100*(1-cv)));
+    });
+    const noiseScore=Math.round(repeatability.reduce((s,v)=>s+v,0)/repeatability.length);
+    return {values,traces,motionFlags,rounds,repeatability,noiseScore};
+  }
+  function echoMeta(){
+    const number=id=>{const v=Number($(id)?.value);return Number.isFinite(v)?v:null;};
+    return {distanceCm:number("echoDistance"),heightCm:number("echoHeight"),angleDeg:number("echoAngle"),capturedAt:new Date().toISOString()};
+  }
+  function compareEchoMaps(a,b){
+    if(!Array.isArray(a)||!Array.isArray(b)||a.length!==12||b.length!==12)return null;
+    const norm=x=>{const m=Math.max(...x,1e-9);return x.map(v=>v/m);};
+    const x=norm(a),y=norm(b),ma=x.reduce((s,v)=>s+v,0)/12,mb=y.reduce((s,v)=>s+v,0)/12;
+    const dot=x.reduce((s,v,i)=>s+(v-ma)*(y[i]-mb),0);
+    const den=Math.sqrt(x.reduce((s,v)=>s+(v-ma)**2,0)*y.reduce((s,v)=>s+(v-mb)**2,0));
+    return den>1e-9?Math.max(0,Math.min(100,(dot/den+1)*50)):0;
   }
   function drawEchoProfile(traces){
     const canvas=$("echoProfile"); if(!canvas) return;
@@ -582,11 +615,11 @@
   function resetMultiAngleScan(){
     multiAngleIndex=0;multiAngleResults=[];echoReference=null;echoAdvancedReference=null;
     drawRockSection(rockLastValues,rockLastStability);
-    updateMultiAngleUI("جهت ۱ از ۵ · گوشی را روبه‌روی سنگ نگه دار؛ ابتدا با سنگ ثبت بگیر.");
+    updateMultiAngleUI("جهت ۱ از ۵ · فاصله، ارتفاع و زاویه را وارد کن و در هر دو ثبت ثابت نگه دار.");
     $("echoReadout").textContent="اسکن چندجهته از نو آماده است.";
     $("echoStatus").textContent="آماده ثبت جهت اول.";
   }
-  $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);
+  $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);\n  $("saveMaterialReference")?.addEventListener("click",()=>{const name=String($("materialReferenceName")?.value||"").trim();if(!name||!echoLatestScan){$("echoMaterialResult").textContent="ابتدا یک اسکن کامل بگیر و نام نمونه شناخته‌شده را وارد کن.";return;}state.echoMaterialRefs=Array.isArray(state.echoMaterialRefs)?state.echoMaterialRefs:[];state.echoMaterialRefs.push({name,profile:echoLatestScan.profile,createdAt:new Date().toISOString()});state.echoMaterialRefs=state.echoMaterialRefs.slice(-20);save();$("echoMaterialResult").textContent="الگوی نمونه «"+name+"» ذخیره شد؛ فقط برای مقایسه الگوهای صوتی است، نه تشخیص قطعی جنس.";});
 
   function analyzeAdvancedEcho(reference,current){
     const a=reference.traces||[], b=current.traces||[];
@@ -651,7 +684,7 @@
     $("eaBands").textContent=bands.join(" | ");
     $("eaConfidence").textContent=stability+"٪ پایداری ثبت‌ها";
     $("eaNotice").textContent="درصد اختلاف اکنون متقارن و محدود به بازه صفر تا ۱۰۰ است؛ پایداری از پراکندگی پنج پالس در هر ثبت محاسبه می‌شود، نه احتمال وجود حفره. بازتاب اتاق، فاصله، زاویه و کنترل خودکار گوشی همچنان روی نتیجه اثر دارند.";
-    return {signedMean,absMean,stability,pulseDeltas};
+    return {signedMean,absMean,stability,pulseDeltas,map};
   }
 
 
@@ -692,20 +725,20 @@
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
       const motionReady=await prepareMotionSensor();
       if(motionReady) $("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
-      const capture=await captureEchoLevel(), level=capture.values;
+      const capture=await captureEchoLevel(), level=capture.values, meta=echoMeta();
       drawEchoProfile(capture.traces);
       if(stage==="baseline"){
-        echoReference=level.slice(); echoAdvancedReference=capture;
-        $("echoReadout").textContent="پنج پالس ثبت شد. «"+capture.motionFlags.filter(Boolean).length+" از ۵» پالس هنگام پایداری گوشی ثبت شد. نمودار شدت صدای دریافتی را نشان می‌دهد.";
+        echoReference=level.slice(); echoAdvancedReference=capture; echoReferenceMeta=meta;
+        $("echoReadout").textContent="مرجع کالیبره شد: ۳ تکرار × ۵ پالس. پایداری حرکتی "+capture.motionFlags.filter(Boolean).length+" از ۵؛ تکرارپذیری سیگنال "+capture.noiseScore+"٪. نمودار پاسخ میانگین سه تکرار است.";
         $("echoMeterFill").style.width="0%";
         $("echoStatus").textContent="ثبت اول انجام شد؛ سنگ را بردار، گوشی را تکان نده و ثبت دوم را بگیر.";
         updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · ثبت اول کامل شد؛ سنگ را بردار و ثبت دوم را در همان جای گوشی انجام بده.");
       }else{
-        const result=echoAdvancedReference?analyzeAdvancedEcho(echoAdvancedReference,capture):{signedMean:0,absMean:0,stability:0};
+        const result=echoAdvancedReference?analyzeAdvancedEcho(echoAdvancedReference,capture):{signedMean:0,absMean:0,stability:0};\n        const metaMismatch=echoReferenceMeta&&["distanceCm","heightCm","angleDeg"].some(k=>echoReferenceMeta[k]!==null&&meta[k]!==null&&Math.abs(echoReferenceMeta[k]-meta[k])>(k==="angleDeg"?2:1));\n        const profile=result.map||Array(12).fill(0);\n        const scan={meta,profile,absMean:result.absMean,stability:result.stability,repeatability:capture.noiseScore,motionStable:capture.motionFlags.filter(Boolean).length,referenceMeta:echoReferenceMeta,rawReference:echoAdvancedReference,rawTarget:capture};\n        echoLatestScan=scan; state.echoScans=Array.isArray(state.echoScans)?state.echoScans:[]; state.echoScans.push(scan); state.echoScans=state.echoScans.slice(-30); save();
         const delta=result.signedMean;
         $("echoMeterFill").style.width=Math.min(100,result.absMean)+"%";
         $("echoReadout").textContent="اختلاف متقارن میانگین: "+result.absMean.toFixed(1)+"٪ · جهت تغییر: "+(delta>0?"افزایش":delta<0?"کاهش":"بدون تغییر مشخص")+" · پالس‌های پایدار: "+capture.motionFlags.filter(Boolean).length+" از ۵ · این داده تصویر داخل سنگ نیست.";
-        multiAngleResults[multiAngleIndex]=result.absMean;
+        multiAngleResults[multiAngleIndex]=result.absMean;\n        const quality=Math.round((result.stability*.45)+(capture.noiseScore*.35)+(capture.motionFlags.filter(Boolean).length/5*20));\n        const q=$("echoQuality"); if(q)q.textContent="کیفیت این جهت: "+quality+"٪"+(metaMismatch?" · هشدار: فاصله/ارتفاع/زاویه مرجع و هدف یکسان نیست":" · مشخصات ثبت شد");\n        const refs=Array.isArray(state.echoMaterialRefs)?state.echoMaterialRefs:[];\n        if(refs.length){const ranked=refs.map(ref=>({name:ref.name,score:compareEchoMaps(profile,ref.profile)})).filter(x=>x.score!==null).sort((x,y)=>y.score-x.score);const out=$("echoMaterialResult");if(out)out.textContent=ranked.length?"شباهت الگوی پاسخ با نمونه‌های ذخیره‌شده: "+ranked.slice(0,3).map(x=>x.name+" ("+x.score.toFixed(0)+"٪)").join("، ")+" · این شباهت جنس را اثبات نمی‌کند.":"نمونه مرجع قابل مقایسه نیست.";}
         drawRockSection(rockLastValues,rockLastStability);
         if(multiAngleIndex < multiAngleCount-1){
           multiAngleIndex++;
