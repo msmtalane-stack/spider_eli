@@ -553,50 +553,57 @@
 
   // Visualizes measured pulse-time differences as a schematic, not a literal scan of internal geometry.
   // Hypothesis display only: acoustic time bins do not locate a physical cavity.
+  // 3D conceptual rock model. Acoustic time bins are shown as signal evidence,
+  // never converted into physical depth or cavity coordinates.
   function drawRockSection(values,stability){
     const canvas=$("eaRockSection"); if(!canvas)return;
     const ctx=canvas.getContext("2d"); if(!ctx)return;
     const w=canvas.width,h=canvas.height;
     ctx.clearRect(0,0,w,h);
     ctx.fillStyle="#071522";ctx.fillRect(0,0,w,h);
-    const x=35,y=28,rw=w-70,rh=h-65;
-    const max=Math.max(0,...values), mean=values.reduce((s,v)=>s+v,0)/Math.max(1,values.length);
-    const anomaly=max>0?max/Math.max(mean,1e-9):0;
+    const mean=values.reduce((s,v)=>s+v,0)/Math.max(1,values.length);
+    const max=Math.max(0,...values);
+    const ratios=values.map(v=>max>0?v/max:0);
     const suspicious=values.filter(v=>v>mean*1.35).length;
-    // Stylized rock cross-section; the internal void symbol is explicitly illustrative.
-    ctx.save();ctx.beginPath();ctx.roundRect(x,y,rw,rh,28);ctx.clip();
-    const grad=ctx.createLinearGradient(0,y,0,y+rh);
-    grad.addColorStop(0,"#276a9b");grad.addColorStop(.48,"#a36b36");grad.addColorStop(1,"#70422e");
-    ctx.fillStyle=grad;ctx.fillRect(x,y,rw,rh);
-    ctx.globalAlpha=.35;
-    for(let i=1;i<5;i++){
-      const yy=y+i*rh/5;
-      ctx.strokeStyle=i%2?"#f2d4a0":"#b9e8ff";ctx.lineWidth=3;
-      ctx.beginPath();ctx.moveTo(x,yy);ctx.bezierCurveTo(x+rw*.28,yy-9,x+rw*.64,yy+11,x+rw,yy-3);ctx.stroke();
+    const candidate=suspicious>=2;
+    const cx=w*.49, top=48, bw=330, depth=112, bh=142;
+    const left=cx-bw/2, right=cx+bw/2, dx=depth*.62, dy=depth*.36;
+    const poly=(pts,fill,stroke="#8dbbd0")=>{
+      ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+      pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();
+      ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();
+    };
+    // Top surface and two visible sides create a restrained isometric block.
+    poly([[left,top+dy],[cx,top],[right,top+dy],[cx,top+depth]],"#367b9b","#9bd9ee");
+    poly([[left,top+dy],[cx,top+depth],[cx,top+depth+bh],[left,top+dy+bh]],"#27536a","#76b5c8");
+    poly([[cx,top+depth],[right,top+dy],[right,top+dy+bh],[cx,top+depth+bh]],"#173d54","#76b5c8");
+    // Layer bands on the front face are illustrative strata, not measured geology.
+    const layerColors=["#4e8d9b","#b18b4b","#8c655d"];
+    for(let k=0;k<3;k++){
+      const y1=top+dy+bh*k/3,y2=top+dy+bh*(k+1)/3;
+      poly([[left,y1],[cx,y1+depth*.0],[cx,y2],[left,y2]],layerColors[k],"#c2d5c9");
+      poly([[cx,y1],[right,y1-depth*.0],[right,y2],[cx,y2]],["#326b80","#8b713f","#6e4d4a"][k],"#9bb7b9");
     }
-    ctx.globalAlpha=1;
-    // A generic hypothesis marker, never positioned from pulse-time bins.
-    if(suspicious>=2){
-      const cx=x+rw*.56,cy=y+rh*.55,rx=rw*.13,ry=rh*.16;
-      ctx.setLineDash([8,5]);ctx.lineWidth=4;ctx.strokeStyle="#ffe16b";
-      ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,-.18,0,Math.PI*2);ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle="#111923";ctx.globalAlpha=.72;
-      ctx.beginPath();ctx.ellipse(cx,cy,rx*.83,ry*.82,-.18,0,Math.PI*2);ctx.fill();
-      ctx.globalAlpha=1;
-      ctx.fillStyle="#fff3b0";ctx.font="bold 13px Tahoma";ctx.textAlign="center";
-      ctx.fillText("ناهنجاری صوتی",cx,cy+ry+22);
-    }else{
-      ctx.fillStyle="#eaf4ff";ctx.font="bold 14px Tahoma";ctx.textAlign="center";
-      ctx.fillText("ناهنجاری تکرارشونده کافی ثبت نشد",x+rw/2,y+rh/2);
+    // A dotted candidate zone is deliberately centered: this dataset has no spatial coordinates.
+    if(candidate){
+      const vx=cx+12, vy=top+depth+bh*.55;
+      ctx.save();ctx.setLineDash([7,5]);ctx.lineWidth=4;ctx.strokeStyle="#ffe27a";
+      ctx.beginPath();ctx.ellipse(vx,vy,48,25,-.08,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle="#ffe9a8";ctx.font="bold 14px Tahoma";ctx.textAlign="center";
+      ctx.fillText("ناحیه فرضی",vx,vy+49);ctx.restore();
     }
-    ctx.restore();
-    ctx.strokeStyle="#c8e8ff";ctx.lineWidth=2;
-    ctx.beginPath();ctx.roundRect(x,y,rw,rh,28);ctx.stroke();
-    ctx.fillStyle="#fff";ctx.font="bold 14px Tahoma";ctx.textAlign="right";
-    ctx.fillText("مقطع مفهومی سنگ",w-12,17);
-    ctx.fillStyle="#d8e8f5";ctx.font="11px Tahoma";ctx.textAlign="center";
-    ctx.fillText("تغییر صوتی: "+suspicious+" از "+values.length+" بازه · پایداری "+stability+"٪",w/2,h-12);
+    // Measured signal evidence is displayed separately as a compact time strip.
+    const sx=40, sy=h-43, sw=w-80, gap=4, cell=(sw-gap*11)/12;
+    ratios.forEach((v,i)=>{
+      ctx.fillStyle="hsl("+(190-v*145)+",75%,"+(40+v*17)+"%)";
+      ctx.fillRect(sx+i*(cell+gap),sy,cell,13);
+    });
+    ctx.fillStyle="#d9eaf4";ctx.font="11px Tahoma";ctx.textAlign="center";
+    ctx.fillText("نوار پایین: اختلاف در ۱۲ بازه زمانی پالس · پایداری ثبت "+stability+"٪",w/2,h-12);
+    ctx.fillStyle="#eaf4ff";ctx.font="bold 14px Tahoma";ctx.textAlign="right";
+    ctx.fillText("مدل سه‌بعدی مفهومی",w-16,22);
+    ctx.fillStyle="#9fc4d8";ctx.font="10px Tahoma";ctx.textAlign="left";
+    ctx.fillText(candidate?"تغییر صوتی تکرارشونده دیده شد":"هنوز تغییر تکرارشونده کافی نیست",16,22);
   }
 
   async function echoStage(stage){
