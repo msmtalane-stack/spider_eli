@@ -543,8 +543,8 @@
       rounds.push(await captureEchoSingle());
     }
     const traces=Array.from({length:5},(_,pulse)=>Array.from({length:20},(_,sample)=>{
-      const values=rounds.map(run=>run.traces[pulse]?.[sample]||0);
-      return values.reduce((sum,v)=>sum+v,0)/values.length;
+      const values=rounds.map(run=>run.traces[pulse]?.[sample]||0).sort((a,b)=>a-b);
+      return values[1]||0;
     }));
     const values=traces.map(t=>t.reduce((sum,v)=>sum+v,0)/Math.max(1,t.length));
     const motionFlags=Array.from({length:5},(_,pulse)=>rounds.every(run=>run.motionFlags[pulse]));
@@ -555,7 +555,7 @@
       return Math.max(0,Math.min(100,100*(1-cv)));
     });
     const noiseScore=Math.round(repeatability.reduce((s,v)=>s+v,0)/repeatability.length);
-    return {values,traces,motionFlags,rounds,repeatability,noiseScore};
+    const validFlags=repeatability.map(score=>score>=45);\n    return {values,traces,motionFlags,rounds,repeatability,noiseScore,validFlags};
   }
   function echoMeta(){
     const number=id=>{const v=Number($(id)?.value);return Number.isFinite(v)?v:null;};
@@ -624,7 +624,7 @@
 
   function analyzeAdvancedEcho(reference,current){
     const a=reference.traces||[], b=current.traces||[];
-    const n=Math.min(a.length,b.length);
+    const pulseCount=Math.min(a.length,b.length);\n    const validIndices=Array.from({length:pulseCount},(_,i)=>i).filter(i=>(!reference.validFlags||reference.validFlags[i]!==false)&&(!current.validFlags||current.validFlags[i]!==false));\n    const n=validIndices.length;
     const all=[...a,...b].flat().filter(v=>Number.isFinite(v)&&v>=0);
     const peak=Math.max(0,...all);
     const floor=Math.max(peak*0.01,1e-6);
@@ -634,8 +634,8 @@
       return Math.sqrt(values.reduce((sum,v)=>sum+v*v,0)/values.length);
     };
     const pulseDeltas=[], baseLevels=[], targetLevels=[];
-    for(let i=0;i<n;i++){
-      const av=a[i]||[],bv=b[i]||[],m=Math.min(av.length,bv.length);
+    for(let j=0;j<n;j++){
+      const i=validIndices[j],av=a[i]||[],bv=b[i]||[],m=Math.min(av.length,bv.length);
       const ar=rms(av.slice(0,m)),br=rms(bv.slice(0,m));
       baseLevels.push(ar);targetLevels.push(br);
       const denom=Math.max(ar,br,floor);
@@ -738,13 +738,13 @@
         const result=echoAdvancedReference?analyzeAdvancedEcho(echoAdvancedReference,capture):{signedMean:0,absMean:0,stability:0};
         const metaMismatch=echoReferenceMeta&&["distanceCm","heightCm","angleDeg"].some(k=>echoReferenceMeta[k]!==null&&meta[k]!==null&&Math.abs(echoReferenceMeta[k]-meta[k])>(k==="angleDeg"?2:1));
         const profile=result.map||Array(12).fill(0);
-        const scan={meta,profile,absMean:result.absMean,stability:result.stability,repeatability:capture.noiseScore,motionStable:capture.motionFlags.filter(Boolean).length,referenceMeta:echoReferenceMeta,rawReference:echoAdvancedReference,rawTarget:capture};
+        const scan={meta,profile,absMean:result.absMean,stability:result.stability,repeatability:capture.noiseScore,motionStable:capture.motionFlags.filter(Boolean).length,validPulses:capture.validFlags.filter(Boolean).length,referenceMeta:echoReferenceMeta,rawReference:echoAdvancedReference,rawTarget:capture};
         echoLatestScan=scan; state.echoScans=Array.isArray(state.echoScans)?state.echoScans:[]; state.echoScans.push(scan); state.echoScans=state.echoScans.slice(-30); save();
         const delta=result.signedMean;
         $("echoMeterFill").style.width=Math.min(100,result.absMean)+"%";
         $("echoReadout").textContent="اختلاف متقارن میانگین: "+result.absMean.toFixed(1)+"٪ · جهت تغییر: "+(delta>0?"افزایش":delta<0?"کاهش":"بدون تغییر مشخص")+" · پالس‌های پایدار: "+capture.motionFlags.filter(Boolean).length+" از ۵ · این داده تصویر داخل سنگ نیست.";
         multiAngleResults[multiAngleIndex]=result.absMean;
-        const quality=Math.round((result.stability*.45)+(capture.noiseScore*.35)+(capture.motionFlags.filter(Boolean).length/5*20));
+        const quality=Math.round((result.stability*.45)+(capture.noiseScore*.35)+(capture.validFlags.filter(Boolean).length/5*20));
         const q=$("echoQuality"); if(q)q.textContent="کیفیت این جهت: "+quality+"٪"+(metaMismatch?" · هشدار: فاصله/ارتفاع/زاویه مرجع و هدف یکسان نیست":" · مشخصات ثبت شد");
         const refs=Array.isArray(state.echoMaterialRefs)?state.echoMaterialRefs:[];
         if(refs.length){const ranked=refs.map(ref=>({name:ref.name,score:compareEchoMaps(profile,ref.profile)})).filter(x=>x.score!==null).sort((x,y)=>y.score-x.score);const out=$("echoMaterialResult");if(out)out.textContent=ranked.length?"شباهت الگوی پاسخ با نمونه‌های ذخیره‌شده: "+ranked.slice(0,3).map(x=>x.name+" ("+x.score.toFixed(0)+"٪)").join("، ")+" · این شباهت جنس را اثبات نمی‌کند.":"نمونه مرجع قابل مقایسه نیست.";}
