@@ -109,39 +109,46 @@
     root.scrollTop = root.scrollHeight;
   }
   function coreUrl(path) { return state.apiUrl.replace(/\/+$/, "") + path; }
-  async function checkConnection(announce = false) {
-    if (!navigator.onLine) {
-      status("بدون اینترنت");
-      if (announce) say("اینترنت گوشی در دسترس نیست.", false);
-      return false;
-    }
-    status("در حال بررسی هسته...");
-    let timer;
+  async function coreRequest(path, options = {}, timeoutMs = 30000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const url = coreUrl("/health") + "?_=" + Date.now();
-      const request = fetch(url, {
-        method: "GET",
+      const response = await fetch(coreUrl(path), {
+        ...options,
         cache: "no-store",
         mode: "cors",
+        signal: controller.signal
+      });
+      const raw = await response.text();
+      let data = {};
+      try { data = raw ? JSON.parse(raw) : {}; }
+      catch (_) { throw new Error("پاسخ هسته JSON معتبر نیست؛ نشانی هسته یا سرویس اشتباه است."); }
+      if (!response.ok) throw new Error(data.error || data.message || ("HTTP " + response.status));
+      return data;
+    } catch (error) {
+      if (error?.name === "AbortError") throw new Error("پاسخ هسته در زمان تعیین‌شده نرسید.");
+      if (error instanceof TypeError) throw new Error("ارتباط شبکه یا مجوز CORS برقرار نشد؛ اینترنت و نشانی هسته را بررسی کن.");
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async function checkConnection(announce = false) {
+    status("در حال بررسی هسته...");
+    try {
+      const data = await coreRequest("/health?_=" + Date.now(), {
+        method: "GET",
         headers: { "Accept": "application/json" }
-      });
-      const timeout = new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error("زمان پاسخ هسته بیشتر از ۸ ثانیه شد.")), 8000);
-      });
-      const response = await Promise.race([request, timeout]);
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      const data = await response.json();
+      }, 10000);
       if (!data || data.ok !== true) throw new Error(data?.error || "پاسخ سلامت هسته معتبر نیست.");
       status(data.configured ? "هسته آماده · Gemini" : "هسته آنلاین · کلید تنظیم نیست");
       if (announce) say(data.configured ? "هسته الی آنلاین است." : "هسته آنلاین است، اما کلید Gemini تنظیم نشده است.");
       return Boolean(data.configured);
     } catch (error) {
       const reason = error?.message || "خطای ناشناخته";
-      status(reason.includes("۸ ثانیه") ? "پاسخ هسته دیر شد" : ("اتصال ناموفق: " + reason.slice(0, 34)));
+      status("اتصال ناموفق: " + reason.slice(0, 34));
       if (announce) say("بررسی هسته ناموفق بود: " + reason, false);
       return false;
-    } finally {
-      if (timer) clearTimeout(timer);
     }
   }
   function addMessage(role, content) {
@@ -173,21 +180,19 @@
   }
   async function postVision(message) {
     const image = await imageFromCamera();
-    const response = await fetch(coreUrl("/api/vision"), {
-      method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
+    const data = await coreRequest("/api/vision", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ message, image, history: state.messages.slice(-10), memories: state.memories.slice(-20) })
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    }, 45000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
   async function postChat(message) {
-    const response = await fetch(coreUrl("/api/chat"), {
-      method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
+    const data = await coreRequest("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ message, history: state.messages.slice(-16), memories: state.memories.slice(-20) })
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    }, 35000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
   function setBlankMode(enabled) {
