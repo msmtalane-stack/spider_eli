@@ -78,13 +78,13 @@
     </section>
 
     <section class="echo-section-view" aria-label="مدل سه‌بعدی مفهومی سنگ">
-      <div class="echo-advanced-head"><b>۷. مدل سه‌بعدی سنگ · ELI</b><small>پوسته نیمه‌شفاف، برش دید، لایه‌های شماتیک و نشانگرهای پنج جهت</small></div>
+      <div class="echo-advanced-head"><b>۷. مدل سه‌بعدی سنگ · ELI</b><small>نمای سه‌بعدی پنج‌جهته، حجم‌های پاسخ مستقل و نشانگرهای شدت هر جهت</small></div>
       <div class="rock-toolbar" aria-label="کنترل مدل سه‌بعدی">
         <button id="rockZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
         <button id="rockReset" type="button">بازنشانی نما</button>
         <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
       </div>
-      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل هندسی سه‌بعدی سنگ با برش لایه‌ای؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">پس از ثبت داده، حجم شماتیک ناهنجاری احتمالی نمایش داده می‌شود.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل شماتیک"><span>پوسته نیمه‌شفاف</span><span>لایه‌های هندسی</span><span>مرکز شماتیک</span><span>نشانگرها: شدت اختلاف هر جهت</span></div><small class="rock-depth-scale">مقیاس عمق نمایشی: ۰٪ سطح · ۲۵٪ لایه بیرونی · ۵۰٪ میانی · ۷۵٪ داخلی · ۱۰۰٪ مرکز؛ این مقیاس هندسی و بدون واحد فیزیکی است.</small><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">اطمینان نمایش = پایداری تکرار پالس‌ها؛ نه احتمال وجود ترک یا حفره. مقیاس عمق واقعی از این داده قابل محاسبه نیست.</small>
+      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل هندسی سه‌بعدی سنگ با برش لایه‌ای؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">پس از ثبت داده، حجم شماتیک ناهنجاری احتمالی نمایش داده می‌شود.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل شماتیک"><span>پوسته نیمه‌شفاف</span><span>لایه‌های هندسی</span><span>مرکز شماتیک</span><span>پنج حجم پیرامونی: شدت پاسخ هر جهت</span></div><small class="rock-depth-scale">مقیاس عمق نمایشی: ۰٪ سطح · ۲۵٪ لایه بیرونی · ۵۰٪ میانی · ۷۵٪ داخلی · ۱۰۰٪ مرکز؛ این مقیاس هندسی و بدون واحد فیزیکی است.</small><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">اطمینان نمایش = پایداری تکرار پالس‌ها؛ نه احتمال وجود ترک یا حفره. مقیاس عمق واقعی از این داده قابل محاسبه نیست.</small>
       <p>پوسته نیمه‌شفاف است تا لایه‌های هندسی داخل مدل دیده شوند. نشانگرهای اطراف مدل فقط شدت اختلاف ثبت‌شده در پنج جهت را نمایش می‌دهند؛ جای آن‌ها مختصات عیب نیست. لایه‌ها و شکل داخلی شماتیک‌اند و داده فعلی عمق واقعی، محل ترک یا حفره را اندازه نمی‌گیرد.</p>
     </section>
 
@@ -129,7 +129,7 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./rock3d.js?v=20261215-6"></script>
+  <script src="./rock3d.js?v=20261215-7"></script>
   <script src="./app.js?v=20261215-13" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
