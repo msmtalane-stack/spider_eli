@@ -596,9 +596,11 @@
 
   // Responsive isometric rock visualization. Signal bins remain temporal evidence,
   // not spatial coordinates; the cutaway strata are explicitly illustrative.
+  let rockAngle=0,rockZoom=1,rockLastValues=Array(12).fill(0),rockLastStability=0,rockPointer=null;
   function drawRockSection(values,stability){
     const canvas=$("eaRockSection"); if(!canvas)return;
     const ctx=canvas.getContext("2d"); if(!ctx)return;
+    rockLastValues=values.slice(); rockLastStability=stability;
     const w=canvas.width,h=canvas.height;
     ctx.clearRect(0,0,w,h);
     const bg=ctx.createLinearGradient(0,0,w,h);
@@ -607,29 +609,30 @@
     const max=Math.max(0,...values),mean=values.reduce((s,v)=>s+v,0)/Math.max(1,values.length);
     const ratios=values.map(v=>max>0?v/max:0);
     const repeated=values.filter(v=>v>mean*1.35).length>=2;
-    const scale=Math.min(1,(w-90)/570,(h-100)/245);
-    ctx.save();ctx.translate((w-570*scale)/2,34);ctx.scale(scale,scale);
+    const scale=Math.min(1,(w-90)/570,(h-100)/245)*rockZoom;
+    ctx.save();
+    ctx.translate(w/2,165);
+    const c=Math.cos(rockAngle),s=Math.sin(rockAngle);
+    ctx.transform(c,s*.22,-s*.22,c,0,0);
+    ctx.scale(scale,scale);
+    ctx.translate(-365,-143);
     const poly=(pts,fill,stroke="#8ac8dc",line=2)=>{
       ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));
       ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=line;ctx.stroke();
     };
-    // Ambient acoustic wave rings outside the rock.
     ctx.save();ctx.strokeStyle="#39c5d7";ctx.globalAlpha=.5;ctx.lineWidth=2;
     [34,54,74].forEach(r=>{ctx.beginPath();ctx.ellipse(70,126,r,56,0,Math.PI*.72,Math.PI*1.28);ctx.stroke();});
     ctx.restore();
-    // Main isometric rock: top, left/front and right side.
     const A=[165,55],B=[365,0],C=[565,55],D=[365,116],E=[165,225],F=[365,286],G=[565,225];
     poly([A,B,C,D],"#438da7","#a8e3f2",3);
     poly([A,D,F,E],"#315e70","#8bc6d8",3);
     poly([D,C,G,F],"#1b465e","#75b5cb",3);
-    // Natural-looking strata across front and right faces (conceptual only).
     const bands=["#497d7b","#9b8048","#765b61","#456b82"];
     for(let i=0;i<4;i++){
       const y1=116+i*42,y2=y1+42;
       poly([[165,y1],[365,y1],[365,y2],[165,y2]],bands[i],"#a4c5c6",1);
       poly([[365,y1],[565,y1-61],[565,y2-61],[365,y2]],["#356d78","#876d43","#674d56","#36586d"][i],"#8ab1bd",1);
     }
-    // A translucent cutaway window reveals illustrative strata, not a detected cavity.
     ctx.save();ctx.globalAlpha=.88;
     poly([[245,137],[365,103],[485,137],[365,172]],"#8ac4c9","#d4f5ef",2);
     poly([[245,137],[365,172],[365,238],[245,203]],"#547e83","#b6d5cb",2);
@@ -641,8 +644,6 @@
       ctx.strokeStyle="#e5d39a";ctx.lineWidth=3;ctx.stroke();
     }
     ctx.restore();
-    // If repeatable differences exist, mark the rock's outside as acoustically changed.
-    // Do not place a fake cavity marker because time bins do not provide spatial location.
     if(repeated){
       ctx.save();ctx.strokeStyle="#ffd36f";ctx.lineWidth=4;ctx.setLineDash([8,6]);
       ctx.beginPath();ctx.ellipse(365,143,145,82,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
@@ -650,7 +651,6 @@
       ctx.fillText("تغییر پاسخ صوتی",365,253);ctx.restore();
     }
     ctx.restore();
-    // Measured temporal bins are kept in a separate, clearly labelled strip.
     const sx=24,sy=h-43,sw=w-48,gap=3,cell=(sw-gap*11)/12;
     ratios.forEach((v,i)=>{
       ctx.fillStyle="hsl("+(190-v*145)+",75%,"+(40+v*17)+"%)";
@@ -659,9 +659,32 @@
     ctx.fillStyle="#d9eaf4";ctx.font="11px Tahoma";ctx.textAlign="center";
     ctx.fillText("۱۲ بازه زمانی پاسخ صوتی · پایداری ثبت "+stability+"٪",w/2,h-12);
     ctx.fillStyle="#f1f7fc";ctx.font="bold 14px Tahoma";ctx.textAlign="right";
-    ctx.fillText("نمای سه‌بعدی مفهومی سنگ",w-14,19);
+    ctx.fillText("مدل سه‌بعدی تعاملی سنگ",w-14,19);
     ctx.fillStyle="#9fc4d8";ctx.font="10px Tahoma";ctx.textAlign="left";
-    ctx.fillText(repeated?"اختلاف صوتی تکرارشونده":"اختلاف تکرارشونده کافی نیست",14,19);
+    ctx.fillText(repeated?"تغییر صوتی در چند بازه":"در انتظار اختلاف تکرارشونده",14,19);
+    ctx.fillStyle="#b8d5e5";ctx.font="10px Tahoma";ctx.textAlign="center";
+    ctx.fillText("بکش = چرخش · دو انگشت/چرخ ماوس = بزرگ‌نمایی",w/2,39);
+  }
+  function changeRockZoom(delta){rockZoom=Math.max(.72,Math.min(1.55,rockZoom+delta));drawRockSection(rockLastValues,rockLastStability);}
+  function resetRockView(){rockAngle=0;rockZoom=1;drawRockSection(rockLastValues,rockLastStability);}
+  function initRockControls(){
+    const canvas=$("eaRockSection");if(!canvas||canvas.dataset.controlsReady)return;
+    canvas.dataset.controlsReady="1";
+    canvas.style.touchAction="none";
+    canvas.addEventListener("pointerdown",e=>{rockPointer={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);});
+    canvas.addEventListener("pointermove",e=>{
+      if(!rockPointer||rockPointer.id!==e.pointerId)return;
+      rockAngle+=(e.clientX-rockPointer.x)*.012;
+      rockZoom=Math.max(.72,Math.min(1.55,rockZoom-(e.clientY-rockPointer.y)*.0015));
+      rockPointer={x:e.clientX,y:e.clientY,id:e.pointerId};
+      drawRockSection(rockLastValues,rockLastStability);
+    });
+    const finish=()=>{rockPointer=null;};
+    canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish);
+    canvas.addEventListener("wheel",e=>{e.preventDefault();changeRockZoom(e.deltaY<0?.06:-.06);},{passive:false});
+    $("rockZoomIn")?.addEventListener("click",()=>changeRockZoom(.12));
+    $("rockZoomOut")?.addEventListener("click",()=>changeRockZoom(-.12));
+    $("rockReset")?.addEventListener("click",resetRockView);
   }
 
   async function echoStage(stage){
@@ -692,6 +715,7 @@
   $("echoTarget").addEventListener("click",()=>echoStage("target"));
   window.addEventListener("pagehide",()=>{if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
 
+  initRockControls();
   applyHiddenButtons();
   renderConversation();
   checkConnection(false);
