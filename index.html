@@ -103,6 +103,12 @@
     <strong>ELI</strong>
     <small>صفحه خالی است · برای بازگشت بگو «الی برگرد»</small>
   </div>
-  <script src="./app.js?v=20261215-2"></script>
+  <script>
+    window.addEventListener("error", function(event) {
+      const node = document.getElementById("connectionStatus");
+      if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
+    });
+  </script>
+  <script src="./app.js?v=20261215-2" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
