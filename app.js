@@ -559,7 +559,7 @@
     return {values,traces,motionFlags,rounds,repeatability,noiseScore,validFlags};
   }
   function echoMeta(){
-    const number=id=>{const v=Number($(id)?.value);return Number.isFinite(v)?v:null;};
+    const number=id=>{const raw=$(id)?.value;if(raw===""||raw==null)return null;const v=Number(raw);return Number.isFinite(v)?v:null;};
     return {distanceCm:number("echoDistance"),heightCm:number("echoHeight"),angleDeg:number("echoAngle"),capturedAt:new Date().toISOString()};
   }
   function compareEchoMaps(a,b){
