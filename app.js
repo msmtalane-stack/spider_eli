@@ -657,8 +657,8 @@
     const bins=12,map=[];
     for(let k=0;k<bins;k++){
       let d=0,c=0;
-      for(let i=0;i<n;i++){
-        const av=a[i]||[],bv=b[i]||[],m=Math.min(av.length,bv.length);
+      for(let j=0;j<n;j++){
+        const i=validIndices[j],av=a[i]||[],bv=b[i]||[],m=Math.min(av.length,bv.length);
         const lo=Math.floor(k*m/bins),hi=Math.max(lo+1,Math.floor((k+1)*m/bins));
         for(let j=lo;j<Math.min(hi,m);j++){d+=Math.abs(bv[j]-av[j]);c++;}
       }
