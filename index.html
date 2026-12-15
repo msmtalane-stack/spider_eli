@@ -77,7 +77,7 @@
         <button id="rockReset" type="button">بازنشانی نما</button>
         <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
       </div>
-      <canvas id="eaRockSection" width="640" height="340" role="img" aria-label="مدل سه‌بعدی تعاملی سنگ؛ برای چرخاندن بکش و برای بزرگ‌نمایی از کنترل‌ها استفاده کن"></canvas>
+      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل هندسی سه‌بعدی سنگ با برش لایه‌ای؛ برای چرخش دو محوره بکش"></canvas><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div>
       <p>لایه‌های داخل سنگ برای نمایش مفهومی هستند و از پالس اندازه‌گیری نشده‌اند. خط زرد فقط تغییر تکرارشونده پاسخ صوتی را روی بدنه نشان می‌دهد، نه حفره واقعی یا محل آن. نوار پایین داده ۱۲ بازه زمانی است. برای اثبات تشخیص حفره باید سنگی با حفره معلوم آزمایش و نتیجه با محل واقعی آن تطبیق داده شود.</p>
     </section>
 
@@ -121,6 +121,7 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./app.js?v=20261215-10" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./rock3d.js?v=20261215-1"></script>
+  <script src="./app.js?v=20261215-11" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
