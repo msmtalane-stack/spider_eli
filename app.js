@@ -402,6 +402,58 @@
   window.addEventListener("online", () => checkConnection(false));
   window.addEventListener("offline", () => status("بدون اینترنت"));
   document.addEventListener("visibilitychange", () => { if (document.hidden) { stopVisionLoop(); } else if ($("analysisToggle").checked && stream) startVisionLoop(); });
+
+  // ECHO EYE: experimental room-acoustic comparison, not subsurface imaging.
+  let echoContext=null, echoStream=null, echoReference=null;
+  async function captureEchoLevel(){
+    if(!navigator.mediaDevices?.getUserMedia) throw new Error("دسترسی میکروفون پشتیبانی نمی‌شود.");
+    if(!echoContext) echoContext=new (window.AudioContext||window.webkitAudioContext)();
+    await echoContext.resume();
+    if(!echoStream) echoStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const source=echoContext.createMediaStreamSource(echoStream), analyser=echoContext.createAnalyser();
+    analyser.fftSize=2048; source.connect(analyser);
+    const buffer=new Float32Array(analyser.fftSize), values=[];
+    for(let n=0;n<5;n++){
+      $("echoStatus").textContent="ارسال پالس صوتی · "+(n+1)+" از ۵";
+      const osc=echoContext.createOscillator(), gain=echoContext.createGain();
+      osc.type="sine"; osc.frequency.setValueAtTime(900,echoContext.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(4200,echoContext.currentTime+.16);
+      gain.gain.setValueAtTime(.0001,echoContext.currentTime);
+      gain.gain.linearRampToValueAtTime(.10,echoContext.currentTime+.015);
+      gain.gain.setValueAtTime(.0001,echoContext.currentTime+.16);
+      osc.connect(gain); gain.connect(echoContext.destination); osc.start(); osc.stop(echoContext.currentTime+.17);
+      await new Promise(resolve=>setTimeout(resolve,240));
+      let sum=0,count=0,until=performance.now()+260;
+      while(performance.now()<until){analyser.getFloatTimeDomainData(buffer);for(let i=0;i<buffer.length;i++){sum+=buffer[i]*buffer[i];count++;}await new Promise(resolve=>setTimeout(resolve,25));}
+      values.push(Math.sqrt(sum/Math.max(1,count)));
+      await new Promise(resolve=>setTimeout(resolve,180));
+    }
+    source.disconnect(); values.sort((a,b)=>a-b); return values[2];
+  }
+  async function echoStage(stage){
+    const a=$("echoBaseline"),b=$("echoTarget"); a.disabled=b.disabled=true;
+    try{
+      if(stage==="target"&&echoReference===null) throw new Error("ابتدا مرجع را ثبت کن.");
+      $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
+      const level=await captureEchoLevel();
+      if(stage==="baseline"){
+        echoReference=level;
+        $("echoReadout").textContent="مرجع ثبت شد. حالا جسم کوچک را پشت همان سنگ بگذار؛ سنگ و گوشی را جابه‌جا نکن و مرحله دوم را اجرا کن.";
+        $("echoMeterFill").style.width="0%";
+        $("echoStatus").textContent="مرجع ثبت شد.";
+      }else{
+        const delta=(level-echoReference)/Math.max(echoReference,.000001)*100;
+        $("echoMeterFill").style.width=Math.min(100,Math.abs(delta))+"%";
+        $("echoReadout").textContent="تغییر سطح صدای دریافتی نسبت به مرجع: "+(delta>=0?"+":"")+delta.toFixed(1)+"٪. این فقط تغییر آکوستیکی اتاق است و وجود جسم پشت سنگ را اثبات نمی‌کند.";
+        $("echoStatus").textContent="مقایسه تمام شد. چند بار با جای ثابت تکرار کن؛ بازتاب اتاق، سنگ و پردازش صوت گوشی روی نتیجه اثر می‌گذارند.";
+      }
+    }catch(error){$("echoStatus").textContent="آزمایش انجام نشد: "+error.message;}
+    finally{a.disabled=b.disabled=false;}
+  }
+  $("echoBaseline").addEventListener("click",()=>echoStage("baseline"));
+  $("echoTarget").addEventListener("click",()=>echoStage("target"));
+  window.addEventListener("pagehide",()=>{if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
+
   applyHiddenButtons();
   renderConversation();
   checkConnection(false);
