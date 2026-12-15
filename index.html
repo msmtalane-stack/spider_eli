@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=20261215-3">
+  <link rel="stylesheet" href="./style.css?v=20261215-4">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -43,6 +43,11 @@
     </section>
 
 
+    <section id="echoWorkspace" class="tool-workspace hidden" aria-label="فضای کاری پژواک سنگ">
+      <div class="workspace-header">
+        <button id="echoWorkspaceBack" class="secondary-button" type="button">بازگشت به تنظیمات</button>
+        <div><b>پژواک سنگ</b><small>نسخه فعلی پنج‌پژواکی · مستقل از چت و اسکنر جدید</small></div>
+      </div>
     <section class="echo-panel" aria-label="آزمایش پژواک ECHO EYE">
       <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>ثبت پنج‌پالس با کنترل لرزش گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
       <p class="echo-warning">این آزمایش فقط بازتاب صوتی محیط را اندازه می‌گیرد؛ تشخیص جسم پشت سنگ یا ساختار داخلی با گوشی تضمین‌شدنی نیست.</p>
@@ -88,6 +93,28 @@
       <p>پوسته نیمه‌شفاف است تا لایه‌های هندسی داخل مدل دیده شوند. نشانگرهای اطراف مدل فقط شدت اختلاف ثبت‌شده در پنج جهت را نمایش می‌دهند؛ جای آن‌ها مختصات عیب نیست. لایه‌ها و شکل داخلی شماتیک‌اند و داده فعلی عمق واقعی، محل ترک یا حفره را اندازه نمی‌گیرد.</p>
     </section>
 
+    </section>
+
+    <section id="scannerWorkspace" class="tool-workspace hidden" aria-label="فضای کاری اسکنر فلز و زمین">
+      <div class="workspace-header">
+        <button id="scannerWorkspaceBack" class="secondary-button" type="button">بازگشت به تنظیمات</button>
+        <div><b>اسکنر فلز و زمین · ELI</b><small>ماژول سخت‌افزاری مستقل</small></div>
+      </div>
+      <div class="scanner-intro">
+        <div class="scanner-orb">ELI</div>
+        <h2>مرکز اسکن زیرسطحی</h2>
+        <p>این بخش از گفت‌وگوی الی و پژواک فعلی جداست. پس از ساخت و اتصال سخت‌افزار، داده واقعی حسگرها در همین محیط نمایش داده می‌شود.</p>
+      </div>
+      <div class="scanner-module-grid">
+        <article><b>فلزیاب VLF / PI</b><strong>طلا · مس · آهن</strong><small>تشخیص و نقطه‌زنی احتمالی فلزات</small></article>
+        <article><b>GPR</b><strong>ساختار زمین</strong><small>بررسی لایه‌ها و ناهنجاری‌های زیرسطحی</small></article>
+        <article><b>اتصال سخت‌افزار</b><strong>USB-C و Bluetooth</strong><small>وضعیت اتصال پس از پیاده‌سازی در اینجا نشان داده می‌شود.</small></article>
+        <article><b>نمایش سه‌بعدی</b><strong>بازسازی داده اسکن</strong><small>پس از دریافت داده کالیبره‌شده و موقعیت‌های اسکن فعال می‌شود.</small></article>
+      </div>
+      <div class="scanner-status" id="scannerHardwareStatus">سخت‌افزار هنوز متصل نیست · این صفحه فعلاً رابط مستقل و آماده توسعه است.</div>
+      <p class="scanner-note">تشخیص جنس فلز و عمق، تخمینی است و به نوع حسگر، شرایط زمین و کالیبراسیون وابسته خواهد بود. این رابط در حال حاضر به حسگر واقعی وصل نیست.</p>
+    </section>
+
     <section class="conversation-panel">
       <div class="section-heading"><div><b>گفت‌وگو با الی</b><small>می‌توانی هنگام روشن‌بودن دوربین سؤال بپرسی</small></div><button id="stopSpeaking" class="text-button">توقف صدا</button></div>
       <div id="conversationHistory" class="conversation-history" aria-live="polite">
@@ -107,6 +134,12 @@
     <div class="settings-card">
       <header><div><b>تنظیمات ELI</b><small>اتصال، صدا و داده‌ها</small></div><button id="closeSettings" class="icon-button">✕</button></header>
       <label>نشانی هسته ELI<input id="apiUrl" type="url" value="https://eli-core.msmtalane.workers.dev" autocomplete="url"></label>
+      <div class="settings-tool-group">
+        <b>ابزارهای اسکن</b>
+        <small>هر ابزار فضای کاری و نتایج مستقل خودش را دارد.</small>
+        <button id="openScannerWorkspace" class="secondary-button" type="button">اسکنر فلز و زمین</button>
+        <button id="openEchoWorkspace" class="secondary-button" type="button">پژواک سنگ · پنج‌پالسی</button>
+      </div>
       <label class="check-row"><input id="voiceEnabled" type="checkbox" checked><span>پاسخ صوتی الی فعال باشد</span></label>
       <div class="settings-actions">
         <button id="checkConnection" class="secondary-button">بررسی اتصال</button>
@@ -130,6 +163,6 @@
     });
   </script>
   <script src="./rock3d.js?v=20261215-8"></script>
-  <script src="./app.js?v=20261215-17" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261215-18" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
