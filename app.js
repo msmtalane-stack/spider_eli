@@ -487,44 +487,66 @@
   function analyzeAdvancedEcho(reference,current){
     const a=reference.traces||[], b=current.traces||[];
     const n=Math.min(a.length,b.length);
-    const pulseDeltas=[];
+    const all=[...a,...b].flat().filter(v=>Number.isFinite(v)&&v>=0);
+    const peak=Math.max(0,...all);
+    const floor=Math.max(peak*0.01,1e-6);
+    const rms=trace=>{
+      const values=(trace||[]).filter(v=>Number.isFinite(v));
+      if(!values.length)return 0;
+      return Math.sqrt(values.reduce((sum,v)=>sum+v*v,0)/values.length);
+    };
+    const pulseDeltas=[], baseLevels=[], targetLevels=[];
     for(let i=0;i<n;i++){
       const av=a[i]||[],bv=b[i]||[],m=Math.min(av.length,bv.length);
-      let diff=0,base=0;
-      for(let j=0;j<m;j++){diff+=Math.abs(bv[j]-av[j]);base+=Math.abs(av[j]);}
-      pulseDeltas.push(base?diff/base*100:0);
+      const ar=rms(av.slice(0,m)),br=rms(bv.slice(0,m));
+      baseLevels.push(ar);targetLevels.push(br);
+      const denom=Math.max(ar,br,floor);
+      pulseDeltas.push(denom>0?(br-ar)/denom*100:0);
     }
-    const avg=pulseDeltas.reduce((s,v)=>s+v,0)/Math.max(1,pulseDeltas.length);
-    const mean=pulseDeltas.reduce((s,v)=>s+v,0)/Math.max(1,pulseDeltas.length);
-    const variance=pulseDeltas.reduce((s,v)=>s+(v-mean)**2,0)/Math.max(1,pulseDeltas.length);
-    const cv=Math.sqrt(variance)/Math.max(1,Math.abs(mean));
-    const confidence=Math.max(0,Math.min(99,Math.round(100/(1+cv*3))));
-    const bins=12, map=[];
+    const signedMean=pulseDeltas.length?pulseDeltas.reduce((s,v)=>s+v,0)/pulseDeltas.length:0;
+    const absMean=pulseDeltas.length?pulseDeltas.reduce((s,v)=>s+Math.abs(v),0)/pulseDeltas.length:0;
+    const cv=values=>{
+      if(values.length<2)return 1;
+      const mean=values.reduce((s,v)=>s+v,0)/values.length;
+      if(mean<=floor)return 1;
+      const variance=values.reduce((s,v)=>s+(v-mean)**2,0)/values.length;
+      return Math.sqrt(variance)/mean;
+    };
+    const stability=Math.max(0,Math.min(100,Math.round(100*(1-Math.min(1,(cv(baseLevels)+cv(targetLevels))/2)))));
+    const bins=12,map=[];
     for(let k=0;k<bins;k++){
       let d=0,c=0;
       for(let i=0;i<n;i++){
-        const av=a[i]||[],bv=b[i]||[];
-        const start=Math.floor(k*av.length/bins),end=Math.max(start+1,Math.floor((k+1)*av.length/bins));
-        for(let j=start;j<Math.min(end,av.length,bv.length);j++){d+=Math.abs(bv[j]-av[j]);c++;}
+        const av=a[i]||[],bv=b[i]||[],m=Math.min(av.length,bv.length);
+        const lo=Math.floor(k*m/bins),hi=Math.max(lo+1,Math.floor((k+1)*m/bins));
+        for(let j=lo;j<Math.min(hi,m);j++){d+=Math.abs(bv[j]-av[j]);c++;}
       }
       map.push(c?d/c:0);
     }
-    const max=Math.max(1e-9,...map),canvas=$("eaMap"),ctx=canvas&&canvas.getContext("2d");
-    if(ctx){ctx.clearRect(0,0,canvas.width,canvas.height);map.forEach((v,i)=>{const h=8+(v/max)*70;ctx.fillStyle="hsl("+(190-(v/max)*150)+",75%,55%)";ctx.fillRect(i*25+2,100-h,20,h);});}
+    const max=Math.max(0,...map),canvas=$("eaMap"),ctx=canvas&&canvas.getContext("2d");
+    if(ctx){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      map.forEach((v,i)=>{
+        const ratio=max>floor?v/max:0,h=ratio*70;
+        ctx.fillStyle="hsl("+(190-ratio*150)+",75%,55%)";
+        ctx.fillRect(i*25+2,100-h,20,h);
+      });
+    }
     const sorted=map.map((v,i)=>({v,i})).sort((x,y)=>y.v-x.v);
-    const anomaly=sorted[0]&&sorted[0].v>0?("بازه "+(sorted[0].i+1)+" از ۱۲"):"تغییر مشخصی دیده نشد";
+    const anomaly=max>floor&&sorted[0]&&sorted[0].v>floor?("بازه "+(sorted[0].i+1)+" از ۱۲"):"تغییر مشخصی دیده نشد";
     const bandNames=["ابتدای پالس","میانه پالس","انتهای پالس"],bands=[];
     for(let k=0;k<3;k++){
       const lo=Math.floor(k/3*map.length),hi=Math.floor((k+1)/3*map.length);
       const vals=map.slice(lo,hi),v=vals.reduce((s,x)=>s+x,0)/Math.max(1,vals.length);
-      bands.push(bandNames[k]+": "+(v/max*100).toFixed(0)+"٪");
+      bands.push(bandNames[k]+": "+(max>floor?(v/max*100).toFixed(0):"0")+"٪");
     }
-    $("eaMulti").textContent=n+" پالس · میانگین اختلاف "+avg.toFixed(1)+"٪";
-    $("eaChange").textContent=(avg>0?"+":"")+avg.toFixed(1)+"٪ اختلاف موج";
+    $("eaMulti").textContent=n+" پالس · اختلاف متقارن میانگین "+absMean.toFixed(1)+"٪";
+    $("eaChange").textContent=(signedMean>0?"+":"")+signedMean.toFixed(1)+"٪ تغییر متقارن";
     $("eaAnomaly").textContent=anomaly;
     $("eaBands").textContent=bands.join(" | ");
-    $("eaConfidence").textContent=confidence+"٪ تکرارپذیری نسبی";
-    $("eaNotice").textContent="این شاخص‌ها تغییرات صوتی ثبت‌شده را خلاصه می‌کنند. بازتاب اتاق، فاصله، زاویه، بلندی بلندگو و کنترل خودکار گوشی می‌توانند نتیجه را تغییر دهند؛ از آن‌ها وجود ترک، حفره یا لایه واقعی نتیجه‌گیری نمی‌شود.";
+    $("eaConfidence").textContent=stability+"٪ پایداری ثبت‌ها";
+    $("eaNotice").textContent="درصد اختلاف اکنون متقارن و محدود به بازه صفر تا ۱۰۰ است؛ پایداری از پراکندگی پنج پالس در هر ثبت محاسبه می‌شود، نه احتمال وجود حفره. بازتاب اتاق، فاصله، زاویه و کنترل خودکار گوشی همچنان روی نتیجه اثر دارند.";
+    return {signedMean,absMean,stability,pulseDeltas};
   }
 
   async function echoStage(stage){
@@ -540,11 +562,10 @@
         $("echoMeterFill").style.width="0%";
         $("echoStatus").textContent="مرجع ثبت شد؛ حالا جسم را پشت سنگ بگذار.";
       }else{
-        const deltas=level.map((v,i)=>(v-echoReference[i])/Math.max(echoReference[i],.000001)*100);
-        if(echoAdvancedReference) analyzeAdvancedEcho(echoAdvancedReference,capture);
-        const delta=deltas.reduce((sum,v)=>sum+v,0)/deltas.length;
-        $("echoMeterFill").style.width=Math.min(100,Math.abs(delta))+"%";
-        $("echoReadout").textContent="میانگین تغییر شدت: "+(delta>=0?"+":"")+delta.toFixed(1)+"٪ · نمودار، پنج ردّ شدت صوت است؛ تصویر داخل سنگ نیست.";
+        const result=echoAdvancedReference?analyzeAdvancedEcho(echoAdvancedReference,capture):{signedMean:0,absMean:0,stability:0};
+        const delta=result.signedMean;
+        $("echoMeterFill").style.width=Math.min(100,result.absMean)+"%";
+        $("echoReadout").textContent="اختلاف متقارن میانگین: "+result.absMean.toFixed(1)+"٪ · جهت تغییر: "+(delta>0?"افزایش":delta<0?"کاهش":"بدون تغییر مشخص")+" · نمودار تصویر داخل سنگ نیست.";
         $("echoStatus").textContent="مقایسه ثبت شد.";
       }
     }catch(error){$("echoStatus").textContent="آزمایش انجام نشد: "+error.message;}
