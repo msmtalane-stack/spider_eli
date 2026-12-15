@@ -552,48 +552,51 @@
 
 
   // Visualizes measured pulse-time differences as a schematic, not a literal scan of internal geometry.
+  // Hypothesis display only: acoustic time bins do not locate a physical cavity.
   function drawRockSection(values,stability){
     const canvas=$("eaRockSection"); if(!canvas)return;
     const ctx=canvas.getContext("2d"); if(!ctx)return;
     const w=canvas.width,h=canvas.height;
     ctx.clearRect(0,0,w,h);
     ctx.fillStyle="#071522";ctx.fillRect(0,0,w,h);
-    const x=28,y=20,rw=w-56,rh=h-40;
-    ctx.save();
-    ctx.beginPath();ctx.roundRect(x,y,rw,rh,24);ctx.clip();
-    const bands=[
-      {label:"ابتدای پالس",color:"#1677bd"},
-      {label:"میانه پالس",color:"#b87920"},
-      {label:"انتهای پالس",color:"#a83d35"}
-    ];
-    bands.forEach((band,i)=>{
-      const by=y+i*rh/3,bh=rh/3+1;
-      ctx.fillStyle=band.color;ctx.globalAlpha=.72;ctx.fillRect(x,by,rw,bh);
+    const x=35,y=28,rw=w-70,rh=h-65;
+    const max=Math.max(0,...values), mean=values.reduce((s,v)=>s+v,0)/Math.max(1,values.length);
+    const anomaly=max>0?max/Math.max(mean,1e-9):0;
+    const suspicious=values.filter(v=>v>mean*1.35).length;
+    // Stylized rock cross-section; the internal void symbol is explicitly illustrative.
+    ctx.save();ctx.beginPath();ctx.roundRect(x,y,rw,rh,28);ctx.clip();
+    const grad=ctx.createLinearGradient(0,y,0,y+rh);
+    grad.addColorStop(0,"#276a9b");grad.addColorStop(.48,"#a36b36");grad.addColorStop(1,"#70422e");
+    ctx.fillStyle=grad;ctx.fillRect(x,y,rw,rh);
+    ctx.globalAlpha=.35;
+    for(let i=1;i<5;i++){
+      const yy=y+i*rh/5;
+      ctx.strokeStyle=i%2?"#f2d4a0":"#b9e8ff";ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(x,yy);ctx.bezierCurveTo(x+rw*.28,yy-9,x+rw*.64,yy+11,x+rw,yy-3);ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+    // A generic hypothesis marker, never positioned from pulse-time bins.
+    if(suspicious>=2){
+      const cx=x+rw*.56,cy=y+rh*.55,rx=rw*.13,ry=rh*.16;
+      ctx.setLineDash([8,5]);ctx.lineWidth=4;ctx.strokeStyle="#ffe16b";
+      ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,-.18,0,Math.PI*2);ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle="#111923";ctx.globalAlpha=.72;
+      ctx.beginPath();ctx.ellipse(cx,cy,rx*.83,ry*.82,-.18,0,Math.PI*2);ctx.fill();
       ctx.globalAlpha=1;
-      ctx.strokeStyle="#d8efff88";ctx.lineWidth=1;
-      ctx.beginPath();ctx.moveTo(x,by);ctx.lineTo(x+rw,by);ctx.stroke();
-    });
-    const max=Math.max(0,...values);
-    values.forEach((v,i)=>{
-      const ratio=max>0?v/max:0;
-      const bx=x+i*rw/values.length,bw=rw/values.length;
-      ctx.fillStyle=ratio>.72?"#ff3e36":ratio>.4?"#ffd34e":"#5ce1e6";
-      ctx.globalAlpha=.18+ratio*.62;
-      ctx.fillRect(bx,y,bw,rh);
-      if(ratio>.72){
-        ctx.globalAlpha=.9;ctx.strokeStyle="#fff1a8";ctx.lineWidth=2;
-        ctx.beginPath();ctx.moveTo(bx+bw/2,y+rh*.58);ctx.lineTo(bx+bw/2,y+rh*.92);ctx.stroke();
-      }
-    });
-    ctx.restore();ctx.globalAlpha=1;
-    ctx.strokeStyle="#a9dfff";ctx.lineWidth=2;
-    ctx.beginPath();ctx.roundRect(x,y,rw,rh,24);ctx.stroke();
-    ctx.fillStyle="#fff";ctx.font="bold 13px Tahoma";ctx.textAlign="right";
-    ctx.fillText("نمای شماتیک پاسخ صوتی",w-12,14);
-    ctx.font="11px Tahoma";ctx.textAlign="left";
-    bands.forEach((b,i)=>{ctx.fillStyle="#fff";ctx.fillText(b.label,x+8,y+(i+.5)*rh/3+4);});
-    ctx.fillStyle="#d8e8f5";ctx.textAlign="center";ctx.font="10px Tahoma";
-    ctx.fillText("نوارهای رنگی = اختلاف زمانی اندازه‌گیری‌شده · پایداری "+stability+"٪",w/2,h-5);
+      ctx.fillStyle="#fff3b0";ctx.font="bold 13px Tahoma";ctx.textAlign="center";
+      ctx.fillText("ناهنجاری صوتی",cx,cy+ry+22);
+    }else{
+      ctx.fillStyle="#eaf4ff";ctx.font="bold 14px Tahoma";ctx.textAlign="center";
+      ctx.fillText("ناهنجاری تکرارشونده کافی ثبت نشد",x+rw/2,y+rh/2);
+    }
+    ctx.restore();
+    ctx.strokeStyle="#c8e8ff";ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(x,y,rw,rh,28);ctx.stroke();
+    ctx.fillStyle="#fff";ctx.font="bold 14px Tahoma";ctx.textAlign="right";
+    ctx.fillText("مقطع مفهومی سنگ",w-12,17);
+    ctx.fillStyle="#d8e8f5";ctx.font="11px Tahoma";ctx.textAlign="center";
+    ctx.fillText("تغییر صوتی: "+suspicious+" از "+values.length+" بازه · پایداری "+stability+"٪",w/2,h-12);
   }
 
   async function echoStage(stage){
