@@ -100,22 +100,39 @@
   }
   function coreUrl(path) { return state.apiUrl.replace(/\/+$/, "") + path; }
   async function checkConnection(announce = false) {
-    if (!navigator.onLine) { status("بدون اینترنت"); if (announce) say("اینترنت گوشی در دسترس نیست.", false); return false; }
-    status("در حال بررسی هسته...");
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    try {
-      const response = await fetch(coreUrl("/health"), { cache: "no-store", signal: controller.signal });
-      const data = await response.json();
-      if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`);
-      status(data.configured ? "هسته آماده · Gemini Vision" : "هسته آنلاین · کلید تنظیم نیست");
-      if (announce) say(data.vision ? "هسته الی و بینایی تصویر آماده‌اند." : "هسته آنلاین است، اما قابلیت بینایی هنوز فعال نیست.");
-      return Boolean(data.configured && data.vision);
-    } catch (error) {
-      status("هسته در دسترس نیست");
-      if (announce) say(error.name === "AbortError" ? "زمان پاسخ هسته تمام شد." : "اتصال به هسته برقرار نشد: " + error.message, false);
+    if (!navigator.onLine) {
+      status("بدون اینترنت");
+      if (announce) say("اینترنت گوشی در دسترس نیست.", false);
       return false;
-    } finally { clearTimeout(timeout); }
+    }
+    status("در حال بررسی هسته...");
+    let timer;
+    try {
+      const url = coreUrl("/health") + "?_=" + Date.now();
+      const request = fetch(url, {
+        method: "GET",
+        cache: "no-store",
+        mode: "cors",
+        headers: { "Accept": "application/json" }
+      });
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("زمان پاسخ هسته بیشتر از ۸ ثانیه شد.")), 8000);
+      });
+      const response = await Promise.race([request, timeout]);
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json();
+      if (!data || data.ok !== true) throw new Error(data?.error || "پاسخ سلامت هسته معتبر نیست.");
+      status(data.configured ? "هسته آماده · Gemini" : "هسته آنلاین · کلید تنظیم نیست");
+      if (announce) say(data.configured ? "هسته الی آنلاین است." : "هسته آنلاین است، اما کلید Gemini تنظیم نشده است.");
+      return Boolean(data.configured);
+    } catch (error) {
+      const reason = error?.message || "خطای ناشناخته";
+      status(reason.includes("۸ ثانیه") ? "پاسخ هسته دیر شد" : "خطا در اتصال هسته");
+      if (announce) say("بررسی هسته ناموفق بود: " + reason, false);
+      return false;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
   function addMessage(role, content) {
     state.messages.push({ role, content: String(content), time: Date.now() });
