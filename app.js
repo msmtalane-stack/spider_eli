@@ -59,9 +59,9 @@
     try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (_) {}
     if (listeningWanted) startRecognition();
   }
-  function say(value, speak = true) {
+  function say(value, speak = true, display = true) {
     const text = String(value || "");
-    setMessage(text);
+    if (display) setMessage(text);
     if (!speak || !state.voiceEnabled || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
     const token = ++speechToken;
     speechActive = true;
@@ -230,7 +230,7 @@
       const answer = stream ? await postVision(question) : await postChat(question);
       if (answer.trim() === "[NO_CHANGE]") return;
       addMessage("assistant", answer);
-      say(answer);
+      say(answer, true, false);
       status(stream ? "متصل · بینایی فعال" : "متصل · Gemini");
     } catch (error) {
       status("خطا در تحلیل");
@@ -335,7 +335,7 @@
       if (answer.trim() !== "[NO_CHANGE]") {
         lastObservation = answer.slice(0, 700);
         addMessage("assistant", answer);
-        say(answer);
+        say(answer, true, false);
       }
       $("analysisStatus").textContent = "تحلیل زنده فعال";
     } catch (error) {
