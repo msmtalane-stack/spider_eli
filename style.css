@@ -39,3 +39,10 @@
 .echo-section-view{margin:12px 0;padding:14px;border:1px solid #31516c;border-radius:17px;background:linear-gradient(145deg,#10283a,#0a1927)}
 .echo-section-view canvas{display:block;width:100%;height:auto;border-radius:12px;background:#071522}
 .echo-section-view p{font-size:10px;line-height:1.9;color:#f0c98b;margin:10px 0 0}
+
+/* Mobile-safe 3D acoustic model */
+.echo-section-view{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;padding:clamp(9px,2.5vw,14px)}
+.echo-section-view .echo-advanced-head,.echo-section-view canvas,.echo-section-view p{min-width:0;max-width:100%;box-sizing:border-box}
+.echo-section-view canvas{display:block;width:100%;height:auto;aspect-ratio:640/340;object-fit:contain;margin:8px auto 0}
+.echo-section-view p{overflow-wrap:anywhere}
+.echo-advanced,.echo-advanced-grid,.echo-advanced-grid article{min-width:0;max-width:100%;box-sizing:border-box}
