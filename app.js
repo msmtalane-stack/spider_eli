@@ -422,21 +422,21 @@
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
   function openToolWorkspace(id) {
     const shell=document.querySelector(".app-shell");
-    const echo=$("echoWorkspace"),scanner=$("scannerWorkspace");
-    if(!shell||!echo||!scanner)return;
-    echo.classList.toggle("hidden",id!=="echoWorkspace");
-    scanner.classList.toggle("hidden",id!=="scannerWorkspace");
+    const workspaces=["cameraWorkspace","echoWorkspace","scannerWorkspace"];
+    if(!shell||!workspaces.every(key=>$(key)))return;
+    workspaces.forEach(key=>$(key).classList.toggle("hidden",key!==id));
     shell.classList.add("workspace-open");
     showPanel(false);
     window.scrollTo(0,0);
   }
   function returnToToolSettings() {
     document.querySelector(".app-shell")?.classList.remove("workspace-open");
-    $("echoWorkspace")?.classList.add("hidden");
-    $("scannerWorkspace")?.classList.add("hidden");
+    ["cameraWorkspace","echoWorkspace","scannerWorkspace"].forEach(key=>$(key)?.classList.add("hidden"));
     $("apiUrl").value=state.apiUrl;
     showPanel(true);
   }
+  $("openCameraWorkspace")?.addEventListener("click",()=>openToolWorkspace("cameraWorkspace"));
+  $("cameraWorkspaceBack")?.addEventListener("click",()=>{ stopCamera(); returnToToolSettings(); });
   $("openScannerWorkspace")?.addEventListener("click",()=>openToolWorkspace("scannerWorkspace"));
   $("openEchoWorkspace")?.addEventListener("click",()=>openToolWorkspace("echoWorkspace"));
   $("echoWorkspaceBack")?.addEventListener("click",returnToToolSettings);
