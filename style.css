@@ -201,3 +201,60 @@
   .conversation-panel{margin-top:14px;padding:15px 11px 12px;border-radius:17px}
   .conversation-panel .conversation-history{padding:10px 4px}
 }
+
+
+/* ELI identity as the page backdrop; conversation fills the lower screen */
+body{position:relative;isolation:isolate}
+body::before{
+  content:"E";
+  position:fixed;
+  z-index:-1;
+  width:min(76vw,430px);
+  height:min(76vw,430px);
+  left:50%;
+  top:48%;
+  transform:translate(-50%,-50%);
+  display:grid;
+  place-items:center;
+  border:1px solid #58caff20;
+  border-radius:50%;
+  color:#83d9ff0b;
+  font-family:Arial,sans-serif;
+  font-size:min(58vw,330px);
+  font-weight:800;
+  line-height:1;
+  text-shadow:0 0 70px #168bd51c;
+  box-shadow:0 0 0 18px #3aabff08,0 0 0 42px #3aabff06,inset 0 0 65px #248ed512;
+  pointer-events:none;
+}
+.app-shell:not(.workspace-open){
+  display:flex;
+  flex-direction:column;
+  min-height:100svh;
+  padding-bottom:12px;
+}
+.app-shell:not(.workspace-open)>.conversation-panel{
+  flex:1 0 auto;
+  min-height:calc(100svh - 82px);
+  display:flex;
+  flex-direction:column;
+  margin-top:auto;
+  background:
+    linear-gradient(180deg,#0b1c2b9c 0%,#091827d9 100%);
+  backdrop-filter:blur(2px);
+}
+.app-shell:not(.workspace-open)>.conversation-panel>.conversation-history{
+  flex:1 1 auto;
+  height:auto;
+  min-height:180px;
+  max-height:none;
+}
+.app-shell:not(.workspace-open)>.conversation-panel>.composer{flex:0 0 auto}
+.app-shell:not(.workspace-open)>.conversation-panel>.privacy-note{flex:0 0 auto}
+@media(max-width:420px){
+  .app-shell:not(.workspace-open)>.conversation-panel{
+    min-height:calc(100svh - 74px);
+    padding-bottom:12px;
+  }
+  .app-shell:not(.workspace-open)>.conversation-panel>.conversation-history{min-height:160px}
+}
