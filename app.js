@@ -681,7 +681,7 @@
     });
     const finish=()=>{rockPointer=null;};
     canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish);
-    canvas.addEventListener("wheel",e=>{e.preventDefault();changeRockZoom(e.deltaY<0?.06:-.06);},{passive:false});
+    canvas.addEventListener("wheel",e=>{e.preventDefault();changeRockZoom(e.deltaY < 0 ? 0.06 : -0.06);},{passive:false});
     $("rockZoomIn")?.addEventListener("click",()=>changeRockZoom(.12));
     $("rockZoomOut")?.addEventListener("click",()=>changeRockZoom(-.12));
     $("rockReset")?.addEventListener("click",resetRockView);
