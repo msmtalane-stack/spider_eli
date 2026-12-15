@@ -55,7 +55,21 @@
       <div class="echo-profile-wrap"><small>نمایه تقریبی اختلاف پنج پالس</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار اختلاف پنج پالس صوتی"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
       <small id="echoStatus">برای شروع، یکی از دو مرحله را لمس کن و اجازه میکروفون بده.</small>
     </section>
-\n    <section class="conversation-panel">
+\n
+    <section class="echo-advanced" aria-label="تحلیل پیشرفته پژواک">
+      <div class="echo-advanced-head"><b>تحلیل پیشرفته سنگ · ELI</b><small>شش ابزار تحلیلی بر پایه مقایسه دو ثبت صوتی</small></div>
+      <div class="echo-advanced-grid">
+        <article><b>۱. تحلیل چندپالسی</b><strong id="eaMulti">در انتظار ثبت</strong><small>تعداد و پایداری پالس‌ها</small></article>
+        <article><b>۲. تشخیص تغییرات</b><strong id="eaChange">—</strong><small>اختلاف پاسخ مرجع و هدف</small></article>
+        <article><b>۳. نقشه بازتاب</b><canvas id="eaMap" width="300" height="100"></canvas><small>نقشه اختلاف زمانی؛ نه تصویر داخلی</small></article>
+        <article><b>۴. ناهنجاری صوتی</b><strong id="eaAnomaly">—</strong><small>بازه‌های دارای اختلاف بیشتر</small></article>
+        <article><b>۵. مقایسه لایه‌ها</b><strong id="eaBands">—</strong><small>مقایسه سه بخش زمانی سیگنال</small></article>
+        <article><b>۶. اطمینان اندازه‌گیری</b><strong id="eaConfidence">—</strong><small>تکرارپذیری شدت پالس‌ها، نه احتمال وجود حفره</small></article>
+      </div>
+      <p id="eaNotice">برای تحلیل، ابتدا «ثبت مرجع» و سپس «ثبت حالت جسم» را با فاصله و جهت ثابت انجام بده.</p>
+    </section>
+
+    <section class="conversation-panel">
       <div class="section-heading"><div><b>گفت‌وگو با الی</b><small>می‌توانی هنگام روشن‌بودن دوربین سؤال بپرسی</small></div><button id="stopSpeaking" class="text-button">توقف صدا</button></div>
       <div id="conversationHistory" class="conversation-history" aria-live="polite">
         <div class="empty-state">هنوز گفت‌وگویی شروع نشده است.</div>
