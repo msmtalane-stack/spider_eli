@@ -42,7 +42,19 @@
       </label>
     </section>
 
-    <section class="conversation-panel">
+
+    <section class="echo-panel" aria-label="آزمایش پژواک ECHO EYE">
+      <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>آزمایش مقدماتی با بلندگو و میکروفون گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
+      <p class="echo-warning">این آزمایش فقط بازتاب صوتی محیط را اندازه می‌گیرد؛ تشخیص جسم پشت سنگ یا ساختار داخلی با گوشی تضمین‌شدنی نیست.</p>
+      <div class="echo-steps">
+        <button id="echoBaseline" class="secondary-button">۱ · ثبت مرجع</button>
+        <button id="echoTarget" class="secondary-button">۲ · ثبت حالت جسم</button>
+      </div>
+      <div class="echo-readout" id="echoReadout">سنگ را ثابت بگذار. ابتدا مرجع را بدون جسم پشت سنگ ثبت کن؛ سپس جسم کوچک را پشت سنگ بگذار و حالت دوم را ثبت کن.</div>
+      <div class="echo-meter"><span id="echoMeterFill"></span></div>
+      <small id="echoStatus">برای شروع، یکی از دو مرحله را لمس کن و اجازه میکروفون بده.</small>
+    </section>
+\n    <section class="conversation-panel">
       <div class="section-heading"><div><b>گفت‌وگو با الی</b><small>می‌توانی هنگام روشن‌بودن دوربین سؤال بپرسی</small></div><button id="stopSpeaking" class="text-button">توقف صدا</button></div>
       <div id="conversationHistory" class="conversation-history" aria-live="polite">
         <div class="empty-state">هنوز گفت‌وگویی شروع نشده است.</div>
