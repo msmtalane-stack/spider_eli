@@ -438,26 +438,31 @@
   }
   function drawEchoProfile(traces){
     const canvas=$("echoProfile"); if(!canvas) return;
-    const ctx=canvas.getContext("2d"), w=canvas.width, h=canvas.height;
-    const left=28,right=8,top=10,bottom=22,plotW=w-left-right,plotH=h-top-bottom;
+    const ctx=canvas.getContext("2d"); if(!ctx) return;
+    const w=canvas.width||640, h=canvas.height||180;
+    const left=34,right=52,top=12,bottom=24,plotW=w-left-right,plotH=h-top-bottom;
     ctx.clearRect(0,0,w,h);
-    ctx.strokeStyle="#30485d"; ctx.lineWidth=1;
+    ctx.fillStyle="#081827";ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle="#3b566e";ctx.lineWidth=1;
     for(let k=0;k<=4;k++){const y=top+k*plotH/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();}
-    ctx.fillStyle="#a9bfd2";ctx.font="9px Tahoma";ctx.textAlign="left";
-    ctx.fillText("شدت نسبی",4,10);ctx.fillText("زمان ←",w-48,h-5);
-    const max=Math.max(.00001,...traces.flat());
-    const palette=["#5ce1e6","#63aaff","#a88cff","#ffc36b","#63d9a0"];
+    ctx.fillStyle="#d6e8f7";ctx.font="12px Tahoma";ctx.textAlign="left";
+    ctx.fillText("شدت نسبی",4,12);ctx.fillText("زمان",w-right+5,h-6);
+    const all=[];traces.forEach(t=>t.forEach(v=>all.push(v)));
+    const max=Math.max(.00001,...all);
+    const palette=["#5ce1e6","#63aaff","#b99aff","#ffc36b","#63d9a0"];
     traces.forEach((trace,index)=>{
-      ctx.beginPath();ctx.strokeStyle=palette[index];ctx.lineWidth=1.8;
+      if(!trace||!trace.length)return;
+      ctx.beginPath();ctx.strokeStyle=palette[index%palette.length];ctx.lineWidth=2.6;
       trace.forEach((v,i)=>{
         const x=left+i*plotW/Math.max(1,trace.length-1);
-        const y=top+plotH-(v/max)*plotH*.92;
+        const y=top+plotH-(v/max)*plotH*.9;
         if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
       });
       ctx.stroke();
-      ctx.fillStyle=palette[index];ctx.textAlign="right";
-      ctx.fillText("پالس "+(index+1),w-right,14+index*11);
+      ctx.fillStyle=palette[index%palette.length];ctx.textAlign="left";
+      ctx.fillText("P"+(index+1),w-right+5,18+index*13);
     });
+    if(!traces.length){ctx.fillStyle="#eaf3ff";ctx.textAlign="center";ctx.fillText("پس از ثبت پالس، نمودار نمایش داده می‌شود",w/2,h/2);}
   }
   async function echoStage(stage){
     const a=$("echoBaseline"),b=$("echoTarget"); a.disabled=b.disabled=true;
