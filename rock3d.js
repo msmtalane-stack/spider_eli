@@ -39,7 +39,53 @@ function rx(a){let c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,
 function ry(a){let c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]);}
 function sc(x,y,z){return new Float32Array([x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1]);}
 function draw(o,model,mvp,color,textured=false){gl.bindBuffer(gl.ARRAY_BUFFER,o.pb);gl.enableVertexAttribArray(L.p);gl.vertexAttribPointer(L.p,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.nb);gl.enableVertexAttribArray(L.n);gl.vertexAttribPointer(L.n,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.ub);gl.enableVertexAttribArray(L.uv);gl.vertexAttribPointer(L.uv,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.sb);gl.enableVertexAttribArray(L.sig);gl.vertexAttribPointer(L.sig,1,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib);gl.uniform1f(L.useTex,textured&&hasPhoto?1:0);gl.activeTexture(gl.TEXTURE0);if(photoTexture)gl.bindTexture(gl.TEXTURE_2D,photoTexture);gl.uniform1i(L.tex,0);gl.uniformMatrix4fv(L.u,false,model);gl.uniformMatrix4fv(L.m,false,mvp);gl.uniform3fv(L.c,color);gl.uniform1f(L.a,1);gl.drawElements(gl.TRIANGLES,o.count,gl.UNSIGNED_SHORT,0);}
-function updateSignalMesh(o,values){const peak=Math.max(0,...values.map(v=>Number(v)||0));const p=[],n=[],sig=[];for(let y=0;y<=o.lat;y++){const th=Math.PI*y/o.lat;for(let x=0;x<=o.lon;x++){const ph=o.phi0+(o.phi1-o.phi0)*x/o.lon;const k=Math.min(11,Math.floor(x/o.lon*12));const raw=peak>0?Math.max(0,Math.min(1,(Number(values[k])||0)/peak)):0;const wave=1+0.018*Math.sin(3*ph+0.7)*Math.sin(4*th)+0.010*Math.sin(7*ph-1.1)*Math.cos(5*th)+0.006*Math.sin(13*ph+2*th);const local=raw*Math.pow(Math.sin(th),1.4);const r=wave*(1+0.004*Math.sin(21*ph+9*th))-local*0.17;const xx=Math.sin(th)*Math.cos(ph)*r,yy=Math.cos(th)*r,zz=Math.sin(th)*Math.sin(ph)*r;p.push(xx,yy,zz);n.push(xx,yy,zz);sig.push(local);}}gl.bindBuffer(gl.ARRAY_BUFFER,o.pb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(p),gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,o.nb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(n),gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,o.sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sig),gl.DYNAMIC_DRAW);}
+function updateSignalMesh(o,values){
+ const data=Array.from({length:12},(_,i)=>Math.max(0,Number(values[i])||0));
+ const peak=Math.max(0,...data),norm=data.map(v=>peak>0?v/peak:0);
+ const active=norm.map(v=>v>=.62),activeCount=active.filter(Boolean).length;
+ let clusters=0;for(let i=0;i<12;i++)if(active[i]&&!active[(i+11)%12])clusters++;
+ const mean=norm.reduce((s,v)=>s+v,0)/12;
+ const variance=norm.reduce((s,v)=>s+(v-mean)*(v-mean),0)/12;
+ const alternating=norm.reduce((s,v,i)=>s+(i?Math.abs(v-norm[i-1]):0),0)/11;
+ let pattern="نامنظم";
+ if(peak<=0.000001||activeCount===0)pattern="بدون تغییر مشخص";
+ else if(activeCount<=2&&clusters<=2)pattern="الگوی باریک شبیه ترک";
+ else if(activeCount>=4&&clusters<=2)pattern="الگوی پهن شبیه حفره";
+ else if(alternating>0.42&&variance>0.055)pattern="الگوی لایه‌ای";
+ window.ELIRock3DPattern=pattern;
+ canvas.dataset.pattern=pattern;
+ canvas.setAttribute("aria-label","مدل سه‌بعدی پاسخ پالس: "+pattern+"؛ نمایش شماتیک و غیرمکانی");
+ const p=[],n=[],sig=[];
+ for(let y=0;y<=o.lat;y++){
+  const th=Math.PI*y/o.lat;
+  for(let x=0;x<=o.lon;x++){
+   const ph=o.phi0+(o.phi1-o.phi0)*x/o.lon;
+   const k=Math.min(11,Math.floor(x/o.lon*12));
+   const raw=norm[k]||0;
+   const left=norm[Math.max(0,k-1)]||0,right=norm[Math.min(11,k+1)]||0;
+   const local=Math.max(0,Math.min(1,raw*.72+(left+right)*.14));
+   const wave=1+0.018*Math.sin(3*ph+0.7)*Math.sin(4*th)+0.010*Math.sin(7*ph-1.1)*Math.cos(5*th)+0.006*Math.sin(13*ph+2*th);
+   const angular=Math.sin(th);
+   let relief=0;
+   if(pattern==="الگوی باریک شبیه ترک"){
+    const ridge=Math.max(0,local-.28)/.72;
+    relief= Math.pow(ridge,1.35)*(.12+.12*Math.pow(Math.sin(th),.7));
+   }else if(pattern==="الگوی پهن شبیه حفره"){
+    relief=Math.pow(local,1.25)*(.12+.13*Math.pow(Math.sin(th),1.2));
+   }else if(pattern==="الگوی لایه‌ای"){
+    relief=local*(.045+.045*Math.sin(th*18+local*4));
+   }else{
+    relief=local*(.15+.05*Math.sin(ph*9+th*5));
+   }
+   const r=wave*(1+0.004*Math.sin(21*ph+9*th))-relief*angular;
+   const xx=Math.sin(th)*Math.cos(ph)*r,yy=Math.cos(th)*r,zz=Math.sin(th)*Math.sin(ph)*r;
+   p.push(xx,yy,zz);n.push(xx,yy,zz);sig.push(local);
+  }
+ }
+ gl.bindBuffer(gl.ARRAY_BUFFER,o.pb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(p),gl.DYNAMIC_DRAW);
+ gl.bindBuffer(gl.ARRAY_BUFFER,o.nb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(n),gl.DYNAMIC_DRAW);
+ gl.bindBuffer(gl.ARRAY_BUFFER,o.sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sig),gl.DYNAMIC_DRAW);
+}
 function resize(){const d=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.floor(canvas.clientWidth*d)),h=Math.max(1,Math.floor(canvas.clientHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);}
 let yaw=0,pitch=-.18,zoom=1,vals=Array(12).fill(0),stability=0;
 function render(v,s,y,p,z){vals=Array.isArray(v)?v.slice(0,12):vals;stability=s||0;yaw=y||0;pitch=p||0;zoom=z||1;updateSignalMesh(shell,vals);resize();gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.clearColor(.018,.055,.085,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
