@@ -431,12 +431,12 @@
   }
   function returnToToolSettings() {
     document.querySelector(".app-shell")?.classList.remove("workspace-open");
-    ["cameraWorkspace","echoWorkspace","scannerWorkspace"].forEach(key=>$(key)?.classList.add("hidden"));
+    ["echoWorkspace","scannerWorkspace"].forEach(key=>$(key)?.classList.add("hidden"));
+    $("cameraWorkspace")?.classList.remove("hidden");
     $("apiUrl").value=state.apiUrl;
     showPanel(true);
   }
-  $("openCameraWorkspace")?.addEventListener("click",()=>openToolWorkspace("cameraWorkspace"));
-  $("cameraWorkspaceBack")?.addEventListener("click",()=>{ stopCamera(); returnToToolSettings(); });
+  
   $("openScannerWorkspace")?.addEventListener("click",()=>openToolWorkspace("scannerWorkspace"));
   $("openEchoWorkspace")?.addEventListener("click",()=>openToolWorkspace("echoWorkspace"));
   $("echoWorkspaceBack")?.addEventListener("click",returnToToolSettings);
