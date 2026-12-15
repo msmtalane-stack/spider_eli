@@ -5,6 +5,16 @@
   const STORE = "eli-v1";
   const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, hiddenButtons: [], blankScreen: false };
   let state = { ...defaults, ...load() };
+  // This app has one production core. Repair stale URLs saved by older builds.
+  try {
+    const saved = new URL(String(state.apiUrl || CORE_URL));
+    if (saved.hostname === "spider-eli.msmtalane.workers.dev" ||
+        saved.hostname === "eli-core.msmtalane.workers.dev") {
+      state.apiUrl = CORE_URL;
+    } else if (saved.protocol !== "https:") {
+      state.apiUrl = CORE_URL;
+    }
+  } catch (_) { state.apiUrl = CORE_URL; }
   if (!state.apiUrl) state.apiUrl = CORE_URL;
   if (!Array.isArray(state.messages)) state.messages = [];
   if (!Array.isArray(state.memories)) state.memories = [];
@@ -127,7 +137,7 @@
       return Boolean(data.configured);
     } catch (error) {
       const reason = error?.message || "خطای ناشناخته";
-      status(reason.includes("۸ ثانیه") ? "پاسخ هسته دیر شد" : "خطا در اتصال هسته");
+      status(reason.includes("۸ ثانیه") ? "پاسخ هسته دیر شد" : ("اتصال ناموفق: " + reason.slice(0, 34)));
       if (announce) say("بررسی هسته ناموفق بود: " + reason, false);
       return false;
     } finally {
