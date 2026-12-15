@@ -523,6 +523,7 @@
       }
       map.push(c?d/c:0);
     }
+    drawRockSection(map,stability);
     const max=Math.max(0,...map),canvas=$("eaMap"),ctx=canvas&&canvas.getContext("2d");
     if(ctx){
       ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -547,6 +548,52 @@
     $("eaConfidence").textContent=stability+"٪ پایداری ثبت‌ها";
     $("eaNotice").textContent="درصد اختلاف اکنون متقارن و محدود به بازه صفر تا ۱۰۰ است؛ پایداری از پراکندگی پنج پالس در هر ثبت محاسبه می‌شود، نه احتمال وجود حفره. بازتاب اتاق، فاصله، زاویه و کنترل خودکار گوشی همچنان روی نتیجه اثر دارند.";
     return {signedMean,absMean,stability,pulseDeltas};
+  }
+
+
+  // Visualizes measured pulse-time differences as a schematic, not a literal scan of internal geometry.
+  function drawRockSection(values,stability){
+    const canvas=$("eaRockSection"); if(!canvas)return;
+    const ctx=canvas.getContext("2d"); if(!ctx)return;
+    const w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle="#071522";ctx.fillRect(0,0,w,h);
+    const x=28,y=20,rw=w-56,rh=h-40;
+    ctx.save();
+    ctx.beginPath();ctx.roundRect(x,y,rw,rh,24);ctx.clip();
+    const bands=[
+      {label:"ابتدای پالس",color:"#1677bd"},
+      {label:"میانه پالس",color:"#b87920"},
+      {label:"انتهای پالس",color:"#a83d35"}
+    ];
+    bands.forEach((band,i)=>{
+      const by=y+i*rh/3,bh=rh/3+1;
+      ctx.fillStyle=band.color;ctx.globalAlpha=.72;ctx.fillRect(x,by,rw,bh);
+      ctx.globalAlpha=1;
+      ctx.strokeStyle="#d8efff88";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(x,by);ctx.lineTo(x+rw,by);ctx.stroke();
+    });
+    const max=Math.max(0,...values);
+    values.forEach((v,i)=>{
+      const ratio=max>0?v/max:0;
+      const bx=x+i*rw/values.length,bw=rw/values.length;
+      ctx.fillStyle=ratio>.72?"#ff3e36":ratio>.4?"#ffd34e":"#5ce1e6";
+      ctx.globalAlpha=.18+ratio*.62;
+      ctx.fillRect(bx,y,bw,rh);
+      if(ratio>.72){
+        ctx.globalAlpha=.9;ctx.strokeStyle="#fff1a8";ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(bx+bw/2,y+rh*.58);ctx.lineTo(bx+bw/2,y+rh*.92);ctx.stroke();
+      }
+    });
+    ctx.restore();ctx.globalAlpha=1;
+    ctx.strokeStyle="#a9dfff";ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(x,y,rw,rh,24);ctx.stroke();
+    ctx.fillStyle="#fff";ctx.font="bold 13px Tahoma";ctx.textAlign="right";
+    ctx.fillText("نمای شماتیک پاسخ صوتی",w-12,14);
+    ctx.font="11px Tahoma";ctx.textAlign="left";
+    bands.forEach((b,i)=>{ctx.fillStyle="#fff";ctx.fillText(b.label,x+8,y+(i+.5)*rh/3+4);});
+    ctx.fillStyle="#d8e8f5";ctx.textAlign="center";ctx.font="10px Tahoma";
+    ctx.fillText("نوارهای رنگی = اختلاف زمانی اندازه‌گیری‌شده · پایداری "+stability+"٪",w/2,h-5);
   }
 
   async function echoStage(stage){
