@@ -46,3 +46,8 @@
 .echo-section-view canvas{display:block;width:100%;height:auto;aspect-ratio:640/340;object-fit:contain;margin:8px auto 0}
 .echo-section-view p{overflow-wrap:anywhere}
 .echo-advanced,.echo-advanced-grid,.echo-advanced-grid article{min-width:0;max-width:100%;box-sizing:border-box}
+
+.rock-toolbar{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0}
+.rock-toolbar button{min-width:42px;min-height:36px;border:1px solid #3b647e;border-radius:9px;background:#123047;color:#e5f5ff;font:inherit;padding:5px 12px}
+#eaRockSection{cursor:grab;user-select:none;-webkit-user-select:none}
+#eaRockSection:active{cursor:grabbing}
