@@ -464,6 +464,52 @@
     });
     if(!traces.length){ctx.fillStyle="#eaf3ff";ctx.textAlign="center";ctx.fillText("پس از ثبت پالس، نمودار نمایش داده می‌شود",w/2,h/2);}
   }
+
+  // Advanced comparative analysis: acoustic measurements only; no subsurface imaging.
+  let echoAdvancedReference=null;
+  function analyzeAdvancedEcho(reference,current){
+    const a=reference.traces||[], b=current.traces||[];
+    const n=Math.min(a.length,b.length);
+    const pulseDeltas=[];
+    for(let i=0;i<n;i++){
+      const av=a[i]||[],bv=b[i]||[],m=Math.min(av.length,bv.length);
+      let diff=0,base=0;
+      for(let j=0;j<m;j++){diff+=Math.abs(bv[j]-av[j]);base+=Math.abs(av[j]);}
+      pulseDeltas.push(base?diff/base*100:0);
+    }
+    const avg=pulseDeltas.reduce((s,v)=>s+v,0)/Math.max(1,pulseDeltas.length);
+    const mean=pulseDeltas.reduce((s,v)=>s+v,0)/Math.max(1,pulseDeltas.length);
+    const variance=pulseDeltas.reduce((s,v)=>s+(v-mean)**2,0)/Math.max(1,pulseDeltas.length);
+    const cv=Math.sqrt(variance)/Math.max(1,Math.abs(mean));
+    const confidence=Math.max(0,Math.min(99,Math.round(100/(1+cv*3))));
+    const bins=12, map=[];
+    for(let k=0;k<bins;k++){
+      let d=0,c=0;
+      for(let i=0;i<n;i++){
+        const av=a[i]||[],bv=b[i]||[];
+        const start=Math.floor(k*av.length/bins),end=Math.max(start+1,Math.floor((k+1)*av.length/bins));
+        for(let j=start;j<Math.min(end,av.length,bv.length);j++){d+=Math.abs(bv[j]-av[j]);c++;}
+      }
+      map.push(c?d/c:0);
+    }
+    const max=Math.max(1e-9,...map),canvas=$("eaMap"),ctx=canvas&&canvas.getContext("2d");
+    if(ctx){ctx.clearRect(0,0,canvas.width,canvas.height);map.forEach((v,i)=>{const h=8+(v/max)*70;ctx.fillStyle="hsl("+(190-(v/max)*150)+",75%,55%)";ctx.fillRect(i*25+2,100-h,20,h);});}
+    const sorted=map.map((v,i)=>({v,i})).sort((x,y)=>y.v-x.v);
+    const anomaly=sorted[0]&&sorted[0].v>0?("بازه "+(sorted[0].i+1)+" از ۱۲"):"تغییر مشخصی دیده نشد";
+    const bandNames=["ابتدای پالس","میانه پالس","انتهای پالس"],bands=[];
+    for(let k=0;k<3;k++){
+      const lo=Math.floor(k/3*map.length),hi=Math.floor((k+1)/3*map.length);
+      const vals=map.slice(lo,hi),v=vals.reduce((s,x)=>s+x,0)/Math.max(1,vals.length);
+      bands.push(bandNames[k]+": "+(v/max*100).toFixed(0)+"٪");
+    }
+    $("eaMulti").textContent=n+" پالس · میانگین اختلاف "+avg.toFixed(1)+"٪";
+    $("eaChange").textContent=(avg>0?"+":"")+avg.toFixed(1)+"٪ اختلاف موج";
+    $("eaAnomaly").textContent=anomaly;
+    $("eaBands").textContent=bands.join(" | ");
+    $("eaConfidence").textContent=confidence+"٪ تکرارپذیری نسبی";
+    $("eaNotice").textContent="این شاخص‌ها تغییرات صوتی ثبت‌شده را خلاصه می‌کنند. بازتاب اتاق، فاصله، زاویه، بلندی بلندگو و کنترل خودکار گوشی می‌توانند نتیجه را تغییر دهند؛ از آن‌ها وجود ترک، حفره یا لایه واقعی نتیجه‌گیری نمی‌شود.";
+  }
+
   async function echoStage(stage){
     const a=$("echoBaseline"),b=$("echoTarget"); a.disabled=b.disabled=true;
     try{
@@ -472,12 +518,12 @@
       const capture=await captureEchoLevel(), level=capture.values;
       drawEchoProfile(capture.traces);
       if(stage==="baseline"){
-        echoReference=level.slice();
+        echoReference=level.slice(); echoAdvancedReference=capture;
         $("echoReadout").textContent="پنج پالس ثبت شد. نمودار، شدت صدای دریافتی را در طول زمان نشان می‌دهد.";
         $("echoMeterFill").style.width="0%";
         $("echoStatus").textContent="مرجع ثبت شد؛ حالا جسم را پشت سنگ بگذار.";
       }else{
-        const deltas=level.map((v,i)=>(v-echoReference[i])/Math.max(echoReference[i],.000001)*100);
+        const deltas=level.map((v,i)=>(v-echoReference[i])/Math.max(echoReference[i],.000001)*100);\n        if(echoAdvancedReference) analyzeAdvancedEcho(echoAdvancedReference,capture);
         const delta=deltas.reduce((sum,v)=>sum+v,0)/deltas.length;
         $("echoMeterFill").style.width=Math.min(100,Math.abs(delta))+"%";
         $("echoReadout").textContent="میانگین تغییر شدت: "+(delta>=0?"+":"")+delta.toFixed(1)+"٪ · نمودار، پنج ردّ شدت صوت است؛ تصویر داخل سنگ نیست.";
