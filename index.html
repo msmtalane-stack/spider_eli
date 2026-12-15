@@ -50,7 +50,7 @@
         <button id="echoBaseline" class="secondary-button">۱ · ثبت مرجع</button>
         <button id="echoTarget" class="secondary-button">۲ · ثبت حالت جسم</button>
       </div>
-      <div class="echo-readout" id="echoReadout">سنگ را ثابت بگذار. ابتدا مرجع را بدون جسم پشت سنگ ثبت کن؛ سپس جسم کوچک را پشت سنگ بگذار و حالت دوم را ثبت کن.</div>
+      <div class="echo-readout" id="echoReadout">ابتدا با سنگ در جای ثابت، ثبت مرجع را بگیر؛ سپس سنگ را بردار و بدون جابه‌جایی گوشی، ثبت حالت دوم را انجام بده.</div>
       <div class="echo-meter"><span id="echoMeterFill"></span></div>
       <div class="echo-profile-wrap"><small>نمایه تقریبی اختلاف پنج پالس</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار اختلاف پنج پالس صوتی"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
       <small id="echoStatus">برای شروع، یکی از دو مرحله را لمس کن و اجازه میکروفون بده.</small>
@@ -64,9 +64,9 @@
         <article><b>۳. نقشه بازتاب</b><canvas id="eaMap" width="300" height="100"></canvas><small>نقشه اختلاف زمانی؛ نه تصویر داخلی</small></article>
         <article><b>۴. ناهنجاری صوتی</b><strong id="eaAnomaly">—</strong><small>بازه‌های دارای اختلاف بیشتر</small></article>
         <article><b>۵. مقایسه لایه‌ها</b><strong id="eaBands">—</strong><small>مقایسه سه بخش زمانی سیگنال</small></article>
-        <article><b>۶. اطمینان اندازه‌گیری</b><strong id="eaConfidence">—</strong><small>تکرارپذیری شدت پالس‌ها، نه احتمال وجود حفره</small></article>
+        <article><b>۶. پایداری ثبت‌ها</b><strong id="eaConfidence">—</strong><small>پایداری پنج پالس در هر ثبت؛ نه احتمال وجود حفره</small></article>
       </div>
-      <p id="eaNotice">برای تحلیل، ابتدا «ثبت مرجع» و سپس «ثبت حالت جسم» را با فاصله و جهت ثابت انجام بده.</p>
+      <p id="eaNotice">ابتدا سنگ را در موقعیت ثابت بگذار و «ثبت مرجع» را بگیر؛ سپس سنگ را بدون جابه‌جایی گوشی بردار و «ثبت حالت دوم» را بگیر.</p>
     </section>
 
     <section class="conversation-panel">
@@ -109,6 +109,6 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./app.js?v=20261215-2" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261215-3" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
