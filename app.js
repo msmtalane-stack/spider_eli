@@ -411,10 +411,10 @@
     await echoContext.resume();
     if(!echoStream) echoStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const source=echoContext.createMediaStreamSource(echoStream), analyser=echoContext.createAnalyser();
-    analyser.fftSize=2048; source.connect(analyser);
-    const buffer=new Float32Array(analyser.fftSize), values=[];
+    analyser.fftSize=2048; analyser.smoothingTimeConstant=0; source.connect(analyser);
+    const buffer=new Float32Array(analyser.fftSize), values=[], traces=[];
     for(let n=0;n<5;n++){
-      $("echoStatus").textContent="ارسال پالس صوتی · "+(n+1)+" از ۵";
+      $("echoStatus").textContent="ارسال و ثبت موج پالس · "+(n+1)+" از ۵";
       const osc=echoContext.createOscillator(), gain=echoContext.createGain();
       osc.type="sine"; osc.frequency.setValueAtTime(900,echoContext.currentTime);
       osc.frequency.exponentialRampToValueAtTime(4200,echoContext.currentTime+.16);
@@ -422,29 +422,41 @@
       gain.gain.linearRampToValueAtTime(.10,echoContext.currentTime+.015);
       gain.gain.setValueAtTime(.0001,echoContext.currentTime+.16);
       osc.connect(gain); gain.connect(echoContext.destination); osc.start(); osc.stop(echoContext.currentTime+.17);
-      await new Promise(resolve=>setTimeout(resolve,240));
-      let sum=0,count=0,until=performance.now()+260;
-      while(performance.now()<until){analyser.getFloatTimeDomainData(buffer);for(let i=0;i<buffer.length;i++){sum+=buffer[i]*buffer[i];count++;}await new Promise(resolve=>setTimeout(resolve,25));}
-      values.push(Math.sqrt(sum/Math.max(1,count)));
+      const trace=[];
+      for(let frame=0;frame<20;frame++){
+        analyser.getFloatTimeDomainData(buffer);
+        let sum=0;
+        for(let i=0;i<buffer.length;i++) sum+=buffer[i]*buffer[i];
+        trace.push(Math.sqrt(sum/buffer.length));
+        await new Promise(resolve=>setTimeout(resolve,20));
+      }
+      traces.push(trace);
+      values.push(trace.reduce((sum,v)=>sum+v,0)/trace.length);
       await new Promise(resolve=>setTimeout(resolve,180));
     }
-    source.disconnect(); return values;
+    source.disconnect(); return {values,traces};
   }
-  function drawEchoProfile(deltas){
+  function drawEchoProfile(traces){
     const canvas=$("echoProfile"); if(!canvas) return;
     const ctx=canvas.getContext("2d"), w=canvas.width, h=canvas.height;
+    const left=28,right=8,top=10,bottom=22,plotW=w-left-right,plotH=h-top-bottom;
     ctx.clearRect(0,0,w,h);
-    ctx.strokeStyle="#496176"; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.moveTo(12,h/2); ctx.lineTo(w-12,h/2); ctx.stroke();
-    const max=Math.max(15,...deltas.map(v=>Math.abs(v)));
-    const slot=(w-24)/deltas.length;
-    deltas.forEach((v,i)=>{
-      const bar=Math.max(2,Math.abs(v)/max*(h*.36));
-      const x=12+i*slot+slot*.25;
-      ctx.fillStyle=v>=0?"#59d9c5":"#e7aa65";
-      ctx.fillRect(x,v>=0?h/2-bar:h/2,slot*.5,bar);
-      ctx.fillStyle="#d9e8f5"; ctx.font="11px Tahoma"; ctx.textAlign="center";
-      ctx.fillText((v>=0?"+":"")+v.toFixed(0)+"%",x+slot*.25,h-5);
+    ctx.strokeStyle="#30485d"; ctx.lineWidth=1;
+    for(let k=0;k<=4;k++){const y=top+k*plotH/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();}
+    ctx.fillStyle="#a9bfd2";ctx.font="9px Tahoma";ctx.textAlign="left";
+    ctx.fillText("شدت نسبی",4,10);ctx.fillText("زمان ←",w-48,h-5);
+    const max=Math.max(.00001,...traces.flat());
+    const palette=["#5ce1e6","#63aaff","#a88cff","#ffc36b","#63d9a0"];
+    traces.forEach((trace,index)=>{
+      ctx.beginPath();ctx.strokeStyle=palette[index];ctx.lineWidth=1.8;
+      trace.forEach((v,i)=>{
+        const x=left+i*plotW/Math.max(1,trace.length-1);
+        const y=top+plotH-(v/max)*plotH*.92;
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+      ctx.fillStyle=palette[index];ctx.textAlign="right";
+      ctx.fillText("پالس "+(index+1),w-right,14+index*11);
     });
   }
   async function echoStage(stage){
@@ -452,19 +464,19 @@
     try{
       if(stage==="target"&&echoReference===null) throw new Error("ابتدا مرجع را ثبت کن.");
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
-      const level=await captureEchoLevel();
+      const capture=await captureEchoLevel(), level=capture.values;
+      drawEchoProfile(capture.traces);
       if(stage==="baseline"){
         echoReference=level.slice();
-        $("echoReadout").textContent="مرجع ثبت شد. حالا جسم کوچک را پشت همان سنگ بگذار؛ سنگ و گوشی را جابه‌جا نکن و مرحله دوم را اجرا کن.";
+        $("echoReadout").textContent="پنج پالس ثبت شد. نمودار، شدت صدای دریافتی را در طول زمان نشان می‌دهد.";
         $("echoMeterFill").style.width="0%";
-        $("echoStatus").textContent="مرجع ثبت شد.";
+        $("echoStatus").textContent="مرجع ثبت شد؛ حالا جسم را پشت سنگ بگذار.";
       }else{
         const deltas=level.map((v,i)=>(v-echoReference[i])/Math.max(echoReference[i],.000001)*100);
         const delta=deltas.reduce((sum,v)=>sum+v,0)/deltas.length;
         $("echoMeterFill").style.width=Math.min(100,Math.abs(delta))+"%";
-        $("echoReadout").textContent="میانگین تغییر سطح صدا: "+(delta>=0?"+":"")+delta.toFixed(1)+"٪. نمودار زیر فقط اختلاف پنج پالس صوتی را نشان می‌دهد؛ شکل یا محل جسم پشت سنگ نیست.";
-        drawEchoProfile(deltas);
-        $("echoStatus").textContent="مقایسه تمام شد. برای مقایسه معتبر، گوشی و سنگ باید در هر بار دقیقاً ثابت باشند.";
+        $("echoReadout").textContent="میانگین تغییر شدت: "+(delta>=0?"+":"")+delta.toFixed(1)+"٪ · نمودار، پنج ردّ شدت صوت است؛ تصویر داخل سنگ نیست.";
+        $("echoStatus").textContent="مقایسه ثبت شد.";
       }
     }catch(error){$("echoStatus").textContent="آزمایش انجام نشد: "+error.message;}
     finally{a.disabled=b.disabled=false;}
