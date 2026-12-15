@@ -344,3 +344,51 @@ body::before{
     min-height:0;
   }
 }
+
+
+/* ELI chat: normal compact messenger layout */
+.app-shell:not(.workspace-open)>.conversation-panel{
+  min-height:0 !important;
+  height:auto !important;
+  margin:12px 0 0 !important;
+  padding:12px 10px 10px !important;
+  display:block !important;
+  border-radius:15px;
+  background:#0b1928 !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+}
+.app-shell:not(.workspace-open)>.conversation-panel>.section-heading{
+  padding:0 2px 8px;
+  border-bottom:1px solid #ffffff12;
+}
+.app-shell:not(.workspace-open)>.conversation-panel>.conversation-history{
+  height:210px !important;
+  min-height:0 !important;
+  max-height:34svh !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain;
+  padding:9px 5px !important;
+  margin-top:7px;
+  border:0;
+  background:#071421 !important;
+  scroll-behavior:auto;
+}
+.app-shell:not(.workspace-open)>.conversation-panel>.composer{
+  margin-top:7px;
+  padding:6px;
+  border-radius:12px;
+}
+.app-shell:not(.workspace-open)>.conversation-panel>.privacy-note{
+  margin:6px 2px 0;
+}
+@media(max-width:420px){
+  .app-shell:not(.workspace-open)>.conversation-panel{
+    margin-top:10px !important;
+    padding:10px 8px 8px !important;
+  }
+  .app-shell:not(.workspace-open)>.conversation-panel>.conversation-history{
+    height:185px !important;
+    max-height:30svh !important;
+  }
+}
