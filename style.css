@@ -61,3 +61,27 @@
 .rock-time-bins span{display:block;min-height:3px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#61dce0,#257da6)}
 
 .rock-image-pick{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:5px 12px;border:1px solid #3b647e;border-radius:9px;background:#123047;color:#e5f5ff;font-size:11px;cursor:pointer}
+
+/* Independent scan workspaces */
+.tool-workspace.hidden{display:none}
+.app-shell.workspace-open> :not(.tool-workspace){display:none!important}
+.tool-workspace{padding:14px 0 28px;min-height:70vh}
+.workspace-header{display:flex;align-items:center;gap:12px;padding:8px 0 16px;border-bottom:1px solid #ffffff18;margin-bottom:14px}
+.workspace-header>div{display:flex;flex-direction:column;gap:4px}
+.workspace-header b{font-size:15px}
+.workspace-header small,.settings-tool-group small{font-size:10px;color:var(--muted);line-height:1.7}
+.settings-tool-group{display:flex;flex-direction:column;gap:9px;padding:13px;margin:12px 0;background:#102239;border:1px solid var(--line);border-radius:14px}
+.settings-tool-group>b{font-size:13px}
+.settings-tool-group .secondary-button{width:100%;text-align:right}
+.scanner-intro{padding:22px 14px;text-align:center;border:1px solid #315170;border-radius:18px;background:radial-gradient(circle at 50% 0,#173c5d,#0b1928 70%)}
+.scanner-orb{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;border:1px solid #59dce6;color:#8cebf0;box-shadow:0 0 28px #25c6df35;font-weight:bold;letter-spacing:2px}
+.scanner-intro h2{font-size:17px;margin:7px 0}
+.scanner-intro p,.scanner-note{font-size:11px;line-height:1.9;color:var(--muted)}
+.scanner-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.scanner-module-grid article{min-width:0;padding:13px;background:var(--panel);border:1px solid var(--line);border-radius:13px;display:flex;flex-direction:column;gap:7px}
+.scanner-module-grid b{font-size:11px}
+.scanner-module-grid strong{font-size:13px;color:#7ddde5}
+.scanner-module-grid small{font-size:10px;color:var(--muted);line-height:1.7}
+.scanner-status{margin-top:13px;padding:12px;border-radius:12px;background:#302817;border:1px solid #80662c;color:#f2d89a;font-size:11px;line-height:1.8}
+.scanner-note{margin:10px 3px}
+@media(max-width:380px){.scanner-module-grid{grid-template-columns:1fr}.workspace-header{align-items:flex-start;flex-direction:column}}
