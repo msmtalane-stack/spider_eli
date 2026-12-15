@@ -98,8 +98,8 @@ function render(v,s,y,p,z,angles){vals=Array.isArray(v)?v.slice(0,12):vals;stabi
  const pattern=canvas.dataset.pattern||"بدون تغییر مشخص";
  const label=document.getElementById("rockAnomalyLabel");
  const active=pattern!=="بدون تغییر مشخص"&&pattern!=="نامنظم";
- if(label)label.textContent=active?("حجم ناهنجاری احتمالی · "+pattern+" · مکان و اندازه واقعی کالیبره نشده"):"هنوز ناهنجاری پایدار قابل نمایش نیست؛ ثبت‌های بیشتری لازم است.";
  const hasAngles=angleValues.length===5&&angleValues.some(v=>Number(v)>0);
+ if(label)label.textContent=hasAngles?("نمای پنج‌جهته: حجم هر ناحیه متناسب با اختلاف ثبت همان زاویه است؛ این‌ها نواحی پاسخ صوتی‌اند، نه جسم بازسازی‌شده."):active?("الگوی زمانی فعلی: "+pattern+" · حجم شماتیک است و مکان و اندازه واقعی کالیبره نشده."):"هنوز ناهنجاری پایدار قابل نمایش نیست؛ ثبت‌های بیشتری لازم است.";
  if(active||hasAngles){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   if(hasAngles){
