@@ -72,7 +72,12 @@
 
     <section class="echo-section-view" aria-label="مدل سه‌بعدی مفهومی سنگ">
       <div class="echo-advanced-head"><b>۷. مدل سه‌بعدی سنگ · ELI</b><small>نمای ایزومتریک، لایه‌های مفهومی و میدان پاسخ صوتی</small></div>
-      <canvas id="eaRockSection" width="640" height="340" role="img" aria-label="مدل ایزومتریک سه‌بعدی سنگ با نمایش جداگانه اختلاف زمانی پاسخ صوتی"></canvas>
+      <div class="rock-toolbar" aria-label="کنترل مدل سه‌بعدی">
+        <button id="rockZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
+        <button id="rockReset" type="button">بازنشانی نما</button>
+        <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
+      </div>
+      <canvas id="eaRockSection" width="640" height="340" role="img" aria-label="مدل سه‌بعدی تعاملی سنگ؛ برای چرخاندن بکش و برای بزرگ‌نمایی از کنترل‌ها استفاده کن"></canvas>
       <p>لایه‌های داخل سنگ برای نمایش مفهومی هستند و از پالس اندازه‌گیری نشده‌اند. خط زرد فقط تغییر تکرارشونده پاسخ صوتی را روی بدنه نشان می‌دهد، نه حفره واقعی یا محل آن. نوار پایین داده ۱۲ بازه زمانی است. برای اثبات تشخیص حفره باید سنگی با حفره معلوم آزمایش و نتیجه با محل واقعی آن تطبیق داده شود.</p>
     </section>
 
@@ -116,6 +121,6 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./app.js?v=20261215-8" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261215-9" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
