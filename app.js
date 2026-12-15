@@ -557,6 +557,26 @@
 
   // Advanced comparative analysis: acoustic measurements only; no subsurface imaging.
   let echoAdvancedReference=null;
+  let multiAngleIndex=0;
+  let multiAngleResults=[];
+  const multiAngleCount=5;
+  function updateMultiAngleUI(message){
+    const statusNode=$("multiAngleStatus"),resultsNode=$("multiAngleResults");
+    if(statusNode) statusNode.textContent=message||("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · ابتدا با سنگ ثبت بگیر؛ سپس سنگ را بردار و ثبت دوم را انجام بده.");
+    if(resultsNode){
+      resultsNode.textContent=multiAngleResults.length
+        ? "نتایج ثبت‌شده: "+multiAngleResults.map((x,i)=>"جهت "+(i+1)+": "+x.toFixed(1)+"٪").join(" | ")
+        : "هنوز اسکن چندجهته‌ای ثبت نشده است.";
+    }
+  }
+  function resetMultiAngleScan(){
+    multiAngleIndex=0;multiAngleResults=[];echoReference=null;echoAdvancedReference=null;
+    updateMultiAngleUI("جهت ۱ از ۵ · گوشی را روبه‌روی سنگ نگه دار؛ ابتدا با سنگ ثبت بگیر.");
+    $("echoReadout").textContent="اسکن چندجهته از نو آماده است.";
+    $("echoStatus").textContent="آماده ثبت جهت اول.";
+  }
+  $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);
+
   function analyzeAdvancedEcho(reference,current){
     const a=reference.traces||[], b=current.traces||[];
     const n=Math.min(a.length,b.length);
@@ -667,13 +687,25 @@
         echoReference=level.slice(); echoAdvancedReference=capture;
         $("echoReadout").textContent="پنج پالس ثبت شد. «"+capture.motionFlags.filter(Boolean).length+" از ۵» پالس هنگام پایداری گوشی ثبت شد. نمودار شدت صدای دریافتی را نشان می‌دهد.";
         $("echoMeterFill").style.width="0%";
-        $("echoStatus").textContent="مرجع ثبت شد؛ حالا جسم را پشت سنگ بگذار.";
+        $("echoStatus").textContent="ثبت اول انجام شد؛ سنگ را بردار، گوشی را تکان نده و ثبت دوم را بگیر.";
+        updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · ثبت اول کامل شد؛ سنگ را بردار و ثبت دوم را در همان جای گوشی انجام بده.");
       }else{
         const result=echoAdvancedReference?analyzeAdvancedEcho(echoAdvancedReference,capture):{signedMean:0,absMean:0,stability:0};
         const delta=result.signedMean;
         $("echoMeterFill").style.width=Math.min(100,result.absMean)+"%";
-        $("echoReadout").textContent="اختلاف متقارن میانگین: "+result.absMean.toFixed(1)+"٪ · جهت تغییر: "+(delta>0?"افزایش":delta<0?"کاهش":"بدون تغییر مشخص")+" · پالس‌های پایدار: "+capture.motionFlags.filter(Boolean).length+" از ۵ · نمودار تصویر داخل سنگ نیست.";
-        $("echoStatus").textContent="مقایسه ثبت شد.";
+        $("echoReadout").textContent="اختلاف متقارن میانگین: "+result.absMean.toFixed(1)+"٪ · جهت تغییر: "+(delta>0?"افزایش":delta<0?"کاهش":"بدون تغییر مشخص")+" · پالس‌های پایدار: "+capture.motionFlags.filter(Boolean).length+" از ۵ · این داده تصویر داخل سنگ نیست.";
+        multiAngleResults[multiAngleIndex]=result.absMean;
+        if(multiAngleIndex < multiAngleCount-1){
+          multiAngleIndex++;
+          echoReference=null;echoAdvancedReference=null;
+          $("echoStatus").textContent="جهت ثبت شد؛ گوشی را حدود ۷۲ درجه دور سنگ جابه‌جا کن.";
+          updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · گوشی را حدود ۷۲ درجه دور سنگ جابه‌جا کن؛ فاصله و ارتفاع را ثابت نگه دار. سپس دوباره دو ثبت پنج‌پالسی بگیر.");
+        }else{
+          const avg=multiAngleResults.reduce((a,b)=>a+b,0)/multiAngleResults.length;
+          const min=Math.min(...multiAngleResults),max=Math.max(...multiAngleResults);
+          $("echoStatus").textContent="هر پنج جهت ثبت شد.";
+          updateMultiAngleUI("اسکن پنج‌جهته کامل شد. میانگین اختلاف "+avg.toFixed(1)+"٪؛ دامنه جهت‌ها "+min.toFixed(1)+" تا "+max.toFixed(1)+"٪. این نقشه پاسخ صوتی چندجهته است، نه بازسازی واقعی داخل سنگ.");
+        }
       }
     }catch(error){$("echoStatus").textContent="آزمایش انجام نشد: "+error.message;}
     finally{a.disabled=b.disabled=false;}
@@ -682,6 +714,7 @@
   $("echoTarget").addEventListener("click",()=>echoStage("target"));
   window.addEventListener("pagehide",()=>{if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
 
+  updateMultiAngleUI();
   initRockControls();
   applyHiddenButtons();
   renderConversation();
