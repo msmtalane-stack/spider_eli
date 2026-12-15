@@ -280,3 +280,35 @@ body::before{
   font-size:10px;
   letter-spacing:0;
 }
+
+/* Camera and ELI Vision are back inline on the main page */
+#cameraWorkspace.tool-workspace{
+  display:block;
+  min-height:0;
+  width:100%;
+  max-width:100%;
+  padding:12px 0 8px;
+  margin:0;
+}
+#cameraWorkspace .workspace-header{
+  margin:0 0 12px;
+  padding:4px 2px 12px;
+  min-height:0;
+}
+#cameraWorkspace .workspace-brand{
+  padding:0;
+  text-align:right;
+  align-items:flex-start;
+}
+#cameraWorkspace .workspace-brand b{font-size:17px;letter-spacing:2px}
+#cameraWorkspace .workspace-brand small{font-size:10px}
+#cameraWorkspace .vision-stage{
+  height:min(48vh,390px);
+  min-height:250px;
+  margin:0;
+}
+#cameraWorkspace .vision-controls{margin:10px 0 0;padding:12px}
+@media(max-width:420px){
+  #cameraWorkspace.tool-workspace{padding:9px 0 5px}
+  #cameraWorkspace .vision-stage{height:42vh;min-height:235px}
+}
