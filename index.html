@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=20261215-2">
+  <link rel="stylesheet" href="./style.css?v=20261215-3">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -76,10 +76,9 @@
         <button id="rockZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
         <button id="rockReset" type="button">بازنشانی نما</button>
         <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
-        <label for="rockImageInput" class="rock-image-pick">انتخاب عکس</label><input id="rockImageInput" type="file" accept="image/*" hidden>
       </div>
       <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل هندسی سه‌بعدی سنگ با برش لایه‌ای؛ برای چرخش دو محوره بکش"></canvas><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div>
-      <p>عکس انتخابی روی پوستهٔ مدل سه‌بعدی نمایش داده می‌شود. این کار رندر تصویری است، نه بازسازی عمق واقعی سنگ؛ لایه‌های داخلی همچنان مفهومی‌اند و از پالس به‌دست نیامده‌اند.</p>
+      <p>سطح سه‌بعدی با شدت اختلاف ۱۲ بازهٔ زمانی پالس‌ها تغییر شکل و رنگ می‌دهد. این نمایش یک نقشهٔ پاسخ صوتی تخمینی است؛ بازه‌های زمانی مختصات واقعی داخل سنگ نیستند و محل قطعی حفره یا ترک را نشان نمی‌دهند.</p>
     </section>
 
     <section class="conversation-panel">
@@ -123,7 +122,7 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./rock3d.js?v=20261215-2"></script>
+  <script src="./rock3d.js?v=20261215-3"></script>
   <script src="./app.js?v=20261215-11" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
