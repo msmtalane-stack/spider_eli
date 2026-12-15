@@ -540,7 +540,8 @@
         $("echoMeterFill").style.width="0%";
         $("echoStatus").textContent="مرجع ثبت شد؛ حالا جسم را پشت سنگ بگذار.";
       }else{
-        const deltas=level.map((v,i)=>(v-echoReference[i])/Math.max(echoReference[i],.000001)*100);\n        if(echoAdvancedReference) analyzeAdvancedEcho(echoAdvancedReference,capture);
+        const deltas=level.map((v,i)=>(v-echoReference[i])/Math.max(echoReference[i],.000001)*100);
+        if(echoAdvancedReference) analyzeAdvancedEcho(echoAdvancedReference,capture);
         const delta=deltas.reduce((sum,v)=>sum+v,0)/deltas.length;
         $("echoMeterFill").style.width=Math.min(100,Math.abs(delta))+"%";
         $("echoReadout").textContent="میانگین تغییر شدت: "+(delta>=0?"+":"")+delta.toFixed(1)+"٪ · نمودار، پنج ردّ شدت صوت است؛ تصویر داخل سنگ نیست.";
