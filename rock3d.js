@@ -33,6 +33,7 @@ function mesh(kind,phi0,phi1,lat=52,lon=84){
 const start=Math.PI*.70,end=Math.PI*2.30;
 const shell=mesh(0,start,end), strata=[mesh(1,start,end),mesh(2,start,end),mesh(3,start,end),mesh(4,start,end)];
 const directionMarker=mesh(5,0,Math.PI*2,18,24);
+const anomalyVolume=mesh(6,0,Math.PI*2,28,40);
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
 function persp(f,asp,n,far){const q=1/Math.tan(f/2),z=1/(n-far);return new Float32Array([q/asp,0,0,0,0,q,0,0,0,0,(far+n)*z,-1,0,0,2*far*n*z,0]);}
 function tr(x,y,z){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]);}
@@ -94,6 +95,20 @@ function render(v,s,y,p,z,angles){vals=Array.isArray(v)?v.slice(0,12):vals;stabi
  const shape=mul(base,sc(1.28,.88,1.02));
  const layers=[{k:0.83,c:[.67,.43,.24]},{k:.66,c:[.43,.53,.42]},{k:.49,c:[.63,.57,.39]},{k:.32,c:[.36,.44,.53]},{k:.16,c:[.22,.31,.38]}];
  layers.forEach((v,i)=>{const m=mul(base,mul(tr(.02-i*.012,0,.012),sc(1.28*v.k,.88*v.k,1.02*v.k)));draw(strata[Math.min(i,3)],m,mul(projection,m),v.c);});
+ const pattern=canvas.dataset.pattern||"بدون تغییر مشخص";
+ const label=document.getElementById("rockAnomalyLabel");
+ const active=pattern!=="بدون تغییر مشخص"&&pattern!=="نامنظم";
+ if(label)label.textContent=active?("حجم ناهنجاری احتمالی · "+pattern+" · مکان و اندازه واقعی کالیبره نشده"):"هنوز ناهنجاری پایدار قابل نمایش نیست؛ ثبت‌های بیشتری لازم است.";
+ if(active){
+  let dims=[.20,.14,.18],color=[.08,.82,.96];
+  if(pattern==="الگوی باریک شبیه ترک"){dims=[.39,.045,.075];color=[1,.43,.12];}
+  else if(pattern==="الگوی پهن شبیه حفره"){dims=[.22,.17,.19];color=[1,.30,.10];}
+  else if(pattern==="الگوی لایه‌ای"){dims=[.30,.055,.23];color=[.12,.72,1];}
+  const volume=mul(base,mul(tr(0,-.015,-.035),sc(dims[0],dims[1],dims[2])));
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+  draw(anomalyVolume,volume,mul(projection,volume),color,false,.62);
+  gl.depthMask(true);gl.disable(gl.BLEND);
+ }
  angleValues.forEach((value,i)=>{const strength=Math.max(0,Math.min(1,(Number(value)||0)/100));const theta=-Math.PI/2+i*Math.PI*2/5;const x=Math.cos(theta)*.48,y0=Math.sin(theta)*.30;const size=.055+.075*strength;const marker=mul(base,mul(tr(x,y0,.20),sc(size,size,size)));draw(directionMarker,marker,mul(projection,marker),strength>.55?[1,.34,.08]:[.08,.82,.92]);});
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.DEPTH_TEST);draw(shell,shape,mul(projection,shape),[.30,.55,.63],true,.24);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
  if(fallback)fallback.hidden=true;
