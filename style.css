@@ -312,3 +312,35 @@ body::before{
   #cameraWorkspace.tool-workspace{padding:9px 0 5px}
   #cameraWorkspace .vision-stage{height:42vh;min-height:235px}
 }
+
+
+/* Restore ELI chat to its original compact inline layout */
+.app-shell:not(.workspace-open){
+  display:block;
+  min-height:100vh;
+  padding-bottom:28px;
+}
+.app-shell:not(.workspace-open)>.conversation-panel{
+  flex:initial;
+  min-height:0;
+  display:block;
+  margin-top:18px;
+}
+.app-shell:not(.workspace-open)>.conversation-panel>.conversation-history{
+  flex:initial;
+  height:180px;
+  min-height:0;
+  max-height:none;
+}
+.app-shell:not(.workspace-open)>.conversation-panel>.composer,
+.app-shell:not(.workspace-open)>.conversation-panel>.privacy-note{
+  flex:initial;
+}
+@media(max-width:420px){
+  .app-shell:not(.workspace-open){padding-bottom:20px}
+  .app-shell:not(.workspace-open)>.conversation-panel{min-height:0}
+  .app-shell:not(.workspace-open)>.conversation-panel>.conversation-history{
+    height:155px;
+    min-height:0;
+  }
+}
