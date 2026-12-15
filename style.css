@@ -258,3 +258,25 @@ body::before{
   }
   .app-shell:not(.workspace-open)>.conversation-panel>.conversation-history{min-height:160px}
 }
+
+/* Restore the original ELI Vision camera identity */
+#cameraWorkspace .workspace-brand{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding-inline-end:78px;
+}
+#cameraWorkspace .workspace-brand b{
+  font-size:20px;
+  letter-spacing:3px;
+  color:#eaf6ff;
+  text-shadow:0 0 18px #42baff75;
+}
+#cameraWorkspace .workspace-brand small{
+  display:block;
+  color:#93a9c1;
+  font-size:10px;
+  letter-spacing:0;
+}
