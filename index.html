@@ -78,14 +78,14 @@
     </section>
 
     <section class="echo-section-view" aria-label="مدل سه‌بعدی مفهومی سنگ">
-      <div class="echo-advanced-head"><b>۷. مدل سه‌بعدی سنگ · ELI</b><small>نمای ایزومتریک، لایه‌های مفهومی و میدان پاسخ صوتی</small></div>
+      <div class="echo-advanced-head"><b>۷. مدل سه‌بعدی سنگ · ELI</b><small>پوسته نیمه‌شفاف، برش دید، لایه‌های شماتیک و نشانگرهای پنج جهت</small></div>
       <div class="rock-toolbar" aria-label="کنترل مدل سه‌بعدی">
         <button id="rockZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
         <button id="rockReset" type="button">بازنشانی نما</button>
         <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
       </div>
       <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل هندسی سه‌بعدی سنگ با برش لایه‌ای؛ برای چرخش دو محوره بکش"></canvas><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div>
-      <p>سطح سه‌بعدی با شدت اختلاف ۱۲ بازهٔ زمانی پالس‌ها تغییر شکل و رنگ می‌دهد. این نمایش یک نقشهٔ پاسخ صوتی تخمینی است؛ بازه‌های زمانی مختصات واقعی داخل سنگ نیستند و محل قطعی حفره یا ترک را نشان نمی‌دهند.</p>
+      <p>پوسته نیمه‌شفاف است تا لایه‌های هندسی داخل مدل دیده شوند. نشانگرهای اطراف مدل فقط شدت اختلاف ثبت‌شده در پنج جهت را نمایش می‌دهند؛ جای آن‌ها مختصات عیب نیست. لایه‌ها و شکل داخلی شماتیک‌اند و داده فعلی عمق واقعی، محل ترک یا حفره را اندازه نمی‌گیرد.</p>
     </section>
 
     <section class="conversation-panel">
@@ -129,7 +129,7 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./rock3d.js?v=20261215-4"></script>
-  <script src="./app.js?v=20261215-12" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./rock3d.js?v=20261215-5"></script>
+  <script src="./app.js?v=20261215-13" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
