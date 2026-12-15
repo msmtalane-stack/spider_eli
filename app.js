@@ -619,7 +619,8 @@
     $("echoReadout").textContent="اسکن چندجهته از نو آماده است.";
     $("echoStatus").textContent="آماده ثبت جهت اول.";
   }
-  $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);\n  $("saveMaterialReference")?.addEventListener("click",()=>{const name=String($("materialReferenceName")?.value||"").trim();if(!name||!echoLatestScan){$("echoMaterialResult").textContent="ابتدا یک اسکن کامل بگیر و نام نمونه شناخته‌شده را وارد کن.";return;}state.echoMaterialRefs=Array.isArray(state.echoMaterialRefs)?state.echoMaterialRefs:[];state.echoMaterialRefs.push({name,profile:echoLatestScan.profile,createdAt:new Date().toISOString()});state.echoMaterialRefs=state.echoMaterialRefs.slice(-20);save();$("echoMaterialResult").textContent="الگوی نمونه «"+name+"» ذخیره شد؛ فقط برای مقایسه الگوهای صوتی است، نه تشخیص قطعی جنس.";});
+  $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);
+  $("saveMaterialReference")?.addEventListener("click",()=>{const name=String($("materialReferenceName")?.value||"").trim();if(!name||!echoLatestScan){$("echoMaterialResult").textContent="ابتدا یک اسکن کامل بگیر و نام نمونه شناخته‌شده را وارد کن.";return;}state.echoMaterialRefs=Array.isArray(state.echoMaterialRefs)?state.echoMaterialRefs:[];state.echoMaterialRefs.push({name,profile:echoLatestScan.profile,createdAt:new Date().toISOString()});state.echoMaterialRefs=state.echoMaterialRefs.slice(-20);save();$("echoMaterialResult").textContent="الگوی نمونه «"+name+"» ذخیره شد؛ فقط برای مقایسه الگوهای صوتی است، نه تشخیص قطعی جنس.";});
 
   function analyzeAdvancedEcho(reference,current){
     const a=reference.traces||[], b=current.traces||[];
@@ -734,11 +735,17 @@
         $("echoStatus").textContent="ثبت اول انجام شد؛ سنگ را بردار، گوشی را تکان نده و ثبت دوم را بگیر.";
         updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · ثبت اول کامل شد؛ سنگ را بردار و ثبت دوم را در همان جای گوشی انجام بده.");
       }else{
-        const result=echoAdvancedReference?analyzeAdvancedEcho(echoAdvancedReference,capture):{signedMean:0,absMean:0,stability:0};\n        const metaMismatch=echoReferenceMeta&&["distanceCm","heightCm","angleDeg"].some(k=>echoReferenceMeta[k]!==null&&meta[k]!==null&&Math.abs(echoReferenceMeta[k]-meta[k])>(k==="angleDeg"?2:1));\n        const profile=result.map||Array(12).fill(0);\n        const scan={meta,profile,absMean:result.absMean,stability:result.stability,repeatability:capture.noiseScore,motionStable:capture.motionFlags.filter(Boolean).length,referenceMeta:echoReferenceMeta,rawReference:echoAdvancedReference,rawTarget:capture};\n        echoLatestScan=scan; state.echoScans=Array.isArray(state.echoScans)?state.echoScans:[]; state.echoScans.push(scan); state.echoScans=state.echoScans.slice(-30); save();
+        const result=echoAdvancedReference?analyzeAdvancedEcho(echoAdvancedReference,capture):{signedMean:0,absMean:0,stability:0};
+        const metaMismatch=echoReferenceMeta&&["distanceCm","heightCm","angleDeg"].some(k=>echoReferenceMeta[k]!==null&&meta[k]!==null&&Math.abs(echoReferenceMeta[k]-meta[k])>(k==="angleDeg"?2:1));
+        const profile=result.map||Array(12).fill(0);
+        const scan={meta,profile,absMean:result.absMean,stability:result.stability,repeatability:capture.noiseScore,motionStable:capture.motionFlags.filter(Boolean).length,referenceMeta:echoReferenceMeta,rawReference:echoAdvancedReference,rawTarget:capture};
+        echoLatestScan=scan; state.echoScans=Array.isArray(state.echoScans)?state.echoScans:[]; state.echoScans.push(scan); state.echoScans=state.echoScans.slice(-30); save();
         const delta=result.signedMean;
         $("echoMeterFill").style.width=Math.min(100,result.absMean)+"%";
         $("echoReadout").textContent="اختلاف متقارن میانگین: "+result.absMean.toFixed(1)+"٪ · جهت تغییر: "+(delta>0?"افزایش":delta<0?"کاهش":"بدون تغییر مشخص")+" · پالس‌های پایدار: "+capture.motionFlags.filter(Boolean).length+" از ۵ · این داده تصویر داخل سنگ نیست.";
-        multiAngleResults[multiAngleIndex]=result.absMean;\n        const quality=Math.round((result.stability*.45)+(capture.noiseScore*.35)+(capture.motionFlags.filter(Boolean).length/5*20));\n        const q=$("echoQuality"); if(q)q.textContent="کیفیت این جهت: "+quality+"٪"+(metaMismatch?" · هشدار: فاصله/ارتفاع/زاویه مرجع و هدف یکسان نیست":" · مشخصات ثبت شد");\n        const refs=Array.isArray(state.echoMaterialRefs)?state.echoMaterialRefs:[];\n        if(refs.length){const ranked=refs.map(ref=>({name:ref.name,score:compareEchoMaps(profile,ref.profile)})).filter(x=>x.score!==null).sort((x,y)=>y.score-x.score);const out=$("echoMaterialResult");if(out)out.textContent=ranked.length?"شباهت الگوی پاسخ با نمونه‌های ذخیره‌شده: "+ranked.slice(0,3).map(x=>x.name+" ("+x.score.toFixed(0)+"٪)").join("، ")+" · این شباهت جنس را اثبات نمی‌کند.":"نمونه مرجع قابل مقایسه نیست.";}
+        multiAngleResults[multiAngleIndex]=result.absMean;
+        const quality=Math.round((result.stability*.45)+(capture.noiseScore*.35)+(capture.motionFlags.filter(Boolean).length/5*20));\n        const q=$("echoQuality"); if(q)q.textContent="کیفیت این جهت: "+quality+"٪"+(metaMismatch?" · هشدار: فاصله/ارتفاع/زاویه مرجع و هدف یکسان نیست":" · مشخصات ثبت شد");
+        const refs=Array.isArray(state.echoMaterialRefs)?state.echoMaterialRefs:[];\n        if(refs.length){const ranked=refs.map(ref=>({name:ref.name,score:compareEchoMaps(profile,ref.profile)})).filter(x=>x.score!==null).sort((x,y)=>y.score-x.score);const out=$("echoMaterialResult");if(out)out.textContent=ranked.length?"شباهت الگوی پاسخ با نمونه‌های ذخیره‌شده: "+ranked.slice(0,3).map(x=>x.name+" ("+x.score.toFixed(0)+"٪)").join("، ")+" · این شباهت جنس را اثبات نمی‌کند.":"نمونه مرجع قابل مقایسه نیست.";}
         drawRockSection(rockLastValues,rockLastStability);
         if(multiAngleIndex < multiAngleCount-1){
           multiAngleIndex++;
