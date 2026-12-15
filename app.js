@@ -555,7 +555,8 @@
       return Math.max(0,Math.min(100,100*(1-cv)));
     });
     const noiseScore=Math.round(repeatability.reduce((s,v)=>s+v,0)/repeatability.length);
-    const validFlags=repeatability.map(score=>score>=45);\n    return {values,traces,motionFlags,rounds,repeatability,noiseScore,validFlags};
+    const validFlags=repeatability.map(score=>score>=45);
+    return {values,traces,motionFlags,rounds,repeatability,noiseScore,validFlags};
   }
   function echoMeta(){
     const number=id=>{const v=Number($(id)?.value);return Number.isFinite(v)?v:null;};
@@ -624,7 +625,9 @@
 
   function analyzeAdvancedEcho(reference,current){
     const a=reference.traces||[], b=current.traces||[];
-    const pulseCount=Math.min(a.length,b.length);\n    const validIndices=Array.from({length:pulseCount},(_,i)=>i).filter(i=>(!reference.validFlags||reference.validFlags[i]!==false)&&(!current.validFlags||current.validFlags[i]!==false));\n    const n=validIndices.length;
+    const pulseCount=Math.min(a.length,b.length);
+    const validIndices=Array.from({length:pulseCount},(_,i)=>i).filter(i=>(!reference.validFlags||reference.validFlags[i]!==false)&&(!current.validFlags||current.validFlags[i]!==false));
+    const n=validIndices.length;
     const all=[...a,...b].flat().filter(v=>Number.isFinite(v)&&v>=0);
     const peak=Math.max(0,...all);
     const floor=Math.max(peak*0.01,1e-6);
