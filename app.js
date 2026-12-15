@@ -420,6 +420,27 @@
   $("locationButton").addEventListener("click", getCurrentLocation);
   $("stopSpeaking").addEventListener("click", stopSpeaking);
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
+  function openToolWorkspace(id) {
+    const shell=$(".app-shell");
+    const echo=$("echoWorkspace"),scanner=$("scannerWorkspace");
+    if(!shell||!echo||!scanner)return;
+    echo.classList.toggle("hidden",id!=="echoWorkspace");
+    scanner.classList.toggle("hidden",id!=="scannerWorkspace");
+    shell.classList.add("workspace-open");
+    showPanel(false);
+    window.scrollTo(0,0);
+  }
+  function returnToToolSettings() {
+    $(".app-shell")?.classList.remove("workspace-open");
+    $("echoWorkspace")?.classList.add("hidden");
+    $("scannerWorkspace")?.classList.add("hidden");
+    $("apiUrl").value=state.apiUrl;
+    showPanel(true);
+  }
+  $("openScannerWorkspace")?.addEventListener("click",()=>openToolWorkspace("scannerWorkspace"));
+  $("openEchoWorkspace")?.addEventListener("click",()=>openToolWorkspace("echoWorkspace"));
+  $("echoWorkspaceBack")?.addEventListener("click",returnToToolSettings);
+  $("scannerWorkspaceBack")?.addEventListener("click",returnToToolSettings);
   $("closeSettings").addEventListener("click", () => showPanel(false));
   $("checkConnection").addEventListener("click", () => checkConnection(true));
   $("saveSettings").addEventListener("click", () => {
