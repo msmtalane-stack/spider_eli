@@ -4,40 +4,46 @@ const canvas=document.getElementById("eaRockSection");if(!canvas)return;
 const fallback=document.getElementById("rock3dFallback");
 const gl=canvas.getContext("webgl",{alpha:false,antialias:true,powerPreference:"low-power"})||canvas.getContext("experimental-webgl");
 if(!gl){if(fallback)fallback.hidden=false;return;}
-const vs=`attribute vec3 aPosition;attribute vec3 aNormal;uniform mat4 uMVP;uniform mat4 uModel;varying vec3 vNormal;void main(){vNormal=mat3(uModel)*aNormal;gl_Position=uMVP*vec4(aPosition,1.0);}`;
-const fs=`precision mediump float;uniform vec3 uColor;uniform float uAlpha;varying vec3 vNormal;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-0.45,0.8,0.9));float d=max(dot(n,light),0.0);float rim=pow(1.0-max(dot(n,normalize(vec3(0.0,0.0,1.0))),0.0),2.0);vec3 c=uColor*(0.34+0.66*d)+vec3(0.12,0.42,0.55)*rim*0.35;gl_FragColor=vec4(c,uAlpha);}`;
-function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+const vs=`attribute vec3 aPosition;attribute vec3 aNormal;uniform mat4 uMVP;uniform mat4 uModel;varying vec3 vNormal;varying vec3 vPos;void main(){vNormal=mat3(uModel)*aNormal;vPos=aPosition;gl_Position=uMVP*vec4(aPosition,1.0);}`;
+const fs=`precision mediump float;uniform vec3 uColor;uniform float uAlpha;varying vec3 vNormal;varying vec3 vPos;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-0.45,0.8,0.9));float d=max(dot(n,light),0.0);float grain=0.94+0.06*sin(vPos.x*48.0+sin(vPos.y*31.0)*2.0)*sin(vPos.z*39.0);float rim=pow(1.0-max(dot(n,normalize(vec3(0.0,0.0,1.0))),0.0),2.0);vec3 c=uColor*grain*(0.27+0.73*d)+vec3(0.08,0.34,0.43)*rim*0.28;gl_FragColor=vec4(c,uAlpha);}`;
+function shader(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x;}
 let program;
-try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));}
+try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));}
 catch(e){if(fallback){fallback.hidden=false;fallback.textContent="مدل سه‌بعدی اجرا نشد: "+e.message;}return;}
-const loc={pos:gl.getAttribLocation(program,"aPosition"),normal:gl.getAttribLocation(program,"aNormal"),mvp:gl.getUniformLocation(program,"uMVP"),model:gl.getUniformLocation(program,"uModel"),color:gl.getUniformLocation(program,"uColor"),alpha:gl.getUniformLocation(program,"uAlpha")};
-function makeMesh(phiStart,phiEnd,lat=36,lon=64){
- const p=[],n=[],idx=[];
- for(let y=0;y<=lat;y++){const th=Math.PI*y/lat;for(let x=0;x<=lon;x++){const ph=phiStart+(phiEnd-phiStart)*x/lon;const nx=Math.sin(th)*Math.cos(ph),ny=Math.cos(th),nz=Math.sin(th)*Math.sin(ph);p.push(nx,ny,nz);n.push(nx,ny,nz);}}
- for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){const a=y*(lon+1)+x,b=a+lon+1;idx.push(a,a+1,b,b,a+1,b+1);}
+const L={p:gl.getAttribLocation(program,"aPosition"),n:gl.getAttribLocation(program,"aNormal"),m:gl.getUniformLocation(program,"uMVP"),u:gl.getUniformLocation(program,"uModel"),c:gl.getUniformLocation(program,"uColor"),a:gl.getUniformLocation(program,"uAlpha")};
+function mesh(kind,phi0,phi1,lat=52,lon=84){
+ const p=[],n=[],ix=[];
+ for(let y=0;y<=lat;y++){const th=Math.PI*y/lat;for(let x=0;x<=lon;x++){
+  const ph=phi0+(phi1-phi0)*x/lon;
+  const wave=1+0.055*Math.sin(3*ph+0.7)*Math.sin(4*th)+0.032*Math.sin(7*ph-1.1)*Math.cos(5*th)+0.018*Math.sin(13*ph+2*th);
+  const r=wave*(1+0.014*Math.sin(21*ph+9*th));
+  const xx=Math.sin(th)*Math.cos(ph)*r, yy=Math.cos(th)*r, zz=Math.sin(th)*Math.sin(ph)*r;
+  p.push(xx,yy,zz);n.push(xx,yy*1.08,zz);
+ }}
+ for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){const a=y*(lon+1)+x,b=a+lon+1;ix.push(a,a+1,b,b,a+1,b+1);}
  const pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(p),gl.STATIC_DRAW);
  const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(n),gl.STATIC_DRAW);
- const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
- return {pb,nb,ib,count:idx.length};
+ const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);
+ return{pb,nb,ib,count:ix.length};
 }
-const shell=makeMesh(Math.PI*.75,Math.PI*2.25,40,72),inner=makeMesh(Math.PI*.75,Math.PI*2.25,34,64);
+const start=Math.PI*.70,end=Math.PI*2.30;
+const shell=mesh(0,start,end), strata=[mesh(1,start,end),mesh(2,start,end),mesh(3,start,end),mesh(4,start,end)];
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
-function perspective(fovy,aspect,near,far){const f=1/Math.tan(fovy/2),nf=1/(near-far);return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0]);}
-function translate(x,y,z){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]);}
-function rotateX(a){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]);}
-function rotateY(a){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]);}
-function scale(x,y,z){return new Float32Array([x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1]);}
-function draw(mesh,model,mvp,color,alpha){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.enableVertexAttribArray(loc.pos);gl.vertexAttribPointer(loc.pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.enableVertexAttribArray(loc.normal);gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.ib);gl.uniformMatrix4fv(loc.model,false,model);gl.uniformMatrix4fv(loc.mvp,false,mvp);gl.uniform3fv(loc.color,color);gl.uniform1f(loc.alpha,alpha);gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0);}
-function resize(){const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.max(1,Math.floor(canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);}
-let lastValues=Array(12).fill(0),lastStability=0,lastYaw=0,lastPitch=0,lastZoom=1;
-function render(values,stability,yaw,pitch,zoom){
- lastValues=values||lastValues;lastStability=stability||0;lastYaw=yaw||0;lastPitch=pitch||0;lastZoom=zoom||1;resize();
- gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.clearColor(.018,.055,.085,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
- const proj=perspective(Math.PI/4,canvas.width/canvas.height,.1,100),view=translate(0,0,-3.65/lastZoom),rot=mul(rotateY(lastYaw),rotateX(lastPitch)),base=mul(view,rot);
- let model=mul(base,scale(1.36,.91,1.02));draw(shell,model,mul(proj,model),[.19,.43,.55],1);
- const layers=[{s:.79,c:[.35,.55,.49]},{s:.61,c:[.58,.43,.25]},{s:.43,c:[.37,.32,.39]},{s:.25,c:[.23,.47,.59]}];
- layers.forEach((l,i)=>{const m=mul(base,mul(translate(.03-i*.012,0,.015),scale(1.36*l.s,.91*l.s,1.02*l.s)));draw(inner,m,mul(proj,m),l.c,1);});
+function persp(f,asp,n,far){const q=1/Math.tan(f/2),z=1/(n-far);return new Float32Array([q/asp,0,0,0,0,q,0,0,0,0,(far+n)*z,-1,0,0,2*far*n*z,0]);}
+function tr(x,y,z){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]);}
+function rx(a){let c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]);}
+function ry(a){let c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]);}
+function sc(x,y,z){return new Float32Array([x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1]);}
+function draw(o,model,mvp,color){gl.bindBuffer(gl.ARRAY_BUFFER,o.pb);gl.enableVertexAttribArray(L.p);gl.vertexAttribPointer(L.p,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.nb);gl.enableVertexAttribArray(L.n);gl.vertexAttribPointer(L.n,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib);gl.uniformMatrix4fv(L.u,false,model);gl.uniformMatrix4fv(L.m,false,mvp);gl.uniform3fv(L.c,color);gl.uniform1f(L.a,1);gl.drawElements(gl.TRIANGLES,o.count,gl.UNSIGNED_SHORT,0);}
+function resize(){const d=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.floor(canvas.clientWidth*d)),h=Math.max(1,Math.floor(canvas.clientHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);}
+let yaw=0,pitch=-.18,zoom=1,vals=Array(12).fill(0),stability=0;
+function render(v,s,y,p,z){vals=v||vals;stability=s||0;yaw=y||0;pitch=p||0;zoom=z||1;resize();gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.clearColor(.018,.055,.085,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
+ const projection=persp(Math.PI/4,canvas.width/canvas.height,.1,100),view=tr(0,0,-3.35/zoom),rotation=mul(ry(yaw),rx(pitch)),base=mul(view,rotation);
+ const shape=mul(base,sc(1.28,.88,1.02));
+ draw(shell,shape,mul(projection,shape),[.30,.38,.39]);
+ const layers=[{k:0.83,c:[.67,.43,.24]},{k:.66,c:[.43,.53,.42]},{k:.49,c:[.63,.57,.39]},{k:.32,c:[.36,.44,.53]},{k:.16,c:[.22,.31,.38]}];
+ layers.forEach((v,i)=>{const m=mul(base,mul(tr(.02-i*.012,0,.012),sc(1.28*v.k,.88*v.k,1.02*v.k)));draw(strata[Math.min(i,3)],m,mul(projection,m),v.c);});
  if(fallback)fallback.hidden=true;
 }
-window.ELIRock3D={render};window.addEventListener("resize",()=>render(lastValues,lastStability,lastYaw,lastPitch,lastZoom));render(lastValues,lastStability,0,-.18,1);
+window.ELIRock3D={render};window.addEventListener("resize",()=>render(vals,stability,yaw,pitch,zoom));render(vals,0,0,-.18,1);
 })();
