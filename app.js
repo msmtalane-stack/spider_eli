@@ -744,8 +744,10 @@
         $("echoMeterFill").style.width=Math.min(100,result.absMean)+"%";
         $("echoReadout").textContent="اختلاف متقارن میانگین: "+result.absMean.toFixed(1)+"٪ · جهت تغییر: "+(delta>0?"افزایش":delta<0?"کاهش":"بدون تغییر مشخص")+" · پالس‌های پایدار: "+capture.motionFlags.filter(Boolean).length+" از ۵ · این داده تصویر داخل سنگ نیست.";
         multiAngleResults[multiAngleIndex]=result.absMean;
-        const quality=Math.round((result.stability*.45)+(capture.noiseScore*.35)+(capture.motionFlags.filter(Boolean).length/5*20));\n        const q=$("echoQuality"); if(q)q.textContent="کیفیت این جهت: "+quality+"٪"+(metaMismatch?" · هشدار: فاصله/ارتفاع/زاویه مرجع و هدف یکسان نیست":" · مشخصات ثبت شد");
-        const refs=Array.isArray(state.echoMaterialRefs)?state.echoMaterialRefs:[];\n        if(refs.length){const ranked=refs.map(ref=>({name:ref.name,score:compareEchoMaps(profile,ref.profile)})).filter(x=>x.score!==null).sort((x,y)=>y.score-x.score);const out=$("echoMaterialResult");if(out)out.textContent=ranked.length?"شباهت الگوی پاسخ با نمونه‌های ذخیره‌شده: "+ranked.slice(0,3).map(x=>x.name+" ("+x.score.toFixed(0)+"٪)").join("، ")+" · این شباهت جنس را اثبات نمی‌کند.":"نمونه مرجع قابل مقایسه نیست.";}
+        const quality=Math.round((result.stability*.45)+(capture.noiseScore*.35)+(capture.motionFlags.filter(Boolean).length/5*20));
+        const q=$("echoQuality"); if(q)q.textContent="کیفیت این جهت: "+quality+"٪"+(metaMismatch?" · هشدار: فاصله/ارتفاع/زاویه مرجع و هدف یکسان نیست":" · مشخصات ثبت شد");
+        const refs=Array.isArray(state.echoMaterialRefs)?state.echoMaterialRefs:[];
+        if(refs.length){const ranked=refs.map(ref=>({name:ref.name,score:compareEchoMaps(profile,ref.profile)})).filter(x=>x.score!==null).sort((x,y)=>y.score-x.score);const out=$("echoMaterialResult");if(out)out.textContent=ranked.length?"شباهت الگوی پاسخ با نمونه‌های ذخیره‌شده: "+ranked.slice(0,3).map(x=>x.name+" ("+x.score.toFixed(0)+"٪)").join("، ")+" · این شباهت جنس را اثبات نمی‌کند.":"نمونه مرجع قابل مقایسه نیست.";}
         drawRockSection(rockLastValues,rockLastStability);
         if(multiAngleIndex < multiAngleCount-1){
           multiAngleIndex++;
