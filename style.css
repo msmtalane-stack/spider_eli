@@ -85,3 +85,6 @@
 .scanner-status{margin-top:13px;padding:12px;border-radius:12px;background:#302817;border:1px solid #80662c;color:#f2d89a;font-size:11px;line-height:1.8}
 .scanner-note{margin:10px 3px}
 @media(max-width:380px){.scanner-module-grid{grid-template-columns:1fr}.workspace-header{align-items:flex-start;flex-direction:column}}
+
+/* Small corner shortcut for opening ELI camera */
+.camera-open-mini{position:absolute;top:58px;left:13px;z-index:5;width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%;background:#071522d9;border:1px solid #8bdcff70;color:#eaf7ff;font-size:16px;box-shadow:0 4px 16px #0005;backdrop-filter:blur(8px)}.camera-open-mini:active{transform:scale(.94)}
