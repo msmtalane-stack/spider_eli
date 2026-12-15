@@ -92,3 +92,78 @@
 /* Camera opens only inside its dedicated workspace */
 #cameraWorkspace .vision-stage{margin-top:0}
 #cameraWorkspace .vision-controls{margin-bottom:16px}
+
+
+/* ELI camera: dedicated full-page workspace, retaining the original navy/blue backdrop */
+.app-shell.workspace-open{
+  width:100%;
+  max-width:none;
+  min-height:100svh;
+  padding:0;
+  margin:0;
+}
+.app-shell.workspace-open #cameraWorkspace{
+  width:100%;
+  min-height:100svh;
+  margin:0;
+  padding:18px max(16px,calc((100vw - 720px)/2)) 34px;
+  background:radial-gradient(ellipse at 50% -20%,#16395c 0,#081525 48%,#050c15 100%);
+}
+#cameraWorkspace .workspace-header{
+  min-height:58px;
+  margin:0 0 20px;
+  padding:4px 0 17px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid #ffffff20;
+}
+#cameraWorkspace .workspace-brand{
+  flex:1;
+  text-align:center;
+  padding-inline-end:78px;
+}
+#cameraWorkspace .workspace-brand b{
+  display:block;
+  font-size:22px;
+  letter-spacing:4px;
+  color:#eaf6ff;
+  text-shadow:0 0 18px #42baff75;
+}
+#cameraWorkspace .workspace-header .secondary-button{
+  min-width:78px;
+  background:#10263b;
+  border:1px solid #345b7a;
+  color:#dceeff;
+}
+#cameraWorkspace .vision-stage{
+  width:100%;
+  height:min(58svh,480px);
+  min-height:300px;
+  margin:0;
+  border-radius:24px;
+  border:1px solid #477394;
+  box-shadow:0 18px 60px #0007,0 0 30px #218bd51a;
+}
+#cameraWorkspace .vision-controls{
+  margin:18px 0 0;
+  padding:16px 14px;
+  border:1px solid #294761;
+  border-radius:17px;
+  background:linear-gradient(145deg,#10263bdf,#091827eF);
+  box-shadow:0 12px 32px #0003;
+}
+@media(max-width:420px){
+  .app-shell.workspace-open #cameraWorkspace{
+    padding:14px 12px 26px;
+  }
+  #cameraWorkspace .workspace-header{margin-bottom:16px}
+  #cameraWorkspace .vision-stage{
+    height:56svh;
+    min-height:285px;
+  }
+  #cameraWorkspace .vision-controls{
+    align-items:center;
+    padding:13px 10px;
+  }
+}
