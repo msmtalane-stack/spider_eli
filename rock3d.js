@@ -15,10 +15,10 @@ function mesh(kind,phi0,phi1,lat=52,lon=84){
  const p=[],n=[],ix=[];
  for(let y=0;y<=lat;y++){const th=Math.PI*y/lat;for(let x=0;x<=lon;x++){
   const ph=phi0+(phi1-phi0)*x/lon;
-  const wave=1+0.055*Math.sin(3*ph+0.7)*Math.sin(4*th)+0.032*Math.sin(7*ph-1.1)*Math.cos(5*th)+0.018*Math.sin(13*ph+2*th);
-  const r=wave*(1+0.014*Math.sin(21*ph+9*th));
+  const wave=1+0.018*Math.sin(3*ph+0.7)*Math.sin(4*th)+0.010*Math.sin(7*ph-1.1)*Math.cos(5*th)+0.006*Math.sin(13*ph+2*th);
+  const r=wave*(1+0.004*Math.sin(21*ph+9*th));
   const xx=Math.sin(th)*Math.cos(ph)*r, yy=Math.cos(th)*r, zz=Math.sin(th)*Math.sin(ph)*r;
-  p.push(xx,yy,zz);n.push(xx,yy*1.08,zz);
+  p.push(xx,yy,zz);n.push(xx,yy,zz);
  }}
  for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){const a=y*(lon+1)+x,b=a+lon+1;ix.push(a,a+1,b,b,a+1,b+1);}
  const pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(p),gl.STATIC_DRAW);
