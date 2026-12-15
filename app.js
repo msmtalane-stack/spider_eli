@@ -225,6 +225,7 @@
     if (/^(الی )?(تحلیل زنده رو شروع کن|محیط رو بررسی کن|اطراف رو بررسی کن)$/.test(q)) { if (!stream) { say("اول دوربین رو روشن می‌کنم."); startCamera().then(()=>{ if(stream){$("analysisToggle").checked=true;startVisionLoop();} }); } else { $("analysisToggle").checked=true; startVisionLoop(); } return true; }
     if (/^(الی )?(تحلیل زنده رو متوقف کن|دیگه نگاه نکن)$/.test(q)) { $("analysisToggle").checked=false; stopVisionLoop(); say("تحلیل تصویر متوقف شد."); return true; }
     if (/^(الی )?تنظیمات رو باز کن$/.test(q)) { $("apiUrl").value=state.apiUrl; showPanel(true); say("تنظیمات باز شد."); return true; }
+    if (/^(الی )?(موقعیت من کجاست|موقعیتم رو پیدا کن|موقعیت من رو پیدا کن|جی پی اس رو روشن کن)$/.test(q)) { getCurrentLocation(); return true; }
     if (/^(الی )?گفتگو رو پاک کن$/.test(q)) { say("برای پاک‌کردن گفتگو باید از دکمه پاک‌کردن در تنظیمات تأیید کنی."); return true; }
     return false;
   }
@@ -303,6 +304,35 @@
     if (listeningWanted) { stopListening(); status("گفتار متوقف شد"); }
     else { listeningWanted = true; startRecognition(); updateMic(); }
   }
+  function getCurrentLocation() {
+    if (!navigator.geolocation) {
+      say("مرورگر این گوشی از GPS یا مکان‌یابی پشتیبانی نمی‌کند.", false);
+      return;
+    }
+    status("در حال دریافت موقعیت GPS...");
+    say("در حال پیدا کردن موقعیت گوشی هستم. اگر پیام مجوز آمد، اجازه بده.", false);
+    navigator.geolocation.getCurrentPosition(async position => {
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+      const accuracy = Math.round(position.coords.accuracy || 0);
+      const mapUrl = "https://www.google.com/maps?q=" + latitude + "," + longitude;
+      const report = "موقعیت فعلی گوشی من: عرض جغرافیایی " + latitude.toFixed(6) +
+        "، طول جغرافیایی " + longitude.toFixed(6) + "، دقت تقریبی " + accuracy +
+        " متر. نقشه: " + mapUrl +
+        ". این مختصات را به عنوان موقعیت فعلی من در نظر بگیر و اگر لازم است درباره آن راهنمایی کن.";
+      addMessage("user", "موقعیت GPS را برای الی فرستادم. دقت تقریبی: " + accuracy + " متر.");
+      status("موقعیت GPS دریافت شد");
+      await ask(report);
+    }, error => {
+      status("دریافت موقعیت ناموفق بود");
+      const messages = {
+        1: "اجازه دسترسی به موقعیت داده نشد. مجوز Location را برای سایت فعال کن.",
+        2: "موقعیت فعلی در دسترس نیست؛ GPS و خدمات مکان‌یابی گوشی را بررسی کن.",
+        3: "زمان دریافت موقعیت تمام شد. دوباره تلاش کن."
+      };
+      say(messages[error.code] || "خطا در دریافت موقعیت گوشی.", false);
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 });
+  }
   function stopListening() {
     listeningWanted = false;
     const old = recognition; recognition = null;
@@ -378,6 +408,7 @@
   $("sendButton").addEventListener("click", () => ask($("commandInput").value));
   $("commandInput").addEventListener("keydown", event => { if (event.key === "Enter") ask($("commandInput").value); });
   $("voiceButton").addEventListener("click", listenToggle);
+  $("locationButton").addEventListener("click", getCurrentLocation);
   $("stopSpeaking").addEventListener("click", stopSpeaking);
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
   $("closeSettings").addEventListener("click", () => showPanel(false));
