@@ -428,7 +428,24 @@
       values.push(Math.sqrt(sum/Math.max(1,count)));
       await new Promise(resolve=>setTimeout(resolve,180));
     }
-    source.disconnect(); values.sort((a,b)=>a-b); return values[2];
+    source.disconnect(); return values;
+  }
+  function drawEchoProfile(deltas){
+    const canvas=$("echoProfile"); if(!canvas) return;
+    const ctx=canvas.getContext("2d"), w=canvas.width, h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle="#496176"; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(12,h/2); ctx.lineTo(w-12,h/2); ctx.stroke();
+    const max=Math.max(15,...deltas.map(v=>Math.abs(v)));
+    const slot=(w-24)/deltas.length;
+    deltas.forEach((v,i)=>{
+      const bar=Math.max(2,Math.abs(v)/max*(h*.36));
+      const x=12+i*slot+slot*.25;
+      ctx.fillStyle=v>=0?"#59d9c5":"#e7aa65";
+      ctx.fillRect(x,v>=0?h/2-bar:h/2,slot*.5,bar);
+      ctx.fillStyle="#d9e8f5"; ctx.font="11px Tahoma"; ctx.textAlign="center";
+      ctx.fillText((v>=0?"+":"")+v.toFixed(0)+"%",x+slot*.25,h-5);
+    });
   }
   async function echoStage(stage){
     const a=$("echoBaseline"),b=$("echoTarget"); a.disabled=b.disabled=true;
@@ -437,15 +454,17 @@
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
       const level=await captureEchoLevel();
       if(stage==="baseline"){
-        echoReference=level;
+        echoReference=level.slice();
         $("echoReadout").textContent="مرجع ثبت شد. حالا جسم کوچک را پشت همان سنگ بگذار؛ سنگ و گوشی را جابه‌جا نکن و مرحله دوم را اجرا کن.";
         $("echoMeterFill").style.width="0%";
         $("echoStatus").textContent="مرجع ثبت شد.";
       }else{
-        const delta=(level-echoReference)/Math.max(echoReference,.000001)*100;
+        const deltas=level.map((v,i)=>(v-echoReference[i])/Math.max(echoReference[i],.000001)*100);
+        const delta=deltas.reduce((sum,v)=>sum+v,0)/deltas.length;
         $("echoMeterFill").style.width=Math.min(100,Math.abs(delta))+"%";
-        $("echoReadout").textContent="تغییر سطح صدای دریافتی نسبت به مرجع: "+(delta>=0?"+":"")+delta.toFixed(1)+"٪. این فقط تغییر آکوستیکی اتاق است و وجود جسم پشت سنگ را اثبات نمی‌کند.";
-        $("echoStatus").textContent="مقایسه تمام شد. چند بار با جای ثابت تکرار کن؛ بازتاب اتاق، سنگ و پردازش صوت گوشی روی نتیجه اثر می‌گذارند.";
+        $("echoReadout").textContent="میانگین تغییر سطح صدا: "+(delta>=0?"+":"")+delta.toFixed(1)+"٪. نمودار زیر فقط اختلاف پنج پالس صوتی را نشان می‌دهد؛ شکل یا محل جسم پشت سنگ نیست.";
+        drawEchoProfile(deltas);
+        $("echoStatus").textContent="مقایسه تمام شد. برای مقایسه معتبر، گوشی و سنگ باید در هر بار دقیقاً ثابت باشند.";
       }
     }catch(error){$("echoStatus").textContent="آزمایش انجام نشد: "+error.message;}
     finally{a.disabled=b.disabled=false;}
