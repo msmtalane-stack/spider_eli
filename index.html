@@ -46,6 +46,17 @@
     <section class="echo-panel" aria-label="آزمایش پژواک ECHO EYE">
       <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>ثبت پنج‌پالس با کنترل لرزش گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
       <p class="echo-warning">این آزمایش فقط بازتاب صوتی محیط را اندازه می‌گیرد؛ تشخیص جسم پشت سنگ یا ساختار داخلی با گوشی تضمین‌شدنی نیست.</p>
+      <div class="echo-calibration-fields">
+        <label>فاصله گوشی تا سنگ (cm)<input id="echoDistance" type="number" min="1" max="200" step="0.5" placeholder="مثلاً 20"></label>
+        <label>ارتفاع گوشی (cm)<input id="echoHeight" type="number" min="0" max="200" step="0.5" placeholder="مثلاً 10"></label>
+        <label>زاویه اسکن (درجه)<input id="echoAngle" type="number" min="0" max="360" step="1" placeholder="مثلاً 0"></label>
+      </div>
+      <p id="echoQuality" class="rock-confidence-note">کیفیت کالیبراسیون پس از ثبت نمایش داده می‌شود.</p>
+      <div class="echo-reference-tools">
+        <label>نام نمونه مرجعِ شناخته‌شده<input id="materialReferenceName" type="text" maxlength="40" placeholder="مثلاً سنگ آهکِ معلوم"></label>
+        <button id="saveMaterialReference" type="button" class="secondary-button">ذخیره الگوی این اسکن به‌عنوان مرجع</button>
+        <small id="echoMaterialResult">مقایسه فقط شباهت الگوی صوتی را می‌سنجد؛ جنس ماده را تأیید نمی‌کند.</small>
+      </div>
       <div class="echo-steps">
         <button id="echoBaseline" class="secondary-button">۱ · ثبت مرجع</button>
         <button id="echoTarget" class="secondary-button">۲ · ثبت حالت جسم</button>
@@ -129,7 +140,7 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./rock3d.js?v=20261215-7"></script>
-  <script src="./app.js?v=20261215-13" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./rock3d.js?v=20261215-8"></script>
+  <script src="./app.js?v=20261215-14" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
