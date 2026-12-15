@@ -421,7 +421,7 @@
   $("stopSpeaking").addEventListener("click", stopSpeaking);
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
   function openToolWorkspace(id) {
-    const shell=$(".app-shell");
+    const shell=document.querySelector(".app-shell");
     const echo=$("echoWorkspace"),scanner=$("scannerWorkspace");
     if(!shell||!echo||!scanner)return;
     echo.classList.toggle("hidden",id!=="echoWorkspace");
@@ -431,7 +431,7 @@
     window.scrollTo(0,0);
   }
   function returnToToolSettings() {
-    $(".app-shell")?.classList.remove("workspace-open");
+    document.querySelector(".app-shell")?.classList.remove("workspace-open");
     $("echoWorkspace")?.classList.add("hidden");
     $("scannerWorkspace")?.classList.add("hidden");
     $("apiUrl").value=state.apiUrl;
