@@ -422,6 +422,46 @@
 
   // ECHO EYE: experimental room-acoustic comparison, not subsurface imaging.
   let echoContext=null, echoStream=null, echoReference=null;
+  let motionPermissionReady=false, motionSamples=[], motionListener=null;
+  async function prepareMotionSensor(){
+    if(motionPermissionReady)return true;
+    try{
+      if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function"){
+        const permission=await DeviceMotionEvent.requestPermission();
+        if(permission!=="granted")return false;
+      }
+      motionPermissionReady=typeof DeviceMotionEvent!=="undefined";
+      return motionPermissionReady;
+    }catch(_){return false;}
+  }
+  function waitForStablePhone(){
+    return new Promise(resolve=>{
+      if(!motionPermissionReady){resolve(false);return;}
+      let stableSince=0,finished=false;
+      const started=Date.now(),timeoutMs=6500;
+      const finish=stable=>{
+        if(finished)return;finished=true;
+        if(motionListener)window.removeEventListener("devicemotion",motionListener);
+        motionListener=null;resolve(stable);
+      };
+      motionListener=event=>{
+        const acc=event.acceleration;
+        const grav=event.accelerationIncludingGravity;
+        const rot=event.rotationRate||{};
+        const magnitude=acc&&[acc.x,acc.y,acc.z].every(Number.isFinite)
+          ?Math.hypot(acc.x,acc.y,acc.z)
+          :grav&&[grav.x,grav.y,grav.z].every(Number.isFinite)
+            ?Math.abs(Math.hypot(grav.x,grav.y,grav.z)-9.81):0;
+        const rotation=Math.max(Math.abs(rot.alpha||0),Math.abs(rot.beta||0),Math.abs(rot.gamma||0));
+        const still=magnitude<0.22&&rotation<3.5;
+        if(still){if(!stableSince)stableSince=Date.now();if(Date.now()-stableSince>=450)finish(true);}
+        else stableSince=0;
+        if(Date.now()-started>timeoutMs)finish(false);
+      };
+      window.addEventListener("devicemotion",motionListener,{passive:true});
+      setTimeout(()=>finish(false),timeoutMs+100);
+    });
+  }
   async function captureEchoLevel(){
     if(!navigator.mediaDevices?.getUserMedia) throw new Error("دسترسی میکروفون پشتیبانی نمی‌شود.");
     if(!echoContext) echoContext=new (window.AudioContext||window.webkitAudioContext)();
@@ -429,9 +469,12 @@
     if(!echoStream) echoStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const source=echoContext.createMediaStreamSource(echoStream), analyser=echoContext.createAnalyser();
     analyser.fftSize=2048; analyser.smoothingTimeConstant=0; source.connect(analyser);
-    const buffer=new Float32Array(analyser.fftSize), values=[], traces=[];
+    const buffer=new Float32Array(analyser.fftSize), values=[], traces=[],motionFlags=[];
     for(let n=0;n<5;n++){
-      $("echoStatus").textContent="ارسال و ثبت موج پالس · "+(n+1)+" از ۵";
+      $("echoStatus").textContent="گوشی را ثابت نگه دار · آماده‌سازی پالس "+(n+1)+" از ۵";
+      const stable=await waitForStablePhone();
+      motionFlags.push(stable);
+      $("echoStatus").textContent=(stable?"گوشی پایدار شد":"حسگر حرکت در دسترس نبود یا گوشی ثابت نشد")+" · ثبت پالس "+(n+1)+" از ۵";
       const osc=echoContext.createOscillator(), gain=echoContext.createGain();
       osc.type="sine"; osc.frequency.setValueAtTime(900,echoContext.currentTime);
       osc.frequency.exponentialRampToValueAtTime(4200,echoContext.currentTime+.16);
@@ -451,7 +494,7 @@
       values.push(trace.reduce((sum,v)=>sum+v,0)/trace.length);
       await new Promise(resolve=>setTimeout(resolve,180));
     }
-    source.disconnect(); return {values,traces};
+    source.disconnect(); return {values,traces,motionFlags};
   }
   function drawEchoProfile(traces){
     const canvas=$("echoProfile"); if(!canvas) return;
@@ -626,18 +669,18 @@
     try{
       if(stage==="target"&&echoReference===null) throw new Error("ابتدا مرجع را ثبت کن.");
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
-      const capture=await captureEchoLevel(), level=capture.values;
+      const motionReady=await prepareMotionSensor();\n      if(motionReady) $("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";\n      const capture=await captureEchoLevel(), level=capture.values;
       drawEchoProfile(capture.traces);
       if(stage==="baseline"){
         echoReference=level.slice(); echoAdvancedReference=capture;
-        $("echoReadout").textContent="پنج پالس ثبت شد. نمودار، شدت صدای دریافتی را در طول زمان نشان می‌دهد.";
+        $("echoReadout").textContent="پنج پالس ثبت شد. «"+capture.motionFlags.filter(Boolean).length+" از ۵» پالس هنگام پایداری گوشی ثبت شد. نمودار شدت صدای دریافتی را نشان می‌دهد.";
         $("echoMeterFill").style.width="0%";
         $("echoStatus").textContent="مرجع ثبت شد؛ حالا جسم را پشت سنگ بگذار.";
       }else{
         const result=echoAdvancedReference?analyzeAdvancedEcho(echoAdvancedReference,capture):{signedMean:0,absMean:0,stability:0};
         const delta=result.signedMean;
         $("echoMeterFill").style.width=Math.min(100,result.absMean)+"%";
-        $("echoReadout").textContent="اختلاف متقارن میانگین: "+result.absMean.toFixed(1)+"٪ · جهت تغییر: "+(delta>0?"افزایش":delta<0?"کاهش":"بدون تغییر مشخص")+" · نمودار تصویر داخل سنگ نیست.";
+        $("echoReadout").textContent="اختلاف متقارن میانگین: "+result.absMean.toFixed(1)+"٪ · جهت تغییر: "+(delta>0?"افزایش":delta<0?"کاهش":"بدون تغییر مشخص")+" · پالس‌های پایدار: "+capture.motionFlags.filter(Boolean).length+" از ۵ · نمودار تصویر داخل سنگ نیست.";
         $("echoStatus").textContent="مقایسه ثبت شد.";
       }
     }catch(error){$("echoStatus").textContent="آزمایش انجام نشد: "+error.message;}
