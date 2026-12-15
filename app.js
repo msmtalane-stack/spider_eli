@@ -571,6 +571,7 @@
   }
   function resetMultiAngleScan(){
     multiAngleIndex=0;multiAngleResults=[];echoReference=null;echoAdvancedReference=null;
+    drawRockSection(rockLastValues,rockLastStability);
     updateMultiAngleUI("جهت ۱ از ۵ · گوشی را روبه‌روی سنگ نگه دار؛ ابتدا با سنگ ثبت بگیر.");
     $("echoReadout").textContent="اسکن چندجهته از نو آماده است.";
     $("echoStatus").textContent="آماده ثبت جهت اول.";
@@ -649,7 +650,7 @@
   function drawRockSection(values,stability){
     rockLastValues=Array.isArray(values)?values.slice(0,12):Array(12).fill(0);
     rockLastStability=Number(stability)||0;
-    window.ELIRock3D?.render(rockLastValues,rockLastStability,rockAngle,rockPitch,rockZoom);
+    window.ELIRock3D?.render(rockLastValues,rockLastStability,rockAngle,rockPitch,rockZoom,multiAngleResults);
     const bins=$("rockTimeBins");
     if(bins) bins.innerHTML=rockLastValues.map((v,i)=>'<span title="بازه '+(i+1)+' · '+Number(v).toFixed(1)+'٪" style="height:'+Math.max(3,Math.min(100,Number(v)||0))+'%"></span>').join("");
   }
@@ -695,6 +696,7 @@
         $("echoMeterFill").style.width=Math.min(100,result.absMean)+"%";
         $("echoReadout").textContent="اختلاف متقارن میانگین: "+result.absMean.toFixed(1)+"٪ · جهت تغییر: "+(delta>0?"افزایش":delta<0?"کاهش":"بدون تغییر مشخص")+" · پالس‌های پایدار: "+capture.motionFlags.filter(Boolean).length+" از ۵ · این داده تصویر داخل سنگ نیست.";
         multiAngleResults[multiAngleIndex]=result.absMean;
+        drawRockSection(rockLastValues,rockLastStability);
         if(multiAngleIndex < multiAngleCount-1){
           multiAngleIndex++;
           echoReference=null;echoAdvancedReference=null;
