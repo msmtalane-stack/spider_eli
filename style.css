@@ -51,3 +51,11 @@
 .rock-toolbar button{min-width:42px;min-height:36px;border:1px solid #3b647e;border-radius:9px;background:#123047;color:#e5f5ff;font:inherit;padding:5px 12px}
 #eaRockSection{cursor:grab;user-select:none;-webkit-user-select:none}
 #eaRockSection:active{cursor:grabbing}
+
+/* Native WebGL 3D rock viewer */
+.echo-section-view #eaRockSection{height:clamp(260px,72vw,390px);aspect-ratio:auto;background:radial-gradient(ellipse at 50% 45%,#12354b,#06111e 72%);touch-action:none;cursor:grab}
+.echo-section-view #eaRockSection:active{cursor:grabbing}
+#rock3dFallback{padding:10px;color:#ffd48a;font-size:11px;line-height:1.8}
+.rock-time-label{font-size:9px;color:#9bb2c8;margin:10px 0 6px}
+.rock-time-bins{height:42px;display:grid;grid-template-columns:repeat(12,1fr);align-items:end;gap:4px;padding:4px 2px;background:#071522;border:1px solid #263f54;border-radius:8px}
+.rock-time-bins span{display:block;min-height:3px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#61dce0,#257da6)}
