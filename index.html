@@ -44,13 +44,13 @@
 
 
     <section class="echo-panel" aria-label="آزمایش پژواک ECHO EYE">
-      <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>آزمایش مقدماتی با بلندگو و میکروفون گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
+      <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>ثبت پنج‌پالس با کنترل لرزش گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
       <p class="echo-warning">این آزمایش فقط بازتاب صوتی محیط را اندازه می‌گیرد؛ تشخیص جسم پشت سنگ یا ساختار داخلی با گوشی تضمین‌شدنی نیست.</p>
       <div class="echo-steps">
         <button id="echoBaseline" class="secondary-button">۱ · ثبت مرجع</button>
         <button id="echoTarget" class="secondary-button">۲ · ثبت حالت جسم</button>
       </div>
-      <div class="echo-readout" id="echoReadout">ابتدا با سنگ در جای ثابت، ثبت مرجع را بگیر؛ سپس سنگ را بردار و بدون جابه‌جایی گوشی، ثبت حالت دوم را انجام بده.</div>
+      <div class="echo-readout" id="echoReadout">گوشی را روبه‌روی سنگ در جای ثابت نگه دار. الی پیش از هر پالس، با حسگر حرکت پایداری گوشی را بررسی می‌کند؛ سپس ثبت مرجع و ثبت دوم را در همان زاویه بگیر.</div>
       <div class="echo-meter"><span id="echoMeterFill"></span></div>
       <div class="echo-profile-wrap"><small>نمایه تقریبی اختلاف پنج پالس</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار اختلاف پنج پالس صوتی"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
       <small id="echoStatus">برای شروع، یکی از دو مرحله را لمس کن و اجازه میکروفون بده.</small>
@@ -116,6 +116,6 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./app.js?v=20261215-6" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261215-7" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
