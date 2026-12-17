@@ -652,3 +652,11 @@ body::before{
 @media(prefers-reduced-motion:reduce){
   .eli-avatar-scene *, .eli-avatar-scene:after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition:none!important}
 }
+
+/* Final avatar sizing overrides */
+.eli-avatar-scene{height:min(62vh,510px);min-height:390px}
+.eli-head{z-index:3;transform:translateY(-28px) rotateY(-5deg)}
+.eli-neck{z-index:3;bottom:-5px;height:72px;width:52px;left:79px;background:linear-gradient(90deg,#594957,#d3a096 42%,#9b7379 78%,#493e58);box-shadow:inset -7px 0 10px #1a2c46}
+.eli-face{background:radial-gradient(ellipse at 37% 25%,#f2d7c9 0,#d6aaa0 31%,#a77b7e 75%,#55465f 100%)}
+.eli-avatar-scene.is-speaking .eli-bust{animation:bustTalk 1.8s ease-in-out infinite}
+@media(max-width:420px){.eli-avatar-scene{height:56vh;min-height:370px}.eli-bust{transform:translateX(-50%) scale(.88);transform-origin:bottom center}.eli-head{transform:translateY(-28px) scale(.9) rotateY(-5deg)}}
