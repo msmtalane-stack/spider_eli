@@ -116,13 +116,29 @@
     const scene = $("eliAvatarScene");
     if (!scene) return;
     const value = String(message || "");
-    const mood = /عالی|خوشحال|آفرین|ممنون|دوستت دارم|خوبه|خوبم/i.test(value) ? "happy"
-      : /چرا|اشتباه|ناراحت|قهر|دلخور/i.test(value) ? "sad"
-      : /عصبانی|دعوا|بس کن|نه دیگه/i.test(value) ? "angry"
-      : /چی؟|واقعاً|جدی|عجب|تعجب/i.test(value) ? "surprised"
-      : /شیطون|شوخی|ناز|عشوه/i.test(value) ? "playful" : "calm";
-    scene.classList.remove("mood-calm","mood-happy","mood-sad","mood-angry","mood-surprised","mood-playful");
+    const rules = [
+      ["excited", /ذوق|هیجان|وای|باورم نمیشه|چه عالی/],
+      ["love", /دوستت دارم|عاشقتم|عزیزم|قربونت/],
+      ["crying", /گریه|اشکم|دلم شکست|خیلی ناراحتم/],
+      ["worried", /نگران|میترسم|خطر|مواظب|نگرانم/],
+      ["thinking", /فکر کنم|بذار فکر|بررسی کنم|تحلیل|مطمئن نیستم/],
+      ["doubt", /شک دارم|شاید|بعید|مطمئنی|درسته؟/],
+      ["shy", /خجالت|خجالت میکشم|وای نه/],
+      ["happy", /عالی|خوشحال|آفرین|ممنون|خوبه|خوبم|مرسی/],
+      ["sad", /ناراحت|قهر|دلخور|متأسف|متاسف/],
+      ["angry", /عصبانی|دعوا|بس کن|نه دیگه/],
+      ["surprised", /چی؟|واقعاً|جدی|عجب|تعجب/],
+      ["playful", /شیطون|شوخی|ناز|بامزه/],
+      ["curious", /چطور|چرا|چه جوری|کجا|چی هست/]
+    ];
+    const match = rules.find(([, pattern]) => pattern.test(value));
+    const mood = match ? match[0] : "calm";
+    scene.classList.remove("mood-calm","mood-happy","mood-sad","mood-angry","mood-surprised","mood-playful","mood-excited","mood-love","mood-crying","mood-worried","mood-thinking","mood-doubt","mood-shy","mood-curious");
     scene.classList.add("mood-" + mood);
+    if ($("avatarStatus")) {
+      const labels = {excited:"الی هیجان‌زده است!",love:"الی با محبت نگاه می‌کند.",crying:"حالت ناراحتی فعال است.",worried:"الی نگران است.",thinking:"الی در حال فکر کردن است.",doubt:"الی با تردید نگاه می‌کند.",shy:"الی کمی خجالتی شده.",happy:"الی خوشحال است.",sad:"الی ناراحت است.",angry:"الی اخم کرده است.",surprised:"الی تعجب کرده است.",playful:"الی شیطنت می‌کند.",curious:"الی کنجکاو شده.",calm:"الی آماده گفت‌وگو است."};
+      $("avatarStatus").textContent = labels[mood];
+    }
   }
   function openAvatar() {
     $("eliAvatarPanel")?.classList.remove("hidden");
@@ -502,6 +518,21 @@
   $("closeAvatar")?.addEventListener("click", closeAvatar);
   $("avatarVisionButton")?.addEventListener("click", startAvatarVision);
   $("avatarMuteButton")?.addEventListener("click", stopSpeaking);
+  // Natural eye tracking: the pupils follow touch/mouse movement within the hologram.
+  const avatarScene = $("eliAvatarScene");
+  avatarScene?.addEventListener("pointermove", event => {
+    const rect = avatarScene.getBoundingClientRect();
+    const x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - .5) * 2));
+    const y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - .5) * 2));
+    avatarScene.style.setProperty("--gaze-x", (x * 5).toFixed(1) + "px");
+    avatarScene.style.setProperty("--gaze-y", (y * 3).toFixed(1) + "px");
+    avatarScene.style.setProperty("--head-turn", (x * 4).toFixed(1) + "deg");
+  });
+  avatarScene?.addEventListener("pointerleave", () => {
+    avatarScene.style.setProperty("--gaze-x", "0px");
+    avatarScene.style.setProperty("--gaze-y", "0px");
+    avatarScene.style.setProperty("--head-turn", "0deg");
+  });
   function openToolWorkspace(id) {
     const shell=document.querySelector(".app-shell");
     const workspaces=["cameraWorkspace","echoWorkspace","scannerWorkspace"];
