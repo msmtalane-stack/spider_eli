@@ -141,6 +141,11 @@
       <header><div><b>تنظیمات ELI</b><small>اتصال، صدا و داده‌ها</small></div><button id="closeSettings" class="icon-button">✕</button></header>
       <label>نشانی هسته ELI<input id="apiUrl" type="url" value="https://eli-core.msmtalane.workers.dev" autocomplete="url"></label>
       <div class="settings-tool-group">
+        <b>نمایش تصویری</b>
+        <small>آواتار هولوگرافیک ELI را هر زمان خواستی باز کن.</small>
+        <button id="showHologram" class="secondary-button" type="button">نمایش هولوگرام ELI</button>
+      </div>
+      <div class="settings-tool-group">
         <b>ابزارهای اسکن</b>
         <small>هر ابزار فضای کاری و نتایج مستقل خودش را دارد.</small>
         <button id="openScannerWorkspace" class="secondary-button" type="button">اسکنر فلز و زمین</button>
@@ -158,6 +163,16 @@
     </div>
   </aside>
 
+  <section id="eliHologram" class="eli-hologram hidden" role="dialog" aria-modal="true" aria-labelledby="hologramTitle" aria-hidden="true">
+    <div class="hologram-card">
+      <button id="closeHologram" class="hologram-close" type="button" aria-label="بستن هولوگرام">✕</button>
+      <div class="hologram-kicker">ELI · HOLOGRAPHIC INTERFACE</div>
+      <img src="./assets/eli-hologram.svg" alt="آواتار هولوگرافیک آبی ELI" class="hologram-avatar">
+      <h2 id="hologramTitle">من الی هستم</h2>
+      <p>رابط تصویری دستیار هوشمند</p>
+      <span class="hologram-status"><i></i> آماده نمایش</span>
+    </div>
+  </section>
   <div id="blankScreen" class="blank-screen" aria-live="polite">
     <strong>ELI</strong>
     <small>صفحه خالی است · برای بازگشت بگو «الی برگرد»</small>
