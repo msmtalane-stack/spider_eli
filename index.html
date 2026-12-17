@@ -3,71 +3,194 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Eli - دستیار هوشمند شخصی">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css">
-  <title>Eli | دستیار هوشمند</title>
+  <link rel="stylesheet" href="./style.css?v=20261217-4">
+  <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
   <main class="app-shell">
     <header class="topbar">
-      <div class="brand-mark"><span class="brand-orb">E</span><strong>Eli</strong></div>
-      <div class="status-wrap"><span class="status-dot"></span><span id="connectionStatus">در حال بررسی اتصال...</span></div>
-      <button id="settingsButton" class="icon-button" aria-label="تنظیمات" title="تنظیمات">⚙</button>
+      <div class="brand-mark"><span class="brand-orb">E</span><div><strong>ELI</strong><small>دستیار هوشمند شخصی</small></div></div>
+      <div class="status-wrap"><span class="status-dot"></span><span id="connectionStatus">در حال بررسی هسته...</span></div>
+      
+      <button id="settingsButton" class="icon-button" aria-label="تنظیمات">⚙</button>
     </header>
 
-    <section class="chat-layout">
-      <div id="welcomePanel" class="welcome-panel">
-        <div class="eli-mark">E</div>
-        <h1>Eli</h1>
-        <p>دستیار هوشمند شخصی</p>
+    <section id="cameraWorkspace" class="tool-workspace" aria-label="دوربین ELI">
+      <div class="workspace-header">
+        
+        <div class="workspace-brand"><b>ELI VISION</b><small>دوربین و تحلیل زنده</small></div>
       </div>
-      <div id="conversationHistory" class="conversation-history" aria-live="polite">
-        <div class="empty-state">گفتگو را با الی شروع کن.</div>
-      </div>
-      <section id="visionStage" class="vision-stage" aria-label="دوربین الی">
-        <video id="cameraVideo" autoplay playsinline muted></video>
-        <div id="cameraPlaceholder" class="camera-placeholder">
-          <div class="camera-placeholder-icon">◉</div>
-          <b>دوربین الی</b>
-          <p>برای شروع، اجازهٔ دسترسی دوربین را بده.</p>
-          <button id="cameraStart" class="primary-button">شروع دوربین</button>
-        </div>
-        <div class="vision-topline"><span id="analysisStatus">تحلیل تصویر خاموش</span><button id="cameraStop" class="close-camera" aria-label="بستن دوربین">✕</button></div>
-        <div class="stage-actions">
-          <button id="cameraSwitch" class="round-control" title="تعویض دوربین" aria-label="تعویض دوربین">⇄</button>
-          <button id="takePhoto" class="round-control" title="ثبت تصویر" aria-label="ثبت تصویر">◎</button>
-        </div>
-      </section>
+          <section class="vision-stage" aria-label="نمای دوربین الی">
+            <video id="cameraVideo" autoplay playsinline muted></video>
+            <div id="cameraPlaceholder" class="camera-placeholder">
+              <div class="core-orb"><i></i><i></i><i></i></div>
+              <h1>ELI</h1>
+              <p>چشم‌های الی هنوز فعال نشده‌اند</p>
+              <button id="cameraStart" class="camera-open-mini" type="button" aria-label="بازکردن دوربین الی" title="بازکردن دوربین الی">📷</button>
+            </div>
+            <div class="vision-topline"><span class="live-indicator"><i></i> LIVE VIEW</span><span id="analysisStatus">پس از روشن‌شدن دوربین فعال می‌شود</span></div>
+            <div class="assistant-caption"><span class="caption-avatar">E</span><p id="assistantMessage">الی آماده است. دوربین را روشن کن تا بتوانم محیط را ببینم.</p></div>
+            <div class="stage-actions">
+              <button id="cameraSwitch" class="round-control" title="تعویض دوربین" aria-label="تعویض دوربین">⇄</button>
+              <button id="takePhoto" class="round-control" title="ثبت تصویر" aria-label="ثبت تصویر">◎</button>
+              <button id="cameraStop" class="round-control danger-control" title="خاموش‌کردن دوربین" aria-label="خاموش‌کردن دوربین">■</button>
+            </div>
+          </section>
+      
+          <section class="vision-controls">
+            <label class="analysis-toggle"><input id="analysisToggle" type="checkbox" checked><span class="toggle-track"></span><span><b>تحلیل زنده</b><small>به‌صورت پیش‌فرض با روشن‌شدن دوربین شروع می‌شود</small></span></label>
+            <label class="interval-control">فاصله تحلیل
+              <select id="analysisInterval"><option value="6000">۶ ثانیه</option><option value="8000" selected>۸ ثانیه</option><option value="12000">۱۲ ثانیه</option></select>
+            </label>
+          </section>
     </section>
 
-    <section class="composer-wrap">
-      <div class="composer">
-        <button id="cameraOpen" class="tool-button" aria-label="بازکردن دوربین" title="دوربین">📷</button>
-        <input id="commandInput" type="text" placeholder="پیامی برای Eli بنویس..." autocomplete="off">
-        <button id="voiceButton" class="tool-button" aria-label="شروع گوش‌دادن" title="میکروفون">🎙</button>
-        <button id="sendButton" class="send-button" aria-label="ارسال پیام" title="ارسال">➤</button>
+    <section id="echoWorkspace" class="tool-workspace hidden" aria-label="فضای کاری پژواک سنگ">
+      <div class="workspace-header">
+        <button id="echoWorkspaceBack" class="secondary-button" type="button">بازگشت به تنظیمات</button>
+        <div><b>پژواک سنگ</b><small>نسخه فعلی پنج‌پژواکی · مستقل از چت و اسکنر جدید</small></div>
       </div>
-      <div class="composer-foot"><span>الی ممکن است اشتباه کند؛ پاسخ‌های مهم را بررسی کن.</span><button id="stopSpeaking" class="text-button">توقف صدا</button></div>
+    <section class="echo-panel" aria-label="آزمایش پژواک ECHO EYE">
+      <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>ثبت پنج‌پالس با کنترل لرزش گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
+      <p class="echo-warning">این آزمایش فقط بازتاب صوتی محیط را اندازه می‌گیرد؛ تشخیص جسم پشت سنگ یا ساختار داخلی با گوشی تضمین‌شدنی نیست.</p>
+      <div class="echo-steps">
+        <button id="echoBaseline" class="secondary-button">۱ · ثبت مرجع</button>
+        <button id="echoTarget" class="secondary-button">۲ · ثبت حالت جسم</button>
+      </div>
+      <div class="echo-readout" id="echoReadout">گوشی را روبه‌روی سنگ در جای ثابت نگه دار. الی پیش از هر پالس، با حسگر حرکت پایداری گوشی را بررسی می‌کند؛ سپس ثبت مرجع و ثبت دوم را در همان زاویه بگیر.</div>
+      <div class="echo-meter"><span id="echoMeterFill"></span></div>
+      <div class="echo-profile-wrap"><small>نمایه تقریبی اختلاف پنج پالس</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار اختلاف پنج پالس صوتی"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
+      <small id="echoStatus">برای شروع، یکی از دو مرحله را لمس کن و اجازه میکروفون بده.</small>
+    </section>
+\n
+    <section class="echo-advanced" aria-label="تحلیل پیشرفته پژواک">
+      <div class="echo-advanced-head"><b>تحلیل پیشرفته سنگ · ELI</b><small>شش ابزار تحلیلی بر پایه مقایسه دو ثبت صوتی</small></div>
+      <div class="echo-advanced-grid">
+        <article><b>۱. تحلیل چندپالسی</b><strong id="eaMulti">در انتظار ثبت</strong><small>تعداد و پایداری پالس‌ها</small></article>
+        <article><b>۲. تشخیص تغییرات</b><strong id="eaChange">—</strong><small>اختلاف پاسخ مرجع و هدف</small></article>
+        <article><b>۳. نقشه بازتاب</b><canvas id="eaMap" width="300" height="100"></canvas><small>نقشه اختلاف زمانی؛ نه تصویر داخلی</small></article>
+        <article><b>۴. ناهنجاری صوتی</b><strong id="eaAnomaly">—</strong><small>بازه‌های دارای اختلاف بیشتر</small></article>
+        <article><b>۵. مقایسه لایه‌ها</b><strong id="eaBands">—</strong><small>مقایسه سه بخش زمانی سیگنال</small></article>
+        <article><b>۶. پایداری ثبت‌ها</b><strong id="eaConfidence">—</strong><small>پایداری پنج پالس در هر ثبت؛ نه احتمال وجود حفره</small></article>
+      </div>
+      <p id="eaNotice">ابتدا سنگ را در موقعیت ثابت بگذار و «ثبت مرجع» را بگیر؛ سپس سنگ را بدون جابه‌جایی گوشی بردار و «ثبت حالت دوم» را بگیر.</p>
+    </section>
+
+
+    <section class="echo-section-view" aria-label="اسکن چندجهته سنگ">
+      <div class="echo-advanced-head"><b>اسکن چندجهته · نقشه پاسخ صوتی</b><small>۵ جهت؛ در هر جهت دو ثبت پنج‌پالسی</small></div>
+      <p id="multiAngleStatus">جهت ۱ از ۵ · گوشی را در فاصله و ارتفاع ثابت روبه‌روی سنگ نگه دار. ابتدا با سنگ ثبت بگیر، سپس سنگ را بردار و ثبت دوم را انجام بده.</p>
+      <div id="multiAngleResults" aria-live="polite">هنوز اسکن چندجهته‌ای ثبت نشده است.</div>
+      <button id="multiAngleReset" type="button" class="secondary-button">شروع دوباره اسکن چندجهته</button>
+    </section>
+
+    <section class="echo-section-view" aria-label="مدل سه‌بعدی مفهومی سنگ">
+      <div class="echo-advanced-head"><b>۷. مدل سه‌بعدی سنگ · ELI</b><small>نمای سه‌بعدی پنج‌جهته، حجم‌های پاسخ مستقل و نشانگرهای شدت هر جهت</small></div>
+      <div class="rock-toolbar" aria-label="کنترل مدل سه‌بعدی">
+        <button id="rockZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
+        <button id="rockReset" type="button">بازنشانی نما</button>
+        <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
+      </div>
+      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل هندسی سه‌بعدی سنگ با برش لایه‌ای؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">پس از ثبت داده، حجم شماتیک ناهنجاری احتمالی نمایش داده می‌شود.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل شماتیک"><span>پوسته نیمه‌شفاف</span><span>لایه‌های هندسی</span><span>مرکز شماتیک</span><span>پنج حجم پیرامونی: شدت پاسخ هر جهت</span></div><small class="rock-depth-scale">مقیاس عمق نمایشی: ۰٪ سطح · ۲۵٪ لایه بیرونی · ۵۰٪ میانی · ۷۵٪ داخلی · ۱۰۰٪ مرکز؛ این مقیاس هندسی و بدون واحد فیزیکی است.</small><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">اطمینان نمایش = پایداری تکرار پالس‌ها؛ نه احتمال وجود ترک یا حفره. مقیاس عمق واقعی از این داده قابل محاسبه نیست.</small>
+      <p>پوسته نیمه‌شفاف است تا لایه‌های هندسی داخل مدل دیده شوند. نشانگرهای اطراف مدل فقط شدت اختلاف ثبت‌شده در پنج جهت را نمایش می‌دهند؛ جای آن‌ها مختصات عیب نیست. لایه‌ها و شکل داخلی شماتیک‌اند و داده فعلی عمق واقعی، محل ترک یا حفره را اندازه نمی‌گیرد.</p>
+    </section>
+
+    </section>
+
+    <section id="scannerWorkspace" class="tool-workspace hidden" aria-label="فضای کاری اسکنر فلز و زمین">
+      <div class="workspace-header">
+        <button id="scannerWorkspaceBack" class="secondary-button" type="button">بازگشت به تنظیمات</button>
+        <div><b>اسکنر فلز و زمین · ELI</b><small>ماژول سخت‌افزاری مستقل</small></div>
+      </div>
+      <div class="scanner-intro">
+        <div class="scanner-orb">ELI</div>
+        <h2>مرکز اسکن زیرسطحی</h2>
+        <p>این بخش از گفت‌وگوی الی و پژواک فعلی جداست. پس از ساخت و اتصال سخت‌افزار، داده واقعی حسگرها در همین محیط نمایش داده می‌شود.</p>
+      </div>
+      <div class="scanner-module-grid">
+        <article><b>فلزیاب VLF / PI</b><strong>طلا · مس · آهن</strong><small>تشخیص و نقطه‌زنی احتمالی فلزات</small></article>
+        <article><b>GPR</b><strong>ساختار زمین</strong><small>بررسی لایه‌ها و ناهنجاری‌های زیرسطحی</small></article>
+        <article><b>اتصال سخت‌افزار</b><strong>USB-C و Bluetooth</strong><small>وضعیت اتصال پس از پیاده‌سازی در اینجا نشان داده می‌شود.</small></article>
+        <article><b>نمایش سه‌بعدی</b><strong>بازسازی داده اسکن</strong><small>پس از دریافت داده کالیبره‌شده و موقعیت‌های اسکن فعال می‌شود.</small></article>
+      </div>
+      <div class="scanner-status" id="scannerHardwareStatus">سخت‌افزار هنوز متصل نیست · این صفحه فعلاً رابط مستقل و آماده توسعه است.</div>
+      <p class="scanner-note">تشخیص جنس فلز و عمق، تخمینی است و به نوع حسگر، شرایط زمین و کالیبراسیون وابسته خواهد بود. این رابط در حال حاضر به حسگر واقعی وصل نیست.</p>
+    </section>
+
+    <section class="conversation-panel">
+      <div class="section-heading"><div><b>گفت‌وگو با الی</b><small>می‌توانی هنگام روشن‌بودن دوربین سؤال بپرسی</small></div><button id="stopSpeaking" class="text-button">توقف صدا</button></div>
+      <div id="conversationHistory" class="conversation-history" aria-live="polite">
+        <div class="empty-state">هنوز گفت‌وگویی شروع نشده است.</div>
+      </div>
+      <div class="composer">
+        <button id="locationButton" class="mic-button" aria-label="دریافت موقعیت GPS" title="موقعیت من">⌖</button>
+        <button id="voiceButton" class="mic-button" aria-label="شروع گوش‌دادن">🎙</button>
+        <input id="commandInput" type="text" placeholder="الی، اینجا چه چیزی می‌بینی؟" autocomplete="off">
+        <button id="sendButton" class="send-button">ارسال</button>
+      </div>
+      <p class="privacy-note">تصویر فقط هنگام فعال‌بودن تحلیل زنده یا ارسال یک سؤال با دوربین روشن به هسته ارسال می‌شود. برای توقف، تحلیل زنده را خاموش یا دوربین را ببند.</p>
     </section>
   </main>
 
   <aside id="settingsPanel" class="settings-panel hidden">
     <div class="settings-card">
-      <header><div><b>تنظیمات Eli</b><small>مدیریت دستیار و اطلاعات</small></div><button id="closeSettings" class="icon-button" aria-label="بستن">✕</button></header>
-      <div class="settings-section"><b>اتصال به هسته</b><label>نشانی هسته<input id="apiUrl" type="url" value="https://eli-core.msmtalane.workers.dev" autocomplete="url"></label><div class="settings-actions"><button id="checkConnection" class="secondary-button">بررسی اتصال</button><button id="saveSettings" class="primary-button">ذخیره</button></div></div>
-      <div class="settings-section"><b>صدا و گفتگو</b><label class="check-row"><input id="voiceEnabled" type="checkbox" checked><span>خواندن پاسخ‌های الی با صدا</span></label><p class="settings-hint">برای تشخیص صدای فارسی، مجوز میکروفون و پشتیبانی مرورگر لازم است.</p></div>
-      <div class="settings-section"><b>بینایی و دوربین</b><label class="check-row"><input id="analysisToggle" type="checkbox"><span>تحلیل دوره‌ای تصویر هنگام بازبودن دوربین</span></label><p class="settings-hint">تحلیل از همان لحظه روشن‌شدن شروع می‌شود و فریم بعدی ۲٫۵ ثانیه پس از پایان هر تحلیل بررسی می‌شود. برای جلوگیری از فشار و درخواست‌های هم‌زمان، هر تحلیل پس از تکمیل قبلی آغاز می‌شود.</p></div>
-      <div class="settings-section hologram-settings"><b>هولوگرام الی</b><p class="settings-hint">نمایش شخصیت متحرک الی؛ این بخش فقط از تنظیمات باز می‌شود و صفحهٔ اصلی را شلوغ نمی‌کند.</p><div class="settings-actions"><button id="hologramToggle" class="secondary-button" type="button" aria-expanded="false">نمایش هولوگرام الی</button></div><div id="holoPreview" class="holo-preview hidden" aria-hidden="true"><div class="holo-frame"><div class="holo-topline"><span class="holo-live-dot"></span> ELI · HOLOGRAM</div><img id="holoImage" src="./eli_hologram_talking.gif" alt="هولوگرام متحرک الی" loading="lazy"><div class="holo-caption">الی آماده است <span>◆</span></div></div><p class="settings-hint">این نسخه از انیمیشن موجود پروژه استفاده می‌کند. هماهنگی واقعی لب با صدای زنده و مدل سه‌بعدی تعاملی، مرحلهٔ بعدی توسعه است.</p></div></div>
-      <div class="settings-section"><b>پشتیبان‌گیری و حافظه</b><label class="check-row"><input id="autoBackup" type="checkbox" checked><span>ساخت پشتیبان هفتگی داخل همین مرورگر</span></label><p id="backupStatus" class="settings-hint">پشتیبان‌ها فقط روی همین دستگاه ذخیره می‌شوند؛ برای انتقال، خروجی بگیر.</p><div class="settings-actions"><button id="backupExport" class="secondary-button">دریافت فایل پشتیبان</button><label class="file-button">بازیابی پشتیبان<input id="backupImport" type="file" accept="application/json"></label><button id="clearChat" class="danger-button">پاک‌کردن گفتگو</button></div></div>
-      <div class="settings-section"><b>اجرای پس‌زمینه</b><p class="settings-hint">نسخهٔ وب هنگام قفل‌شدن صفحه یا بسته‌شدن مرورگر نمی‌تواند میکروفون و تحلیل دوربین را به‌طور پایدار ادامه دهد. برای این قابلیت به اپ اندرویدی و سرویس پس‌زمینه با مجوزهای سیستم نیاز است.</p></div>
-      <p class="settings-hint">کلید Gemini در برنامه قرار نمی‌گیرد و باید فقط در Secretهای Cloudflare نگهداری شود.</p>
+      <header><div><b>تنظیمات ELI</b><small>اتصال، صدا و داده‌ها</small></div><button id="closeSettings" class="icon-button">✕</button></header>
+      <label>نشانی هسته ELI<input id="apiUrl" type="url" value="https://eli-core.msmtalane.workers.dev" autocomplete="url"></label>
+      <div class="settings-tool-group avatar-settings-entry">
+        <b>آواتار الی</b><small>نمای سه‌بعدی با پلک‌زدن، حالات چهره و حرکت دهان هنگام صحبت</small>
+        <button id="openAvatar" class="secondary-button" type="button">دیدن الی</button>
+      </div>
+      <div class="settings-tool-group">
+        <b>پژواک سنگ</b>
+        <small>آزمایش و تحلیل بازتاب صوتی سنگ</small>
+        <button id="openEchoWorkspace" class="secondary-button" type="button">بازکردن پژواک سنگ</button>
+      </div>
+      <div class="settings-tool-group">
+        <b>ابزارهای اسکن</b>
+        <small>هر ابزار فضای کاری و نتایج مستقل خودش را دارد.</small>
+        <button id="openScannerWorkspace" class="secondary-button" type="button">اسکنر فلز و زمین</button>
+      </div>
+      <label class="check-row"><input id="voiceEnabled" type="checkbox" checked><span>پاسخ صوتی الی فعال باشد</span></label>
+      <div class="settings-actions">
+        <button id="checkConnection" class="secondary-button">بررسی اتصال</button>
+        <button id="saveSettings" class="primary-button">ذخیره تنظیمات</button>
+        <button id="backupExport" class="secondary-button">خروجی پشتیبان</button>
+        <label class="file-button">بازیابی پشتیبان<input id="backupImport" type="file" accept="application/json"></label>
+        <button id="clearChat" class="danger-button">پاک‌کردن گفتگو</button>
+      </div>
+      <p class="settings-hint">کلید Gemini داخل اپ قرار نمی‌گیرد و فقط در Secretهای Cloudflare نگهداری می‌شود.</p>
     </div>
   </aside>
 
-  <div id="blankScreen" class="blank-screen" aria-live="polite"><strong>Eli</strong><small>برای بازگشت بگو «الی برگرد»</small></div>
-  <script src="./app.js"></script>
+
+  <aside id="eliAvatarPanel" class="eli-avatar-panel hidden" aria-label="آواتار سه‌بعدی الی">
+    <div class="eli-avatar-card">
+      <header class="eli-avatar-header"><div><b>ELI · چهره هولوگرافیک</b><small>چهره سه‌بعدی و واکنش‌های الی</small></div><button id="closeAvatar" class="icon-button" type="button" aria-label="بستن آواتار">✕</button></header>
+      <div id="eliAvatarScene" class="eli-avatar-scene mood-calm"><video id="avatarSelfPreview" class="avatar-self-preview" autoplay playsinline muted></video><div class="avatar-aura"></div><div class="avatar-orbit orbit-one"></div><div class="avatar-orbit orbit-two"></div>
+        <div class="eli-head"><div class="eli-hair"></div><div class="eli-ear ear-left"></div><div class="eli-ear ear-right"></div><div class="eli-face"><div class="eli-brow brow-left"></div><div class="eli-brow brow-right"></div><div class="eli-eye eye-left"><i></i></div><div class="eli-eye eye-right"><i></i></div><div class="eli-nose"></div><div class="eli-cheek cheek-left"></div><div class="eli-cheek cheek-right"></div><div class="eli-mouth"><i></i></div></div><div class="eli-neck"></div></div>
+        <div class="avatar-name">ELI <span>HOLOGRAPHIC INTERFACE</span></div>
+      </div>
+      <div class="avatar-status-row"><span class="avatar-live-dot"></span><span id="avatarStatus">الی آماده گفت‌وگو است.</span></div>
+      <div class="avatar-controls"><button id="avatarVisionButton" class="secondary-button" type="button">فعال‌کردن دیدن من</button><button id="avatarMuteButton" class="secondary-button" type="button">توقف صحبت</button></div>
+      <p class="avatar-privacy">تشخیص چهره فقط در صورت پشتیبانی مرورگر و با اجازه دوربین انجام می‌شود. تصویر برای این تشخیص روی گوشی پردازش می‌شود؛ تشخیص احساسات قطعی نیست.</p>
+    </div>
+  </aside>
+
+  <div id="blankScreen" class="blank-screen" aria-live="polite">
+    <strong>ELI</strong>
+    <small>صفحه خالی است · برای بازگشت بگو «الی برگرد»</small>
+  </div>
+  <script>
+    window.addEventListener("error", function(event) {
+      const node = document.getElementById("connectionStatus");
+      if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
+    });
+  </script>
+  <script src="./rock3d.js?v=20261215-8"></script>
+  <script src="./app.js?v=20261217-3" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>

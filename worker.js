@@ -1,7 +1,113 @@
-const APP_ORIGIN="https://msmtalane-stack.github.io";
-function cors(origin=""){return {"Access-Control-Allow-Origin":APP_ORIGIN,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Max-Age":"86400","Vary":"Origin"};}
-function json(data,status=200,origin=""){return new Response(JSON.stringify(data),{status,headers:{...cors(origin),"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});}
-function normalizeHistory(history,message){const turns=[];for(const item of Array.isArray(history)?history.slice(-16):[]){if(!item||!["user","assistant","model"].includes(item.role))continue;const role=item.role==="assistant"?"model":item.role;const value=String(item.content??item.text??"").trim().slice(0,4000);if(!value)continue;if(!turns.length&&role!=="user")continue;const last=turns[turns.length-1];if(last&&last.role===role)last.parts[0].text=(last.parts[0].text+"\n"+value).slice(-6000);else turns.push({role,parts:[{text:value}]});}const last=turns[turns.length-1];if(last&&last.role==="user"&&last.parts[0].text.trim()===message)return turns;if(last&&last.role==="user")last.parts[0].text=(last.parts[0].text+"\n"+message).slice(-6000);else turns.push({role:"user",parts:[{text:message}]});return turns;}
-const BASE=["تو ELI (الی)، دستیار فارسی‌زبان و همراه عملیاتی کاربر هستی.","طبیعی، دقیق، خوش‌صحبت و گاهی شوخ‌طبع باش؛ در موقعیت‌های خطرناک جدی و مختصر شو.","درک تصویر فقط بر اساس چیزهایی باشد که واقعاً در فریم دیده می‌شوند؛ حدس را به‌عنوان واقعیت بیان نکن.","اگر مسیر خروج یا خطر را تحلیل می‌کنی، فقط موارد قابل مشاهده را توصیف کن. از یک تصویر ثابت نمی‌توان خالی بودن مسیر، امنیت قطعی، فاصله دقیق یا وجود خطر خارج از کادر را تأیید کرد.","برای خطر، توضیح بده چه چیزی دیده می‌شود، چه چیزی نامعلوم است و چه اقدام احتیاطی کم‌خطر است. در خطر فوری، خروج به سمت خروجی امنِ قابل مشاهده و تماس با خدمات اضطراری محلی را توصیه کن.","درصد ریسک را فقط وقتی داده کافی وجود دارد تخمین بزن؛ آن را تخمینی و همراه با سطح اطمینان و دلیل اعلام کن، نه اندازه‌گیری قطعی.","توانایی واقعی ابزارها را از توانایی گفت‌وگویی جدا کن و ادعای کنترل گوشی، ارسال پیام یا دسترسی به داده‌ها را بدون ابزار نکن.","اقدام حساس مانند ارسال، خرید، حذف یا انتشار نیازمند تأیید صریح کاربر است.","اگر کاربر گفت «ساکت شو»، فقط کوتاه تأیید کن و دیگر صدای غیرضروری پخش نکن."].join(" ");
-function systemInstruction(memories,vision=false){const extra=vision?" اکنون یک فریم از دوربین زنده دریافت کرده‌ای. آن را برای پاسخ به درخواست کاربر تحلیل کن. در تحلیل پیوسته فقط تغییر مهم یا هشدار واقعی را گزارش کن؛ اگر صحنه نسبت به فریم قبلی تغییر معناداری ندارد، دقیقاً [NO_CHANGE] پاسخ بده. هرگز از روی تصویر، هویت یا ویژگی حساس افراد را حدس نزن.":"";const memoryText=memories.length?"\nحافظهٔ محلی کاربر: "+memories.join(" | "):"";return {parts:[{text:BASE+extra+memoryText}]};}
-export default {async fetch(request,env){const url=new URL(request.url),origin=request.headers.get("Origin")||"";if(origin&&origin!==APP_ORIGIN)return json({error:"Origin not allowed",code:"ORIGIN_BLOCKED"},403,origin);if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors(origin)});if(url.pathname==="/health"&&request.method==="GET")return json({ok:true,name:"ELI CORE",status:"online",provider:"Gemini",geminiConfigured:Boolean(env.GEMINI_API_KEY),configured:Boolean(env.GEMINI_API_KEY),vision:true},200,origin);const isChat=url.pathname==="/api/chat",isVision=url.pathname==="/api/vision";if((!isChat&&!isVision)||request.method!=="POST")return json({error:"Not found"},404,origin);if(!env.GEMINI_API_KEY)return json({error:"کلید Gemini در Cloudflare تنظیم نشده است.",code:"MISSING_API_KEY"},503,origin);try{const length=Number(request.headers.get("Content-Length")||0);if(length>5000000)return json({error:"تصویر بیش از حد بزرگ است؛ کیفیت دوربین را کاهش بده.",code:"IMAGE_TOO_LARGE"},413,origin);let body;try{body=await request.json();}catch{return json({error:"بدنهٔ درخواست JSON معتبر نیست.",code:"BAD_JSON"},400,origin);}const message=String(body.message||"").trim();if(!message)return json({error:"پیام خالی است.",code:"EMPTY_MESSAGE"},400,origin);if(message.length>8000)return json({error:"پیام بیش از حد طولانی است.",code:"MESSAGE_TOO_LONG"},413,origin);const memories=Array.isArray(body.memories)?body.memories.slice(-20).map(x=>String(x).slice(0,300)):[];const contents=normalizeHistory(body.history,message);if(isVision){const image=body.image||{},mimeType=String(image.mimeType||"image/jpeg");const data=String(image.data||"").replace(/^data:image\/(?:jpeg|png|webp);base64,/,"");if(!["image/jpeg","image/png","image/webp"].includes(mimeType))return json({error:"فرمت تصویر پشتیبانی نمی‌شود.",code:"BAD_IMAGE_TYPE"},415,origin);if(!data||data.length>4500000||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))return json({error:"دادهٔ تصویر معتبر نیست یا بیش از حد بزرگ است.",code:"BAD_IMAGE_DATA"},400,origin);let last=contents[contents.length-1];if(!last||last.role!=="user"){contents.push({role:"user",parts:[{text:message}]});last=contents[contents.length-1];}last.parts.push({inlineData:{mimeType,data}});}const model=env.GEMINI_MODEL||"gemini-3.5-flash-lite";const endpoint="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";const upstream=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:systemInstruction(memories,isVision),contents,generationConfig:{maxOutputTokens:isVision?500:1200}}),signal:AbortSignal.timeout(30000)});const raw=await upstream.text();let data;try{data=JSON.parse(raw);}catch{data={};}if(!upstream.ok)return json({error:data.error?.message||("Gemini HTTP "+upstream.status),code:"GEMINI_"+upstream.status},502,origin);const reply=(data.candidates?.[0]?.content?.parts||[]).map(part=>part.text||"").join("\n").trim();if(!reply){const reason=data.promptFeedback?.blockReason||data.candidates?.[0]?.finishReason||"EMPTY_RESPONSE";return json({error:"Gemini پاسخ متنی نداد: "+reason,code:"EMPTY_GEMINI_REPLY"},502,origin);}return json({reply,model,provider:"Gemini",vision:isVision},200,origin);}catch(error){const timedOut=error?.name==="TimeoutError"||error?.name==="AbortError";return json({error:timedOut?"زمان پاسخ Gemini تمام شد. دوباره تلاش کن.":String(error?.message||error),code:timedOut?"GEMINI_TIMEOUT":"WORKER_INTERNAL"},timedOut?504:500,origin);}}};
+const APP_ORIGIN = "https://msmtalane-stack.github.io";
+
+const cors = (origin) => ({
+  "Access-Control-Allow-Origin": origin === APP_ORIGIN ? APP_ORIGIN : "null",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Vary": "Origin"
+});
+
+const json = (data, status = 200, origin = "") => new Response(JSON.stringify(data), {
+  status,
+  headers: {
+    ...cors(origin),
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store"
+  }
+});
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get("Origin") || "";
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: cors(origin) });
+    }
+
+    if (url.pathname === "/health" && request.method === "GET") {
+      return json({
+        ok: true,
+        name: "ELI CORE",
+        status: "online",
+        provider: "Gemini",
+        configured: Boolean(env.GEMINI_API_KEY)
+      }, 200, origin);
+    }
+
+    if (url.pathname !== "/api/chat" || request.method !== "POST") {
+      return json({ error: "Not found" }, 404, origin);
+    }
+
+    if (origin && origin !== APP_ORIGIN) {
+      return json({ error: "Origin not allowed" }, 403, origin);
+    }
+
+    if (!env.GEMINI_API_KEY) {
+      return json({ error: "GEMINI_API_KEY secret is not configured" }, 503, origin);
+    }
+
+    try {
+      const body = await request.json();
+      const message = String(body.message || "").trim();
+      if (!message) return json({ error: "پیام خالی است." }, 400, origin);
+      if (message.length > 12000) return json({ error: "پیام بیش از حد طولانی است." }, 413, origin);
+
+      const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
+      const contents = history
+        .filter(x => x && ["user", "assistant"].includes(x.role))
+        .map(x => ({
+          role: x.role === "assistant" ? "model" : "user",
+          parts: [{ text: String(x.content || "").slice(0, 5000) }]
+        }));
+
+      if (!contents.length || contents[contents.length - 1].role !== "user" ||
+          contents[contents.length - 1].parts[0].text !== message) {
+        contents.push({ role: "user", parts: [{ text: message }] });
+      }
+
+      const memories = Array.isArray(body.memories)
+        ? body.memories.slice(-20).map(x => String(x).slice(0, 400))
+        : [];
+
+      const systemInstruction = {
+        parts: [{ text:
+          "تو ELI (الی)، دستیار فارسی‌زبان کاربر هستی. پاسخ‌ها دقیق، کاربردی و طبیعی باشند. " +
+          "اگر کاربر دستور عملی می‌دهد، توانایی واقعی ابزارها را از توانایی گفت‌وگویی جدا کن. " +
+          "ادعا نکن GPS، دوربین، فایل‌ها، تماس‌ها، پیامک، برنامه‌های گوشی یا اینترنت را کنترل می‌کنی مگر ابزار واقعاً وصل باشد. " +
+          "اقدام حساس مانند ارسال، خرید، حذف یا انتشار نیازمند تأیید صریح کاربر است. " +
+          "اگر چیزی در دسترس نیست، صریح بگو و راه جایگزین بده. " +
+          "کاربر می‌تواند بگوید «ساکت شو»؛ در این حالت فقط پاسخ کوتاه بده و ادامه نده. " +
+          "زمینهٔ حافظهٔ محلی کاربر: " + memories.join(" | ")
+        }]
+      };
+
+      const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+      const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" +
+        encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(env.GEMINI_API_KEY);
+
+      const upstream = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction,
+          contents,
+          generationConfig: { temperature: 0.65, maxOutputTokens: 1200 }
+        })
+      });
+
+      const data = await upstream.json();
+      if (!upstream.ok) {
+        return json({ error: data.error?.message || "Gemini provider error" }, 502, origin);
+      }
+
+      const reply = (data.candidates?.[0]?.content?.parts || [])
+        .map(p => p.text || "").join("\n").trim();
+      if (!reply) return json({ error: "مدل پاسخ متنی برنگرداند." }, 502, origin);
+
+      return json({ reply, model }, 200, origin);
+    } catch (error) {
+      return json({ error: error.message || "Internal error" }, 500, origin);
+    }
+  }
+};
