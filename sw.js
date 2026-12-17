@@ -1,4 +1,4 @@
-const CACHE = "eli-live-voice-chat-v19-tts2";
+const CACHE = "eli-live-voice-chat-v20-confirm";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
