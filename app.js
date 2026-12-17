@@ -55,47 +55,111 @@
   function status(value) { $("connectionStatus").textContent = value; }
   function setMessage(value) { $("assistantMessage").textContent = value; }
   function showPanel(show) { $("settingsPanel").classList.toggle("hidden", !show); }
+  let speechAudio = null;
+  let speechAudioUrl = null;
   function stopSpeaking() {
     speechToken++;
     speechActive = false;
-    $("eliAvatarScene")?.classList.remove("is-speaking");
+    if (speechAudio) { try { speechAudio.pause(); speechAudio.currentTime = 0; speechAudio.removeAttribute("src"); speechAudio.load(); } catch (_) {} speechAudio = null; }
+    if (speechAudioUrl) { URL.revokeObjectURL(speechAudioUrl); speechAudioUrl = null; }
     try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (_) {}
+    $("eliAvatarScene")?.classList.remove("is-speaking");
+    if ($("avatarStatus")) $("avatarStatus").textContent = "الی آماده گفت‌وگو است.";
     if (listeningWanted) startRecognition();
+  }
+  function splitSpeechText(value, max = 800) {
+    const clean = String(value || "").trim();
+    if (!clean) return [];
+    const sentences = clean.match(/[^.!؟?\\n]+[.!؟?]?|\\n+/g) || [clean];
+    const chunks = []; let part = "";
+    for (const sentence of sentences) {
+      const next = (part + " " + sentence).trim();
+      if (next.length > max && part) { chunks.push(part); part = sentence.trim(); }
+      else part = next;
+      while (part.length > max) { chunks.push(part.slice(0, max)); part = part.slice(max).trim(); }
+    }
+    if (part) chunks.push(part);
+    return chunks;
+  }
+  function nativeSpeak(text, token) {
+    return new Promise(resolve => {
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return resolve(false);
+      try {
+        const synth = window.speechSynthesis;
+        synth.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "fa-IR"; utterance.rate = 0.94; utterance.pitch = 1.03; utterance.volume = 1;
+        const voices = synth.getVoices();
+        const faVoice = voices.find(v => /^fa([-_]|$)/i.test(v.lang)) || voices.find(v => /persian|farsi|فارسی/i.test(v.name));
+        if (faVoice) utterance.voice = faVoice;
+        let settled = false;
+        const finish = ok => { if (settled) return; settled = true; resolve(ok); };
+        utterance.onstart = () => { if (token === speechToken) { $("eliAvatarScene")?.classList.add("is-speaking"); if ($("avatarStatus")) $("avatarStatus").textContent = "الی در حال صحبت است..."; } };
+        utterance.onend = () => finish(token === speechToken);
+        utterance.onerror = () => finish(false);
+        synth.resume(); synth.speak(utterance);
+        setTimeout(() => { if (!settled && token === speechToken && !synth.speaking && !synth.pending) finish(false); }, 1800);
+      } catch (error) { console.warn("ELI native TTS:", error); resolve(false); }
+    });
+  }
+  async function serverSpeak(text, token) {
+    const data = await coreRequest("/api/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, voice: "Kore" }) }, 45000);
+    if (!data.audio || token !== speechToken) return false;
+    const raw = atob(data.audio), bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    speechAudioUrl = URL.createObjectURL(new Blob([bytes], { type: data.mimeType || "audio/wav" }));
+    speechAudio = new Audio(speechAudioUrl); speechAudio.preload = "auto"; speechAudio.playsInline = true;
+    if ($("avatarStatus")) $("avatarStatus").textContent = "الی در حال صحبت است...";
+    $("eliAvatarScene")?.classList.add("is-speaking");
+    const ended = new Promise((resolve, reject) => {
+      speechAudio.onended = resolve;
+      speechAudio.onerror = () => reject(new Error("فایل صوتی پخش نشد."));
+      speechAudio.onpause = () => { if (token !== speechToken) resolve(); };
+    });
+    await speechAudio.play();
+    await ended;
+    if (speechAudioUrl) URL.revokeObjectURL(speechAudioUrl);
+    speechAudioUrl = null; speechAudio = null;
+    return token === speechToken;
+  }
+  async function speakText(value) {
+    const token = ++speechToken;
+    speechActive = true;
+    if (recognition) { try { recognition.stop(); } catch (_) {} }
+    for (const chunk of splitSpeechText(value)) {
+      if (token !== speechToken) return;
+      try {
+        await serverSpeak(chunk, token);
+      } catch (error) {
+        console.warn("ELI cloud TTS fallback:", error);
+        if (token !== speechToken) return;
+        const ok = await nativeSpeak(chunk, token);
+        if (!ok) {
+          if ($("avatarStatus")) $("avatarStatus").textContent = "صدای فارسی در دسترس نیست؛ سرویس گفتار گوشی را فعال کن.";
+          status("خطای تولید صدا · پاسخ متنی آماده است");
+          speechActive = false;
+          $("eliAvatarScene")?.classList.remove("is-speaking");
+          return;
+        }
+      }
+    }
+    if (token === speechToken) {
+      speechActive = false;
+      $("eliAvatarScene")?.classList.remove("is-speaking");
+      if ($("avatarStatus")) $("avatarStatus").textContent = "الی آماده گفت‌وگو است.";
+      if (listeningWanted) startRecognition();
+    }
   }
   function say(value, speak = true, display = true) {
     const text = String(value || "");
     setAvatarEmotion(text);
     if (display) setMessage(text);
-    if (!speak || !state.voiceEnabled || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
-    const token = ++speechToken;
-    speechActive = true;
-    try {
-      speechSynthesis.cancel();
-      if (recognition) { try { recognition.stop(); } catch (_) {} }
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "fa-IR";
-      utterance.rate = 0.96;
-      utterance.pitch = 1;
-      const voices = speechSynthesis.getVoices();
-      const faVoice = voices.find(voice => /^fa(-|_)/i.test(voice.lang));
-      if (faVoice) utterance.voice = faVoice;
-      utterance.onstart = () => {
-        if (token !== speechToken) return;
-        $("eliAvatarScene")?.classList.add("is-speaking");
-        if ($("avatarStatus")) $("avatarStatus").textContent = "الی در حال صحبت است...";
-      };
-      utterance.onend = utterance.onerror = () => {
-        if (token !== speechToken) return;
-        speechActive = false;
-        $("eliAvatarScene")?.classList.remove("is-speaking");
-        if ($("avatarStatus")) $("avatarStatus").textContent = "الی آماده گفت‌وگو است.";
-        if (listeningWanted) startRecognition();
-      };
-      speechSynthesis.speak(utterance);
-    } catch (error) {
-      speechActive = false;
-      console.warn("ELI speech output:", error);
-    }
+    if (!speak || !state.voiceEnabled || !text.trim()) return;
+    speakText(text);
+  }
+  function testVoice() {
+    if (!state.voiceEnabled) { say("ابتدا صدای الی را در تنظیمات فعال کن.", false); return; }
+    say("سلام، من الی هستم. صدای من فعاله و آماده‌ام باهات صحبت کنم.");
   }
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
@@ -554,6 +618,7 @@
   });
   $("voiceEnabled").checked = state.voiceEnabled;
   $("voiceEnabled").addEventListener("change", event => { state.voiceEnabled = event.target.checked; save(); if (!state.voiceEnabled) stopSpeaking(); });
+  $("testVoice")?.addEventListener("click", testVoice);
   $("cameraStart").addEventListener("click", startCamera);
   $("cameraStop").addEventListener("click", stopCamera);
   $("cameraSwitch").addEventListener("click", () => { facing = facing === "environment" ? "user" : "environment"; startCamera(); });
