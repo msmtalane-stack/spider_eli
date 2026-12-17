@@ -516,6 +516,26 @@ body::before{
 
 
 /* ELI holographic avatar */
+
+/* ELI holographic bust: integrated head, neck, shoulders and upper torso */
+.eli-avatar-scene{height:min(62vh,510px);min-height:390px}
+.eli-bust{position:absolute;z-index:1;bottom:30px;left:50%;width:310px;height:220px;transform:translateX(-50%) rotateY(-5deg);transform-style:preserve-3d;filter:drop-shadow(0 20px 20px #000b);animation:bustFloat 5s ease-in-out infinite}
+.bust-backlight{position:absolute;inset:12px 18px 0;border-radius:48% 48% 12% 12%;background:radial-gradient(ellipse at 50% 20%,#42dfff35,transparent 65%);filter:blur(16px)}
+.bust-shoulders{position:absolute;left:3px;right:3px;top:53px;height:145px;border-radius:48% 48% 18% 18% / 34% 34% 16% 16%;background:linear-gradient(110deg,#071421 0%,#173b58 18%,#315d78 43%,#102b46 70%,#050e1a 100%);border:1px solid #65dfff9c;box-shadow:inset 0 12px 25px #a5eaff25,inset 0 -18px 24px #020814,0 0 22px #36caff3d;transform:translateZ(5px)}
+.bust-torso{position:absolute;left:61px;right:61px;top:91px;height:125px;border-radius:38% 38% 12% 12% / 22% 22% 10% 10%;background:linear-gradient(90deg,#081726,#214b68 34%,#102c48 70%,#061321);border:1px solid #63d7ff70;box-shadow:inset 0 0 24px #6edfff1b;transform:translateZ(12px)}
+.bust-suit{position:absolute;z-index:2;left:50%;top:92px;width:104px;height:120px;transform:translateX(-50%) translateZ(19px);background:linear-gradient(90deg,#071421,#1b4964 48%,#071421);clip-path:polygon(0 0,50% 22%,100% 0,83% 100%,17% 100%);border-left:1px solid #71e6ff88;border-right:1px solid #71e6ff88}
+.bust-collar{position:absolute;z-index:4;top:51px;width:70px;height:82px;background:linear-gradient(135deg,#d9f7ff,#4e9bb8 48%,#102c48);border:1px solid #9deeff;transform:translateZ(25px);filter:drop-shadow(0 0 6px #46cfff66)}
+.collar-left{left:91px;clip-path:polygon(0 0,100% 40%,65% 100%,25% 72%)}
+.collar-right{right:91px;clip-path:polygon(100% 0,0 40%,35% 100%,75% 72%)}
+.bust-core{position:absolute;z-index:5;left:50%;top:147px;width:13px;height:13px;border-radius:50%;transform:translateX(-50%) translateZ(28px);background:#aaf6ff;box-shadow:0 0 8px 3px #4bdcff,0 0 25px 8px #2caeff70}
+.eli-head{z-index:3;transform:translateY(-28px) rotateY(-5deg)}
+.eli-neck{z-index:3;bottom:-5px;height:72px;width:52px;left:79px;background:linear-gradient(90deg,#594957,#d3a096 42%,#9b7379 78%,#493e58);box-shadow:inset -7px 0 10px #1a2c46}
+.eli-face{background:radial-gradient(ellipse at 37% 25%,#f2d7c9 0,#d6aaa0 31%,#a77b7e 75%,#55465f 100%)}
+.eli-avatar-scene.is-speaking .eli-bust{animation:bustTalk 1.8s ease-in-out infinite}
+@keyframes bustFloat{0%,100%{transform:translateX(-50%) rotateY(-5deg) translateY(0)}50%{transform:translateX(-50%) rotateY(4deg) translateY(-3px)}}
+@keyframes bustTalk{0%,100%{transform:translateX(-50%) rotateY(-5deg) translateY(0)}50%{transform:translateX(-50%) rotateY(2deg) translateY(-2px)}}
+@media(max-width:420px){.eli-avatar-scene{height:56vh;min-height:370px}.eli-bust{transform:translateX(-50%) scale(.88);transform-origin:bottom center}.eli-head{transform:translateY(-28px) scale(.9) rotateY(-5deg)}}
+
 .eli-avatar-panel{position:fixed;inset:0;z-index:30;background:#020914ed;display:grid;place-items:center;padding:12px;backdrop-filter:blur(12px)}
 .eli-avatar-panel.hidden{display:none!important}.eli-avatar-card{width:min(100%,520px);max-height:94dvh;overflow:auto;background:linear-gradient(155deg,#10263b,#071321);border:1px solid #39759a;border-radius:22px;padding:14px;box-shadow:0 20px 70px #000b}
 .eli-avatar-header{display:flex;align-items:center;justify-content:space-between}.eli-avatar-header b{font-size:15px;letter-spacing:1px}.eli-avatar-header small{display:block;color:#9bb6ce;font-size:10px;margin-top:4px}
