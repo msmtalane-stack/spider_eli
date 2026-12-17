@@ -3,14 +3,12 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, avatarEnabled: false, hiddenButtons: [], blankScreen: false };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, autoBackup: true, hiddenButtons: [], blankScreen: false };
   let state = { ...defaults, ...load() };
-  // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
-  state.apiUrl = CORE_URL;
+  if (!state.apiUrl) state.apiUrl = CORE_URL;
   if (!Array.isArray(state.messages)) state.messages = [];
   if (!Array.isArray(state.memories)) state.memories = [];
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
-  if (typeof state.avatarEnabled !== "boolean") state.avatarEnabled = false;
   if (!Array.isArray(state.hiddenButtons)) state.hiddenButtons = [];
 
   let stream = null;
@@ -22,6 +20,7 @@
   let listeningWanted = false;
   let speechActive = false;
   let speechToken = 0;
+  let micStarting = false;
   let sending = false;
   let blankMode = false;
   const buttonNames = {
@@ -53,19 +52,18 @@
     catch (_) { setMessage("حافظه گوشی پر شده است؛ از گفتگو پشتیبان بگیر."); }
   }
   function status(value) { $("connectionStatus").textContent = value; }
-  function setMessage(value) { $("assistantMessage").textContent = value; }
+  function setMessage(value) { const node = $("assistantMessage"); if (node) node.textContent = value; }
   function showPanel(show) { $("settingsPanel").classList.toggle("hidden", !show); }
   function stopSpeaking() {
     speechToken++;
     speechActive = false;
-    $("eliAvatarScene")?.classList.remove("is-speaking");
+    $("holoImage")?.classList.remove("is-speaking");
     try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (_) {}
     if (listeningWanted) startRecognition();
   }
-  function say(value, speak = true, display = true) {
+  function say(value, speak = true) {
     const text = String(value || "");
-    setAvatarEmotion(text);
-    if (display) setMessage(text);
+    setMessage(text);
     if (!speak || !state.voiceEnabled || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
     const token = ++speechToken;
     speechActive = true;
@@ -74,24 +72,22 @@
       if (recognition) { try { recognition.stop(); } catch (_) {} }
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = "fa-IR";
-      utterance.rate = 0.96;
+      utterance.rate = 0.94;
       utterance.pitch = 1;
+      utterance.volume = 1;
       const voices = speechSynthesis.getVoices();
       const faVoice = voices.find(voice => /^fa(-|_)/i.test(voice.lang));
       if (faVoice) utterance.voice = faVoice;
-      utterance.onstart = () => {
-        if (token !== speechToken) return;
-        $("eliAvatarScene")?.classList.add("is-speaking");
-        if ($("avatarStatus")) $("avatarStatus").textContent = "الی در حال صحبت است...";
-      };
+      utterance.onstart = () => { if (token === speechToken) { speechActive = true; $("holoImage")?.classList.add("is-speaking"); } };
       utterance.onend = utterance.onerror = () => {
         if (token !== speechToken) return;
         speechActive = false;
-        $("eliAvatarScene")?.classList.remove("is-speaking");
-        if ($("avatarStatus")) $("avatarStatus").textContent = "الی آماده گفت‌وگو است.";
-        if (listeningWanted) startRecognition();
+        $("holoImage")?.classList.remove("is-speaking");
+        if (listeningWanted) setTimeout(startRecognition, 250);
       };
-      speechSynthesis.speak(utterance);
+      // Some Android browsers need the speech queue resumed after cancel().
+      speechSynthesis.resume();
+      setTimeout(() => { if (token === speechToken) speechSynthesis.speak(utterance); }, 120);
     } catch (error) {
       speechActive = false;
       console.warn("ELI speech output:", error);
@@ -100,136 +96,34 @@
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
   }
-
-  let avatarVisionTimer = null;
-  let avatarDetector = null;
-  function setAvatarEmotion(message) {
-    const scene = $("eliAvatarScene");
-    if (!scene) return;
-    const value = String(message || "");
-    const rules = [
-      ["excited", /ذوق|هیجان|وای|باورم نمیشه|چه عالی/],
-      ["love", /دوستت دارم|عاشقتم|عزیزم|قربونت/],
-      ["crying", /گریه|اشکم|دلم شکست|خیلی ناراحتم/],
-      ["worried", /نگران|میترسم|خطر|مواظب|نگرانم/],
-      ["thinking", /فکر کنم|بذار فکر|بررسی کنم|تحلیل|مطمئن نیستم/],
-      ["doubt", /شک دارم|شاید|بعید|مطمئنی|درسته؟/],
-      ["shy", /خجالت|خجالت میکشم|وای نه/],
-      ["happy", /عالی|خوشحال|آفرین|ممنون|خوبه|خوبم|مرسی/],
-      ["sad", /ناراحت|قهر|دلخور|متأسف|متاسف/],
-      ["angry", /عصبانی|دعوا|بس کن|نه دیگه/],
-      ["surprised", /چی؟|واقعاً|جدی|عجب|تعجب/],
-      ["playful", /شیطون|شوخی|ناز|بامزه/],
-      ["curious", /چطور|چرا|چه جوری|کجا|چی هست/]
-    ];
-    const match = rules.find(([, pattern]) => pattern.test(value));
-    const mood = match ? match[0] : "calm";
-    scene.classList.remove("mood-calm","mood-happy","mood-sad","mood-angry","mood-surprised","mood-playful","mood-excited","mood-love","mood-crying","mood-worried","mood-thinking","mood-doubt","mood-shy","mood-curious");
-    scene.classList.add("mood-" + mood);
-    if ($("avatarStatus")) {
-      const labels = {excited:"الی هیجان‌زده است!",love:"الی با محبت نگاه می‌کند.",crying:"حالت ناراحتی فعال است.",worried:"الی نگران است.",thinking:"الی در حال فکر کردن است.",doubt:"الی با تردید نگاه می‌کند.",shy:"الی کمی خجالتی شده.",happy:"الی خوشحال است.",sad:"الی ناراحت است.",angry:"الی اخم کرده است.",surprised:"الی تعجب کرده است.",playful:"الی شیطنت می‌کند.",curious:"الی کنجکاو شده.",calm:"الی آماده گفت‌وگو است."};
-      $("avatarStatus").textContent = labels[mood];
-    }
-  }
-  function openAvatar() {
-    $("eliAvatarPanel")?.classList.remove("hidden");
-    $("settingsPanel")?.classList.add("hidden");
-    state.avatarEnabled = true; save();
-    setAvatarEmotion("الی آماده است");
-  }
-  function closeAvatar() {
-    $("eliAvatarPanel")?.classList.add("hidden");
-    stopAvatarVision();
-  }
-  function stopAvatarVision() {
-    if (avatarVisionTimer) clearInterval(avatarVisionTimer);
-    avatarVisionTimer = null;
-    if ($("avatarStatus")) $("avatarStatus").textContent = "دیدن محیط خاموش است.";
-  }
-  async function startAvatarVision() {
-    try {
-      if (!stream) await startCamera();
-      if (!stream) {
-        if ($("avatarStatus")) $("avatarStatus").textContent = "برای دیدن چهره، ابتدا اجازه دوربین لازم است.";
-        return;
-      }
-      const preview = $("avatarSelfPreview");
-      if (preview) {
-        preview.srcObject = stream;
-        await preview.play().catch(() => {});
-      }
-      if (!("FaceDetector" in window)) {
-        if ($("avatarStatus")) $("avatarStatus").textContent = "تصویر دوربین فعال است؛ تشخیص خودکار چهره در این مرورگر پشتیبانی نمی‌شود.";
-        return;
-      }
-      avatarDetector = new FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
-      stopAvatarVision();
-      if ($("avatarStatus")) $("avatarStatus").textContent = "در حال بررسی تصویر دوربین روی گوشی...";
-      avatarVisionTimer = setInterval(async () => {
-        if (!stream || !preview?.videoWidth || !avatarDetector) return;
-        try {
-          const faces = await avatarDetector.detect(preview);
-          if ($("avatarStatus")) $("avatarStatus").textContent = faces.length ? "چهره‌ای در تصویر دیده شد؛ الی آماده گفت‌وگو است." : "دوربین فعال است؛ هنوز چهره‌ای در کادر نیست.";
-        } catch (_) {
-          if ($("avatarStatus")) $("avatarStatus").textContent = "تحلیل چهره در این دستگاه در دسترس نیست.";
-          stopAvatarVision();
-        }
-      }, 1200);
-    } catch (error) {
-      if ($("avatarStatus")) $("avatarStatus").textContent = "فعال‌سازی دوربین ناموفق بود: " + (error.message || "خطا");
-    }
-  }
   function renderConversation() {
     const root = $("conversationHistory");
     if (!root) return;
     const messages = state.messages.slice(-35);
+    $("welcomePanel").style.display = messages.length ? "none" : "flex";
     root.innerHTML = messages.length ? messages.map(message =>
       `<div class="bubble ${message.role === "user" ? "user" : "eli"}"><small>${message.role === "user" ? "تو" : "الی"}</small><div>${escapeHtml(message.content)}</div></div>`
     ).join("") : '<div class="empty-state">هنوز گفت‌وگویی شروع نشده است.</div>';
     root.scrollTop = root.scrollHeight;
   }
   function coreUrl(path) { return state.apiUrl.replace(/\/+$/, "") + path; }
-  async function coreRequest(path, options = {}, timeoutMs = 30000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetch(coreUrl(path), {
-        ...options,
-        cache: "no-store",
-        mode: "cors",
-        signal: controller.signal
-      });
-      const raw = await response.text();
-      let data = {};
-      try { data = raw ? JSON.parse(raw) : {}; }
-      catch (_) { throw new Error("پاسخ هسته JSON معتبر نیست؛ نشانی هسته یا سرویس اشتباه است."); }
-      if (!response.ok) throw new Error(data.error || data.message || ("HTTP " + response.status));
-      return data;
-    } catch (error) {
-      if (error?.name === "AbortError") throw new Error("پاسخ هسته در زمان تعیین‌شده نرسید.");
-      if (error instanceof TypeError) throw new Error("ارتباط شبکه یا مجوز CORS برقرار نشد؛ اینترنت و نشانی هسته را بررسی کن.");
-      throw error;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
   async function checkConnection(announce = false) {
+    if (!navigator.onLine) { status("بدون اینترنت"); if (announce) say("اینترنت گوشی در دسترس نیست.", false); return false; }
     status("در حال بررسی هسته...");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
     try {
-      const data = await coreRequest("/health?_=" + Date.now(), {
-        method: "GET",
-        headers: { "Accept": "application/json" }
-      }, 10000);
-      if (!data || data.ok !== true) throw new Error(data?.error || "پاسخ سلامت هسته معتبر نیست.");
-      status(data.configured ? "هسته آماده · Gemini" : "هسته آنلاین · کلید تنظیم نیست");
-      if (announce) say(data.configured ? "هسته الی آنلاین است." : "هسته آنلاین است، اما کلید Gemini تنظیم نشده است.");
-      return Boolean(data.configured);
+      const response = await fetch(coreUrl("/health"), { cache: "no-store", signal: controller.signal });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`);
+      status(data.configured ? "هسته آماده · Gemini Vision" : "هسته آنلاین · کلید تنظیم نیست");
+      if (announce) say(data.vision ? "هسته الی و بینایی تصویر آماده‌اند." : "هسته آنلاین است، اما قابلیت بینایی هنوز فعال نیست.");
+      return Boolean(data.configured && data.vision);
     } catch (error) {
-      const reason = error?.message || "خطای ناشناخته";
-      status("اتصال ناموفق: " + reason.slice(0, 34));
-      if (announce) say("بررسی هسته ناموفق بود: " + reason, false);
+      status("هسته در دسترس نیست");
+      if (announce) say(error.name === "AbortError" ? "زمان پاسخ هسته تمام شد." : "اتصال به هسته برقرار نشد: " + error.message, false);
       return false;
-    }
+    } finally { clearTimeout(timeout); }
   }
   function addMessage(role, content) {
     state.messages.push({ role, content: String(content), time: Date.now() });
@@ -260,19 +154,21 @@
   }
   async function postVision(message) {
     const image = await imageFromCamera();
-    const data = await coreRequest("/api/vision", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    const response = await fetch(coreUrl("/api/vision"), {
+      method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
       body: JSON.stringify({ message, image, history: state.messages.slice(-10), memories: state.memories.slice(-20) })
-    }, 45000);
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
   async function postChat(message) {
-    const data = await coreRequest("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    const response = await fetch(coreUrl("/api/chat"), {
+      method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
       body: JSON.stringify({ message, history: state.messages.slice(-16), memories: state.memories.slice(-20) })
-    }, 35000);
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
   function setBlankMode(enabled) {
@@ -320,7 +216,6 @@
     if (/^(الی )?(تحلیل زنده رو شروع کن|محیط رو بررسی کن|اطراف رو بررسی کن)$/.test(q)) { if (!stream) { say("اول دوربین رو روشن می‌کنم."); startCamera().then(()=>{ if(stream){$("analysisToggle").checked=true;startVisionLoop();} }); } else { $("analysisToggle").checked=true; startVisionLoop(); } return true; }
     if (/^(الی )?(تحلیل زنده رو متوقف کن|دیگه نگاه نکن)$/.test(q)) { $("analysisToggle").checked=false; stopVisionLoop(); say("تحلیل تصویر متوقف شد."); return true; }
     if (/^(الی )?تنظیمات رو باز کن$/.test(q)) { $("apiUrl").value=state.apiUrl; showPanel(true); say("تنظیمات باز شد."); return true; }
-    if (/^(الی )?(موقعیت من کجاست|موقعیتم رو پیدا کن|موقعیت من رو پیدا کن|جی پی اس رو روشن کن)$/.test(q)) { getCurrentLocation(); return true; }
     if (/^(الی )?گفتگو رو پاک کن$/.test(q)) { say("برای پاک‌کردن گفتگو باید از دکمه پاک‌کردن در تنظیمات تأیید کنی."); return true; }
     return false;
   }
@@ -343,7 +238,7 @@
       const answer = stream ? await postVision(question) : await postChat(question);
       if (answer.trim() === "[NO_CHANGE]") return;
       addMessage("assistant", answer);
-      say(answer, true, false);
+      say(answer);
       status(stream ? "متصل · بینایی فعال" : "متصل · Gemini");
     } catch (error) {
       status("خطا در تحلیل");
@@ -354,41 +249,70 @@
       if (listeningWanted && !speechActive) startRecognition();
     }
   }
-  function startRecognition() {
-    if (!listeningWanted || speechActive || recognition || sending) return;
+  async function startRecognition() {
+    if (!listeningWanted || speechActive || recognition || sending || micStarting) return;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) { say("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. از Chrome اندروید استفاده کن یا پیام را تایپ کن.", false); listeningWanted = false; updateMic(); return; }
+    if (!SpeechRecognition) { say("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. Chrome اندروید را به‌روز کن یا پیام را تایپ کن.", false); listeningWanted = false; updateMic(); return; }
+    micStarting = true;
     try {
+      // Ask for microphone permission explicitly on the first tap; stop the probe
+      // stream immediately because SpeechRecognition opens its own microphone.
+      if (navigator.mediaDevices?.getUserMedia) {
+        const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+        probe.getTracks().forEach(track => track.stop());
+      }
+      if (!listeningWanted) return;
       const current = new SpeechRecognition();
       recognition = current;
       current.lang = "fa-IR";
-      current.interimResults = false;
+      current.interimResults = true;
       current.continuous = true;
-      current.maxAlternatives = 1;
+      current.maxAlternatives = 3;
       current.onstart = () => { status("الی گوش می‌دهد..."); updateMic(); };
       current.onresult = event => {
+        let heard = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) {
-            const transcript = event.results[i][0]?.transcript || "";
-            if (transcript.trim()) { current.stop(); ask(transcript); break; }
-          }
+          const result = event.results[i];
+          const transcript = result?.[0]?.transcript || "";
+          if (result.isFinal && transcript.trim()) heard += transcript.trim() + " ";
+        }
+        if (heard.trim()) {
+          try { current.stop(); } catch (_) {}
+          updateMic();
+          ask(heard.trim());
         }
       };
       current.onerror = event => {
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
           listeningWanted = false;
-          say("اجازه میکروفون داده نشده است. مجوز میکروفون مرورگر را فعال کن.", false);
+          status("مجوز میکروفون بسته است");
+          setMessage("مجوز میکروفون Chrome را برای این سایت فعال کن؛ سپس دوباره روی میکروفون بزن.");
+          updateMic();
+        } else if (event.error === "audio-capture") {
+          status("میکروفون در دسترس نیست");
+          setMessage("میکروفون توسط برنامه دیگری اشغال شده یا در دسترس نیست.");
         } else if (event.error !== "no-speech" && event.error !== "aborted") {
-          say("خطای تشخیص صدا: " + event.error, false);
+          status("خطای میکروفون");
+          setMessage("خطای تشخیص صدا: " + event.error);
         }
       };
       current.onend = () => {
         if (recognition === current) recognition = null;
         updateMic();
-        if (listeningWanted && !speechActive && !sending) setTimeout(startRecognition, 500);
+        if (listeningWanted && !speechActive && !sending) setTimeout(startRecognition, 350);
       };
       current.start();
-    } catch (error) { recognition = null; listeningWanted = false; updateMic(); say("شروع میکروفون ناموفق بود: " + error.message, false); }
+    } catch (error) {
+      recognition = null;
+      if (error?.name === "NotAllowedError" || error?.name === "SecurityError") {
+        listeningWanted = false;
+        status("مجوز میکروفون بسته است");
+        setMessage("اجازهٔ میکروفون را در تنظیمات سایت Chrome فعال کن و دوباره امتحان کن.");
+      } else {
+        setMessage("میکروفون شروع نشد: " + (error?.message || error));
+      }
+      updateMic();
+    } finally { micStarting = false; }
   }
   function updateMic() {
     $("voiceButton").classList.toggle("listening", listeningWanted);
@@ -396,36 +320,9 @@
     $("voiceButton").textContent = listeningWanted ? "■" : "🎙";
   }
   function listenToggle() {
+    try { if ("speechSynthesis" in window) { speechSynthesis.getVoices(); speechSynthesis.resume(); } } catch (_) {}
     if (listeningWanted) { stopListening(); status("گفتار متوقف شد"); }
     else { listeningWanted = true; startRecognition(); updateMic(); }
-  }
-  function getCurrentLocation() {
-    if (!navigator.geolocation) {
-      say("مرورگر این گوشی از GPS یا مکان‌یابی پشتیبانی نمی‌کند.", false);
-      return;
-    }
-    status("در حال دریافت موقعیت GPS...");
-    say("در حال پیدا کردن موقعیت گوشی هستم. اگر پیام مجوز آمد، اجازه بده.", false);
-    navigator.geolocation.getCurrentPosition(async position => {
-      const latitude = position.coords.latitude;
-      const longitude = position.coords.longitude;
-      const accuracy = Math.round(position.coords.accuracy || 0);
-      const mapUrl = "https://www.google.com/maps?q=" + latitude + "," + longitude;
-      const report = "موقعیت فعلی گوشی من: عرض جغرافیایی " + latitude.toFixed(6) +
-        "، طول جغرافیایی " + longitude.toFixed(6) + "، دقت تقریبی " + accuracy +
-        " متر. نقشه: " + mapUrl +
-        ". این مختصات را به عنوان موقعیت فعلی من در نظر بگیر و اگر لازم است درباره آن راهنمایی کن.";
-      status("موقعیت GPS دریافت شد");
-      await ask(report);
-    }, error => {
-      status("دریافت موقعیت ناموفق بود");
-      const messages = {
-        1: "اجازه دسترسی به موقعیت داده نشد. مجوز Location را برای سایت فعال کن.",
-        2: "موقعیت فعلی در دسترس نیست؛ GPS و خدمات مکان‌یابی گوشی را بررسی کن.",
-        3: "زمان دریافت موقعیت تمام شد. دوباره تلاش کن."
-      };
-      say(messages[error.code] || "خطا در دریافت موقعیت گوشی.", false);
-    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 });
   }
   function stopListening() {
     listeningWanted = false;
@@ -438,9 +335,11 @@
     try {
       const resumeAnalysis = Boolean($("analysisToggle").checked);
       stopCamera();
+      $("visionStage").classList.add("open");
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       $("cameraVideo").srcObject = stream;
       await $("cameraVideo").play().catch(() => {});
+      $("visionStage").classList.add("open");
       $("cameraVideo").style.opacity = "1";
       $("cameraPlaceholder").style.opacity = ".0";
       say("دوربین فعال شد. حالا می‌توانی از من بخواهی محیط را بررسی کنم.");
@@ -452,6 +351,7 @@
     if (stream) stream.getTracks().forEach(track => track.stop());
     stream = null;
     if ($("cameraVideo")) $("cameraVideo").srcObject = null;
+    if ($("visionStage")) $("visionStage").classList.remove("open");
     if ($("cameraVideo")) $("cameraVideo").style.opacity = "0";
     if ($("cameraPlaceholder")) $("cameraPlaceholder").style.opacity = "1";
     if ($("analysisToggle")) $("analysisToggle").checked = false;
@@ -467,7 +367,11 @@
     } catch (error) { say("ثبت تصویر ناموفق بود: " + error.message, false); }
   }
   async function analyzeFrame() {
-    if (!stream || analyzing || sending) return;
+    if (!stream || !$("analysisToggle")?.checked) return;
+    if (analyzing || sending) {
+      visionTimer = setTimeout(analyzeFrame, 700);
+      return;
+    }
     analyzing = true;
     $("analysisStatus").textContent = "در حال تحلیل...";
     try {
@@ -476,75 +380,65 @@
       if (answer.trim() !== "[NO_CHANGE]") {
         lastObservation = answer.slice(0, 700);
         addMessage("assistant", answer);
-        say(answer, true, false);
+        say(answer);
       }
       $("analysisStatus").textContent = "تحلیل زنده فعال";
     } catch (error) {
       $("analysisStatus").textContent = "خطا در تحلیل";
       status("خطا در بینایی");
       if (/401|403|کلید|GEMINI/.test(error.message)) say("تحلیل تصویر با خطا روبه‌رو شد: " + error.message, false);
-    } finally { analyzing = false; }
+    } finally {
+      analyzing = false;
+      // Wait 2.5 seconds after each completed analysis before capturing the next frame.
+      // This prevents overlapping Gemini requests and reduces device/API load.
+      if (stream && $("analysisToggle")?.checked) visionTimer = setTimeout(analyzeFrame, 2500);
+    }
   }
   function startVisionLoop() {
     stopVisionLoop();
     if (!stream) { $("analysisToggle").checked = false; say("برای تحلیل زنده ابتدا دوربین را روشن کن."); return; }
-    $("analysisStatus").textContent = "در انتظار اولین فریم";
+    $("analysisStatus").textContent = "تحلیل فوری شروع شد";
     analyzeFrame();
-    const interval = Math.max(6000, Number($("analysisInterval").value) || 8000);
-    visionTimer = setInterval(analyzeFrame, interval);
   }
   function stopVisionLoop() {
-    if (visionTimer) clearInterval(visionTimer);
+    if (visionTimer) clearTimeout(visionTimer);
     visionTimer = null;
     if ($("analysisStatus")) $("analysisStatus").textContent = "تحلیل خاموش";
   }
 
+  function updateBackupStatus() {
+    const node = $("backupStatus"); if (!node) return;
+    try {
+      const backups = JSON.parse(localStorage.getItem("eli-weekly-backups") || "[]");
+      node.textContent = backups.length ? `پشتیبان خودکار محلی: ${backups.length} نسخهٔ اخیر · آخرین ذخیره: ${new Date(backups[backups.length-1].time).toLocaleDateString("fa-IR")}` : "هنوز پشتیبان هفتگی ساخته نشده است.";
+    } catch (_) { node.textContent = "وضعیت پشتیبان در دسترس نیست."; }
+  }
+  function runWeeklyBackup() {
+    if (state.autoBackup === false) return;
+    try {
+      const key = "eli-weekly-backups";
+      const backups = JSON.parse(localStorage.getItem(key) || "[]");
+      const now = Date.now(), last = backups.length ? backups[backups.length-1].time : 0;
+      if (!last || now-last >= 7*24*60*60*1000) {
+        backups.push({time:now, data:{...state, autoBackup:true}});
+        localStorage.setItem(key, JSON.stringify(backups.slice(-8)));
+      }
+      updateBackupStatus();
+    } catch (error) { console.warn("ELI weekly backup:", error); if ($("backupStatus")) $("backupStatus").textContent="فضای ذخیره‌سازی برای پشتیبان کافی نیست."; }
+  }
   $("sendButton").addEventListener("click", () => ask($("commandInput").value));
   $("commandInput").addEventListener("keydown", event => { if (event.key === "Enter") ask($("commandInput").value); });
   $("voiceButton").addEventListener("click", listenToggle);
-  $("locationButton").addEventListener("click", getCurrentLocation);
   $("stopSpeaking").addEventListener("click", stopSpeaking);
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
-  $("openAvatar")?.addEventListener("click", openAvatar);
-  $("closeAvatar")?.addEventListener("click", closeAvatar);
-  $("avatarVisionButton")?.addEventListener("click", startAvatarVision);
-  $("avatarMuteButton")?.addEventListener("click", stopSpeaking);
-  // Natural eye tracking: the pupils follow touch/mouse movement within the hologram.
-  const avatarScene = $("eliAvatarScene");
-  avatarScene?.addEventListener("pointermove", event => {
-    const rect = avatarScene.getBoundingClientRect();
-    const x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - .5) * 2));
-    const y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - .5) * 2));
-    avatarScene.style.setProperty("--gaze-x", (x * 5).toFixed(1) + "px");
-    avatarScene.style.setProperty("--gaze-y", (y * 3).toFixed(1) + "px");
-    avatarScene.style.setProperty("--head-turn", (x * 4).toFixed(1) + "deg");
+  $("hologramToggle").addEventListener("click", () => {
+    const preview = $("holoPreview");
+    const opening = preview.classList.contains("hidden");
+    preview.classList.toggle("hidden", !opening);
+    preview.setAttribute("aria-hidden", String(!opening));
+    $("hologramToggle").setAttribute("aria-expanded", String(opening));
+    $("hologramToggle").textContent = opening ? "بستن هولوگرام" : "نمایش هولوگرام الی";
   });
-  avatarScene?.addEventListener("pointerleave", () => {
-    avatarScene.style.setProperty("--gaze-x", "0px");
-    avatarScene.style.setProperty("--gaze-y", "0px");
-    avatarScene.style.setProperty("--head-turn", "0deg");
-  });
-  function openToolWorkspace(id) {
-    const shell=document.querySelector(".app-shell");
-    const workspaces=["cameraWorkspace","echoWorkspace","scannerWorkspace"];
-    if(!shell||!workspaces.every(key=>$(key)))return;
-    workspaces.forEach(key=>$(key).classList.toggle("hidden",key!==id));
-    shell.classList.add("workspace-open");
-    showPanel(false);
-    window.scrollTo(0,0);
-  }
-  function returnToToolSettings() {
-    document.querySelector(".app-shell")?.classList.remove("workspace-open");
-    ["echoWorkspace","scannerWorkspace"].forEach(key=>$(key)?.classList.add("hidden"));
-    $("cameraWorkspace")?.classList.remove("hidden");
-    $("apiUrl").value=state.apiUrl;
-    showPanel(true);
-  }
-  
-  $("openScannerWorkspace")?.addEventListener("click",()=>openToolWorkspace("scannerWorkspace"));
-  $("openEchoWorkspace")?.addEventListener("click",()=>openToolWorkspace("echoWorkspace"));
-  $("echoWorkspaceBack")?.addEventListener("click",returnToToolSettings);
-  $("scannerWorkspaceBack")?.addEventListener("click",returnToToolSettings);
   $("closeSettings").addEventListener("click", () => showPanel(false));
   $("checkConnection").addEventListener("click", () => checkConnection(true));
   $("saveSettings").addEventListener("click", () => {
@@ -553,13 +447,15 @@
     state.apiUrl = value; save(); showPanel(false); checkConnection(true);
   });
   $("voiceEnabled").checked = state.voiceEnabled;
+  $("autoBackup").checked = state.autoBackup !== false;
   $("voiceEnabled").addEventListener("change", event => { state.voiceEnabled = event.target.checked; save(); if (!state.voiceEnabled) stopSpeaking(); });
+  $("autoBackup").addEventListener("change", event => { state.autoBackup = event.target.checked; save(); if (state.autoBackup) runWeeklyBackup(); updateBackupStatus(); });
   $("cameraStart").addEventListener("click", startCamera);
+  $("cameraOpen").addEventListener("click", () => { $("visionStage").classList.add("open"); if (!stream) startCamera(); });
   $("cameraStop").addEventListener("click", stopCamera);
   $("cameraSwitch").addEventListener("click", () => { facing = facing === "environment" ? "user" : "environment"; startCamera(); });
   $("takePhoto").addEventListener("click", takePhoto);
   $("analysisToggle").addEventListener("change", event => { if (event.target.checked) startVisionLoop(); else stopVisionLoop(); });
-  $("analysisInterval").addEventListener("change", () => { if ($("analysisToggle").checked) startVisionLoop(); });
   $("backupExport").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob), link = document.createElement("a");
@@ -584,276 +480,9 @@
   window.addEventListener("online", () => checkConnection(false));
   window.addEventListener("offline", () => status("بدون اینترنت"));
   document.addEventListener("visibilitychange", () => { if (document.hidden) { stopVisionLoop(); } else if ($("analysisToggle").checked && stream) startVisionLoop(); });
-
-  // ECHO EYE: experimental room-acoustic comparison, not subsurface imaging.
-  let echoContext=null, echoStream=null, echoReference=null;
-  let motionPermissionReady=false, motionSamples=[], motionListener=null;
-  async function prepareMotionSensor(){
-    if(motionPermissionReady)return true;
-    try{
-      if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function"){
-        const permission=await DeviceMotionEvent.requestPermission();
-        if(permission!=="granted")return false;
-      }
-      motionPermissionReady=typeof DeviceMotionEvent!=="undefined";
-      return motionPermissionReady;
-    }catch(_){return false;}
-  }
-  function waitForStablePhone(){
-    return new Promise(resolve=>{
-      if(!motionPermissionReady){resolve(false);return;}
-      let stableSince=0,finished=false;
-      const started=Date.now(),timeoutMs=6500;
-      const finish=stable=>{
-        if(finished)return;finished=true;
-        if(motionListener)window.removeEventListener("devicemotion",motionListener);
-        motionListener=null;resolve(stable);
-      };
-      motionListener=event=>{
-        const acc=event.acceleration;
-        const grav=event.accelerationIncludingGravity;
-        const rot=event.rotationRate||{};
-        const magnitude=acc&&[acc.x,acc.y,acc.z].every(Number.isFinite)
-          ?Math.hypot(acc.x,acc.y,acc.z)
-          :grav&&[grav.x,grav.y,grav.z].every(Number.isFinite)
-            ?Math.abs(Math.hypot(grav.x,grav.y,grav.z)-9.81):0;
-        const rotation=Math.max(Math.abs(rot.alpha||0),Math.abs(rot.beta||0),Math.abs(rot.gamma||0));
-        const still=magnitude<0.22&&rotation<3.5;
-        if(still){if(!stableSince)stableSince=Date.now();if(Date.now()-stableSince>=450)finish(true);}
-        else stableSince=0;
-        if(Date.now()-started>timeoutMs)finish(false);
-      };
-      window.addEventListener("devicemotion",motionListener,{passive:true});
-      setTimeout(()=>finish(false),timeoutMs+100);
-    });
-  }
-  async function captureEchoLevel(){
-    if(!navigator.mediaDevices?.getUserMedia) throw new Error("دسترسی میکروفون پشتیبانی نمی‌شود.");
-    if(!echoContext) echoContext=new (window.AudioContext||window.webkitAudioContext)();
-    await echoContext.resume();
-    if(!echoStream) echoStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    const source=echoContext.createMediaStreamSource(echoStream), analyser=echoContext.createAnalyser();
-    analyser.fftSize=2048; analyser.smoothingTimeConstant=0; source.connect(analyser);
-    const buffer=new Float32Array(analyser.fftSize), values=[], traces=[],motionFlags=[];
-    for(let n=0;n<5;n++){
-      $("echoStatus").textContent="گوشی را ثابت نگه دار · آماده‌سازی پالس "+(n+1)+" از ۵";
-      const stable=await waitForStablePhone();
-      motionFlags.push(stable);
-      $("echoStatus").textContent=(stable?"گوشی پایدار شد":"حسگر حرکت در دسترس نبود یا گوشی ثابت نشد")+" · ثبت پالس "+(n+1)+" از ۵";
-      const osc=echoContext.createOscillator(), gain=echoContext.createGain();
-      osc.type="sine"; osc.frequency.setValueAtTime(900,echoContext.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(4200,echoContext.currentTime+.16);
-      gain.gain.setValueAtTime(.0001,echoContext.currentTime);
-      gain.gain.linearRampToValueAtTime(.10,echoContext.currentTime+.015);
-      gain.gain.setValueAtTime(.0001,echoContext.currentTime+.16);
-      osc.connect(gain); gain.connect(echoContext.destination); osc.start(); osc.stop(echoContext.currentTime+.17);
-      const trace=[];
-      for(let frame=0;frame<20;frame++){
-        analyser.getFloatTimeDomainData(buffer);
-        let sum=0;
-        for(let i=0;i<buffer.length;i++) sum+=buffer[i]*buffer[i];
-        trace.push(Math.sqrt(sum/buffer.length));
-        await new Promise(resolve=>setTimeout(resolve,20));
-      }
-      traces.push(trace);
-      values.push(trace.reduce((sum,v)=>sum+v,0)/trace.length);
-      await new Promise(resolve=>setTimeout(resolve,180));
-    }
-    source.disconnect(); return {values,traces,motionFlags};
-  }
-  function drawEchoProfile(traces){
-    const canvas=$("echoProfile"); if(!canvas) return;
-    const ctx=canvas.getContext("2d"); if(!ctx) return;
-    const w=canvas.width||640, h=canvas.height||180;
-    const left=34,right=52,top=12,bottom=24,plotW=w-left-right,plotH=h-top-bottom;
-    ctx.clearRect(0,0,w,h);
-    ctx.fillStyle="#081827";ctx.fillRect(0,0,w,h);
-    ctx.strokeStyle="#3b566e";ctx.lineWidth=1;
-    for(let k=0;k<=4;k++){const y=top+k*plotH/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();}
-    ctx.fillStyle="#d6e8f7";ctx.font="12px Tahoma";ctx.textAlign="left";
-    ctx.fillText("شدت نسبی",4,12);ctx.fillText("زمان",w-right+5,h-6);
-    const all=[];traces.forEach(t=>t.forEach(v=>all.push(v)));
-    const max=Math.max(.00001,...all);
-    const palette=["#5ce1e6","#63aaff","#b99aff","#ffc36b","#63d9a0"];
-    traces.forEach((trace,index)=>{
-      if(!trace||!trace.length)return;
-      ctx.beginPath();ctx.strokeStyle=palette[index%palette.length];ctx.lineWidth=2.6;
-      trace.forEach((v,i)=>{
-        const x=left+i*plotW/Math.max(1,trace.length-1);
-        const y=top+plotH-(v/max)*plotH*.9;
-        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-      });
-      ctx.stroke();
-      ctx.fillStyle=palette[index%palette.length];ctx.textAlign="left";
-      ctx.fillText("P"+(index+1),w-right+5,18+index*13);
-    });
-    if(!traces.length){ctx.fillStyle="#eaf3ff";ctx.textAlign="center";ctx.fillText("پس از ثبت پالس، نمودار نمایش داده می‌شود",w/2,h/2);}
-  }
-
-  // Advanced comparative analysis: acoustic measurements only; no subsurface imaging.
-  let echoAdvancedReference=null;
-  let multiAngleIndex=0;
-  let multiAngleResults=[];
-  const multiAngleCount=5;
-  function updateMultiAngleUI(message){
-    const statusNode=$("multiAngleStatus"),resultsNode=$("multiAngleResults");
-    if(statusNode) statusNode.textContent=message||("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · ابتدا با سنگ ثبت بگیر؛ سپس سنگ را بردار و ثبت دوم را انجام بده.");
-    if(resultsNode){
-      resultsNode.textContent=multiAngleResults.length
-        ? "نتایج ثبت‌شده: "+multiAngleResults.map((x,i)=>"جهت "+(i+1)+": "+x.toFixed(1)+"٪").join(" | ")
-        : "هنوز اسکن چندجهته‌ای ثبت نشده است.";
-    }
-  }
-  function resetMultiAngleScan(){
-    multiAngleIndex=0;multiAngleResults=[];echoReference=null;echoAdvancedReference=null;
-    drawRockSection(rockLastValues,rockLastStability);
-    updateMultiAngleUI("جهت ۱ از ۵ · گوشی را روبه‌روی سنگ نگه دار؛ ابتدا با سنگ ثبت بگیر.");
-    $("echoReadout").textContent="اسکن چندجهته از نو آماده است.";
-    $("echoStatus").textContent="آماده ثبت جهت اول.";
-  }
-  $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);
-
-  function analyzeAdvancedEcho(reference,current){
-    const a=reference.traces||[], b=current.traces||[];
-    const n=Math.min(a.length,b.length);
-    const all=[...a,...b].flat().filter(v=>Number.isFinite(v)&&v>=0);
-    const peak=Math.max(0,...all);
-    const floor=Math.max(peak*0.01,1e-6);
-    const rms=trace=>{
-      const values=(trace||[]).filter(v=>Number.isFinite(v));
-      if(!values.length)return 0;
-      return Math.sqrt(values.reduce((sum,v)=>sum+v*v,0)/values.length);
-    };
-    const pulseDeltas=[], baseLevels=[], targetLevels=[];
-    for(let i=0;i<n;i++){
-      const av=a[i]||[],bv=b[i]||[],m=Math.min(av.length,bv.length);
-      const ar=rms(av.slice(0,m)),br=rms(bv.slice(0,m));
-      baseLevels.push(ar);targetLevels.push(br);
-      const denom=Math.max(ar,br,floor);
-      pulseDeltas.push(denom>0?(br-ar)/denom*100:0);
-    }
-    const signedMean=pulseDeltas.length?pulseDeltas.reduce((s,v)=>s+v,0)/pulseDeltas.length:0;
-    const absMean=pulseDeltas.length?pulseDeltas.reduce((s,v)=>s+Math.abs(v),0)/pulseDeltas.length:0;
-    const cv=values=>{
-      if(values.length<2)return 1;
-      const mean=values.reduce((s,v)=>s+v,0)/values.length;
-      if(mean<=floor)return 1;
-      const variance=values.reduce((s,v)=>s+(v-mean)**2,0)/values.length;
-      return Math.sqrt(variance)/mean;
-    };
-    const stability=Math.max(0,Math.min(100,Math.round(100*(1-Math.min(1,(cv(baseLevels)+cv(targetLevels))/2)))));
-    const bins=12,map=[];
-    for(let k=0;k<bins;k++){
-      let d=0,c=0;
-      for(let i=0;i<n;i++){
-        const av=a[i]||[],bv=b[i]||[],m=Math.min(av.length,bv.length);
-        const lo=Math.floor(k*m/bins),hi=Math.max(lo+1,Math.floor((k+1)*m/bins));
-        for(let j=lo;j<Math.min(hi,m);j++){d+=Math.abs(bv[j]-av[j]);c++;}
-      }
-      map.push(c?d/c:0);
-    }
-    drawRockSection(map,stability);
-    const max=Math.max(0,...map),canvas=$("eaMap"),ctx=canvas&&canvas.getContext("2d");
-    if(ctx){
-      ctx.clearRect(0,0,canvas.width,canvas.height);
-      map.forEach((v,i)=>{
-        const ratio=max>floor?v/max:0,h=ratio*70;
-        ctx.fillStyle="hsl("+(190-ratio*150)+",75%,55%)";
-        ctx.fillRect(i*25+2,100-h,20,h);
-      });
-    }
-    const sorted=map.map((v,i)=>({v,i})).sort((x,y)=>y.v-x.v);
-    const anomaly=max>floor&&sorted[0]&&sorted[0].v>floor?("بازه "+(sorted[0].i+1)+" از ۱۲"):"تغییر مشخصی دیده نشد";
-    const bandNames=["ابتدای پالس","میانه پالس","انتهای پالس"],bands=[];
-    for(let k=0;k<3;k++){
-      const lo=Math.floor(k/3*map.length),hi=Math.floor((k+1)/3*map.length);
-      const vals=map.slice(lo,hi),v=vals.reduce((s,x)=>s+x,0)/Math.max(1,vals.length);
-      bands.push(bandNames[k]+": "+(max>floor?(v/max*100).toFixed(0):"0")+"٪");
-    }
-    $("eaMulti").textContent=n+" پالس · اختلاف متقارن میانگین "+absMean.toFixed(1)+"٪";
-    $("eaChange").textContent=(signedMean>0?"+":"")+signedMean.toFixed(1)+"٪ تغییر متقارن";
-    $("eaAnomaly").textContent=anomaly;
-    $("eaBands").textContent=bands.join(" | ");
-    $("eaConfidence").textContent=stability+"٪ پایداری ثبت‌ها";
-    $("eaNotice").textContent="درصد اختلاف اکنون متقارن و محدود به بازه صفر تا ۱۰۰ است؛ پایداری از پراکندگی پنج پالس در هر ثبت محاسبه می‌شود، نه احتمال وجود حفره. بازتاب اتاق، فاصله، زاویه و کنترل خودکار گوشی همچنان روی نتیجه اثر دارند.";
-    return {signedMean,absMean,stability,pulseDeltas};
-  }
-
-
-  // Native WebGL 3D rock renderer. Signal bins remain temporal evidence.
-  let rockAngle=0,rockPitch=-0.18,rockZoom=1,rockLastValues=Array(12).fill(0),rockLastStability=0,rockPointer=null;
-  function drawRockSection(values,stability){
-    rockLastValues=Array.isArray(values)?values.slice(0,12):Array(12).fill(0);
-    rockLastStability=Number(stability)||0;
-    window.ELIRock3D?.render(rockLastValues,rockLastStability,rockAngle,rockPitch,rockZoom,multiAngleResults);
-    const bins=$("rockTimeBins");
-    if(bins) bins.innerHTML=rockLastValues.map((v,i)=>'<span title="بازه '+(i+1)+' · '+Number(v).toFixed(1)+'٪" style="height:'+Math.max(3,Math.min(100,Number(v)||0))+'%"></span>').join("");
-  }
-  function changeRockZoom(delta){rockZoom=Math.max(.65,Math.min(1.8,rockZoom+delta));drawRockSection(rockLastValues,rockLastStability);}
-  function resetRockView(){rockAngle=0;rockPitch=-.18;rockZoom=1;drawRockSection(rockLastValues,rockLastStability);}
-  function initRockControls(){
-    const canvas=$("eaRockSection");if(!canvas||canvas.dataset.controlsReady)return;
-    canvas.dataset.controlsReady="1";canvas.style.touchAction="none";
-    canvas.addEventListener("pointerdown",e=>{rockPointer={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);});
-    canvas.addEventListener("pointermove",e=>{
-      if(!rockPointer||rockPointer.id!==e.pointerId)return;
-      rockAngle+=(e.clientX-rockPointer.x)*.009;
-      rockPitch=Math.max(-1.25,Math.min(1.25,rockPitch+(e.clientY-rockPointer.y)*.009));
-      rockPointer={x:e.clientX,y:e.clientY,id:e.pointerId};drawRockSection(rockLastValues,rockLastStability);
-    });
-    const finish=()=>{rockPointer=null;};
-    canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish);
-    canvas.addEventListener("wheel",e=>{e.preventDefault();changeRockZoom(e.deltaY < 0 ? 0.07 : -0.07);},{passive:false});
-    $("rockZoomIn")?.addEventListener("click",()=>changeRockZoom(.12));
-    $("rockZoomOut")?.addEventListener("click",()=>changeRockZoom(-.12));
-    $("rockReset")?.addEventListener("click",resetRockView);
-    drawRockSection(rockLastValues,rockLastStability);
-  }
-
-  async function echoStage(stage){
-    const a=$("echoBaseline"),b=$("echoTarget"); a.disabled=b.disabled=true;
-    try{
-      if(stage==="target"&&echoReference===null) throw new Error("ابتدا مرجع را ثبت کن.");
-      $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
-      const motionReady=await prepareMotionSensor();
-      if(motionReady) $("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
-      const capture=await captureEchoLevel(), level=capture.values;
-      drawEchoProfile(capture.traces);
-      if(stage==="baseline"){
-        echoReference=level.slice(); echoAdvancedReference=capture;
-        $("echoReadout").textContent="پنج پالس ثبت شد. «"+capture.motionFlags.filter(Boolean).length+" از ۵» پالس هنگام پایداری گوشی ثبت شد. نمودار شدت صدای دریافتی را نشان می‌دهد.";
-        $("echoMeterFill").style.width="0%";
-        $("echoStatus").textContent="ثبت اول انجام شد؛ سنگ را بردار، گوشی را تکان نده و ثبت دوم را بگیر.";
-        updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · ثبت اول کامل شد؛ سنگ را بردار و ثبت دوم را در همان جای گوشی انجام بده.");
-      }else{
-        const result=echoAdvancedReference?analyzeAdvancedEcho(echoAdvancedReference,capture):{signedMean:0,absMean:0,stability:0};
-        const delta=result.signedMean;
-        $("echoMeterFill").style.width=Math.min(100,result.absMean)+"%";
-        $("echoReadout").textContent="اختلاف متقارن میانگین: "+result.absMean.toFixed(1)+"٪ · جهت تغییر: "+(delta>0?"افزایش":delta<0?"کاهش":"بدون تغییر مشخص")+" · پالس‌های پایدار: "+capture.motionFlags.filter(Boolean).length+" از ۵ · این داده تصویر داخل سنگ نیست.";
-        multiAngleResults[multiAngleIndex]=result.absMean;
-        drawRockSection(rockLastValues,rockLastStability);
-        if(multiAngleIndex < multiAngleCount-1){
-          multiAngleIndex++;
-          echoReference=null;echoAdvancedReference=null;
-          $("echoStatus").textContent="جهت ثبت شد؛ گوشی را حدود ۷۲ درجه دور سنگ جابه‌جا کن.";
-          updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · گوشی را حدود ۷۲ درجه دور سنگ جابه‌جا کن؛ فاصله و ارتفاع را ثابت نگه دار. سپس دوباره دو ثبت پنج‌پالسی بگیر.");
-        }else{
-          const avg=multiAngleResults.reduce((a,b)=>a+b,0)/multiAngleResults.length;
-          const min=Math.min(...multiAngleResults),max=Math.max(...multiAngleResults);
-          $("echoStatus").textContent="هر پنج جهت ثبت شد.";
-          updateMultiAngleUI("اسکن پنج‌جهته کامل شد. میانگین اختلاف "+avg.toFixed(1)+"٪؛ دامنه جهت‌ها "+min.toFixed(1)+" تا "+max.toFixed(1)+"٪. این نقشه پاسخ صوتی چندجهته است، نه بازسازی واقعی داخل سنگ.");
-        }
-      }
-    }catch(error){$("echoStatus").textContent="آزمایش انجام نشد: "+error.message;}
-    finally{a.disabled=b.disabled=false;}
-  }
-  $("echoBaseline").addEventListener("click",()=>echoStage("baseline"));
-  $("echoTarget").addEventListener("click",()=>echoStage("target"));
-  window.addEventListener("pagehide",()=>{if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
-
-  updateMultiAngleUI();
-  initRockControls();
   applyHiddenButtons();
   renderConversation();
+  runWeeklyBackup();
+  updateBackupStatus();
   checkConnection(false);
 })();
