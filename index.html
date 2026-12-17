@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=20261217-7">
+  <link rel="stylesheet" href="./style.css?v=20261217-8">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -54,6 +54,20 @@
         <button id="echoWorkspaceBack" class="secondary-button" type="button">بازگشت به تنظیمات</button>
         <div><b>پژواک سنگ</b><small>نسخه فعلی پنج‌پژواکی · مستقل از چت و اسکنر جدید</small></div>
       </div>
+      <section class="echo-camera-card" aria-label="دوربین و تحلیل تصویری پژواک">
+        <div class="echo-camera-head"><b>چشم تصویری پژواک</b><small>تصویر زنده برای بررسی دیداری توسط الی</small></div>
+        <div class="echo-camera-stage">
+          <video id="echoVisionVideo" autoplay playsinline muted></video>
+          <div id="echoVisionPlaceholder"><span>◉</span><b>دوربین پژواک خاموش است</b><small>برای شروع، اجازه دسترسی دوربین را بده.</small></div>
+        </div>
+        <div class="echo-camera-actions">
+          <button id="echoCameraStart" type="button" class="secondary-button">روشن‌کردن دوربین</button>
+          <button id="echoAnalyzeImage" type="button" class="primary-button">تحلیل تصویر با الی</button>
+          <button id="echoCameraStop" type="button" class="secondary-button">خاموش‌کردن</button>
+        </div>
+        <div id="echoVisionStatus" class="echo-vision-status" aria-live="polite">برای تحلیل تصویر، دوربین را روشن کن.</div>
+        <div id="echoVisionResult" class="echo-vision-result" aria-live="polite">نتیجه تحلیل تصویری اینجا نمایش داده می‌شود.</div>
+      </section>
     <section class="echo-panel" aria-label="آزمایش پژواک ECHO EYE">
       <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>ثبت پنج‌پالس با کنترل لرزش گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
       <p class="echo-warning">این آزمایش فقط اختلاف بازتاب صوتی و پایداری ثبت‌ها را می‌سنجد؛ درصد اختلاف، درصد طلا/فلز یا احتمال وجود معدن نیست و ساختار داخلی سنگ را نشان نمی‌دهد.</p>
