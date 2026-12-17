@@ -327,7 +327,7 @@
     const data = await coreRequest("/api/vision", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ message, image, history: state.messages.slice(-10), memories: state.memories.slice(-20) })
+      body: JSON.stringify({ message, image, history: state.messages.slice(-10), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies })
     }, 45000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
@@ -335,7 +335,7 @@
     const data = await coreRequest("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ message, history: state.messages.slice(-16), memories: state.memories.slice(-20) })
+      body: JSON.stringify({ message, history: state.messages.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies })
     }, 35000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
@@ -940,5 +940,14 @@
   initRockControls();
   applyHiddenButtons();
   renderConversation();
+  if (state.proactiveStart && state.messages.length === 0) {
+    setTimeout(() => {
+      if (!sending && !state.messages.length && !document.hidden) {
+        const opener = "سلام، من الی‌ام. امروز دوست داری روی چی کار کنیم؟";
+        setMessage(opener);
+        if (state.voiceEnabled) speakText(opener);
+      }
+    }, 2500);
+  }
   checkConnection(false);
 })();
