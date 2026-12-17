@@ -8,6 +8,7 @@ on:
       - 'index.html'
       - 'style.css'
       - 'rock3d.js'
+      - 'eli3d.js'
       - 'eli_hologram_talking.gif'
       - 'package.json'
       - 'capacitor.config.json'
