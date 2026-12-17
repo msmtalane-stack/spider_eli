@@ -544,3 +544,90 @@ body::before{
 @media(max-width:420px){.eli-avatar-scene{height:48vh;min-height:280px}.eli-head{transform:scale(.9)}}
 
 .avatar-self-preview{position:absolute;z-index:5;left:10px;bottom:10px;width:78px;height:104px;object-fit:cover;border:1px solid #68dfff99;border-radius:12px;box-shadow:0 0 16px #27bfff55;transform:scaleX(-1);opacity:.88;background:#071421}
+
+
+/* ELI feminine holographic identity — layered facial depth and responsive expressions */
+.eli-avatar-scene{
+  --gaze-x:0px;--gaze-y:0px;--head-turn:0deg;
+  background:
+    radial-gradient(ellipse at 50% 35%,#236b91 0,#102e4a 38%,#061322 76%),
+    linear-gradient(145deg,#071525,#020811);
+  touch-action:pan-y;
+}
+.eli-head{
+  width:230px;height:285px;
+  transform:rotateY(var(--head-turn));
+  filter:drop-shadow(0 22px 30px #000b) drop-shadow(0 0 18px #3acaff55);
+}
+.eli-face{
+  left:32px;top:31px;width:166px;height:207px;
+  border-radius:48% 48% 47% 47% / 39% 39% 59% 59%;
+  background:
+    radial-gradient(ellipse at 36% 23%,#ffe4d7 0,#e9bfb1 25%,#c68f88 58%,#765a70 100%);
+  box-shadow:inset -12px -12px 25px #24304a88,inset 8px 8px 23px #fff8,0 0 0 2px #8ee8ffad,0 0 28px #3abfff77;
+}
+.eli-hair{
+  z-index:5;left:22px;top:5px;width:186px;height:260px;
+  border-radius:55% 48% 36% 28%;
+  background:linear-gradient(110deg,#050b15 0%,#172b42 24%,#030811 48%,#1b3852 72%,#050a12 100%);
+  clip-path:polygon(5% 11%,19% 2%,31% 8%,43% 0,58% 7%,73% 1%,91% 13%,100% 30%,95% 62%,91% 100%,77% 86%,70% 55%,61% 90%,50% 100%,42% 73%,30% 100%,20% 79%,9% 97%,7% 56%,0 31%);
+  filter:drop-shadow(0 5px 8px #000);
+}
+.eli-eye{
+  top:84px;width:45px;height:22px;
+  border-radius:55% 55% 48% 48%;
+  box-shadow:0 0 10px #8ee8ff88;
+}
+.eli-eye:before,.eli-eye:after{
+  content:"";position:absolute;z-index:3;top:-3px;width:48px;height:8px;
+  border-top:2px solid #252234;border-radius:50%;
+}
+.eli-eye:before{left:-3px;transform:rotate(-5deg)}
+.eli-eye:after{right:-3px;transform:rotate(5deg)}
+.eli-eye i{
+  left:calc(14px + var(--gaze-x));top:calc(1px + var(--gaze-y));
+  transition:left .12s ease,top .12s ease;
+}
+.eli-brow{top:68px;height:7px;border-top:4px solid #332433}
+.eli-nose{top:101px}
+.eli-cheek{top:139px;width:34px;height:16px;background:#ed8f9b66}
+.eli-mouth{top:160px;width:42px;left:59px;border-bottom:3px solid #8e465c}
+.eli-neck{left:91px;bottom:-4px;width:48px;height:60px}
+.eli-avatar-scene:after{
+  content:"";position:absolute;z-index:0;bottom:22px;left:50%;width:180px;height:32px;
+  transform:translateX(-50%);border-radius:50%;
+  background:#32c9ff55;filter:blur(19px);animation:avatarFloorPulse 3s ease-in-out infinite;
+}
+.eli-avatar-scene .eli-head{z-index:2;animation:headFloat 5s ease-in-out infinite}
+.eli-avatar-scene .eli-hair{pointer-events:none}
+.mood-excited .eli-head{animation:headExcited .42s ease-in-out 3}
+.mood-excited .eli-cheek,.mood-love .eli-cheek,.mood-shy .eli-cheek{opacity:1;background:#ff8294aa}
+.mood-excited .eli-mouth,.mood-love .eli-mouth{height:24px;width:48px;left:56px;border:2px solid #713c4c;border-radius:45% 45% 50% 50%;background:#612d43}
+.mood-love .eli-eye{transform:scaleY(.72)}
+.mood-crying .eli-mouth,.mood-sad .eli-mouth{height:9px;top:169px;transform:rotate(180deg);border-bottom-width:3px}
+.mood-crying .eli-cheek:after{
+  content:"";position:absolute;top:7px;left:13px;width:4px;height:19px;border-radius:8px;
+  background:linear-gradient(#a8efff,#48bce9aa);box-shadow:0 0 8px #75e6ff;animation:tearDrop 1.8s ease-in infinite;
+}
+.mood-worried .eli-brow{transform:rotate(12deg) translateY(-2px)}
+.mood-thinking .eli-head{transform:rotateY(12deg) rotateZ(-2deg)}
+.mood-thinking .eli-eye{transform:translateY(-3px)}
+.mood-doubt .brow-left{transform:rotate(-13deg) translateY(-3px)}
+.mood-doubt .brow-right{transform:rotate(12deg) translateY(-1px)}
+.mood-shy .eli-head{transform:rotateY(-10deg) rotateZ(2deg)}
+.mood-shy .eli-mouth{transform:scaleX(.7);height:10px}
+.mood-curious .eli-head{transform:rotateY(9deg) rotateZ(-1deg)}
+.mood-curious .eli-brow{transform:translateY(-4px)}
+.mood-angry .eli-hair{filter:drop-shadow(0 5px 8px #000) drop-shadow(0 0 7px #ff557766)}
+.mood-angry .eli-face{box-shadow:inset -12px -12px 25px #24304a88,inset 8px 8px 23px #fff8,0 0 0 2px #ff8a9b88,0 0 24px #ff557744}
+@keyframes headExcited{0%,100%{transform:translateY(0) rotateY(0)}50%{transform:translateY(-9px) rotateY(8deg)}}
+@keyframes tearDrop{0%{opacity:0;transform:translateY(0)}25%{opacity:1}100%{opacity:0;transform:translateY(23px)}}
+@keyframes avatarFloorPulse{0%,100%{opacity:.45;transform:translateX(-50%) scaleX(.85)}50%{opacity:.9;transform:translateX(-50%) scaleX(1.12)}}
+@media(max-width:420px){
+  .eli-avatar-card{padding:10px;border-radius:18px}
+  .eli-avatar-scene{min-height:290px;height:50vh}
+  .eli-head{transform:scale(.94)}
+}
+@media(prefers-reduced-motion:reduce){
+  .eli-avatar-scene *, .eli-avatar-scene:after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition:none!important}
+}
