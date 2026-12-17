@@ -22,6 +22,7 @@
   let listeningWanted = false;
   let speechActive = false;
   let speechToken = 0;
+  let currentSpeechText = "";
   let sending = false;
   let pendingAction = null;
   let blankMode = false;
@@ -123,6 +124,19 @@
     speechAudioUrl = null; speechAudio = null;
     return token === speechToken;
   }
+  function normalizeSpeech(value) {
+    return String(value || "").toLowerCase().replace(/[\u064B-\u065F\u0670]/g, "").replace(/[،؛:!?؟.,\s]+/g, " ").trim();
+  }
+  function isLikelyEcho(transcript) {
+    if (!speechActive || !currentSpeechText) return false;
+    const heard = normalizeSpeech(transcript), spoken = normalizeSpeech(currentSpeechText);
+    if (!heard || !spoken) return false;
+    if (spoken.includes(heard) || heard.includes(spoken)) return true;
+    const wordsA = new Set(heard.split(" ")), wordsB = new Set(spoken.split(" "));
+    let overlap = 0;
+    for (const word of wordsA) if (wordsB.has(word)) overlap++;
+    return overlap / Math.max(1, Math.min(wordsA.size, wordsB.size)) >= 0.6;
+  }
   async function speakText(value) {
     const token = ++speechToken;
     speechActive = true;
@@ -130,8 +144,13 @@
     if (listeningWanted && !recognition) startRecognition();
     for (const chunk of splitSpeechText(value)) {
       if (token !== speechToken) return;
+      currentSpeechText = chunk;
       try {
-        await serverSpeak(chunk, token);
+        const played = await serverSpeak(chunk, token);
+        if (!played && token === speechToken) {
+          const ok = await nativeSpeak(chunk, token);
+          if (!ok) throw new Error("صدای ابری و صدای گوشی هر دو ناموفق بودند.");
+        }
       } catch (error) {
         console.warn("ELI cloud TTS fallback:", error);
         if (token !== speechToken) return;
@@ -146,6 +165,7 @@
       }
     }
     if (token === speechToken) {
+      currentSpeechText = "";
       speechActive = false;
       $("eliAvatarScene")?.classList.remove("is-speaking");
       if ($("avatarStatus")) $("avatarStatus").textContent = "الی آماده گفت‌وگو است.";
@@ -474,7 +494,9 @@
           if (event.results[i].isFinal) {
             const transcript = event.results[i][0]?.transcript || "";
             if (transcript.trim()) {
-              // Barge-in: stop Eli's current audio as soon as a new user turn is heard.
+              // Ignore speech-recognition echoes of Eli's own spoken answer.
+              if (isLikelyEcho(transcript)) continue;
+              // Barge-in: stop Eli's current audio as soon as a distinct user turn is heard.
               stopSpeaking();
               listeningWanted = true;
               current.stop(); updateMic(); ask(transcript); break;
