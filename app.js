@@ -13,6 +13,14 @@
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
   if (typeof state.avatarEnabled !== "boolean") state.avatarEnabled = false;
   if (!Array.isArray(state.hiddenButtons)) state.hiddenButtons = [];
+  // Separate UI click effects from Eli speech; restore speech once after the earlier mistaken mute.
+  if (!state.soundSettingsSeparated) {
+    state.voiceEnabled = true;
+    state.buttonSoundsEnabled = false;
+    state.soundSettingsSeparated = true;
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (_) {}
+  }
+  if (typeof state.buttonSoundsEnabled !== "boolean") state.buttonSoundsEnabled = false;
 
   let stream = null;
   let facing = "environment";
@@ -106,7 +114,7 @@
     });
   }
   async function serverSpeak(text, token) {
-    const data = await coreRequest("/api/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, voice: "Leda" }) }, 45000);
+    const data = await coreRequest("/api/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, voice: "Kore" }) }, 45000);
     if (!data.audio || token !== speechToken) return false;
     const raw = atob(data.audio), bytes = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
