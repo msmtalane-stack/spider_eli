@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=20261217-1">
+  <link rel="stylesheet" href="./style.css?v=20261217-2">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -16,6 +16,7 @@
       <div class="brand-mark"><span class="brand-orb">E</span><div><strong>ELI</strong><small>دستیار هوشمند شخصی</small></div></div>
       <div class="status-wrap"><span class="status-dot"></span><span id="connectionStatus">در حال بررسی هسته...</span></div>
       
+      <button id="openEchoWorkspace" class="icon-button echo-shortcut" type="button" aria-label="پژواک سنگ" title="پژواک سنگ">〰</button>
       <button id="settingsButton" class="icon-button" aria-label="تنظیمات">⚙</button>
     </header>
 
@@ -148,7 +149,6 @@
         <b>ابزارهای اسکن</b>
         <small>هر ابزار فضای کاری و نتایج مستقل خودش را دارد.</small>
         <button id="openScannerWorkspace" class="secondary-button" type="button">اسکنر فلز و زمین</button>
-        <button id="openEchoWorkspace" class="secondary-button" type="button">پژواک سنگ · پنج‌پالسی</button>
       </div>
       <label class="check-row"><input id="voiceEnabled" type="checkbox" checked><span>پاسخ صوتی الی فعال باشد</span></label>
       <div class="settings-actions">
