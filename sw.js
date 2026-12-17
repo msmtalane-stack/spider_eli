@@ -1,4 +1,4 @@
-const CACHE = "eli-stability-20261217-13";
+const CACHE = "eli-conversation-intelligence-20261217-14";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./eli3d.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
