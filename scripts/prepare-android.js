@@ -11,6 +11,7 @@ const assets = [
   'app.js',
   'style.css',
   'rock3d.js',
+  'eli3d.js',
   'manifest.webmanifest',
   'sw.js',
   'eli_hologram_talking.gif'
