@@ -13,12 +13,12 @@
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
   if (typeof state.avatarEnabled !== "boolean") state.avatarEnabled = false;
   if (!Array.isArray(state.hiddenButtons)) state.hiddenButtons = [];
-  // One-time repair: restore Eli's speech without re-enabling UI click sounds.
-  if (!state.speechRestoreV2) {
+  // One-time speech recovery: keep assistant speech independent from UI click sounds.
+  if (!state.speechRestoreV3) {
     state.voiceEnabled = true;
     state.buttonSoundsEnabled = false;
     state.soundSettingsSeparated = true;
-    state.speechRestoreV2 = true;
+    state.speechRestoreV3 = true;
     try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (_) {}
   }
   if (typeof state.buttonSoundsEnabled !== "boolean") state.buttonSoundsEnabled = false;
@@ -105,13 +105,29 @@
         const voices = synth.getVoices();
         const faVoice = voices.find(v => /^fa([-_]|$)/i.test(v.lang)) || voices.find(v => /persian|farsi|فارسی/i.test(v.name));
         if (faVoice) utterance.voice = faVoice;
-        let settled = false;
-        const finish = ok => { if (settled) return; settled = true; resolve(ok); };
-        utterance.onstart = () => { if (token === speechToken) { $("eliAvatarScene")?.classList.add("is-speaking"); if ($("avatarStatus")) $("avatarStatus").textContent = "الی در حال صحبت است..."; } };
-        utterance.onend = () => finish(token === speechToken);
+        let settled = false, timer = null;
+        const finish = ok => {
+          if (settled) return;
+          settled = true;
+          if (timer) clearTimeout(timer);
+          resolve(ok && token === speechToken);
+        };
+        utterance.onstart = () => {
+          if (token === speechToken) {
+            $("eliAvatarScene")?.classList.add("is-speaking");
+            if ($("avatarStatus")) $("avatarStatus").textContent = "الی در حال صحبت است...";
+          }
+        };
+        utterance.onend = () => finish(true);
         utterance.onerror = () => finish(false);
-        synth.resume(); synth.speak(utterance);
-        setTimeout(() => { if (!settled && token === speechToken) finish(false); }, Math.min(90000, Math.max(20000, text.length * 90)));
+        synth.resume();
+        synth.speak(utterance);
+        timer = setTimeout(() => {
+          if (!settled && token === speechToken) {
+            finish(false);
+            try { synth.cancel(); } catch (_) {}
+          }
+        }, Math.min(90000, Math.max(20000, text.length * 90)));
       } catch (error) { console.warn("ELI native TTS:", error); resolve(false); }
     });
   }
@@ -175,20 +191,20 @@
     for (const chunk of splitSpeechText(value)) {
       if (token !== speechToken) return;
       currentSpeechText = chunk;
+      let cloudPlayed = false;
       try {
-        const played = await serverSpeak(chunk, token);
-        if (!played && token === speechToken) {
-          const ok = await nativeSpeak(chunk, token);
-          if (!ok) throw new Error("صدای ابری و صدای گوشی هر دو ناموفق بودند.");
-        }
+        cloudPlayed = await serverSpeak(chunk, token);
       } catch (error) {
         console.warn("ELI cloud TTS fallback:", error);
-        if (token !== speechToken) return;
-        const ok = await nativeSpeak(chunk, token);
-        if (!ok) {
-          if ($("avatarStatus")) $("avatarStatus").textContent = "صدای فارسی در دسترس نیست؛ سرویس گفتار گوشی را فعال کن.";
-          status("خطای صدا: " + String(error?.message || "پخش ناموفق").slice(0, 70));
+      }
+      if (token !== speechToken) return;
+      if (!cloudPlayed) {
+        const fallbackPlayed = await nativeSpeak(chunk, token);
+        if (!fallbackPlayed) {
+          if ($("avatarStatus")) $("avatarStatus").textContent = "صدای فارسی در دسترس نیست؛ موتور گفتار گوشی را بررسی کن.";
+          status("پخش صدا ناموفق بود؛ اتصال و صدای گوشی را بررسی کن.");
           speechActive = false;
+          currentSpeechText = "";
           $("eliAvatarScene")?.classList.remove("is-speaking");
           return;
         }
