@@ -599,7 +599,7 @@
       say("برای «" + pendingAction.label + "» فقط بگو «تأیید» یا «لغو».");
       return;
     }
-    if (destination === "main" && handleMemoryCommand(question)) return;
+    if (handleMemoryCommand(question)) return;
     if (destination === "main" && runLocalCommand(question)) return;
     let enrichedQuestion = question;
     if (/پژواک|اکو|بازتاب صوتی/i.test(question)) {
