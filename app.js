@@ -8,6 +8,7 @@
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
   if (!Array.isArray(state.messages)) state.messages = [];
+  if (!Array.isArray(state.avatarMessages)) state.avatarMessages = [];
   if (!Array.isArray(state.memories)) state.memories = [];
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
   if (typeof state.avatarEnabled !== "boolean") state.avatarEnabled = false;
@@ -311,6 +312,20 @@
     ).join("") : '<div class="empty-state">هنوز گفت‌وگویی شروع نشده است.</div>';
     root.scrollTop = root.scrollHeight;
   }
+  function renderAvatarConversation() {
+    const root = $("avatarChatHistory");
+    if (!root) return;
+    const messages = state.avatarMessages.slice(-30);
+    root.innerHTML = messages.length ? messages.map(message =>
+      `<div class="bubble ${message.role === "user" ? "user" : "eli"}"><small>${message.role === "user" ? "تو" : "الی"}</small><div>${escapeHtml(message.content)}</div></div>`
+    ).join("") : '<div class="avatar-chat-empty">گفتگو را با نوشتن پیام شروع کن.</div>';
+    root.scrollTop = root.scrollHeight;
+  }
+  function addAvatarMessage(role, content) {
+    state.avatarMessages.push({ role, content: String(content), time: Date.now() });
+    state.avatarMessages = state.avatarMessages.slice(-60);
+    save(); renderAvatarConversation();
+  }
   function coreUrl(path) { return state.apiUrl.replace(/\/+$/, "") + path; }
   async function coreRequest(path, options = {}, timeoutMs = 30000) {
     const controller = new AbortController();
@@ -465,7 +480,7 @@
     return false;
   }
 
-  async function ask(input) {
+  async function ask(input, destination = "main") {
     const question = String(input || "").trim();
     if (!question || sending) return;
     if (/^(ساکت شو|قطع صدا|بس کن|خاموش شو)$/i.test(question)) {
@@ -496,18 +511,24 @@
     if (recognition) { const current = recognition; recognition = null; try { current.onend = null; current.stop(); } catch (_) {} }
     $("sendButton").disabled = true;
     $("commandInput").value = "";
-    addMessage("user", question);
-    setMessage("دارم بررسی می‌کنم...");
+    if (destination === "avatar") addAvatarMessage("user", question);
+    else addMessage("user", question);
+    if (destination === "main") setMessage("دارم بررسی می‌کنم...");
+    else if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "الی در حال فکرکردن است...";
     status("در حال تحلیل درخواست");
     try {
       const answer = stream ? await postVision(enrichedQuestion) : await postChat(enrichedQuestion);
       if (answer.trim() === "[NO_CHANGE]") return;
-      addMessage("assistant", answer);
+      if (destination === "avatar") addAvatarMessage("assistant", answer);
+      else addMessage("assistant", answer);
       say(answer, true, false);
+      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "پاسخ آماده است · الی با صدا جواب می‌دهد.";
       status(stream ? "متصل · بینایی فعال" : "متصل · Gemini");
     } catch (error) {
       status("خطا در تحلیل");
-      say("الی نتوانست تحلیل کند: " + error.message, false);
+      const errorText = "الی نتوانست پاسخ بدهد: " + error.message;
+      if (destination === "avatar") { addAvatarMessage("assistant", errorText); if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "ارسال ناموفق بود."; }
+      else say(errorText, false);
     } finally {
       sending = false;
       $("sendButton").disabled = false;
@@ -674,7 +695,11 @@
   $("stopSpeaking").addEventListener("click", stopSpeaking);
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
   $("openAvatar")?.addEventListener("click", openAvatar);
+  $("avatarChatSend")?.addEventListener("click", () => { const field = $("avatarChatInput"); const value = field?.value || ""; if (field) field.value = ""; ask(value, "avatar"); });
+  $("avatarChatInput")?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); $("avatarChatSend")?.click(); } });
+  $("avatarChatClear")?.addEventListener("click", () => { state.avatarMessages = []; save(); renderAvatarConversation(); if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "گفتگوی هولوگرام پاک شد."; });
   $("closeAvatar")?.addEventListener("click", closeAvatar);
+  renderAvatarConversation();
   $("avatarVisionButton")?.addEventListener("click", startAvatarVision);
   $("avatarMuteButton")?.addEventListener("click", stopSpeaking);
   // Natural eye tracking: the pupils follow touch/mouse movement within the hologram.
