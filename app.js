@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, hiddenButtons: [], blankScreen: false };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, avatarEnabled: false, hiddenButtons: [], blankScreen: false };
   let state = { ...defaults, ...load() };
   // This app has one production core. Repair stale URLs saved by older builds.
   try {
@@ -19,6 +19,7 @@
   if (!Array.isArray(state.messages)) state.messages = [];
   if (!Array.isArray(state.memories)) state.memories = [];
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
+  if (typeof state.avatarEnabled !== "boolean") state.avatarEnabled = false;
   if (!Array.isArray(state.hiddenButtons)) state.hiddenButtons = [];
 
   let stream = null;
@@ -66,11 +67,13 @@
   function stopSpeaking() {
     speechToken++;
     speechActive = false;
+    $("eliAvatarScene")?.classList.remove("is-speaking");
     try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (_) {}
     if (listeningWanted) startRecognition();
   }
   function say(value, speak = true, display = true) {
     const text = String(value || "");
+    setAvatarEmotion(text);
     if (display) setMessage(text);
     if (!speak || !state.voiceEnabled || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
     const token = ++speechToken;
@@ -85,9 +88,16 @@
       const voices = speechSynthesis.getVoices();
       const faVoice = voices.find(voice => /^fa(-|_)/i.test(voice.lang));
       if (faVoice) utterance.voice = faVoice;
+      utterance.onstart = () => {
+        if (token !== speechToken) return;
+        $("eliAvatarScene")?.classList.add("is-speaking");
+        if ($("avatarStatus")) $("avatarStatus").textContent = "الی در حال صحبت است...";
+      };
       utterance.onend = utterance.onerror = () => {
         if (token !== speechToken) return;
         speechActive = false;
+        $("eliAvatarScene")?.classList.remove("is-speaking");
+        if ($("avatarStatus")) $("avatarStatus").textContent = "الی آماده گفت‌وگو است.";
         if (listeningWanted) startRecognition();
       };
       speechSynthesis.speak(utterance);
@@ -99,6 +109,65 @@
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
   }
+
+  let avatarVisionTimer = null;
+  let avatarDetector = null;
+  function setAvatarEmotion(message) {
+    const scene = $("eliAvatarScene");
+    if (!scene) return;
+    const value = String(message || "");
+    const mood = /عالی|خوشحال|آفرین|ممنون|دوستت دارم|خوبه|خوبم/i.test(value) ? "happy"
+      : /چرا|اشتباه|ناراحت|قهر|دلخور/i.test(value) ? "sad"
+      : /عصبانی|دعوا|بس کن|نه دیگه/i.test(value) ? "angry"
+      : /چی؟|واقعاً|جدی|عجب|تعجب/i.test(value) ? "surprised"
+      : /شیطون|شوخی|ناز|عشوه/i.test(value) ? "playful" : "calm";
+    scene.classList.remove("mood-calm","mood-happy","mood-sad","mood-angry","mood-surprised","mood-playful");
+    scene.classList.add("mood-" + mood);
+  }
+  function openAvatar() {
+    $("eliAvatarPanel")?.classList.remove("hidden");
+    $("settingsPanel")?.classList.add("hidden");
+    state.avatarEnabled = true; save();
+    setAvatarEmotion("الی آماده است");
+  }
+  function closeAvatar() {
+    $("eliAvatarPanel")?.classList.add("hidden");
+    stopAvatarVision();
+  }
+  function stopAvatarVision() {
+    if (avatarVisionTimer) clearInterval(avatarVisionTimer);
+    avatarVisionTimer = null;
+    if ($("avatarStatus")) $("avatarStatus").textContent = "دیدن محیط خاموش است.";
+  }
+  async function startAvatarVision() {
+    if (!("FaceDetector" in window)) {
+      if ($("avatarStatus")) $("avatarStatus").textContent = "این مرورگر تشخیص چهره داخلی را پشتیبانی نمی‌کند؛ آواتار و گفت‌وگو همچنان فعال‌اند.";
+      return;
+    }
+    try {
+      if (!stream) await startCamera();
+      if (!stream || !$("cameraVideo")?.videoWidth) {
+        if ($("avatarStatus")) $("avatarStatus").textContent = "برای دیدن چهره، ابتدا اجازه دوربین لازم است.";
+        return;
+      }
+      avatarDetector = new FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+      stopAvatarVision();
+      if ($("avatarStatus")) $("avatarStatus").textContent = "در حال بررسی تصویر دوربین روی گوشی...";
+      avatarVisionTimer = setInterval(async () => {
+        if (!stream || !$("cameraVideo")?.videoWidth || !avatarDetector) return;
+        try {
+          const faces = await avatarDetector.detect($("cameraVideo"));
+          if ($("avatarStatus")) $("avatarStatus").textContent = faces.length ? "چهره‌ای در تصویر دیده شد؛ الی آماده گفت‌وگو است." : "دوربین فعال است؛ هنوز چهره‌ای در کادر نیست.";
+        } catch (_) {
+          if ($("avatarStatus")) $("avatarStatus").textContent = "تحلیل چهره در این دستگاه در دسترس نیست.";
+          stopAvatarVision();
+        }
+      }, 1200);
+    } catch (error) {
+      if ($("avatarStatus")) $("avatarStatus").textContent = "فعال‌سازی دوربین ناموفق بود: " + (error.message || "خطا");
+    }
+  }
+
   function renderConversation() {
     const root = $("conversationHistory");
     if (!root) return;
@@ -425,6 +494,10 @@
   $("locationButton").addEventListener("click", getCurrentLocation);
   $("stopSpeaking").addEventListener("click", stopSpeaking);
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
+  $("openAvatar")?.addEventListener("click", openAvatar);
+  $("closeAvatar")?.addEventListener("click", closeAvatar);
+  $("avatarVisionButton")?.addEventListener("click", startAvatarVision);
+  $("avatarMuteButton")?.addEventListener("click", stopSpeaking);
   function openToolWorkspace(id) {
     const shell=document.querySelector(".app-shell");
     const workspaces=["cameraWorkspace","echoWorkspace","scannerWorkspace"];
