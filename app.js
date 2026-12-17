@@ -101,12 +101,12 @@
         utterance.onend = () => finish(token === speechToken);
         utterance.onerror = () => finish(false);
         synth.resume(); synth.speak(utterance);
-        setTimeout(() => { if (!settled && token === speechToken) finish(false); }, 12000);
+        setTimeout(() => { if (!settled && token === speechToken) finish(false); }, Math.min(90000, Math.max(20000, text.length * 90)));
       } catch (error) { console.warn("ELI native TTS:", error); resolve(false); }
     });
   }
   async function serverSpeak(text, token) {
-    const data = await coreRequest("/api/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, voice: "Kore" }) }, 45000);
+    const data = await coreRequest("/api/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, voice: "Leda" }) }, 45000);
     if (!data.audio || token !== speechToken) return false;
     const raw = atob(data.audio), bytes = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
