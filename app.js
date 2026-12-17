@@ -832,6 +832,7 @@
     window.scrollTo(0,0);
   }
   function returnToToolSettings() {
+    stopEchoCamera();
     document.querySelector(".app-shell")?.classList.remove("workspace-open");
     ["echoWorkspace","scannerWorkspace"].forEach(key=>$(key)?.classList.add("hidden"));
     $("cameraWorkspace")?.classList.remove("hidden");
@@ -889,7 +890,47 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) { stopVisionLoop(); } else if ($("analysisToggle").checked && stream) startVisionLoop(); });
 
   // ECHO EYE: experimental room-acoustic comparison, not subsurface imaging.
-  let echoContext=null, echoStream=null, echoReference=null;
+  let echoContext=null, echoStream=null, echoReference=null, echoCameraStream=null, echoVisionBusy=false;
+  async function startEchoCamera(){
+    if(!navigator.mediaDevices?.getUserMedia){$("echoVisionStatus").textContent="این مرورگر از دوربین پشتیبانی نمی‌کند.";return;}
+    try{
+      stopEchoCamera();
+      echoCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
+      const video=$("echoVisionVideo");video.srcObject=echoCameraStream;
+      await video.play().catch(()=>{});
+      $("echoVisionPlaceholder").hidden=true;
+      $("echoVisionStatus").textContent="دوربین پژواک فعال است؛ تصویر فقط با لمس «تحلیل تصویر با الی» ارسال می‌شود.";
+    }catch(error){$("echoVisionStatus").textContent="فعال‌سازی دوربین ناموفق بود: "+error.message;}
+  }
+  function stopEchoCamera(){
+    if(echoCameraStream)echoCameraStream.getTracks().forEach(track=>track.stop());
+    echoCameraStream=null;
+    const video=$("echoVisionVideo");if(video)video.srcObject=null;
+    if($("echoVisionPlaceholder"))$("echoVisionPlaceholder").hidden=false;
+  }
+  async function analyzeEchoImage(){
+    if(echoVisionBusy)return;
+    const video=$("echoVisionVideo");
+    if(!echoCameraStream||!video?.videoWidth){$("echoVisionStatus").textContent="ابتدا دوربین پژواک را روشن کن.";return;}
+    echoVisionBusy=true;$("echoAnalyzeImage").disabled=true;
+    $("echoVisionStatus").textContent="الی در حال بررسی تصویر است...";
+    try{
+      const scale=Math.min(1,800/video.videoWidth),canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+      canvas.getContext("2d",{alpha:false}).drawImage(video,0,0,canvas.width,canvas.height);
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("ساخت تصویر ناموفق بود.")),"image/jpeg",.65));
+      const bytes=new Uint8Array(await blob.arrayBuffer());let binary="";
+      for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+      const image={mimeType:blob.type||"image/jpeg",data:btoa(binary)};
+      const data=await coreRequest("/api/vision",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:"این تصویر از دوربین بخش پژواک گرفته شده است. فقط موارد واقعاً قابل مشاهده را توصیف کن؛ اگر سنگ یا جسمی دیده می‌شود ظاهر، بافت، رنگ و ویژگی‌های قابل مشاهده آن را بررسی کن. از روی عکس درباره جنس قطعی، طلا، فلز، حفره یا ساختار داخلی سنگ ادعای قطعی نکن. پاسخ را فارسی و روشن بده.",image,history:[],memories:state.memories.slice(-20),conciseReplies:state.conciseReplies})},45000);
+      const answer=String(data.reply||"پاسخی دریافت نشد.");
+      $("echoVisionResult").textContent=answer;$("echoVisionStatus").textContent="تحلیل تصویر کامل شد.";
+    }catch(error){$("echoVisionStatus").textContent="تحلیل تصویر انجام نشد: "+error.message;}
+    finally{echoVisionBusy=false;$("echoAnalyzeImage").disabled=false;}
+  }
+  $("echoCameraStart")?.addEventListener("click",startEchoCamera);
+  $("echoCameraStop")?.addEventListener("click",stopEchoCamera);
+  $("echoAnalyzeImage")?.addEventListener("click",analyzeEchoImage);
   let motionPermissionReady=false, motionSamples=[], motionListener=null;
   async function prepareMotionSensor(){
     if(motionPermissionReady)return true;
@@ -1152,7 +1193,7 @@
   }
   $("echoBaseline").addEventListener("click",()=>echoStage("baseline"));
   $("echoTarget").addEventListener("click",()=>echoStage("target"));
-  window.addEventListener("pagehide",()=>{if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
+  window.addEventListener("pagehide",()=>{stopEchoCamera();if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
 
   updateMultiAngleUI();
   initRockControls();
