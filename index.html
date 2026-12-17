@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=20261216-12">
+  <link rel="stylesheet" href="./style.css?v=20261217-1">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -140,6 +140,10 @@
     <div class="settings-card">
       <header><div><b>تنظیمات ELI</b><small>اتصال، صدا و داده‌ها</small></div><button id="closeSettings" class="icon-button">✕</button></header>
       <label>نشانی هسته ELI<input id="apiUrl" type="url" value="https://eli-core.msmtalane.workers.dev" autocomplete="url"></label>
+      <div class="settings-tool-group avatar-settings-entry">
+        <b>آواتار الی</b><small>نمای سه‌بعدی با پلک‌زدن، حالات چهره و حرکت دهان هنگام صحبت</small>
+        <button id="openAvatar" class="secondary-button" type="button">نمایش آواتار سه‌بعدی الی</button>
+      </div>
       <div class="settings-tool-group">
         <b>ابزارهای اسکن</b>
         <small>هر ابزار فضای کاری و نتایج مستقل خودش را دارد.</small>
@@ -158,6 +162,20 @@
     </div>
   </aside>
 
+
+  <aside id="eliAvatarPanel" class="eli-avatar-panel hidden" aria-label="آواتار سه‌بعدی الی">
+    <div class="eli-avatar-card">
+      <header class="eli-avatar-header"><div><b>ELI · آواتار زنده</b><small>چهره سه‌بعدی و واکنش‌های الی</small></div><button id="closeAvatar" class="icon-button" type="button" aria-label="بستن آواتار">✕</button></header>
+      <div id="eliAvatarScene" class="eli-avatar-scene mood-calm"><div class="avatar-aura"></div><div class="avatar-orbit orbit-one"></div><div class="avatar-orbit orbit-two"></div>
+        <div class="eli-head"><div class="eli-hair"></div><div class="eli-ear ear-left"></div><div class="eli-ear ear-right"></div><div class="eli-face"><div class="eli-brow brow-left"></div><div class="eli-brow brow-right"></div><div class="eli-eye eye-left"><i></i></div><div class="eli-eye eye-right"><i></i></div><div class="eli-nose"></div><div class="eli-cheek cheek-left"></div><div class="eli-cheek cheek-right"></div><div class="eli-mouth"><i></i></div></div><div class="eli-neck"></div></div>
+        <div class="avatar-name">ELI <span>HOLOGRAPHIC INTERFACE</span></div>
+      </div>
+      <div class="avatar-status-row"><span class="avatar-live-dot"></span><span id="avatarStatus">الی آماده گفت‌وگو است.</span></div>
+      <div class="avatar-controls"><button id="avatarVisionButton" class="secondary-button" type="button">فعال‌کردن دیدن من</button><button id="avatarMuteButton" class="secondary-button" type="button">توقف صحبت</button></div>
+      <p class="avatar-privacy">تشخیص چهره فقط در صورت پشتیبانی مرورگر و با اجازه دوربین انجام می‌شود. تصویر برای این تشخیص روی گوشی پردازش می‌شود؛ تشخیص احساسات قطعی نیست.</p>
+    </div>
+  </aside>
+
   <div id="blankScreen" class="blank-screen" aria-live="polite">
     <strong>ELI</strong>
     <small>صفحه خالی است · برای بازگشت بگو «الی برگرد»</small>
@@ -169,6 +187,6 @@
     });
   </script>
   <script src="./rock3d.js?v=20261215-8"></script>
-  <script src="./app.js?v=20261215-20" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261217-1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
