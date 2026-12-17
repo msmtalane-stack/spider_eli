@@ -425,6 +425,19 @@
   $("locationButton").addEventListener("click", getCurrentLocation);
   $("stopSpeaking").addEventListener("click", stopSpeaking);
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
+  const hologram = $("eliHologram");
+  function showHologram(open) {
+    if (!hologram) return;
+    hologram.classList.toggle("hidden", !open);
+    hologram.setAttribute("aria-hidden", String(!open));
+    if (open) { showPanel(false); $("closeHologram")?.focus(); }
+    else $("showHologram")?.focus();
+  }
+  $("showHologram")?.addEventListener("click", () => showHologram(true));
+  $("closeHologram")?.addEventListener("click", () => showHologram(false));
+  hologram?.addEventListener("click", event => { if (event.target === hologram) showHologram(false); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && hologram && !hologram.classList.contains("hidden")) showHologram(false); });
+
   function openToolWorkspace(id) {
     const shell=document.querySelector(".app-shell");
     const workspaces=["cameraWorkspace","echoWorkspace","scannerWorkspace"];
