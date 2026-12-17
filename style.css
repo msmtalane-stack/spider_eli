@@ -512,6 +512,7 @@ body::before{
 /* Fix: the camera's explicit display rule must not override its hidden state when another workspace opens. */
 #cameraWorkspace.tool-workspace.hidden{display:none!important}
 #echoWorkspace.tool-workspace{display:block;width:100%;min-height:70vh}
+#echoWorkspace.tool-workspace.hidden{display:none!important}
 
 
 /* ELI holographic avatar */
