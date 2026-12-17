@@ -512,3 +512,33 @@ body::before{
 /* Fix: the camera's explicit display rule must not override its hidden state when another workspace opens. */
 #cameraWorkspace.tool-workspace.hidden{display:none!important}
 #echoWorkspace.tool-workspace{display:block;width:100%;min-height:70vh}
+
+
+/* ELI holographic avatar */
+.eli-avatar-panel{position:fixed;inset:0;z-index:30;background:#020914ed;display:grid;place-items:center;padding:12px;backdrop-filter:blur(12px)}
+.eli-avatar-panel.hidden{display:none!important}.eli-avatar-card{width:min(100%,520px);max-height:94dvh;overflow:auto;background:linear-gradient(155deg,#10263b,#071321);border:1px solid #39759a;border-radius:22px;padding:14px;box-shadow:0 20px 70px #000b}
+.eli-avatar-header{display:flex;align-items:center;justify-content:space-between}.eli-avatar-header b{font-size:15px;letter-spacing:1px}.eli-avatar-header small{display:block;color:#9bb6ce;font-size:10px;margin-top:4px}
+.eli-avatar-scene{height:min(53vh,430px);min-height:300px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;border-radius:17px;margin-top:12px;background:radial-gradient(ellipse at 50% 42%,#164b6c 0,#0a2035 42%,#050e1a 78%);perspective:900px;isolation:isolate}
+.avatar-aura{position:absolute;width:270px;height:270px;border-radius:50%;background:#20bfff20;filter:blur(28px);animation:avatarAura 4s ease-in-out infinite}
+.avatar-orbit{position:absolute;width:250px;height:310px;border:1px solid #58d7ff45;border-radius:50%;transform:rotateX(68deg) rotateZ(-20deg);box-shadow:0 0 20px #2cbcff22}.orbit-two{width:290px;height:350px;transform:rotateY(67deg) rotateZ(25deg);border-color:#69bfff2d}
+.eli-head{position:relative;width:210px;height:260px;transform-style:preserve-3d;transform:rotateY(-5deg);filter:drop-shadow(0 18px 24px #0009);animation:headFloat 5s ease-in-out infinite}
+.eli-face{position:absolute;z-index:2;left:25px;top:24px;width:160px;height:202px;border-radius:48% 48% 45% 45% / 39% 39% 57% 57%;background:radial-gradient(ellipse at 37% 25%,#e9c9b9 0,#c99c91 30%,#926a6d 75%,#493e58 100%);box-shadow:inset -13px -10px 24px #152b49a8,inset 8px 8px 22px #fff5,0 0 0 2px #76dfff8c,0 0 25px #3abfff55;transform:translateZ(15px)}
+.eli-hair{position:absolute;z-index:4;left:28px;top:12px;width:156px;height:75px;border-radius:55% 48% 30% 18%;background:linear-gradient(145deg,#111d2b,#030a13 68%,#1d3d58);clip-path:polygon(0 25%,12% 5%,26% 14%,39% 0,55% 13%,70% 3%,88% 18%,100% 34%,91% 76%,79% 59%,65% 82%,49% 59%,34% 85%,19% 62%,5% 82%);filter:drop-shadow(0 4px 5px #000)}
+.eli-ear{position:absolute;z-index:1;top:103px;width:25px;height:48px;border-radius:50%;background:linear-gradient(90deg,#755b68,#c39289);border:1px solid #8ce2ff75}.ear-left{left:15px}.ear-right{right:15px}
+.eli-neck{position:absolute;z-index:1;left:82px;bottom:-2px;width:48px;height:57px;background:linear-gradient(90deg,#614f61,#c18e85,#765b68);border-radius:8px 8px 17px 17px}
+.eli-brow{position:absolute;top:67px;width:42px;height:8px;border-top:4px solid #372c39;border-radius:50%;transition:transform .25s}.brow-left{left:27px;transform:rotate(-5deg)}.brow-right{right:27px;transform:rotate(5deg)}
+.eli-eye{position:absolute;top:83px;width:43px;height:21px;border-radius:50% 50% 46% 46%;background:linear-gradient(#fff,#b7d8e6);border:2px solid #453d4b;overflow:hidden;box-shadow:0 0 9px #8ee8ff55;animation:eyeBlink 5.2s infinite}.eye-left{left:25px}.eye-right{right:25px}
+.eli-eye i{position:absolute;left:14px;top:1px;width:14px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a7f5ff 0 12%,#1a8cae 35%,#102c4a 75%);box-shadow:0 0 8px #51dfff}
+.eli-nose{position:absolute;left:73px;top:99px;width:16px;height:39px;border-right:2px solid #815d63;border-bottom:2px solid #a87d7b;border-radius:0 0 12px 0;transform:rotate(4deg)}
+.eli-cheek{position:absolute;top:133px;width:29px;height:13px;border-radius:50%;background:#ec829055;filter:blur(6px)}.cheek-left{left:17px}.cheek-right{right:17px}
+.eli-mouth{position:absolute;left:61px;top:155px;width:39px;height:13px;border-bottom:3px solid #713c4c;border-radius:0 0 50% 50%;transition:all .16s;overflow:hidden}.eli-mouth i{display:block;width:100%;height:100%;background:#e8a4a4;transform:scaleY(0)}
+.eli-avatar-scene.is-speaking .eli-mouth{height:25px;top:151px;border:2px solid #6f394b;border-radius:45% 45% 50% 50%;background:#572b40;animation:mouthTalk .22s ease-in-out infinite alternate}.eli-avatar-scene.is-speaking .eli-mouth i{transform:scaleY(.75)}
+.mood-happy .eli-mouth{height:18px;border-bottom-width:4px;transform:scaleX(1.16)}.mood-happy .eli-cheek{opacity:1;background:#ff829477}
+.mood-sad .eli-mouth{transform:rotate(180deg);top:165px}.mood-sad .brow-left{transform:rotate(18deg)}.mood-sad .brow-right{transform:rotate(-18deg)}
+.mood-angry .brow-left{transform:rotate(22deg) translateY(5px)}.mood-angry .brow-right{transform:rotate(-22deg) translateY(5px)}.mood-angry .eli-eye{height:16px;top:86px}
+.mood-surprised .eli-mouth{height:24px;width:21px;left:70px;border:3px solid #713c4c;border-radius:50%}.mood-playful .eye-right{transform:scaleY(.55)}.mood-playful .eli-mouth{transform:rotate(-8deg) scaleX(1.15)}
+.avatar-name{position:absolute;bottom:15px;text-align:center;color:#bcecff;font-size:14px;letter-spacing:5px;text-shadow:0 0 14px #4bd8ff}.avatar-name span{display:block;font-size:7px;letter-spacing:2px;color:#729eb8;margin-top:4px}
+.avatar-status-row{display:flex;align-items:center;gap:8px;padding:12px 4px 8px;color:#c5e7f7;font-size:11px}.avatar-live-dot{width:8px;height:8px;border-radius:50%;background:#4de2c0;box-shadow:0 0 10px #4de2c0}
+.avatar-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.avatar-privacy{font-size:9px;line-height:1.8;color:#8da8be;margin:10px 2px 0}
+@keyframes headFloat{0%,100%{transform:translateY(0) rotateY(-5deg)}50%{transform:translateY(-7px) rotateY(5deg)}}@keyframes eyeBlink{0%,45%,48%,82%,85%,100%{transform:scaleY(1)}46%,47%,83%,84%{transform:scaleY(.08)}}@keyframes mouthTalk{from{transform:scaleY(.45) scaleX(.9)}to{transform:scaleY(1) scaleX(1.08)}}@keyframes avatarAura{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}
+@media(max-width:420px){.eli-avatar-scene{height:48vh;min-height:280px}.eli-head{transform:scale(.9)}}
