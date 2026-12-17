@@ -431,6 +431,51 @@
     state.messages = state.messages.slice(-100);
     save(); renderConversation();
   }
+  function getConversationContext() {
+    return [...state.messages, ...state.avatarMessages]
+      .filter(item => item && (item.role === "user" || item.role === "assistant") && String(item.content || "").trim())
+      .map(item => ({ role: item.role, content: String(item.content).slice(0, 4000), time: Number(item.time) || 0 }))
+      .sort((a, b) => a.time - b.time)
+      .slice(-24)
+      .map(({ role, content }) => ({ role, content }));
+  }
+  function handleMemoryCommand(input) {
+    const raw = String(input || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
+    const normalize = value => String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("fa");
+    if (/^(?:الی[، ]*)?(?:حافظه(?:ات)?|خاطرات)(?: رو| را)? پاک کن$/.test(raw)) {
+      pendingAction = { label: "پاک‌کردن حافظه الی", run: () => { state.memories = []; save(); say("حافظه محلی پاک شد."); } };
+      say("پاک‌کردن همه خاطرات ذخیره‌شده را تأیید می‌کنی؟ بگو «تأیید» یا «لغو».");
+      return true;
+    }
+    const remember = raw.match(/^(?:الی[، ]*)?(?:یادت باشه|یادت بمونه|به خاطر بسپار|فراموش نکن|این رو یادت نگه دار|این را یادت نگه دار)\s*[:،-]?\s*(.+)$/i);
+    if (remember) {
+      const fact = String(remember[1] || "").trim().slice(0, 300);
+      if (!fact) { say("بگو دقیقاً چه چیزی را ذخیره کنم."); return true; }
+      if (/رمز عبور|گذرواژه|کلمه عبور|کد یکبار مصرف|رمز پویا|cvv|شماره کارت/i.test(fact)) {
+        say("اطلاعات ورود و بانکی را در حافظه ذخیره نمی‌کنم؛ این اطلاعات محرمانه‌اند.");
+        return true;
+      }
+      const exists = state.memories.some(item => normalize(item) === normalize(fact));
+      if (!exists) state.memories = [...state.memories, fact].slice(-40);
+      save();
+      say(exists ? "این مورد از قبل در حافظه‌ام بود." : "ذخیره شد؛ در گفتگوهای بعدی هم از آن استفاده می‌کنم.");
+      return true;
+    }
+    if (/^(?:الی[، ]*)?(?:چی از من یادت هست|چه چیزهایی از من یادت هست|حافظه(?:ات)? چیه|خاطرات ذخیره شده رو بگو)$/.test(raw)) {
+      say(state.memories.length ? "این‌ها مواردی‌اند که صریحاً برای یادآوری ذخیره کرده‌ای: " + state.memories.slice(-12).map((item, index) => (index + 1) + "، " + item).join("؛ ") : "هنوز موردی را به‌عنوان حافظه دائمی ذخیره نکرده‌ای. هر وقت گفتی «یادت باشه»، ذخیره می‌کنم.");
+      return true;
+    }
+    const forget = raw.match(/^(?:الی[، ]*)?(?:این رو فراموش کن|این را فراموش کن|از حافظه پاک کن)\s*[:،-]?\s*(.+)$/i);
+    if (forget) {
+      const needle = normalize(forget[1]);
+      const before = state.memories.length;
+      state.memories = state.memories.filter(item => normalize(item) !== needle);
+      save();
+      say(state.memories.length < before ? "از حافظه پاک شد." : "مورد دقیقی با این عبارت در حافظه پیدا نکردم.");
+      return true;
+    }
+    return false;
+  }
   function imageFromCamera() {
     return new Promise((resolve, reject) => {
       if (!stream || !$("cameraVideo").videoWidth) return reject(new Error("دوربین آماده نیست."));
@@ -453,7 +498,7 @@
       }, "image/jpeg", 0.58);
     });
   }
-  async function postVision(message, history = state.messages) {
+  async function postVision(message, history = getConversationContext()) {
     const image = await imageFromCamera();
     const data = await coreRequest("/api/vision", {
       method: "POST",
@@ -462,7 +507,7 @@
     }, 45000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
-  async function postChat(message, history = state.messages) {
+  async function postChat(message, history = getConversationContext()) {
     const data = await coreRequest("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -554,6 +599,7 @@
       say("برای «" + pendingAction.label + "» فقط بگو «تأیید» یا «لغو».");
       return;
     }
+    if (destination === "main" && handleMemoryCommand(question)) return;
     if (destination === "main" && runLocalCommand(question)) return;
     let enrichedQuestion = question;
     if (/پژواک|اکو|بازتاب صوتی/i.test(question)) {
@@ -574,8 +620,8 @@
     else if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "الی در حال فکرکردن است...";
     status("در حال تحلیل درخواست");
     try {
-      const avatarHistory = destination === "avatar" ? state.avatarMessages : state.messages;
-      const answer = stream ? await postVision(enrichedQuestion, avatarHistory) : await postChat(enrichedQuestion, avatarHistory);
+      const conversationHistory = getConversationContext();
+      const answer = stream ? await postVision(enrichedQuestion, conversationHistory) : await postChat(enrichedQuestion, conversationHistory);
       if (answer.trim() === "[NO_CHANGE]") return;
       if (destination === "avatar") addAvatarMessage("assistant", answer);
       else addMessage("assistant", answer);
