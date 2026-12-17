@@ -13,11 +13,12 @@
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
   if (typeof state.avatarEnabled !== "boolean") state.avatarEnabled = false;
   if (!Array.isArray(state.hiddenButtons)) state.hiddenButtons = [];
-  // Separate UI click effects from Eli speech; restore speech once after the earlier mistaken mute.
-  if (!state.soundSettingsSeparated) {
+  // One-time repair: restore Eli's speech without re-enabling UI click sounds.
+  if (!state.speechRestoreV2) {
     state.voiceEnabled = true;
     state.buttonSoundsEnabled = false;
     state.soundSettingsSeparated = true;
+    state.speechRestoreV2 = true;
     try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (_) {}
   }
   if (typeof state.buttonSoundsEnabled !== "boolean") state.buttonSoundsEnabled = false;
@@ -186,7 +187,7 @@
         const ok = await nativeSpeak(chunk, token);
         if (!ok) {
           if ($("avatarStatus")) $("avatarStatus").textContent = "صدای فارسی در دسترس نیست؛ سرویس گفتار گوشی را فعال کن.";
-          status("خطای تولید صدا · پاسخ متنی آماده است");
+          status("خطای صدا: " + String(error?.message || "پخش ناموفق").slice(0, 70));
           speechActive = false;
           $("eliAvatarScene")?.classList.remove("is-speaking");
           return;
