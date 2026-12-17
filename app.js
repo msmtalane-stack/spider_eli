@@ -23,6 +23,7 @@
   let speechActive = false;
   let speechToken = 0;
   let sending = false;
+  let pendingAction = null;
   let blankMode = false;
   const buttonNames = {
     "ارسال": "sendButton", "میکروفون": "voiceButton", "صدا": "stopSpeaking",
@@ -373,7 +374,9 @@
     if (launchMatch) {
       if (!state.appLaunchEnabled) { say("اجازه بازکردن برنامه‌ها در تنظیمات خاموش است.", false); return true; }
       const apps = { "واتساپ":"whatsapp://", "تلگرام":"tg://", "اینستاگرام":"instagram://", "یوتیوب":"https://www.youtube.com", "نقشه":"https://www.google.com/maps", "گوگل مپس":"https://www.google.com/maps", "مرورگر":"https://www.google.com", "کروم":"https://www.google.com" };
-      try { window.location.href = apps[launchMatch[1]]; say("درخواست بازکردن " + launchMatch[1] + " ارسال شد."); } catch (_) { say("بازکردن این برنامه از مرورگر ممکن نشد.", false); }
+      const appName = launchMatch[1];
+      pendingAction = { label: "بازکردن " + appName, run: () => { try { window.location.href = apps[appName]; say("درخواست بازکردن " + appName + " ارسال شد."); } catch (_) { say("بازکردن این برنامه از مرورگر ممکن نشد.", false); } } };
+      say("می‌خواهی " + appName + " را باز کنم؟ برای اجرا بگو «تأیید» و برای لغو بگو «لغو».");
       return true;
     }
     if (/^(الی )?(صفحه رو )?(خالی کن|صفحه خالی|صفحه رو سیاه کن|نمایش رو خاموش کن)$/.test(q)) { setBlankMode(true); return true; }
@@ -386,12 +389,20 @@
       const name=q.split(" ")[1]; const id=buttonNames[name];
       if(id){state.hiddenButtons=state.hiddenButtons.filter(x=>x!==id);save();applyHiddenButtons();say("دکمه «"+name+"» برگشت.");return true;}
     }
-    if (/^(الی )?(دوربین رو )?(باز کن|دوربین رو روشن کن|دوربین رو باز کن)$/.test(q)) { if (!stream) startCamera(); else say("دوربین همین حالا روشنه."); return true; }
+    if (/^(الی )?(دوربین رو )?(باز کن|دوربین رو روشن کن|دوربین رو باز کن)$/.test(q)) {
+      if (stream) say("دوربین همین حالا روشنه.");
+      else { pendingAction = { label: "روشن‌کردن دوربین", run: () => startCamera() }; say("اجازه می‌دهی دوربین روشن شود؟ بگو «تأیید» یا «لغو»."); }
+      return true;
+    }
     if (/^(الی )?(دوربین رو ببند|دوربین رو خاموش کن|تصویر رو قطع کن)$/.test(q)) { stopCamera(); say("دوربین خاموش شد."); return true; }
     if (/^(الی )?(تحلیل زنده رو شروع کن|محیط رو بررسی کن|اطراف رو بررسی کن)$/.test(q)) { if (!stream) { say("اول دوربین رو روشن می‌کنم."); startCamera().then(()=>{ if(stream){$("analysisToggle").checked=true;startVisionLoop();} }); } else { $("analysisToggle").checked=true; startVisionLoop(); } return true; }
     if (/^(الی )?(تحلیل زنده رو متوقف کن|دیگه نگاه نکن)$/.test(q)) { $("analysisToggle").checked=false; stopVisionLoop(); say("تحلیل تصویر متوقف شد."); return true; }
     if (/^(الی )?تنظیمات رو باز کن$/.test(q)) { $("apiUrl").value=state.apiUrl; showPanel(true); say("تنظیمات باز شد."); return true; }
-    if (/^(الی )?(موقعیت من کجاست|موقعیتم رو پیدا کن|موقعیت من رو پیدا کن|جی پی اس رو روشن کن)$/.test(q)) { getCurrentLocation(); return true; }
+    if (/^(الی )?(موقعیت من کجاست|موقعیتم رو پیدا کن|موقعیت من رو پیدا کن|جی پی اس رو روشن کن)$/.test(q)) {
+      pendingAction = { label: "دریافت موقعیت مکانی", run: () => getCurrentLocation() };
+      say("اجازه می‌دهی موقعیت مکانی گوشی برای همین درخواست خوانده شود؟ بگو «تأیید» یا «لغو».");
+      return true;
+    }
     if (/^(الی )?گفتگو رو پاک کن$/.test(q)) { say("برای پاک‌کردن گفتگو باید از دکمه پاک‌کردن در تنظیمات تأیید کنی."); return true; }
     return false;
   }
@@ -401,6 +412,17 @@
     if (!question || sending) return;
     if (/^(ساکت شو|قطع صدا|بس کن|خاموش شو)$/i.test(question)) {
       stopSpeaking(); stopListening(); setMessage("باشه. ساکت می‌مانم."); return;
+    }
+    if (pendingAction) {
+      const decision = question.replace(/[؟?!.،]/g, "").trim();
+      if (/^(تأیید|تایید|آره|اره|بله|اجرا کن|انجام بده)$/i.test(decision)) {
+        const action = pendingAction; pendingAction = null; action.run(); return;
+      }
+      if (/^(لغو|نه|خیر|بیخیال|بی خیال|انصراف)$/i.test(decision)) {
+        pendingAction = null; say("درخواست لغو شد."); return;
+      }
+      say("برای «" + pendingAction.label + "» فقط بگو «تأیید» یا «لغو».");
+      return;
     }
     if (runLocalCommand(question)) return;
     let enrichedQuestion = question;
@@ -450,7 +472,7 @@
         for (let i = event.resultIndex; i < event.results.length; i++) {
           if (event.results[i].isFinal) {
             const transcript = event.results[i][0]?.transcript || "";
-            if (transcript.trim()) { current.stop(); ask(transcript); break; }
+            if (transcript.trim()) { listeningWanted = false; current.stop(); updateMic(); ask(transcript); break; }
           }
         }
       };
@@ -465,7 +487,7 @@
       current.onend = () => {
         if (recognition === current) recognition = null;
         updateMic();
-        if (listeningWanted && !speechActive && !sending) setTimeout(startRecognition, 500);
+        // Avoid repeated browser microphone activation tones; listening is re-armed by an explicit tap.
       };
       current.start();
     } catch (error) { recognition = null; listeningWanted = false; updateMic(); say("شروع میکروفون ناموفق بود: " + error.message, false); }
@@ -945,7 +967,6 @@
       if (!sending && !state.messages.length && !document.hidden) {
         const opener = "سلام، من الی‌ام. امروز دوست داری روی چی کار کنیم؟";
         setMessage(opener);
-        if (state.voiceEnabled) speakText(opener);
       }
     }, 2500);
   }
