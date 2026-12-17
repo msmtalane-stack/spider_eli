@@ -1,4 +1,4 @@
-const CACHE = "eli-live-voice-chat-v26-webgl-avatar";
+const CACHE = "eli-live-voice-chat-v27-webgl-avatar";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./eli3d.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
