@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=20261217-4">
+  <link rel="stylesheet" href="./style.css?v=20261217-5">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -169,9 +169,9 @@
 
   <aside id="eliAvatarPanel" class="eli-avatar-panel hidden" aria-label="آواتار سه‌بعدی الی">
     <div class="eli-avatar-card">
-      <header class="eli-avatar-header"><div><b>ELI · چهره هولوگرافیک</b><small>چهره سه‌بعدی و واکنش‌های الی</small></div><button id="closeAvatar" class="icon-button" type="button" aria-label="بستن آواتار">✕</button></header>
+      <header class="eli-avatar-header"><div><b>ELI · آواتار هولوگرافیک</b><small>نیم‌تنه هولوگرافیک با حالات چهره و حرکت هنگام صحبت</small></div><button id="closeAvatar" class="icon-button" type="button" aria-label="بستن آواتار">✕</button></header>
       <div id="eliAvatarScene" class="eli-avatar-scene mood-calm"><video id="avatarSelfPreview" class="avatar-self-preview" autoplay playsinline muted></video><div class="avatar-aura"></div><div class="avatar-orbit orbit-one"></div><div class="avatar-orbit orbit-two"></div>
-        <div class="eli-head"><div class="eli-hair"></div><div class="eli-ear ear-left"></div><div class="eli-ear ear-right"></div><div class="eli-face"><div class="eli-brow brow-left"></div><div class="eli-brow brow-right"></div><div class="eli-eye eye-left"><i></i></div><div class="eli-eye eye-right"><i></i></div><div class="eli-nose"></div><div class="eli-cheek cheek-left"></div><div class="eli-cheek cheek-right"></div><div class="eli-mouth"><i></i></div></div><div class="eli-neck"></div></div>
+        <div class="eli-bust" aria-hidden="true"><div class="bust-backlight"></div><div class="bust-shoulders"></div><div class="bust-torso"></div><div class="bust-suit"></div><div class="bust-collar collar-left"></div><div class="bust-collar collar-right"></div><div class="bust-core"></div></div><div class="eli-head"><div class="eli-hair"></div><div class="eli-ear ear-left"></div><div class="eli-ear ear-right"></div><div class="eli-face"><div class="eli-brow brow-left"></div><div class="eli-brow brow-right"></div><div class="eli-eye eye-left"><i></i></div><div class="eli-eye eye-right"><i></i></div><div class="eli-nose"></div><div class="eli-cheek cheek-left"></div><div class="eli-cheek cheek-right"></div><div class="eli-mouth"><i></i></div></div><div class="eli-neck"></div></div>
         <div class="avatar-name">ELI <span>HOLOGRAPHIC INTERFACE</span></div>
       </div>
       <div class="avatar-status-row"><span class="avatar-live-dot"></span><span id="avatarStatus">الی آماده گفت‌وگو است.</span></div>
@@ -191,6 +191,6 @@
     });
   </script>
   <script src="./rock3d.js?v=20261215-8"></script>
-  <script src="./app.js?v=20261217-3" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261217-4" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
