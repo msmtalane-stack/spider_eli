@@ -182,6 +182,12 @@
       </div>
       <div class="avatar-status-row"><span class="avatar-live-dot"></span><span id="avatarStatus">الی آماده گفت‌وگو است.</span></div>
       <div class="avatar-controls"><button id="avatarVisionButton" class="secondary-button" type="button">فعال‌کردن دیدن من</button><button id="avatarMuteButton" class="secondary-button" type="button">توقف صحبت</button></div>
+      <section class="avatar-chat-box" aria-label="گفت‌وگو با الی">
+        <div class="avatar-chat-heading"><b>گفت‌وگو با الی</b><button id="avatarChatClear" class="avatar-chat-clear" type="button">پاک‌کردن تاریخچه</button></div>
+        <div id="avatarChatHistory" class="avatar-chat-history" role="log" aria-live="polite"><div class="avatar-chat-empty">گفتگو را با نوشتن پیام یا لمس میکروفون شروع کن.</div></div>
+        <div class="avatar-chat-composer"><input id="avatarChatInput" type="text" maxlength="2000" placeholder="پیامت را برای الی بنویس..." autocomplete="off"><button id="avatarVoiceButton" type="button" aria-label="ارسال پیام صوتی">🎙</button><button id="avatarChatSend" type="button">ارسال</button></div>
+        <small id="avatarChatStatus" class="avatar-chat-status">گفت‌وگوی متنی و صوتی فعال است.</small>
+      </section>
       <p class="avatar-privacy">تشخیص چهره فقط در صورت پشتیبانی مرورگر و با اجازه دوربین انجام می‌شود. تصویر برای این تشخیص روی گوشی پردازش می‌شود؛ تشخیص احساسات قطعی نیست.</p>
     </div>
   </aside>
@@ -198,6 +204,6 @@
   </script>
   <script src="./rock3d.js?v=20261215-8"></script>
   <script src="./eli3d.js?v=20261217-2"></script>
-  <script src="./app.js?v=20261217-10" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261217-11" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
