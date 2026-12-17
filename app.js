@@ -140,23 +140,28 @@
     if ($("avatarStatus")) $("avatarStatus").textContent = "دیدن محیط خاموش است.";
   }
   async function startAvatarVision() {
-    if (!("FaceDetector" in window)) {
-      if ($("avatarStatus")) $("avatarStatus").textContent = "این مرورگر تشخیص چهره داخلی را پشتیبانی نمی‌کند؛ آواتار و گفت‌وگو همچنان فعال‌اند.";
-      return;
-    }
     try {
       if (!stream) await startCamera();
-      if (!stream || !$("cameraVideo")?.videoWidth) {
+      if (!stream) {
         if ($("avatarStatus")) $("avatarStatus").textContent = "برای دیدن چهره، ابتدا اجازه دوربین لازم است.";
+        return;
+      }
+      const preview = $("avatarSelfPreview");
+      if (preview) {
+        preview.srcObject = stream;
+        await preview.play().catch(() => {});
+      }
+      if (!("FaceDetector" in window)) {
+        if ($("avatarStatus")) $("avatarStatus").textContent = "تصویر دوربین فعال است؛ تشخیص خودکار چهره در این مرورگر پشتیبانی نمی‌شود.";
         return;
       }
       avatarDetector = new FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
       stopAvatarVision();
       if ($("avatarStatus")) $("avatarStatus").textContent = "در حال بررسی تصویر دوربین روی گوشی...";
       avatarVisionTimer = setInterval(async () => {
-        if (!stream || !$("cameraVideo")?.videoWidth || !avatarDetector) return;
+        if (!stream || !preview?.videoWidth || !avatarDetector) return;
         try {
-          const faces = await avatarDetector.detect($("cameraVideo"));
+          const faces = await avatarDetector.detect(preview);
           if ($("avatarStatus")) $("avatarStatus").textContent = faces.length ? "چهره‌ای در تصویر دیده شد؛ الی آماده گفت‌وگو است." : "دوربین فعال است؛ هنوز چهره‌ای در کادر نیست.";
         } catch (_) {
           if ($("avatarStatus")) $("avatarStatus").textContent = "تحلیل چهره در این دستگاه در دسترس نیست.";
@@ -167,7 +172,6 @@
       if ($("avatarStatus")) $("avatarStatus").textContent = "فعال‌سازی دوربین ناموفق بود: " + (error.message || "خطا");
     }
   }
-
   function renderConversation() {
     const root = $("conversationHistory");
     if (!root) return;
