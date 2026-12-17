@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, avatarEnabled: false, hiddenButtons: [], blankScreen: false };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -369,6 +369,13 @@
   }
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
+    const launchMatch = q.match(/^(?:الی )?(?:برنامه |اپلیکیشن )?(واتساپ|تلگرام|اینستاگرام|یوتیوب|نقشه|گوگل مپس|مرورگر|کروم) رو باز کن$/i);
+    if (launchMatch) {
+      if (!state.appLaunchEnabled) { say("اجازه بازکردن برنامه‌ها در تنظیمات خاموش است.", false); return true; }
+      const apps = { "واتساپ":"whatsapp://", "تلگرام":"tg://", "اینستاگرام":"instagram://", "یوتیوب":"https://www.youtube.com", "نقشه":"https://www.google.com/maps", "گوگل مپس":"https://www.google.com/maps", "مرورگر":"https://www.google.com", "کروم":"https://www.google.com" };
+      try { window.location.href = apps[launchMatch[1]]; say("درخواست بازکردن " + launchMatch[1] + " ارسال شد."); } catch (_) { say("بازکردن این برنامه از مرورگر ممکن نشد.", false); }
+      return true;
+    }
     if (/^(الی )?(صفحه رو )?(خالی کن|صفحه خالی|صفحه رو سیاه کن|نمایش رو خاموش کن)$/.test(q)) { setBlankMode(true); return true; }
     if (/^(الی )?(برگرد|برگردون|صفحه رو برگردون|نمایش رو برگردون|از حالت خالی بیا بیرون)$/.test(q)) { setBlankMode(false); return true; }
     if (/^(الی )?(دکمه ها|همه دکمه ها|دکمه های صفحه) رو (حذف کن|مخفی کن|پنهان کن)$/.test(q)) { hideAllButtons(); return true; }
@@ -396,6 +403,15 @@
       stopSpeaking(); stopListening(); setMessage("باشه. ساکت می‌مانم."); return;
     }
     if (runLocalCommand(question)) return;
+    let enrichedQuestion = question;
+    if (/پژواک|اکو|بازتاب صوتی/i.test(question)) {
+      const readout = $("echoReadout")?.textContent || "";
+      const notice = $("eaNotice")?.textContent || "";
+      const metrics = ["eaMulti","eaChange","eaAnomaly","eaBands","eaConfidence"].map(id => $(id)?.textContent || "").filter(Boolean).join("؛ ");
+      enrichedQuestion += "\n\nزمینه ابزار پژواک سنگ: این ابزار فقط اختلاف بازتاب صوتی و پایداری پالس‌ها را مقایسه می‌کند و تصویر یا عمق واقعی داخل سنگ نمی‌سازد. وضعیت ثبت فعلی: " +
+        [readout, notice, metrics].filter(Boolean).join(" | ") +
+        "\nلطفاً نظر فنی و صریح بده: چه چیزی قابل اتکاست، چه چیزی نیست و قدم بعدی چیست.";
+    }
     sending = true;
     if (recognition) { const current = recognition; recognition = null; try { current.onend = null; current.stop(); } catch (_) {} }
     $("sendButton").disabled = true;
@@ -404,7 +420,7 @@
     setMessage("دارم بررسی می‌کنم...");
     status("در حال تحلیل درخواست");
     try {
-      const answer = stream ? await postVision(question) : await postChat(question);
+      const answer = stream ? await postVision(enrichedQuestion) : await postChat(enrichedQuestion);
       if (answer.trim() === "[NO_CHANGE]") return;
       addMessage("assistant", answer);
       say(answer, true, false);
@@ -618,6 +634,10 @@
   });
   $("voiceEnabled").checked = state.voiceEnabled;
   $("voiceEnabled").addEventListener("change", event => { state.voiceEnabled = event.target.checked; save(); if (!state.voiceEnabled) stopSpeaking(); });
+  for (const [id, key] of [["conciseReplies","conciseReplies"],["proactiveStart","proactiveStart"],["appLaunchEnabled","appLaunchEnabled"]]) {
+    const control = $(id);
+    if (control) { control.checked = state[key] !== false; control.addEventListener("change", event => { state[key] = event.target.checked; save(); }); }
+  }
   $("testVoice")?.addEventListener("click", testVoice);
   $("cameraStart").addEventListener("click", startCamera);
   $("cameraStop").addEventListener("click", stopCamera);
