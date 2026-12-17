@@ -5,17 +5,8 @@
   const STORE = "eli-v1";
   const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, avatarEnabled: false, hiddenButtons: [], blankScreen: false };
   let state = { ...defaults, ...load() };
-  // This app has one production core. Repair stale URLs saved by older builds.
-  try {
-    const saved = new URL(String(state.apiUrl || CORE_URL));
-    if (saved.hostname === "spider-eli.msmtalane.workers.dev" ||
-        saved.hostname === "eli-core.msmtalane.workers.dev") {
-      state.apiUrl = CORE_URL;
-    } else if (saved.protocol !== "https:") {
-      state.apiUrl = CORE_URL;
-    }
-  } catch (_) { state.apiUrl = CORE_URL; }
-  if (!state.apiUrl) state.apiUrl = CORE_URL;
+  // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
+  state.apiUrl = CORE_URL;
   if (!Array.isArray(state.messages)) state.messages = [];
   if (!Array.isArray(state.memories)) state.memories = [];
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
