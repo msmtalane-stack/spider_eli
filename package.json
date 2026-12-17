@@ -1,10 +1,11 @@
 {
-  "name": "spider_eli",
+  "name": "eli-android",
   "version": "1.0.0",
   "description": "",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "prepare:android": "node scripts/prepare-android.js",
+    "build:android": "npm run prepare:android && npx cap sync android"
   },
   "repository": {
     "type": "git",
@@ -17,5 +18,13 @@
   "bugs": {
     "url": "https://github.com/msmtalane-stack/spider_eli/issues"
   },
-  "homepage": "https://github.com/msmtalane-stack/spider_eli#readme"
+  "homepage": "https://github.com/msmtalane-stack/spider_eli#readme",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
 }
