@@ -100,7 +100,7 @@
         utterance.onend = () => finish(token === speechToken);
         utterance.onerror = () => finish(false);
         synth.resume(); synth.speak(utterance);
-        setTimeout(() => { if (!settled && token === speechToken && !synth.speaking && !synth.pending) finish(false); }, 1800);
+        setTimeout(() => { if (!settled && token === speechToken) finish(false); }, 12000);
       } catch (error) { console.warn("ELI native TTS:", error); resolve(false); }
     });
   }
@@ -200,7 +200,25 @@
   }
   function testVoice() {
     if (!state.voiceEnabled) { say("ابتدا صدای الی را در تنظیمات فعال کن.", false); return; }
-    say("سلام، من الی هستم. صدای من فعاله و آماده‌ام باهات صحبت کنم.");
+    const sample = "سلام، من الی هستم. صدای من فعاله و آماده‌ام باهات صحبت کنم.";
+    setMessage(sample);
+    setAvatarEmotion(sample);
+    const token = ++speechToken;
+    speechActive = true;
+    currentSpeechText = sample;
+    // Start the phone's speech engine directly inside the tap gesture first.
+    nativeSpeak(sample, token).then(ok => {
+      if (token !== speechToken) return;
+      if (ok) {
+        speechActive = false;
+        currentSpeechText = "";
+        $("eliAvatarScene")?.classList.remove("is-speaking");
+        if ($("avatarStatus")) $("avatarStatus").textContent = "صدای گوشی فعال است.";
+      } else {
+        speechActive = false;
+        speakText(sample);
+      }
+    });
   }
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
