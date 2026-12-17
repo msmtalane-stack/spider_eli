@@ -12,7 +12,7 @@ try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,v
 const loc={p:gl.getAttribLocation(program,"p"),n:gl.getAttribLocation(program,"n"),mvp:gl.getUniformLocation(program,"mvp"),model:gl.getUniformLocation(program,"model"),color:gl.getUniformLocation(program,"color"),glow:gl.getUniformLocation(program,"glow")};
 const verts=[],inds=[];const lat=22,lon=30;
 for(let y=0;y<=lat;y++){const th=Math.PI*y/lat;for(let x=0;x<=lon;x++){const ph=2*Math.PI*x/lon;const xx=Math.sin(th)*Math.cos(ph),yy=Math.cos(th),zz=Math.sin(th)*Math.sin(ph);verts.push(xx,yy,zz,xx,yy,zz);}}
-for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){const a=y*(lon+1)+x,b=a+lon+1;inds.push(a,b,a+1,b,b+1,a+1);}
+for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){const a=y*(lon+1)+x,b=a+lon+1;inds.push(a,a+1,b,b,a+1,b+1);}
 const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
 const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(inds),gl.STATIC_DRAW);
 function I(){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);}
