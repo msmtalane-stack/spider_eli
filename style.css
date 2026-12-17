@@ -632,3 +632,21 @@ body::before{
 @media(prefers-reduced-motion:reduce){
   .eli-avatar-scene *, .eli-avatar-scene:after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition:none!important}
 }
+
+
+/* Compact text chat inside the hologram panel */
+.avatar-chat-box{margin-top:12px;padding:10px;border:1px solid #39759a88;border-radius:14px;background:#061321cc}
+.avatar-chat-heading{display:flex;align-items:center;justify-content:space-between;color:#c9efff;font-size:12px;margin-bottom:7px}
+.avatar-chat-clear{border:0;background:transparent;color:#91b8ce;font:inherit;font-size:10px;padding:5px}
+.avatar-chat-history{height:150px;max-height:24svh;min-height:90px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:9px;background:#030d18;border:1px solid #ffffff12}
+.avatar-chat-history .bubble{max-width:92%;padding:7px 9px;border-radius:10px;font-size:11px;line-height:1.7;overflow-wrap:anywhere}
+.avatar-chat-history .bubble.user{align-self:flex-end;background:#123d5b;color:#e5f7ff}
+.avatar-chat-history .bubble.eli{align-self:flex-start;background:#102638;color:#d9f3ff}
+.avatar-chat-history .bubble small{display:block;font-size:9px;opacity:.7;margin-bottom:2px}
+.avatar-chat-empty{margin:auto;color:#7998ad;font-size:10px;text-align:center}
+.avatar-chat-composer{display:flex;gap:6px;margin-top:7px}
+.avatar-chat-composer input{flex:1;min-width:0;border:1px solid #35617a;border-radius:9px;background:#081b2b;color:#effaff;padding:10px;font:inherit;font-size:12px;outline:none}
+.avatar-chat-composer input:focus{border-color:#59d9ff;box-shadow:0 0 0 2px #59d9ff22}
+.avatar-chat-composer button{border:0;border-radius:9px;padding:0 13px;background:linear-gradient(135deg,#167da8,#2452a0);color:white;font:inherit;font-size:11px}
+.avatar-chat-status{display:block;margin-top:6px;color:#8fb2c8;font-size:9px;line-height:1.5}
+@media(max-width:420px){.avatar-chat-history{height:125px;max-height:21svh}.avatar-chat-box{padding:8px}}
