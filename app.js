@@ -126,7 +126,8 @@
   async function speakText(value) {
     const token = ++speechToken;
     speechActive = true;
-    if (recognition) { try { recognition.stop(); } catch (_) {} }
+    // Keep the microphone active during TTS so the user can interrupt Eli.
+    if (listeningWanted && !recognition) startRecognition();
     for (const chunk of splitSpeechText(value)) {
       if (token !== speechToken) return;
       try {
@@ -457,7 +458,7 @@
     }
   }
   function startRecognition() {
-    if (!listeningWanted || speechActive || recognition || sending) return;
+    if (!listeningWanted || recognition || sending) return;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) { say("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. از Chrome اندروید استفاده کن یا پیام را تایپ کن.", false); listeningWanted = false; updateMic(); return; }
     try {
@@ -472,7 +473,12 @@
         for (let i = event.resultIndex; i < event.results.length; i++) {
           if (event.results[i].isFinal) {
             const transcript = event.results[i][0]?.transcript || "";
-            if (transcript.trim()) { listeningWanted = false; current.stop(); updateMic(); ask(transcript); break; }
+            if (transcript.trim()) {
+              // Barge-in: stop Eli's current audio as soon as a new user turn is heard.
+              stopSpeaking();
+              listeningWanted = true;
+              current.stop(); updateMic(); ask(transcript); break;
+            }
           }
         }
       };
@@ -487,7 +493,8 @@
       current.onend = () => {
         if (recognition === current) recognition = null;
         updateMic();
-        // Avoid repeated browser microphone activation tones; listening is re-armed by an explicit tap.
+        // Resume hands-free listening after a recognition session ends.
+        if (listeningWanted && !sending) startRecognition();
       };
       current.start();
     } catch (error) { recognition = null; listeningWanted = false; updateMic(); say("شروع میکروفون ناموفق بود: " + error.message, false); }
