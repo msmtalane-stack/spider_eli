@@ -684,3 +684,17 @@ body::before{
 .eli-3d-canvas[hidden]{display:none}
 
 .avatar-chat-composer #avatarVoiceButton{min-width:42px;min-height:40px;border:1px solid #3e8ba9;border-radius:10px;background:#123b55;color:#eafaff;font-size:17px}.avatar-chat-composer #avatarVoiceButton.listening{background:#7d263b;border-color:#ff7189;box-shadow:0 0 0 3px #ff647c22}.avatar-chat-composer #avatarChatSend{min-height:40px}
+
+
+/* Echo workspace: dedicated live camera and visual analysis */
+.echo-camera-card{margin:12px 0;padding:12px;border:1px solid #28769a88;border-radius:16px;background:linear-gradient(145deg,#102b40,#071725)}
+.echo-camera-head{display:flex;flex-direction:column;gap:4px;color:#e5f7ff;margin-bottom:9px}.echo-camera-head b{font-size:14px}.echo-camera-head small{font-size:10px;color:#9bbbd0}
+.echo-camera-stage{position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;min-height:180px;border-radius:12px;background:#020b14;border:1px solid #3c8cad66}
+#echoVisionVideo{width:100%;height:100%;display:block;object-fit:cover;transform:scaleX(1)}
+#echoVisionPlaceholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;color:#b9d9e9;background:radial-gradient(ellipse,#123d57,#04101c)}
+#echoVisionPlaceholder[hidden]{display:none}
+#echoVisionPlaceholder span{font-size:34px;color:#62dcff;text-shadow:0 0 18px #25bfff}
+#echoVisionPlaceholder b{font-size:12px}#echoVisionPlaceholder small{font-size:10px;color:#91aec1}
+.echo-camera-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.echo-camera-actions button{flex:1;min-width:105px;font-size:11px;padding:10px 8px}
+.echo-vision-status,.echo-vision-result{margin-top:8px;padding:9px;border-radius:9px;background:#04111d;color:#a9cadd;font-size:11px;line-height:1.8}
+.echo-vision-result{min-height:54px;color:#e2f5ff;white-space:pre-wrap}
