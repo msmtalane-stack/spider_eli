@@ -682,3 +682,5 @@ body::before{
 .eli-3d-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:3;display:block;touch-action:pan-y;cursor:grab}
 .eli-3d-canvas:active{cursor:grabbing}
 .eli-3d-canvas[hidden]{display:none}
+
+.avatar-chat-composer #avatarVoiceButton{min-width:42px;min-height:40px;border:1px solid #3e8ba9;border-radius:10px;background:#123b55;color:#eafaff;font-size:17px}.avatar-chat-composer #avatarVoiceButton.listening{background:#7d263b;border-color:#ff7189;box-shadow:0 0 0 3px #ff647c22}.avatar-chat-composer #avatarChatSend{min-height:40px}
