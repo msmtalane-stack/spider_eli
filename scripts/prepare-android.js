@@ -1,0 +1,43 @@
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(__dirname, '..');
+const out = path.join(root, 'www');
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
+
+const assets = [
+  'index.html',
+  'app.js',
+  'style.css',
+  'rock3d.js',
+  'manifest.webmanifest',
+  'sw.js',
+  'eli_hologram_talking.gif'
+];
+
+for (const name of assets) {
+  const source = path.join(root, name);
+  if (fs.existsSync(source)) fs.copyFileSync(source, path.join(out, name));
+}
+
+const manifestPath = path.join(root, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
+if (fs.existsSync(manifestPath)) {
+  let xml = fs.readFileSync(manifestPath, 'utf8');
+  const permissions = [
+    'android.permission.INTERNET',
+    'android.permission.CAMERA',
+    'android.permission.RECORD_AUDIO',
+    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.ACCESS_FINE_LOCATION',
+    'android.permission.VIBRATE'
+  ];
+  const additions = permissions
+    .filter(permission => !xml.includes('name="' + permission + '"'))
+    .map(permission => '    <uses-permission android:name="' + permission + '" />')
+    .join('\n');
+  if (additions) xml = xml.replace('<application', additions + '\n    <application');
+  xml = xml.replace(/android:label="[^"]*"/, 'android:label="Eli"');
+  fs.writeFileSync(manifestPath, xml);
+}
+console.log('Eli web assets prepared for Android.');
