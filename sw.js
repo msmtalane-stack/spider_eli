@@ -1,4 +1,4 @@
-const CACHE = "eli-persistent-controls-20261221-03";
+const CACHE = "eli-handsfree-wake-20261221-04";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./eli3d.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
