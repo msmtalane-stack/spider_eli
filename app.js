@@ -992,6 +992,18 @@
       save(); renderRemoteInvites();
     }
   });
+  $("startRemotePreview")?.addEventListener("click", async () => {
+    try {
+      if (!navigator.mediaDevices?.getDisplayMedia) throw new Error("این مرورگر اشتراک‌گذاری صفحه را پشتیبانی نمی‌کند.");
+      remotePreviewStream = await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+      $("remoteLocalPreview").srcObject = remotePreviewStream;
+      $("stopRemotePreview").disabled = false;
+      $("remoteViewerStatus").textContent = "پیش‌نمایش محلی فعال است؛ تصویر هنوز به دستگاه دیگری ارسال نمی‌شود.";
+      remotePreviewStream.getVideoTracks()[0]?.addEventListener("ended", () => $("stopRemotePreview")?.click());
+    } catch (error) {
+      $("remoteViewerStatus").textContent = "اشتراک‌گذاری آغاز نشد: " + error.message;
+    }
+  });
   $("stopRemotePreview")?.addEventListener("click", () => {
     if (remotePreviewStream) remotePreviewStream.getTracks().forEach(track => track.stop());
     remotePreviewStream = null;
