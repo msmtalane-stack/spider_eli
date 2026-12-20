@@ -938,6 +938,82 @@
   $("openEchoWorkspace")?.addEventListener("click",()=>openToolWorkspace("echoWorkspace"));
   $("echoWorkspaceBack")?.addEventListener("click",returnToToolSettings);
   $("scannerWorkspaceBack")?.addEventListener("click",returnToToolSettings);
+
+  // ELI Remote Vision: invite management UI. A generated link is an invitation only;
+  // browser screen capture requires an explicit user gesture and native browser consent.
+  if (!Array.isArray(state.remoteInvites)) state.remoteInvites = [];
+  let remotePreviewStream = null;
+  function renderRemoteInvites() {
+    const list = $("remoteInviteList"), count = $("remoteCount");
+    if (!list) return;
+    if (count) count.textContent = state.remoteInvites.length + " دعوت";
+    if (!state.remoteInvites.length) {
+      list.innerHTML = '<div class="remote-empty">هنوز لینکی ساخته نشده است.</div>';
+      return;
+    }
+    list.innerHTML = state.remoteInvites.map((item, index) => {
+      const safeName = String(item.name || ("دستگاه " + (index + 1))).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+      return '<article class="remote-invite-item"><div><b>' + safeName + '</b><small>شناسه ' + String(index + 1).padStart(3,"0") + ' · لینک دعوت</small></div><div class="remote-invite-actions"><button type="button" data-copy-remote="' + item.token + '">کپی لینک</button><button type="button" data-delete-remote="' + item.token + '">حذف</button></div></article>';
+    }).join("");
+  }
+  $("openRemoteManager")?.addEventListener("click", () => {
+    $("remoteManager")?.classList.toggle("hidden");
+    renderRemoteInvites();
+  });
+  $("createRemoteInvite")?.addEventListener("click", async () => {
+    const name = $("remoteDeviceName")?.value.trim() || ("دستگاه " + (state.remoteInvites.length + 1));
+    const token = (window.crypto?.randomUUID?.() || ("eli-" + Date.now().toString(36) + Math.random().toString(36).slice(2,10))).replace(/[^a-zA-Z0-9-]/g,"");
+    const inviteUrl = new URL("./remote.html", location.href);
+    inviteUrl.searchParams.set("invite", token);
+    state.remoteInvites.push({name, token, createdAt: new Date().toISOString()});
+    save();
+    renderRemoteInvites();
+    $("remoteDeviceName").value = "";
+    try {
+      await navigator.clipboard.writeText(inviteUrl.href);
+      $("remoteViewerStatus").textContent = "لینک ساخته و کپی شد؛ برای ارسال آماده است.";
+    } catch (_) {
+      $("remoteViewerStatus").textContent = "لینک ساخته شد؛ از فهرست روی «کپی لینک» بزن.";
+    }
+  });
+  $("remoteInviteList")?.addEventListener("click", async event => {
+    const copyButton = event.target.closest("[data-copy-remote]");
+    const deleteButton = event.target.closest("[data-delete-remote]");
+    if (copyButton) {
+      const item = state.remoteInvites.find(x => x.token === copyButton.dataset.copyRemote);
+      if (!item) return;
+      const link = new URL("./remote.html", location.href);
+      link.searchParams.set("invite", item.token);
+      try { await navigator.clipboard.writeText(link.href); $("remoteViewerStatus").textContent = "لینک کپی شد."; }
+      catch (_) { window.prompt("لینک دعوت را کپی کن:", link.href); }
+    }
+    if (deleteButton) {
+      state.remoteInvites = state.remoteInvites.filter(x => x.token !== deleteButton.dataset.deleteRemote);
+      save(); renderRemoteInvites();
+    }
+  });
+  $("stopRemotePreview")?.addEventListener("click", () => {
+    if (remotePreviewStream) remotePreviewStream.getTracks().forEach(track => track.stop());
+    remotePreviewStream = null;
+    const video = $("remoteLocalPreview");
+    if (video) video.srcObject = null;
+    $("stopRemotePreview").disabled = true;
+    $("remoteViewerStatus").textContent = "پیش‌نمایش متوقف شد.";
+  });
+  $("remoteManager")?.addEventListener("remote-preview-request", async () => {
+    try {
+      if (!navigator.mediaDevices?.getDisplayMedia) throw new Error("این مرورگر اشتراک‌گذاری صفحه را پشتیبانی نمی‌کند.");
+      remotePreviewStream = await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+      $("remoteLocalPreview").srcObject = remotePreviewStream;
+      $("stopRemotePreview").disabled = false;
+      $("remoteViewerStatus").textContent = "پیش‌نمایش محلی فعال است؛ هنوز به دستگاه دیگری ارسال نمی‌شود.";
+      remotePreviewStream.getVideoTracks()[0]?.addEventListener("ended", () => $("stopRemotePreview")?.click());
+    } catch (error) {
+      $("remoteViewerStatus").textContent = "اشتراک‌گذاری آغاز نشد: " + error.message;
+    }
+  });
+  renderRemoteInvites();
+
   $("closeSettings").addEventListener("click", () => showPanel(false));
   $("checkConnection").addEventListener("click", () => checkConnection(true));
   $("saveSettings").addEventListener("click", () => {
