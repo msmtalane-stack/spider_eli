@@ -80,8 +80,17 @@
     if ($("avatarStatus")) $("avatarStatus").textContent = "الی آماده گفت‌وگو است.";
     if (listeningWanted) startRecognition();
   }
+  function persianSpeechText(value) {
+    // Keep on-screen answers intact, but speak Persian-only text.
+    return String(value || "")
+      .replace(/https?:\/\/\S+/gi, " ")
+      .replace(/[A-Za-z][A-Za-z0-9._:/-]*/g, " ")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/\s+([،؛.!؟])/g, "$1")
+      .trim();
+  }
   function splitSpeechText(value, max = 800) {
-    const clean = String(value || "").trim();
+    const clean = persianSpeechText(value);
     if (!clean) return [];
     const sentences = clean.match(/[^.!؟?\\n]+[.!؟?]?|\\n+/g) || [clean];
     const chunks = []; let part = "";
@@ -545,6 +554,43 @@
   }
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
+    const imageSearch = q.match(/^(?:الی )?(?:عکس|تصویر) (.+?) (?:رو |را )?(?:از گوگل )?(?:پیدا کن|جستجو کن|نشون بده|بیار)$/i)
+      || q.match(/^(?:الی )?از گوگل (?:عکس|تصویر) (.+?) پیدا کن$/i);
+    if (imageSearch) {
+      const term = imageSearch[1].trim();
+      if (!term) { say("موضوع عکس را بگو."); return true; }
+      const url = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(term);
+      say("نتایج تصویری گوگل را باز می‌کنم.", false);
+      window.location.assign(url);
+      return true;
+    }
+    const webSearch = q.match(/^(?:الی )?(?:در گوگل |گوگل )?(?:جستجو کن|سرچ کن) (.+)$/i)
+      || q.match(/^(?:الی )?درباره (.+?) تحقیق کن$/i);
+    if (webSearch) {
+      const term = webSearch[1].trim();
+      if (!term) { say("موضوع جستجو را بگو."); return true; }
+      say("جستجوی گوگل را باز می‌کنم.", false);
+      window.location.assign("https://www.google.com/search?q=" + encodeURIComponent(term));
+      return true;
+    }
+    const callMatch = q.match(/^(?:الی )?(?:به )?([+\d][+\d\s().-]{5,}) زنگ بزن$/i)
+      || q.match(/^(?:الی )?زنگ بزن به ([+\d][+\d\s().-]{5,})$/i)
+      || q.match(/^(?:الی )?با ([+\d][+\d\s().-]{5,}) تماس بگیر$/i);
+    if (callMatch) {
+      const number = callMatch[1].replace(/[\s().-]/g, "");
+      if (!/^\+?\d{7,15}$/.test(number)) { say("شماره تلفن معتبر نیست؛ شماره را با کد کشور بفرست."); return true; }
+      pendingAction = { label: "بازکردن شماره‌گیر برای " + number, run: () => {
+        say("شماره‌گیر گوشی را باز می‌کنم. برای شروع تماس، دکمه تماس را خودت بزن.", false);
+        window.location.href = "tel:" + number;
+      }};
+      say("شماره " + number + " را در شماره‌گیر باز کنم؟ بگو «تأیید» یا «لغو».");
+      return true;
+    }
+    const namedCall = q.match(/^(?:الی )?(?:به )?(.{2,40}) زنگ بزن$/i);
+    if (namedCall && !/[+\d]/.test(namedCall[1])) {
+      say("برای تماس با مخاطب، فعلاً به شماره تلفنش نیاز دارم؛ دسترسی مستقیم به دفترچه مخاطبین از نسخه وب فعال نیست.");
+      return true;
+    }
     const launchMatch = q.match(/^(?:الی )?(?:برنامه |اپلیکیشن )?(واتساپ|تلگرام|اینستاگرام|یوتیوب|نقشه|گوگل مپس|مرورگر|کروم) رو باز کن$/i);
     if (launchMatch) {
       if (!state.appLaunchEnabled) { say("اجازه بازکردن برنامه‌ها در تنظیمات خاموش است.", false); return true; }
