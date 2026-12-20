@@ -154,6 +154,27 @@
     <div class="settings-card">
       <header><div><b>تنظیمات ELI</b><small>اتصال، صدا و داده‌ها</small></div><button id="closeSettings" class="icon-button">✕</button></header>
       <label>نشانی هسته ELI<input id="apiUrl" type="url" value="https://eli-core.msmtalane.workers.dev" autocomplete="url"></label>
+
+      <div class="settings-tool-group remote-connect-entry">
+        <b>اتصال به افراد</b>
+        <small>ساخت لینک دعوت و مدیریت نشست‌های اشتراک صفحه با رضایت صاحب دستگاه</small>
+        <button id="openRemoteManager" class="secondary-button" type="button">مدیریت اتصال به افراد</button>
+      </div>
+      <section id="remoteManager" class="remote-manager hidden" aria-label="مدیریت اتصال به افراد">
+        <div class="remote-manager-head"><b>مدیریت دستگاه‌ها</b><span id="remoteCount">۰ دعوت</span></div>
+        <p class="remote-manager-note">برای هر فرد یک لینک مستقل بساز. لینک به‌تنهایی دسترسی ایجاد نمی‌کند؛ اشتراک صفحه فقط با انتخاب و تأیید صاحب دستگاه در مرورگر آغاز می‌شود.</p>
+        <div class="remote-create-row">
+          <input id="remoteDeviceName" type="text" maxlength="40" placeholder="نام دستگاه یا شخص (مثلاً گوشی اول)">
+          <button id="createRemoteInvite" class="primary-button" type="button">ساخت لینک</button>
+        </div>
+        <div id="remoteInviteList" class="remote-invite-list"><div class="remote-empty">هنوز لینکی ساخته نشده است.</div></div>
+        <div class="remote-viewer">
+          <div class="remote-viewer-head"><b>نمایش صفحه</b><span id="remoteViewerStatus">بدون اتصال زنده</span></div>
+          <video id="remoteLocalPreview" autoplay playsinline muted></video>
+          <p>پیش‌نمایش محلی فقط پس از انتخاب صفحه توسط صاحب همان دستگاه نمایش داده می‌شود. انتقال زنده به دستگاه دیگر به سرویس ارتباطی و signaling سمت سرور نیاز دارد که هنوز به هسته متصل نشده است.</p>
+          <button id="stopRemotePreview" class="secondary-button" type="button" disabled>توقف پیش‌نمایش</button>
+        </div>
+      </section>
       <div class="settings-tool-group avatar-settings-entry">
         <b>آواتار الی</b><small>نمای سه‌بعدی با پلک‌زدن، حالات چهره و حرکت دهان هنگام صحبت</small>
         <button id="openAvatar" class="secondary-button" type="button">دیدن الی</button>
