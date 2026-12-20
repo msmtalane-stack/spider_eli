@@ -805,7 +805,7 @@
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) { say("مرورگر این دستگاه از دوربین پشتیبانی نمی‌کند."); return; }
     try {
-      const resumeAnalysis = Boolean(state.cameraAnalysisEnabled && $("analysisToggle").checked);
+      const resumeAnalysis = Boolean(state.cameraAnalysisEnabled);
       stopCamera();
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       $("cameraVideo").srcObject = stream;
