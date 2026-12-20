@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, handsFreeEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -11,6 +11,7 @@
   if (!Array.isArray(state.avatarMessages)) state.avatarMessages = [];
   if (!Array.isArray(state.memories)) state.memories = [];
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
+  if (typeof state.handsFreeEnabled !== "boolean") state.handsFreeEnabled = false;
   if (typeof state.cameraAnalysisEnabled !== "boolean") state.cameraAnalysisEnabled = false;
   if (typeof state.avatarEnabled !== "boolean") state.avatarEnabled = false;
   if (!Array.isArray(state.hiddenButtons)) state.hiddenButtons = [];
@@ -732,10 +733,21 @@
             if (transcript.trim()) {
               // Ignore speech-recognition echoes of Eli's own spoken answer.
               if (isLikelyEcho(transcript)) continue;
-              // Barge-in: stop Eli's current audio as soon as a distinct user turn is heard.
+              // Hands-free mode waits for the wake word before processing speech.
+              let commandText = transcript.trim();
+              if (state.handsFreeEnabled) {
+                const wake = commandText.match(/(?:^|\\s)(الی|ایلی)(?:[،,\\s]+|$)/i);
+                if (!wake) continue;
+                commandText = commandText.replace(/(?:^|\\s)(الی|ایلی)(?:[،,\\s]+|$)/i, " ").trim();
+                if (!commandText) {
+                  say("جانم؟");
+                  continue;
+                }
+              }
+              // Barge-in: stop Eli current audio as soon as a distinct user turn is heard.
               stopSpeaking();
               listeningWanted = true;
-              current.stop(); updateMic(); ask(transcript); break;
+              current.stop(); updateMic(); ask(commandText); break;
             }
           }
         }
@@ -763,8 +775,14 @@
     $("voiceButton").textContent = listeningWanted ? "■" : "🎙";
   }
   function listenToggle() {
-    if (listeningWanted) { stopListening(); status("گفتار متوقف شد"); }
-    else { listeningWanted = true; startRecognition(); updateMic(); }
+    if (listeningWanted) {
+      state.handsFreeEnabled = false; save();
+      stopListening(); status("گوش‌دادن بدون دکمه خاموش شد");
+    } else {
+      state.handsFreeEnabled = true; save();
+      listeningWanted = true; startRecognition(); updateMic();
+      status("حالت بدون دخالت دست فعال شد؛ برای فرمان، اول بگو «الی»");
+    }
   }
   function getCurrentLocation() {
     if (!navigator.geolocation) {
@@ -1285,4 +1303,10 @@
     }, 2500);
   }
   checkConnection(false);
+  // If hands-free was enabled once and microphone permission was granted, resume listening on app launch.
+  if (state.handsFreeEnabled) {
+    listeningWanted = true;
+    updateMic();
+    setTimeout(() => { if (state.handsFreeEnabled && !document.hidden) startRecognition(); }, 900);
+  }
 })();
