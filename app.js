@@ -520,7 +520,7 @@
     const data = await coreRequest("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies })
+      body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies, useGoogleSearch: /جستجو|سرچ|تحقیق|آخرین|جدیدترین|قیمت امروز|وضعیت فعلی|امروز چه خبر/i.test(message) })
     }, 35000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
@@ -564,8 +564,7 @@
       window.location.assign(url);
       return true;
     }
-    const webSearch = q.match(/^(?:الی )?(?:در گوگل |گوگل )?(?:جستجو کن|سرچ کن) (.+)$/i)
-      || q.match(/^(?:الی )?درباره (.+?) تحقیق کن$/i);
+    const webSearch = q.match(/^(?:الی )?(?:در گوگل |گوگل )?(?:جستجو کن|سرچ کن) (.+)$/i);
     if (webSearch) {
       const term = webSearch[1].trim();
       if (!term) { say("موضوع جستجو را بگو."); return true; }
