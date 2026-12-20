@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -11,6 +11,7 @@
   if (!Array.isArray(state.avatarMessages)) state.avatarMessages = [];
   if (!Array.isArray(state.memories)) state.memories = [];
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
+  if (typeof state.cameraAnalysisEnabled !== "boolean") state.cameraAnalysisEnabled = false;
   if (typeof state.avatarEnabled !== "boolean") state.avatarEnabled = false;
   if (!Array.isArray(state.hiddenButtons)) state.hiddenButtons = [];
   // One-time speech recovery: keep assistant speech independent from UI click sounds.
@@ -79,6 +80,19 @@
     $("eliAvatarScene")?.classList.remove("is-speaking");
     if ($("avatarStatus")) $("avatarStatus").textContent = "الی آماده گفت‌وگو است.";
     if (listeningWanted) startRecognition();
+  }
+  function setVoiceEnabled(enabled) {
+    state.voiceEnabled = Boolean(enabled);
+    save();
+    const control = $("voiceEnabled");
+    if (control) control.checked = state.voiceEnabled;
+    if (!state.voiceEnabled) {
+      stopSpeaking();
+      stopListening();
+      if (avatarRecognition) { const current = avatarRecognition; avatarRecognition = null; try { current.onend = null; current.stop(); } catch (_) {} }
+      if ($("avatarVoiceButton")) { $("avatarVoiceButton").classList.remove("listening"); $("avatarVoiceButton").textContent = "🎙"; }
+      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "پاسخ صوتی خاموش است؛ پاسخ‌ها متنی‌اند.";
+    }
   }
   function persianSpeechText(value) {
     // Keep on-screen answers intact, but speak Persian-only text.
@@ -616,8 +630,17 @@
       return true;
     }
     if (/^(الی )?(دوربین رو ببند|دوربین رو خاموش کن|تصویر رو قطع کن)$/.test(q)) { stopCamera(); say("دوربین خاموش شد."); return true; }
-    if (/^(الی )?(تحلیل زنده رو شروع کن|محیط رو بررسی کن|اطراف رو بررسی کن)$/.test(q)) { if (!stream) { say("اول دوربین رو روشن می‌کنم."); startCamera().then(()=>{ if(stream){$("analysisToggle").checked=true;startVisionLoop();} }); } else { $("analysisToggle").checked=true; startVisionLoop(); } return true; }
-    if (/^(الی )?(تحلیل زنده رو متوقف کن|دیگه نگاه نکن)$/.test(q)) { $("analysisToggle").checked=false; stopVisionLoop(); say("تحلیل تصویر متوقف شد."); return true; }
+    if (/^(الی )?(تحلیل زنده رو شروع کن|تحلیل دوربین رو شروع کن|دوباره محیط رو بررسی کن|محیط رو بررسی کن|اطراف رو بررسی کن)$/.test(q)) {
+      state.cameraAnalysisEnabled = true; save();
+      if (!stream) { say("اول دوربین رو روشن می‌کنم."); startCamera().then(()=>{ if(stream && state.cameraAnalysisEnabled){$("analysisToggle").checked=true;startVisionLoop();} }); }
+      else { $("analysisToggle").checked=true; startVisionLoop(); }
+      return true;
+    }
+    if (/^(الی )?(تحلیل زنده رو متوقف کن|تحلیل دوربین رو متوقف کن|دیگه نگاه نکن|دیگه از دوربین استفاده نکن|نگاه کردن رو متوقف کن)$/.test(q)) {
+      state.cameraAnalysisEnabled = false; save();
+      $("analysisToggle").checked=false; stopVisionLoop(); stopAvatarVision();
+      say("تحلیل دوربین متوقف شد و تا فرمان شروع دوباره، خودکار فعال نمی‌شود."); return true;
+    }
     if (/^(الی )?تنظیمات رو باز کن$/.test(q)) { $("apiUrl").value=state.apiUrl; showPanel(true); say("تنظیمات باز شد."); return true; }
     if (/^(الی )?(موقعیت من کجاست|موقعیتم رو پیدا کن|موقعیت من رو پیدا کن|جی پی اس رو روشن کن)$/.test(q)) {
       pendingAction = { label: "دریافت موقعیت مکانی", run: () => getCurrentLocation() };
@@ -631,8 +654,15 @@
   async function ask(input, destination = "main") {
     const question = String(input || "").trim();
     if (!question || sending) return;
-    if (/^(ساکت شو|قطع صدا|بس کن|خاموش شو)$/i.test(question)) {
-      stopSpeaking(); stopListening(); setMessage("باشه. ساکت می‌مانم."); return;
+    if (/^(الی[، ]*)?(ساکت شو|دیگه با ویس حرف نزن|پاسخ صوتی رو خاموش کن|صداتو قطع کن|قطع صدا|بس کن|خاموش شو)$/i.test(question)) {
+      setVoiceEnabled(false);
+      setMessage("باشه. از این به بعد فقط متنی جواب می‌دهم تا وقتی خودت بگویی «با صدا جواب بده».");
+      return;
+    }
+    if (/^(الی[، ]*)?(با صدا جواب بده|صداتو روشن کن|دوباره با ویس حرف بزن|پاسخ صوتی رو فعال کن|حالت صوتی رو روشن کن)$/i.test(question)) {
+      setVoiceEnabled(true);
+      say("حالت پاسخ صوتی فعال شد.");
+      return;
     }
     if (pendingAction) {
       const decision = question.replace(/[؟?!.،]/g, "").trim();
@@ -775,7 +805,7 @@
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) { say("مرورگر این دستگاه از دوربین پشتیبانی نمی‌کند."); return; }
     try {
-      const resumeAnalysis = Boolean($("analysisToggle").checked);
+      const resumeAnalysis = Boolean(state.cameraAnalysisEnabled && $("analysisToggle").checked);
       stopCamera();
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       $("cameraVideo").srcObject = stream;
@@ -783,10 +813,11 @@
       $("cameraVideo").style.opacity = "1";
       $("cameraPlaceholder").style.opacity = ".0";
       say("دوربین فعال شد. حالا می‌توانی از من بخواهی محیط را بررسی کنم.");
-      if (resumeAnalysis) { $("analysisToggle").checked = true; startVisionLoop(); }
+      if (resumeAnalysis) { state.cameraAnalysisEnabled = true; save(); $("analysisToggle").checked = true; startVisionLoop(); }
     } catch (error) { say("دسترسی دوربین داده نشد: " + error.message, false); }
   }
   function stopCamera() {
+    state.cameraAnalysisEnabled = false; save();
     stopVisionLoop();
     if (stream) stream.getTracks().forEach(track => track.stop());
     stream = null;
@@ -806,7 +837,7 @@
     } catch (error) { say("ثبت تصویر ناموفق بود: " + error.message, false); }
   }
   async function analyzeFrame() {
-    if (!stream || analyzing || sending) return;
+    if (!state.cameraAnalysisEnabled || !stream || analyzing || sending) return;
     analyzing = true;
     $("analysisStatus").textContent = "در حال تحلیل...";
     try {
@@ -826,7 +857,8 @@
   }
   function startVisionLoop() {
     stopVisionLoop();
-    if (!stream) { $("analysisToggle").checked = false; say("برای تحلیل زنده ابتدا دوربین را روشن کن."); return; }
+    if (!state.cameraAnalysisEnabled) { $("analysisToggle").checked = false; return; }
+    if (!stream) { $("analysisToggle").checked = false; state.cameraAnalysisEnabled = false; save(); say("برای تحلیل زنده ابتدا دوربین را روشن کن."); return; }
     $("analysisStatus").textContent = "در انتظار اولین فریم";
     analyzeFrame();
     const interval = Math.max(6000, Number($("analysisInterval").value) || 8000);
@@ -898,7 +930,7 @@
     state.apiUrl = value; save(); showPanel(false); checkConnection(true);
   });
   $("voiceEnabled").checked = state.voiceEnabled;
-  $("voiceEnabled").addEventListener("change", event => { state.voiceEnabled = event.target.checked; save(); if (!state.voiceEnabled) stopSpeaking(); });
+  $("voiceEnabled").addEventListener("change", event => setVoiceEnabled(event.target.checked));
   for (const [id, key] of [["conciseReplies","conciseReplies"],["proactiveStart","proactiveStart"],["appLaunchEnabled","appLaunchEnabled"]]) {
     const control = $(id);
     if (control) { control.checked = state[key] !== false; control.addEventListener("change", event => { state[key] = event.target.checked; save(); }); }
@@ -908,8 +940,9 @@
   $("cameraStop").addEventListener("click", stopCamera);
   $("cameraSwitch").addEventListener("click", () => { facing = facing === "environment" ? "user" : "environment"; startCamera(); });
   $("takePhoto").addEventListener("click", takePhoto);
-  $("analysisToggle").addEventListener("change", event => { if (event.target.checked) startVisionLoop(); else stopVisionLoop(); });
-  $("analysisInterval").addEventListener("change", () => { if ($("analysisToggle").checked) startVisionLoop(); });
+  $("analysisToggle").checked = state.cameraAnalysisEnabled;
+  $("analysisToggle").addEventListener("change", event => { state.cameraAnalysisEnabled = Boolean(event.target.checked); save(); if (state.cameraAnalysisEnabled) startVisionLoop(); else stopVisionLoop(); });
+  $("analysisInterval").addEventListener("change", () => { if (state.cameraAnalysisEnabled && $("analysisToggle").checked) startVisionLoop(); });
   $("backupExport").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob), link = document.createElement("a");
@@ -933,7 +966,7 @@
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.warn("ELI service worker:", error)));
   window.addEventListener("online", () => checkConnection(false));
   window.addEventListener("offline", () => status("بدون اینترنت"));
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { stopVisionLoop(); } else if ($("analysisToggle").checked && stream) startVisionLoop(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { stopVisionLoop(); } else if (state.cameraAnalysisEnabled && $("analysisToggle").checked && stream) startVisionLoop(); });
 
   // ECHO EYE: experimental room-acoustic comparison, not subsurface imaging.
   let echoContext=null, echoStream=null, echoReference=null, echoCameraStream=null, echoVisionBusy=false;
