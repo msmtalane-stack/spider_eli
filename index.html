@@ -175,6 +175,7 @@
           <p>پیش‌نمایش محلی فقط پس از انتخاب صفحه توسط صاحب همان دستگاه نمایش داده می‌شود. انتقال زنده به دستگاه دیگر به سرویس ارتباطی و signaling سمت سرور نیاز دارد که هنوز به هسته متصل نشده است.</p>
           <button id="stopRemotePreview" class="secondary-button" type="button" disabled>توقف پیش‌نمایش</button>
         </div>
+        <button id="openRemoteWorkspace" class="primary-button" type="button">بازکردن صفحه کامل ورودی‌ها</button>
       </section>
       <div class="settings-tool-group avatar-settings-entry">
         <b>آواتار الی</b><small>نمای سه‌بعدی با پلک‌زدن، حالات چهره و حرکت دهان هنگام صحبت</small>
@@ -209,6 +210,33 @@
   </aside>
 
 
+  <section id="remoteInputsWorkspace" class="remote-inputs-workspace hidden" aria-label="ورودی‌های اتصال ELI">
+    <header class="remote-inputs-header">
+      <div><b>ELI · ورودی‌های زنده</b><small id="remoteWorkspaceStatus">در انتظار اتصال مجاز...</small></div>
+      <button id="remoteWorkspaceBack" class="icon-button" type="button">بازگشت</button>
+    </header>
+    <div class="remote-inputs-grid">
+      <article class="remote-input-card remote-screen-card">
+        <div class="remote-input-title"><b>صفحه‌نمایش</b><span>ورودی صفحه</span></div>
+        <div class="remote-input-stage">
+          <video id="remoteIncomingScreen" class="hidden" autoplay playsinline></video>
+          <div id="remoteScreenEmpty" class="remote-input-empty"><strong>▣</strong><b>منتظر دریافت صفحه‌نمایش</b><small>پس از شروع اتصال و تأیید اشتراک صفحه نمایش داده می‌شود.</small></div>
+        </div>
+      </article>
+      <article class="remote-input-card remote-camera-card">
+        <div class="remote-input-title"><b>دوربین</b><span>ورودی دوربین</span></div>
+        <div class="remote-input-stage">
+          <video id="remoteIncomingCamera" class="hidden" autoplay playsinline></video>
+          <div id="remoteCameraEmpty" class="remote-input-empty"><strong>◉</strong><b>منتظر دریافت تصویر دوربین</b><small>پس از اجازه صاحب دستگاه و برقراری اتصال نمایش داده می‌شود.</small></div>
+        </div>
+      </article>
+    </div>
+    <footer class="remote-inputs-footer">
+      <span>فقط ورودی‌هایی نمایش داده می‌شوند که صاحب دستگاه آگاهانه فعال کرده باشد.</span>
+      <button id="remoteWorkspaceDisconnect" class="danger-button" type="button">قطع اتصال</button>
+    </footer>
+  </section>
+
   <aside id="eliAvatarPanel" class="eli-avatar-panel hidden" aria-label="آواتار سه‌بعدی الی">
     <div class="eli-avatar-card">
       <header class="eli-avatar-header"><div><b>ELI · چهره هولوگرافیک</b><small>چهره سه‌بعدی و واکنش‌های الی</small></div><button id="closeAvatar" class="icon-button" type="button" aria-label="بستن آواتار">✕</button></header>
@@ -240,6 +268,6 @@
   </script>
   <script src="./rock3d.js?v=20261215-8"></script>
   <script src="./eli3d.js?v=20261217-3"></script>
-  <script src="./app.js?v=20261221-05" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261221-06" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
