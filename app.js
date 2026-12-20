@@ -87,11 +87,9 @@
     const control = $("voiceEnabled");
     if (control) control.checked = state.voiceEnabled;
     if (!state.voiceEnabled) {
+      // Mute output only. Keep voice input available so the user can say the wake command.
       stopSpeaking();
-      stopListening();
-      if (avatarRecognition) { const current = avatarRecognition; avatarRecognition = null; try { current.onend = null; current.stop(); } catch (_) {} }
-      if ($("avatarVoiceButton")) { $("avatarVoiceButton").classList.remove("listening"); $("avatarVoiceButton").textContent = "🎙"; }
-      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "پاسخ صوتی خاموش است؛ پاسخ‌ها متنی‌اند.";
+      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "پاسخ صوتی خاموش است؛ می‌توانی همچنان فرمان صوتی بدهی.";
     }
   }
   function persianSpeechText(value) {
