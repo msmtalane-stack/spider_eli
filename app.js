@@ -1026,6 +1026,50 @@
   });
   renderRemoteInvites();
 
+  // Full-screen remote inputs workspace. Streams are attached only after an
+  // explicitly authorized WebRTC session emits them.
+  const remoteInputs = { screen: null, camera: null };
+  function remoteInputStatus(message) {
+    const node = $("remoteWorkspaceStatus");
+    if (node) node.textContent = message;
+  }
+  function attachRemoteInput(kind, mediaStream) {
+    if (!["screen","camera"].includes(kind) || !mediaStream) return;
+    remoteInputs[kind] = mediaStream;
+    const video = $(kind === "screen" ? "remoteIncomingScreen" : "remoteIncomingCamera");
+    const empty = $(kind === "screen" ? "remoteScreenEmpty" : "remoteCameraEmpty");
+    if (video) { video.srcObject = mediaStream; video.classList.remove("hidden"); video.play().catch(()=>{}); }
+    if (empty) empty.classList.add("hidden");
+    remoteInputStatus(kind === "screen" ? "ورودی صفحه‌نمایش دریافت شد." : "ورودی دوربین دریافت شد.");
+  }
+  window.eliRemoteAttachStream = attachRemoteInput;
+  window.addEventListener("eli-remote-stream", event => {
+    const detail = event.detail || {};
+    attachRemoteInput(detail.kind, detail.stream);
+  });
+  window.addEventListener("eli-remote-state", event => {
+    remoteInputStatus(String(event.detail?.message || "وضعیت اتصال تغییر کرد."));
+  });
+  $("openRemoteWorkspace")?.addEventListener("click", () => {
+    $("remoteInputsWorkspace")?.classList.remove("hidden");
+    $("settingsPanel")?.classList.add("hidden");
+    remoteInputStatus("در انتظار اتصال مجاز و دریافت ورودی‌ها...");
+  });
+  $("remoteWorkspaceBack")?.addEventListener("click", () => {
+    $("remoteInputsWorkspace")?.classList.add("hidden");
+    showPanel(true);
+  });
+  $("remoteWorkspaceDisconnect")?.addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("eli-remote-disconnect"));
+    Object.values(remoteInputs).forEach(stream => stream?.getTracks?.().forEach(track => track.stop()));
+    remoteInputs.screen = remoteInputs.camera = null;
+    ["remoteIncomingScreen","remoteIncomingCamera"].forEach(id => {
+      const video = $(id); if (video) { video.pause(); video.srcObject = null; video.classList.add("hidden"); }
+    });
+    ["remoteScreenEmpty","remoteCameraEmpty"].forEach(id => $(id)?.classList.remove("hidden"));
+    remoteInputStatus("اتصال قطع شد.");
+  });
+
   $("closeSettings").addEventListener("click", () => showPanel(false));
   $("checkConnection").addEventListener("click", () => checkConnection(true));
   $("saveSettings").addEventListener("click", () => {
