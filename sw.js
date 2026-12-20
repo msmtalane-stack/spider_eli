@@ -1,4 +1,4 @@
-const CACHE = "eli-ninja-hologram-20261217-16";
+const CACHE = "eli-core-upgrade-20261221-01";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./eli3d.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
