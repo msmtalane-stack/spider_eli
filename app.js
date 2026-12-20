@@ -736,9 +736,9 @@
               // Hands-free mode waits for the wake word before processing speech.
               let commandText = transcript.trim();
               if (state.handsFreeEnabled) {
-                const wake = commandText.match(/(?:^|\\s)(الی|ایلی)(?:[،,\\s]+|$)/i);
+                const wake = commandText.match(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i);
                 if (!wake) continue;
-                commandText = commandText.replace(/(?:^|\\s)(الی|ایلی)(?:[،,\\s]+|$)/i, " ").trim();
+                commandText = commandText.replace(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i, " ").trim();
                 if (!commandText) {
                   say("جانم؟");
                   continue;
