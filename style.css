@@ -698,3 +698,26 @@ body::before{
 .echo-camera-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.echo-camera-actions button{flex:1;min-width:105px;font-size:11px;padding:10px 8px}
 .echo-vision-status,.echo-vision-result{margin-top:8px;padding:9px;border-radius:9px;background:#04111d;color:#a9cadd;font-size:11px;line-height:1.8}
 .echo-vision-result{min-height:54px;color:#e2f5ff;white-space:pre-wrap}
+
+
+/* ELI Remote Vision invite manager */
+.remote-connect-entry{border:1px solid #347e9a55;border-radius:13px;padding:12px;background:linear-gradient(135deg,#0b2233,#101b2b)}
+.remote-manager{margin:12px 0;padding:13px;border:1px solid #3c88a966;border-radius:14px;background:#071725;color:#e8f6ff}
+.remote-manager.hidden{display:none}
+.remote-manager-head,.remote-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.remote-manager-head span,.remote-viewer-head span{font-size:10px;color:#83c9df}
+.remote-manager-note,.remote-viewer p{font-size:11px;line-height:1.8;color:#a8c4d6}
+.remote-create-row{display:flex;gap:7px;flex-wrap:wrap}
+.remote-create-row input{flex:1;min-width:130px}
+.remote-create-row button{white-space:nowrap}
+.remote-invite-list{display:grid;gap:7px;margin-top:10px}
+.remote-empty{padding:12px;text-align:center;border:1px dashed #396078;border-radius:10px;color:#8daabc;font-size:11px}
+.remote-invite-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-radius:10px;background:#10283a;border:1px solid #2d526a}
+.remote-invite-item b,.remote-invite-item small{display:block}
+.remote-invite-item small{font-size:10px;color:#8faec1;margin-top:4px}
+.remote-invite-actions{display:flex;gap:5px}
+.remote-invite-actions button{border:1px solid #42657b;border-radius:8px;padding:7px;background:#17384d;color:#e9f8ff;font-size:10px}
+.remote-viewer{margin-top:12px;padding-top:12px;border-top:1px solid #315267}
+#remoteLocalPreview{display:block;width:100%;max-height:230px;aspect-ratio:16/9;object-fit:contain;background:#02080e;border-radius:10px;margin-top:9px}
+.remote-viewer>button{width:100%}
+@media(max-width:420px){.remote-create-row{flex-direction:column}.remote-invite-item{align-items:flex-start;flex-direction:column}.remote-invite-actions{width:100%}.remote-invite-actions button{flex:1}}
