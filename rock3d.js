@@ -31,7 +31,7 @@ function mesh(kind,phi0,phi1,lat=52,lon=84){
  return{pb,nb,ub,sb,ib,count:ix.length,lat,lon,phi0,phi1};
 }
 const start=0,end=Math.PI*2;
-const shell=mesh(0,start,end), strata=[mesh(1,start,end),mesh(2,start,end),mesh(3,start,end),mesh(4,start,end)];
+const shell=mesh(0,start,end), plainShell=mesh(0,start,end), strata=[mesh(1,start,end),mesh(2,start,end),mesh(3,start,end),mesh(4,start,end)];
 const directionMarker=mesh(5,0,Math.PI*2,18,24);
 const anomalyVolume=mesh(6,0,Math.PI*2,28,40);
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
@@ -87,9 +87,9 @@ function render(v,s,y,p,z,angles){
  updateSignalMesh(shell,vals,angleValues);resize();gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
  gl.clearColor(.018,.055,.085,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
  const projection=persp(Math.PI/4,canvas.width/canvas.height,.1,100),view=tr(0,0,-4.65/zoom),rotation=mul(ry(yaw),rx(pitch)),base=mul(view,rotation);
- const stone=(x,y,z,sx,sy,sz,color,alpha=1)=>{const model=mul(base,mul(tr(x,y,z),sc(sx,sy,sz)));draw(shell,model,mul(projection,model),color,false,alpha);};
+ const stone=(x,y,z,sx,sy,sz,color,alpha=1,showSignal=false)=>{const model=mul(base,mul(tr(x,y,z),sc(sx,sy,sz)));draw(showSignal?shell:plainShell,model,mul(projection,model),color,false,alpha);};
  // Four distinct physical stones: main target, one supporting stone, and two side stones.
- stone(0,.12,0,1.08,.78,.91,[.48,.43,.35],1);
+ stone(0,.12,0,1.08,.78,.91,[.48,.43,.35],1,true);
  stone(0,-.88,-.02,1.00,.34,.82,[.37,.39,.35],1);
  stone(-1.22,-.20,.04,.57,.48,.66,[.43,.42,.37],1);
  stone(1.22,-.18,.02,.59,.46,.64,[.39,.42,.39],1);
