@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=20261225-3d-interior-v2">
+  <link rel="stylesheet" href="./style.css?v=20261225-echo-reset-v3">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -113,16 +113,16 @@
       <div class="multi-angle-actions"><button id="multiAngleSkip" type="button" class="secondary-button">رد کردن جهت فعلی</button><button id="multiAngleFinish" type="button" class="primary-button">پایان با جهت‌های موجود</button><button id="multiAngleReset" type="button" class="secondary-button">شروع دوباره اسکن چندجهته</button></div>
     </section>
 
-    <section class="echo-section-view" aria-label="مدل سه‌بعدی چهار سنگ">
-      <div class="echo-advanced-head"><b>۷. مدل سه‌بعدی سنگ‌ها · ELI</b><small>نمای هندسی سه‌بعدی سنگ اصلی، سنگ زیرین و دو سنگ کناری؛ قابل چرخش و بزرگ‌نمایی</small></div>
+    <section class="echo-section-view" aria-label="مدل سه‌بعدی سنگ مورد آزمایش">
+      <div class="echo-advanced-head"><b>۷. مدل سه‌بعدی سنگ مورد آزمایش · ELI</b><small>نمای یک سنگ؛ رنگ فقط اختلاف نسبی پاسخ جهت‌های ثبت‌شده را نشان می‌دهد</small></div>
       <div class="rock-view-modes" aria-label="حالت نمایش پوسته و فضای داخلی"><button id="rockViewTransparent" type="button" class="secondary-button">پوسته شفاف</button><button id="rockViewCutaway" type="button" class="secondary-button">برش پوسته</button><button id="rockViewExploded" type="button" class="secondary-button">جداسازی نمایشی</button></div>
       <div class="rock-toolbar" aria-label="کنترل مدل سه‌بعدی">
         <button id="rockZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
         <button id="rockReset" type="button">بازنشانی نما</button>
         <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
       </div>
-      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی چهار سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">مدل هندسی چهار سنگ نمایش داده می‌شود؛ نشانگرها شدت پاسخ صوتی را نشان می‌دهند.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>سنگ اصلی</span><span>سنگ زیرین</span><span>سنگ کناری چپ</span><span>سنگ کناری راست</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">اطمینان نمایش = پایداری تکرار پالس‌ها؛ نه احتمال وجود ترک یا حفره. مقیاس عمق واقعی از این داده قابل محاسبه نیست.</small>
-      <p>پوسته، فضای خالی و جسم نارنجی اجزای هندسی مستقل برای نمایش مفهومی‌اند. جسم داخلی و جداسازی آن فرضی است و از پالس‌های گوشی تأیید نشده است.</p>
+      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی یک سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">فقط یک سنگ مرجع نمایش داده می‌شود؛ نشانگرها جهت‌های ثبت‌شده را نشان می‌دهند.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>سنگ مورد آزمایش</span><span>جهت‌های ثبت‌شده</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">اطمینان نمایش = پایداری تکرار پالس‌ها؛ نه احتمال وجود ترک یا حفره. مقیاس عمق واقعی از این داده قابل محاسبه نیست.</small>
+      <p>در این نسخه فقط پوسته سنگ نمایش داده می‌شود. بدون حسگر مناسب و داده کالیبره‌شده، نمایش حفره یا جسم داخلی مجاز نیست.</p>
     </section>
 
     </section>
@@ -278,8 +278,8 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./rock3d.js?v=20261225-3d-interior-v2"></script>
+  <script src="./rock3d.js?v=20261225-echo-reset-v3"></script>
   <script src="./eli3d.js?v=20261217-3"></script>
-  <script src="./app.js?v=20261225-3d-interior-v2" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261225-echo-reset-v3" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
