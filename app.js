@@ -1276,12 +1276,13 @@
   let multiAngleIndex=0;
   let multiAngleResults=[];
   const multiAngleCount=5;
+  const hasMeasuredValue=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value));
   function updateMultiAngleUI(message){
     const statusNode=$("multiAngleStatus"),resultsNode=$("multiAngleResults");
     if(statusNode) statusNode.textContent=message||("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را در جای خود نگه دار و یک ثبت ده‌پالسی بگیر.");
     if(resultsNode){
-      resultsNode.textContent=multiAngleResults.some(v=>Number.isFinite(Number(v)))
-        ? "شدت خام ثبت‌شده: "+multiAngleResults.map((x,i)=>Number.isFinite(Number(x))?"جهت "+(i+1)+": "+Number(x).toFixed(4):null).filter(Boolean).join(" | ")
+      resultsNode.textContent=multiAngleResults.some(hasMeasuredValue)
+        ? "سطح خام صدای دریافتی: "+multiAngleResults.map((x,i)=>hasMeasuredValue(x)?"جهت "+(i+1)+": "+Number(x).toFixed(5):null).filter(Boolean).join(" | ")
         : "هنوز اسکن چندجهته‌ای ثبت نشده است.";
     }
   }
@@ -1310,7 +1311,7 @@
     $("echoStatus").textContent="آماده ثبت جهت اول.";
   }
   function finishPartialMultiAngleScan(){
-    const valid=multiAngleResults.filter(v=>Number.isFinite(Number(v)));
+    const valid=multiAngleResults.filter(hasMeasuredValue);
     const count=valid.length;
     multiAngleIndex=multiAngleCount;
     const statusText=count
@@ -1393,7 +1394,7 @@
     $("eaAnomaly").textContent=anomaly;
     $("eaBands").textContent=bands.join(" | ");
     $("eaConfidence").textContent=stability+"٪ پایداری ثبت‌ها";
-    $("eaNotice").textContent="درصد اختلاف اکنون متقارن و محدود به بازه صفر تا ۱۰۰ است؛ پایداری از پراکندگی پنج پالس در هر ثبت محاسبه می‌شود، نه احتمال وجود حفره. بازتاب اتاق، فاصله، زاویه و کنترل خودکار گوشی همچنان روی نتیجه اثر دارند.";
+    $("eaNotice").textContent="این مقایسه فقط اختلاف دو ثبت مرجع و فعلی را در پنجره‌های زمانی نشان می‌دهد؛ پایداری از پراکندگی ده پالس محاسبه می‌شود، نه تکرارپذیری بین روزها و نه احتمال وجود حفره. صدای مستقیم بلندگو و بازتاب محیط از هم جدا نشده‌اند.";
     return {signedMean,absMean,stability,pulseDeltas};
   }
 
@@ -1403,10 +1404,10 @@
   function drawRockSection(values,stability){
     rockLastValues=Array.isArray(values)?values.slice(0,12):Array(12).fill(0);
     rockLastStability=Number(stability)||0;
-    const measuredAngles=multiAngleResults.map(Number).filter(Number.isFinite);
+    const measuredAngles=multiAngleResults.filter(hasMeasuredValue).map(Number);
     const angleMean=measuredAngles.length?measuredAngles.reduce((sum,v)=>sum+v,0)/measuredAngles.length:0;
     // Show modest relative differences; never normalize the strongest reading to full red.
-    const angleDisplay=multiAngleResults.map(v=>Number.isFinite(Number(v))&&angleMean>0?Math.max(0,Math.min(100,50+((Number(v)-angleMean)/angleMean)*50)):null);
+    const angleDisplay=multiAngleResults.map(v=>hasMeasuredValue(v)&&angleMean>0?Math.max(0,Math.min(100,50+((Number(v)-angleMean)/angleMean)*50)):null);
     window.ELIRock3D?.render(rockLastValues,rockLastStability,rockAngle,rockPitch,rockZoom,angleDisplay);
     const bins=$("rockTimeBins");
     if(bins) bins.innerHTML=rockLastValues.map((v,i)=>'<span title="بازه '+(i+1)+' · '+Number(v).toFixed(1)+'٪" style="height:'+Math.max(3,Math.min(100,Number(v)||0))+'%"></span>').join("");
@@ -1466,14 +1467,14 @@
       bands.push(bandNames[k]+": "+(vals.reduce((s,v)=>s+v,0)/Math.max(1,vals.length)).toFixed(0)+"٪ نسبی");
     }
     const clipRate=Number(capture.clipRate)||0;
-    $("eaMulti").textContent=traces.length+" از ۱۰ پالس · میانگین سطح میکروفون "+mean.toFixed(5);
+    $("eaMulti").textContent=traces.length+" از ۱۰ پالس · میانگین RMS پنجره‌های میکروفون "+mean.toFixed(5);
     $("eaChange").textContent="پراکندگی سطح پالس‌ها "+(cv*100).toFixed(1)+"٪";
     $("eaAnomaly").textContent="مکان ناهنجاری قابل تعیین نیست؛ این نمودار فقط زمان را نشان می‌دهد.";
     $("eaBands").textContent=bands.join(" | ");
-    $("eaConfidence").textContent=stability+"٪ تکرارپذیری نسبی سطح صدا";
+    $("eaConfidence").textContent=stability+"٪ ثبات نسبی سطح ده پالس";
     const sampleRate=Number(capture.sampleRate)||0;
     const audioSettings=capture.audioSettings||{};
-    $("eaNotice").textContent="ثبت میکروفون: "+(sampleRate?sampleRate+" Hz":"نرخ نمونه نامشخص")+" · برش سیگنال: "+(clipRate*100).toFixed(2)+"٪ · فاصله و جهت بلندگو/میکروفون، بالش، کنترل خودکار گوشی و بازتاب محیط روی سطح صدا اثر می‌گذارند. این اندازه‌گیری پژواک جداشده، نقشه مکانی، حفره یا عمق سنگ نیست.";
+    $("eaNotice").textContent="نرخ نمونه‌برداری ضبط: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش سیگنال: "+(clipRate*100).toFixed(2)+"٪ · این عدد نرخ ضبط است، نه فرکانس ارسال یا دقت مکانی. فاصله، زاویه، صدای مستقیم بلندگو، بازتاب محیط و پردازش گوشی بر سطح صدا اثر دارند. پژواک از صدای مستقیم جدا نشده؛ بنابراین عمق، حفره یا ساختار داخلی قابل تعیین نیست.";
     return {mean,stability,cv,normalized,clipRate,audioSettings};
   }
   async function echoStage(){
@@ -1496,7 +1497,7 @@
       const result=analyzeSingleEcho(capture);
       const stableCount=capture.motionFlags.filter(Boolean).length;
       $("echoMeterFill").style.width=result.stability+"%";
-      $("echoReadout").textContent="ثبت کامل شد: ۱۰ پالس · "+stableCount+" پالس با پایداری حرکتی تأییدشده · تکرارپذیری نسبی سطح میکروفون "+result.stability+"٪. نمودار فقط زمان را نشان می‌دهد، نه نقاط یا ساختار داخل سنگ. برای مقایسه جهت‌ها فاصله، ارتفاع و جهت گوشی را ثابت نگه دار؛ سنگ را جابه‌جا نکن.";
+      $("echoReadout").textContent="ثبت کامل شد: ۱۰ پالس · "+stableCount+" پالس با ثبات حرکتی تأییدشده · ثبات نسبی سطح ده پالس "+result.stability+"٪. این شاخص تکرارپذیری بین اسکن‌های جداگانه نیست. نمودار فقط زمان را نشان می‌دهد؛ برای مقایسه جهت‌ها فاصله، ارتفاع و جهت گوشی را ثابت نگه دار.";
       multiAngleResults[multiAngleIndex]=result.mean;
       drawRockSection(result.normalized,result.stability);
       if(multiAngleIndex<multiAngleCount-1){
@@ -1504,7 +1505,7 @@
         $("echoStatus").textContent="جهت ثبت شد؛ گوشی را به جهت بعدی دور سنگ بچرخان.";
         updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را دست‌نخورده نگه دار؛ گوشی را حدود ۷۲ درجه دور سنگ بچرخان و فاصله حدود ۳ سانتی‌متر، ارتفاع و جهت بلندگو/میکروفون را ثابت نگه دار.");
       }else{
-        const valid=multiAngleResults.filter(v=>Number.isFinite(Number(v)));
+        const valid=multiAngleResults.filter(hasMeasuredValue);
         const avg=valid.reduce((x,y)=>x+y,0)/Math.max(1,valid.length);
         const min=valid.length?Math.min(...valid):0,max=valid.length?Math.max(...valid):0;
         const complete=valid.length===multiAngleCount;
