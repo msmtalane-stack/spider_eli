@@ -1270,8 +1270,8 @@
     const statusNode=$("multiAngleStatus"),resultsNode=$("multiAngleResults");
     if(statusNode) statusNode.textContent=message||("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را در جای خود نگه دار و یک ثبت ده‌پالسی بگیر.");
     if(resultsNode){
-      resultsNode.textContent=multiAngleResults.length
-        ? "شدت خام ثبت‌شده: "+multiAngleResults.map((x,i)=>"جهت "+(i+1)+": "+Number(x).toFixed(4)).join(" | ")
+      resultsNode.textContent=multiAngleResults.some(v=>Number.isFinite(Number(v)))
+        ? "شدت خام ثبت‌شده: "+multiAngleResults.map((x,i)=>Number.isFinite(Number(x))?"جهت "+(i+1)+": "+Number(x).toFixed(4):null).filter(Boolean).join(" | ")
         : "هنوز اسکن چندجهته‌ای ثبت نشده است.";
     }
   }
