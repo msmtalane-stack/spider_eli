@@ -114,7 +114,7 @@
     </section>
 
     <section class="echo-section-view" aria-label="مدل سه‌بعدی سنگ مورد آزمایش">
-      <div class="echo-advanced-head"><b>۷. نمایش سه‌بعدی مرجع سنگ · ELI</b><small>هندسه پوسته صرفاً نمایشی است؛ رنگ سطح فقط درون‌یابی اختلاف صدای ثبت‌شده از جهت‌هاست، نه تصویر داخل سنگ</small></div>
+      <div class="echo-advanced-head"><b>۷. نمایش سه‌بعدی جسم و سنگ · ELI</b><small>هندسه جسم از تحلیل تصویر دوربین تخمین زده می‌شود؛ داده صوتی فقط نشانگر جهت‌ها را می‌افزاید، نه تصویر داخل سنگ</small></div>
       <div class="rock-view-modes" aria-label="حالت‌های نمایشی پوسته سنگ"><button id="rockViewTransparent" type="button" class="secondary-button">نمای کامل</button><button id="rockViewCutaway" type="button" class="secondary-button">نمای نیمه‌شفاف</button></div>
       <div id="rockSceneCounts" style="margin:10px 0;padding:10px;border:1px solid rgba(95,190,220,.22);border-radius:12px;background:rgba(8,28,42,.55)">
         <small>شکل جسم، وجود سنگ زیر آن و تعداد محتویات فقط از تصویر قابل مشاهده تحلیل می‌شوند. اگر بسته بسته باشد، تعداد سیگارهای داخل آن قابل شمارش نیست و حدس زده نمی‌شود.</small>
@@ -124,8 +124,8 @@
         <button id="rockReset" type="button">بازنشانی نما</button>
         <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
       </div>
-      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی یک سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">فقط یک سنگ مرجع نمایش داده می‌شود؛ نشانگرها جهت‌های ثبت‌شده را نشان می‌دهند.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>پوسته هندسیِ غیرمقیاس و نمایشی</span><span>قرمز/آبی: اختلاف نسبی سطح صدا در جهت‌های ثبت‌شده؛ بدون اطلاعات عمق</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">رنگ‌ها فقط روی سطح بیرونی و بین جهت‌های اندازه‌گیری‌شده درون‌یابی می‌شوند. بخش‌های فاقد داده خالی می‌مانند؛ هیچ جسم، ترک، لایه یا حفره داخلی بازسازی نمی‌شود. مقیاس عمق واقعی موجود نیست.</small>
-      <p>این مدل، شکل واقعی سنگ را از عکس یا حسگر سه‌بعدی استخراج نمی‌کند؛ فقط یک پوسته مرجع برای نمایش داده‌های جهت‌دار است. بازسازی ساختار داخلی به حسگر و کالیبراسیون مستقل نیاز دارد.</p>
+      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی یک سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">فقط یک سنگ مرجع نمایش داده می‌شود؛ نشانگرها جهت‌های ثبت‌شده را نشان می‌دهند.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>هندسه تقریبی جسم از تصویر دوربین</span><span>رنگ سطح: اختلاف نسبی پاسخ تأخیری در جهت‌های ثبت‌شده؛ بدون اطلاعات عمق</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">رنگ‌ها فقط اختلاف پاسخ صوتی را روی سطح بیرونی نشان می‌دهند. شکل جسم و سنگ فقط از بخش‌های قابل مشاهده تصویر تخمین زده می‌شود؛ هیچ عمق واقعی، ترک، لایه یا حفره داخلی از این داده‌ها بازسازی نمی‌شود.</small>
+      <p>این مدل، شکل ظاهری جسم و سنگِ قابل مشاهده را از تصویر دوبعدی به هندسه سه‌بعدی تقریبی تبدیل می‌کند؛ اندازه‌گیری دقیق ابعاد یا بازسازی پشت جسم انجام نمی‌شود. بازسازی ساختار داخلی سنگ به حسگر مستقل و کالیبراسیون معتبر نیاز دارد.</p>
     </section>
 
     </section>
