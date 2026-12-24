@@ -1508,8 +1508,8 @@
       bands.push(bandNames[k]+": "+(vals.reduce((s,v)=>s+v,0)/Math.max(1,vals.length)).toFixed(0)+"٪ نسبی");
     }
     const clipRate=Number(capture.clipRate)||0;
-    $("eaMulti").textContent=traces.length+" از ۱۰ پالس · میانگین RMS پنجره‌های میکروفون "+mean.toFixed(5);
-    $("eaChange").textContent="پراکندگی سطح پالس‌ها "+(cv*100).toFixed(1)+"٪";
+    $("eaMulti").textContent=traces.length+" از ۱۰ پالس · میانگین همبستگی بازگشت تأخیری "+mean.toFixed(5);
+    $("eaChange").textContent="پراکندگی پاسخ تأخیری "+(cv*100).toFixed(1)+"٪";
     $("eaAnomaly").textContent="مکان ناهنجاری قابل تعیین نیست؛ این نمودار فقط زمان را نشان می‌دهد.";
     $("eaBands").textContent=bands.join(" | ");
     $("eaConfidence").textContent=stability+"٪ ثبات نسبی سطح ده پالس";
@@ -1536,7 +1536,7 @@
       if(motionReady)$("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
       const capture=await captureEchoLevel();
       if(!Array.isArray(state.echoScans))state.echoScans=[];
-      state.echoScans.push({timestamp:new Date().toISOString(),angle:multiAngleIndex+1,values:capture.values,traces:capture.traces,motionFlags:capture.motionFlags});
+      state.echoScans.push({timestamp:new Date().toISOString(),angle:multiAngleIndex+1,values:capture.values,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics});
       state.echoScans=state.echoScans.slice(-50);save();
       drawEchoProfile(capture.traces);
       const result=analyzeSingleEcho(capture);
