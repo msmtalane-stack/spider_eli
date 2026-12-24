@@ -1500,13 +1500,29 @@
   function drawRockSection(values,stability){
     rockLastValues=Array.isArray(values)?values.slice(0,12):Array(12).fill(0);
     rockLastStability=Number(stability)||0;
-    const measuredAngles=multiAngleResults.filter(hasMeasuredValue).map(Number);
+    // Never paint raw microphone loudness as an interior anomaly. A direction is
+    // eligible for a surface marker only when several delayed-template candidates
+    // survived basic recording-quality checks. This is still not subsurface imaging.
+    const eligibleDelayed=multiAngleDelayedResults.map((value,index)=>{
+      if(!hasMeasuredValue(value)||Number(value)<=0)return null;
+      const scan=[...(state.echoScans||[])].reverse().find(item=>Number(item.angle)===index+1);
+      if(!scan)return null;
+      const pulses=Array.isArray(scan.pulseDiagnostics)?scan.pulseDiagnostics:[];
+      const diagnostics=Array.isArray(scan.echoMetrics)?scan.echoMetrics:[];
+      const resolved=diagnostics.filter(item=>item&&item.resolved).length;
+      const avgSnr=pulses.length?pulses.reduce((sum,item)=>sum+(Number(item.snrDb)||0),0)/pulses.length:0;
+      const stable=pulses.filter(item=>item&&item.motionStable).length;
+      return resolved>=3&&avgSnr>=6&&stable>=8?Number(value):null;
+    });
+    const measuredAngles=eligibleDelayed.filter(value=>value!==null);
     const angleMean=measuredAngles.length?measuredAngles.reduce((sum,v)=>sum+v,0)/measuredAngles.length:0;
-    // Relative surface indicators are derived from raw received RMS, never delayed correlation.
-    const angleDisplay=multiAngleResults.map(v=>hasMeasuredValue(v)&&angleMean>0?Math.max(0,Math.min(100,50+((Number(v)-angleMean)/angleMean)*50)):null);
+    const angleDisplay=eligibleDelayed.map(value=>value!==null&&angleMean>0
+      ?Math.max(0,Math.min(100,50+((value-angleMean)/angleMean)*50)):null);
     window.ELIRock3D?.render(rockLastValues,rockLastStability,rockAngle,rockPitch,rockZoom,angleDisplay);
     const bins=$("rockTimeBins");
     if(bins) bins.innerHTML=rockLastValues.map((v,i)=>'<span title="بازه '+(i+1)+' · '+Number(v).toFixed(1)+'٪" style="height:'+Math.max(3,Math.min(100,Number(v)||0))+'%"></span>').join("");
+    const label=$("rockAnomalyLabel");
+    if(label&&!measuredAngles.length)label.textContent="هیچ نشانگر تأخیریِ واجد شرایط ثبت نشده است؛ رنگ یا ناحیه داخلی از شدت خام ساخته نمی‌شود.";
   }
   function changeRockZoom(delta){rockZoom=Math.max(.65,Math.min(1.8,rockZoom+delta));drawRockSection(rockLastValues,rockLastStability);}
   function resetRockView(){rockAngle=0;rockPitch=-.18;rockZoom=1;drawRockSection(rockLastValues,rockLastStability);}
