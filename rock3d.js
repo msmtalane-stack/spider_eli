@@ -115,16 +115,16 @@ function render(v,s,y,p,z,angles){
  const stone=(x,y,z,sx,sy,sz,color,alpha=1,showSignal=false)=>{const model=mul(base,mul(tr(x,y,z),sc(sx,sy,sz)));draw(showSignal?shell:plainShell,model,mul(projection,model),color,false,alpha);};
  // Render only camera-confirmed visible geometry; do not invent package contents or hidden stones.
  const showStone=objectModel.stoneVisible===true;
- if(showStone){
-  const stoneScale=objectModel.stoneShape==="flat"?[1.16,.24,.92]:[1.08,.42,.91];
-  const stoneModel=mul(base,mul(tr(0,-.58,0),sc(...stoneScale)));
-  draw(plainShell,stoneModel,mul(projection,stoneModel),[.49,.46,.39]);
- }
  const knownShape=objectModel.shape;
- const objectScale=knownShape==="rectangular"?[.72,.72,.36]:knownShape==="cylindrical"?[.40,.72,.40]:[.58,.62,.52];
- const objectMatrix=mul(base,mul(tr(0,.40,0),sc(...objectScale)));
- if(knownShape==="cylindrical")draw(cigaretteMesh,objectMatrix,mul(projection,objectMatrix),[.10,.35,.55]);
- else draw(packMesh,objectMatrix,mul(projection,objectMatrix),knownShape==="rectangular"?[.10,.35,.55]:[.34,.40,.45]);
+ const hasObject=knownShape!=="unknown";
+ if(hasObject){
+  const objectScale=knownShape==="rectangular"?[.72,.72,.36]:knownShape==="cylindrical"?[.40,.72,.40]:[.58,.62,.52];
+  const objectMatrix=mul(base,mul(tr(0,.40,0),sc(...objectScale)));
+  const packageAlpha=objectModel.packageOpen ? .38 : 1;
+  if(knownShape==="cylindrical")draw(cigaretteMesh,objectMatrix,mul(projection,objectMatrix),[.10,.35,.55],false,packageAlpha);
+  else if(knownShape==="irregular")draw(plainShell,objectMatrix,mul(projection,objectMatrix),[.34,.40,.45],false,packageAlpha);
+  else draw(packMesh,objectMatrix,mul(projection,objectMatrix),[.10,.35,.55],false,packageAlpha);
+ }
  const cigCount=objectModel.cigarettesVisible&&Number.isInteger(objectModel.cigaretteCount)?Math.max(0,Math.min(30,objectModel.cigaretteCount)):0;
  if(cigCount>0){
   const cols=Math.min(5,Math.max(1,cigCount)),rows=Math.ceil(cigCount/cols);
@@ -137,7 +137,11 @@ function render(v,s,y,p,z,angles){
 
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  if(viewMode==="cutaway")gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
- draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],false,viewMode==="cutaway"?.42:.88);
+ if(showStone){
+  const stoneScale=objectModel.stoneShape==="flat"?[1.16,.24,.92]:[1.08,.42,.91];
+  const shellModel=mul(base,mul(tr(0,-.58,0),sc(...stoneScale)));
+  draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],false,viewMode==="cutaway"?.42:.88);
+ }
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
