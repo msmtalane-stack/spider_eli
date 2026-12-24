@@ -748,3 +748,7 @@ body::before{
 .danger-button{border:1px solid #a34a5b;border-radius:10px;background:#6c2638;color:#fff;padding:10px 14px;font:inherit;font-size:11px}
 @media(min-width:760px){.remote-inputs-workspace{padding:24px}.remote-inputs-grid{grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr)}.remote-screen-card .remote-input-stage{min-height:60vh}.remote-camera-card .remote-input-stage{min-height:40vh}}
 @media(max-width:420px){.remote-inputs-footer{align-items:flex-start;flex-direction:column}.remote-inputs-footer button{width:100%}}
+
+/* Partial multi-angle 3D scan controls */
+.multi-angle-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.multi-angle-actions button{flex:1;min-width:145px}
