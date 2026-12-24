@@ -1149,9 +1149,25 @@
       const bytes=new Uint8Array(await blob.arrayBuffer());let binary="";
       for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
       const image={mimeType:blob.type||"image/jpeg",data:btoa(binary)};
-      const data=await coreRequest("/api/vision",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:"این تصویر از دوربین بخش پژواک گرفته شده است. فقط موارد واقعاً قابل مشاهده را توصیف کن؛ اگر سنگ یا جسمی دیده می‌شود ظاهر، بافت، رنگ و ویژگی‌های قابل مشاهده آن را بررسی کن. از روی عکس درباره جنس قطعی، طلا، فلز، حفره یا ساختار داخلی سنگ ادعای قطعی نکن. پاسخ را فارسی و روشن بده.",image,history:[],memories:state.memories.slice(-20),conciseReplies:state.conciseReplies})},45000);
+      const data=await coreRequest("/api/vision",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:"این تصویر برای مدل سه‌بعدی دیداری ECHO EYE است. فقط از خود تصویر استفاده کن و هیچ ویژگی پنهانی را حدس نزن. فقط یک JSON معتبر و بدون Markdown با این کلیدها برگردان: object_label (نام جسم یا null)، shape (یکی از rectangular, cylindrical, irregular, unknown)، package_open (boolean)، cigarettes_visible_count (عدد صحیح فقط اگر تک‌تک سیگارها در تصویر واقعاً قابل شمارش‌اند؛ در غیر این صورت null)، cigarettes_count_confidence (عدد 0 تا 1)، underlying_stone_visible (boolean فقط اگر سنگ زیر جسم واقعاً در تصویر دیده می‌شود)، stone_shape (irregular, round, flat, unknown)، visual_notes (رشته فارسی کوتاه). قوطی سیگار بسته را مستطیلی تشخیص بده، اما از روی بسته بسته تعداد سیگار داخل آن را حدس نزن. اگر جسم یا سنگ پوشیده است، unknown/null بده. هیچ ادعایی درباره داخل سنگ، فلز، کوزه یا حفره نکن.",image,history:[],memories:[],conciseReplies:false})},45000);
       const answer=String(data.reply||"پاسخی دریافت نشد.");
-      $("echoVisionResult").textContent=answer;$("echoVisionStatus").textContent="تحلیل تصویر کامل شد.";
+      let visualModel=null;
+      try{const jsonMatch=answer.match(/\{[\s\S]*\}/);if(jsonMatch)visualModel=JSON.parse(jsonMatch[0]);}catch(_){}
+      if(visualModel&&window.ELIRock3D?.setObjectModel){
+        const shape=String(visualModel.shape||"unknown").toLowerCase();
+        const count=Number.isInteger(visualModel.cigarettes_visible_count)&&visualModel.cigarettes_visible_count>=0?visualModel.cigarettes_visible_count:null;
+        const open=visualModel.package_open===true;
+        window.ELIRock3D.setObjectModel({
+          label:String(visualModel.object_label||"جسم دیده‌شده"),
+          shape:["rectangular","cylindrical","irregular"].includes(shape)?shape:"unknown",
+          packageOpen:open,cigaretteCount:open?count:null,cigarettesVisible:open&&count!==null,
+          stoneVisible:visualModel.underlying_stone_visible===true,
+          stoneShape:String(visualModel.stone_shape||"unknown"),notes:String(visualModel.visual_notes||"")
+        });
+        const countText=open&&count!==null?" · "+count+" سیگارِ قابل مشاهده":open?" · تعداد سیگار قابل شمارش نیست":" · بسته بسته است؛ تعداد داخل قابل مشاهده نیست";
+        $("echoVisionResult").textContent=String(visualModel.object_label||"جسم")+" · شکل: "+shape+countText+" · "+String(visualModel.visual_notes||"");
+      }else{$("echoVisionResult").textContent="تحلیل تصویری دریافت شد، اما مدل ساختاری معتبر نبود. پاسخ خام: "+answer;}
+      $("echoVisionStatus").textContent="تحلیل دیداری پایان یافت؛ فقط ویژگی‌های قابل مشاهده وارد مدل شدند.";
     }catch(error){$("echoVisionStatus").textContent="تحلیل تصویر انجام نشد: "+error.message;}
     finally{echoVisionBusy=false;$("echoAnalyzeImage").disabled=false;}
   }
@@ -1200,47 +1216,72 @@
   }
   async function captureEchoLevel(){
     if(!navigator.mediaDevices?.getUserMedia) throw new Error("دسترسی میکروفون پشتیبانی نمی‌شود.");
-    if(!echoContext) echoContext=new (window.AudioContext||window.webkitAudioContext)();
+    if(!echoContext) echoContext=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
     await echoContext.resume();
-    if(!echoStream) echoStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    const source=echoContext.createMediaStreamSource(echoStream), analyser=echoContext.createAnalyser();
-    // Short analysis windows improve time tracking, but still measure microphone level—not an image or depth.
-    analyser.fftSize=512; analyser.smoothingTimeConstant=0; source.connect(analyser);
-    const buffer=new Float32Array(analyser.fftSize), values=[], traces=[],motionFlags=[];
-    let clippedSamples=0,totalSamples=0;
-    for(let n=0;n<10;n++){
-      $("echoStatus").textContent="گوشی را ثابت نگه دار · آماده‌سازی پالس "+(n+1)+" از ۱۰";
-      const stable=await waitForStablePhone();
-      motionFlags.push(stable);
-      $("echoStatus").textContent=(stable?"گوشی پایدار شد":"حسگر حرکت در دسترس نبود یا گوشی ثابت نشد")+" · ثبت پالس "+(n+1)+" از ۱۰";
-      const osc=echoContext.createOscillator(), gain=echoContext.createGain();
-      const pulseStart=echoContext.currentTime;
-      osc.type="sine"; osc.frequency.setValueAtTime(700,pulseStart);
-      osc.frequency.exponentialRampToValueAtTime(5200,pulseStart+.12);
-      gain.gain.setValueAtTime(.0001,pulseStart);
-      gain.gain.linearRampToValueAtTime(.075,pulseStart+.012);
-      gain.gain.setValueAtTime(.0001,pulseStart+.125);
-      osc.connect(gain); gain.connect(echoContext.destination); osc.start(pulseStart); osc.stop(pulseStart+.13);
-      const trace=[];
-      // Sample the received microphone level at 5 ms intervals for 160 ms.
-      for(let frame=0;frame<32;frame++){
-        analyser.getFloatTimeDomainData(buffer);
-        let sum=0;
-        for(let i=0;i<buffer.length;i++){
-          const sample=buffer[i]; sum+=sample*sample;
-          if(Math.abs(sample)>=.985)clippedSamples++;
-          totalSamples++;
-        }
-        trace.push(Math.sqrt(sum/buffer.length));
-        await new Promise(resolve=>setTimeout(resolve,5));
-      }
-      traces.push(trace);
-      values.push(trace.reduce((sum,v)=>sum+v,0)/Math.max(1,trace.length));
-      await new Promise(resolve=>setTimeout(resolve,220));
+    if(!echoStream) echoStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+    if(!echoContext.createScriptProcessor) throw new Error("ضبط هم‌زمان شکل موج در این مرورگر پشتیبانی نمی‌شود؛ اندازه‌گیری سطح ساده به‌جای آن انجام نمی‌شود.");
+    const source=echoContext.createMediaStreamSource(echoStream),processor=echoContext.createScriptProcessor(4096,1,1),mute=echoContext.createGain();
+    mute.gain.value=0;
+    let recording=false,chunks=[];
+    processor.onaudioprocess=event=>{if(recording)chunks.push(new Float32Array(event.inputBuffer.getChannelData(0)));};
+    source.connect(processor);processor.connect(mute);mute.connect(echoContext.destination);
+    const sr=echoContext.sampleRate,duration=.12,refLength=Math.floor(sr*duration),reference=new Float32Array(refLength);
+    let phase=0;
+    for(let i=0;i<refLength;i++){
+      const t=i/sr,freq=700*Math.pow(5200/700,t/duration);
+      phase+=2*Math.PI*freq/sr;
+      const edge=Math.min(1,i/(sr*.008),(refLength-1-i)/(sr*.012));
+      reference[i]=Math.sin(phase)*Math.max(0,edge)*.55;
     }
-    source.disconnect();
+    const refBuffer=echoContext.createBuffer(1,refLength,sr);refBuffer.getChannelData(0).set(reference);
+    const decimation=4,ref=[];
+    for(let i=0;i<reference.length;i+=decimation)ref.push(reference[i]);
+    const refEnergy=ref.reduce((sum,v)=>sum+v*v,0);
+    function correlate(samples){
+      const signal=[];for(let i=0;i<samples.length;i+=decimation)signal.push(samples[i]);
+      const maxLag=Math.min(signal.length-ref.length,Math.floor(sr*.08/decimation));
+      if(maxLag<1||!refEnergy)return {direct:0,delayed:0,delayMs:null,resolved:false};
+      const scores=new Float32Array(maxLag+1);let directIndex=0,direct=0;
+      for(let lag=0;lag<=maxLag;lag++){
+        let dot=0,energy=0;
+        for(let j=0;j<ref.length;j++){const v=signal[lag+j];dot+=v*ref[j];energy+=v*v;}
+        const score=Math.abs(dot)/Math.sqrt(Math.max(1e-14,energy*refEnergy));
+        scores[lag]=score;if(score>direct){direct=score;directIndex=lag;}
+      }
+      const guard=Math.max(3,Math.ceil(.001*sr/decimation));
+      const stop=Math.min(maxLag,directIndex+Math.ceil(.04*sr/decimation));
+      let delayed=0,delayedIndex=-1;
+      for(let lag=directIndex+guard;lag<=stop;lag++){if(scores[lag]>delayed){delayed=scores[lag];delayedIndex=lag;}}
+      const resolved=delayedIndex>=0&&delayed>=.12&&delayed>=direct*.16;
+      return {direct,delayed:resolved?delayed:0,delayMs:resolved?(delayedIndex-directIndex)*decimation/sr*1000:null,resolved};
+    }
+    const values=[],traces=[],motionFlags=[],echoMetrics=[];let clippedSamples=0,totalSamples=0;
+    try{
+      for(let n=0;n<10;n++){
+        $("echoStatus").textContent="کالیبراسیون شکل موج · آماده‌سازی پالس "+(n+1)+" از ۱۰";
+        const stable=await waitForStablePhone();motionFlags.push(stable);
+        $("echoStatus").textContent="ثبت موج خام و پاسخ همبسته · پالس "+(n+1)+" از ۱۰";
+        chunks=[];recording=true;
+        const player=echoContext.createBufferSource(),gain=echoContext.createGain();
+        player.buffer=refBuffer;gain.gain.value=.20;player.connect(gain);gain.connect(echoContext.destination);
+        player.start(echoContext.currentTime+.04);
+        await new Promise(resolve=>setTimeout(resolve,330));
+        recording=false;try{player.stop();}catch(_){}player.disconnect();gain.disconnect();
+        const length=chunks.reduce((sum,c)=>sum+c.length,0),raw=new Float32Array(length);
+        let offset=0;for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.length;}
+        if(raw.length<refLength+Math.floor(sr*.01))throw new Error("نمونه موج میکروفون ناقص بود؛ پالس را دوباره ثبت کن.");
+        const metric=correlate(raw);echoMetrics.push(metric);values.push(metric.delayed);
+        const trace=[],windowSize=Math.max(1,Math.floor(raw.length/32));
+        for(let k=0;k<32;k++){
+          const lo=k*windowSize,hi=Math.min(raw.length,(k+1)*windowSize);let sum=0;
+          for(let j=lo;j<hi;j++){const v=raw[j];sum+=v*v;if(Math.abs(v)>=.985)clippedSamples++;totalSamples++;}
+          trace.push(hi>lo?Math.sqrt(sum/(hi-lo)):0);
+        }
+        traces.push(trace);await new Promise(resolve=>setTimeout(resolve,180));
+      }
+    }finally{recording=false;try{source.disconnect();processor.disconnect();mute.disconnect();}catch(_){}}
     const settings=echoStream.getAudioTracks?.()[0]?.getSettings?.()||{};
-    return {values,traces,motionFlags,clipRate:totalSamples?clippedSamples/totalSamples:0,sampleRate:echoContext.sampleRate,audioSettings:settings};
+    return {values,traces,motionFlags,echoMetrics,clipRate:totalSamples?clippedSamples/totalSamples:0,sampleRate:sr,audioSettings:settings};
   }
   function drawEchoProfile(traces){
     const canvas=$("echoProfile"); if(!canvas) return;
@@ -1474,7 +1515,11 @@
     $("eaConfidence").textContent=stability+"٪ ثبات نسبی سطح ده پالس";
     const sampleRate=Number(capture.sampleRate)||0;
     const audioSettings=capture.audioSettings||{};
-    $("eaNotice").textContent="نرخ نمونه‌برداری ضبط: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش سیگنال: "+(clipRate*100).toFixed(2)+"٪ · این عدد نرخ ضبط است، نه فرکانس ارسال یا دقت مکانی. فاصله، زاویه، صدای مستقیم بلندگو، بازتاب محیط و پردازش گوشی بر سطح صدا اثر دارند. پژواک از صدای مستقیم جدا نشده؛ بنابراین عمق، حفره یا ساختار داخلی قابل تعیین نیست.";
+    const metrics=Array.isArray(capture.echoMetrics)?capture.echoMetrics:[];
+    const resolved=metrics.filter(item=>item&&item.resolved);
+    const avgDirect=metrics.length?metrics.reduce((sum,item)=>sum+(Number(item.direct)||0),0)/metrics.length:0;
+    const avgDelay=resolved.length?resolved.reduce((sum,item)=>sum+Number(item.delayMs||0),0)/resolved.length:null;
+    $("eaNotice").textContent="نرخ نمونه‌برداری: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش: "+(clipRate*100).toFixed(2)+"٪ · همبستگی مسیر مستقیم میانگین "+avgDirect.toFixed(3)+" · بازگشت تأخیریِ کاندیدا در "+resolved.length+" از "+metrics.length+" پالس"+(avgDelay===null?"":" · تأخیر نسبی میانگین "+avgDelay.toFixed(2)+" ms")+". این جداسازی نرم‌افزاری قطعی نیست؛ بازتاب‌های نزدیک ممکن است با صدای مستقیم هم‌پوشانی داشته باشند. بدون کالیبراسیون آکوستیکی و مبدل جداگانه، عمق یا ساختار داخل سنگ قابل تعیین نیست.";
     return {mean,stability,cv,normalized,clipRate,audioSettings};
   }
   async function echoStage(){
@@ -1497,7 +1542,8 @@
       const result=analyzeSingleEcho(capture);
       const stableCount=capture.motionFlags.filter(Boolean).length;
       $("echoMeterFill").style.width=result.stability+"%";
-      $("echoReadout").textContent="ثبت کامل شد: ۱۰ پالس · "+stableCount+" پالس با ثبات حرکتی تأییدشده · ثبات نسبی سطح ده پالس "+result.stability+"٪. این شاخص تکرارپذیری بین اسکن‌های جداگانه نیست. نمودار فقط زمان را نشان می‌دهد؛ برای مقایسه جهت‌ها فاصله، ارتفاع و جهت گوشی را ثابت نگه دار.";
+      const resolvedCount=(capture.echoMetrics||[]).filter(item=>item&&item.resolved).length;
+      $("echoReadout").textContent="ثبت کامل شد: ۱۰ پالس · "+stableCount+" پالس با ثبات حرکتی · "+resolvedCount+" بازگشت تأخیریِ قابل تفکیک به‌صورت کاندیدا. مسیر مستقیم با همبستگی شناسایی و از جست‌وجوی بازگشت‌های دیرتر کنار گذاشته شد؛ این جداسازی قطعی نیست و بازتاب نزدیک می‌تواند با مسیر مستقیم هم‌پوشانی داشته باشد. هیچ عمق یا جسم داخلی از این عدد نتیجه نمی‌شود.";
       multiAngleResults[multiAngleIndex]=result.mean;
       drawRockSection(result.normalized,result.stability);
       if(multiAngleIndex<multiAngleCount-1){
