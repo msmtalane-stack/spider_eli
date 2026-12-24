@@ -1502,7 +1502,7 @@
       if(multiAngleIndex<multiAngleCount-1){
         multiAngleIndex++;
         $("echoStatus").textContent="جهت ثبت شد؛ گوشی را به جهت بعدی دور سنگ بچرخان.";
-        updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را دست‌نخورده نگه دار؛ گوشی را حدود ۷۲ درجه دور آن بچرخان و دوباره یک ثبت ده‌پالسی انجام بده.");
+        updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را دست‌نخورده نگه دار؛ گوشی را حدود ۷۲ درجه دور سنگ بچرخان و فاصله حدود ۳ سانتی‌متر، ارتفاع و جهت بلندگو/میکروفون را ثابت نگه دار.");
       }else{
         const valid=multiAngleResults.filter(v=>Number.isFinite(Number(v)));
         const avg=valid.reduce((x,y)=>x+y,0)/Math.max(1,valid.length);
