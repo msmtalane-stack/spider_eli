@@ -117,15 +117,21 @@ function render(v,s,y,p,z,angles){
  const showStone=objectModel.stoneVisible===true;
  const knownShape=objectModel.shape;
  const hasObject=knownShape!=="unknown";
- const objectScale=knownShape==="rectangular"?[.72,.72,.36]:knownShape==="cylindrical"?[.40,.72,.40]:[.58,.62,.52];
- const objectMatrix=mul(base,mul(tr(0,.40,0),sc(...objectScale)));
+ const objectBox=objectModel.objectBox&&typeof objectModel.objectBox==="object"?objectModel.objectBox:null;
+ const boxNum=(key,fallback)=>objectBox&&Number.isFinite(Number(objectBox[key]))?Math.max(0,Math.min(1,Number(objectBox[key]))):fallback;
+ const boxW=boxNum("width",knownShape==="rectangular"?.46:knownShape==="cylindrical"?.25:.36);
+ const boxH=boxNum("height",knownShape==="rectangular"?.56:.58);
+ const boxX=boxNum("x",.27),boxY=boxNum("y",.20);
+ const objectX=(boxX+boxW/2-.5)*1.55,objectY=.72-(boxY+boxH/2)*1.05;
+ const objectScale=knownShape==="rectangular"?[Math.max(.22,boxW*1.55),Math.max(.28,boxH*1.18),Math.max(.18,boxW*.78)]:knownShape==="cylindrical"?[Math.max(.18,boxW*.82),Math.max(.28,boxH*1.18),Math.max(.18,boxW*.82)]:[Math.max(.22,boxW*1.3),Math.max(.25,boxH*1.05),Math.max(.2,boxW*1.15)];
+ const objectMatrix=mul(base,mul(tr(objectX,objectY,0),sc(...objectScale)));
  const cigCount=objectModel.cigarettesVisible&&Number.isInteger(objectModel.cigaretteCount)?Math.max(0,Math.min(30,objectModel.cigaretteCount)):0;
  // Draw only visibly counted contents, then overlay an open package translucently.
  if(cigCount>0){
   const cols=Math.min(5,Math.max(1,cigCount)),rows=Math.ceil(cigCount/cols);
   for(let i=0;i<cigCount;i++){
-   const col=i%cols,row=Math.floor(i/cols),x=(col-(cols-1)/2)*.115,y=.40+(row-(rows-1)/2)*.10,z=.02;
-   const cm=mul(base,mul(tr(x,y,z),mul(ry(.04),sc(.035,.31,.035))));
+   const col=i%cols,row=Math.floor(i/cols),x=objectX+(col-(cols-1)/2)*Math.max(.035,objectScale[0]*.24),y=objectY+(row-(rows-1)/2)*Math.max(.035,objectScale[1]*.16),z=.025;
+   const cm=mul(base,mul(tr(x,y,z),mul(ry(.04),sc(Math.max(.018,objectScale[0]*.045),Math.max(.12,objectScale[1]*.42),Math.max(.018,objectScale[0]*.045)))));
    draw(cigaretteMesh,cm,mul(projection,cm),[.83,.78,.63]);
   }
  }
@@ -140,8 +146,11 @@ function render(v,s,y,p,z,angles){
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  if(viewMode==="cutaway")gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
  if(showStone){
-  const stoneScale=objectModel.stoneShape==="flat"?[1.16,.24,.92]:[1.08,.42,.91];
-  const shellModel=mul(base,mul(tr(0,-.58,0),sc(...stoneScale)));
+  const stoneBox=objectModel.stoneBox&&typeof objectModel.stoneBox==="object"?objectModel.stoneBox:null;
+  const sbn=(key,fallback)=>stoneBox&&Number.isFinite(Number(stoneBox[key]))?Math.max(0,Math.min(1,Number(stoneBox[key]))):fallback;
+  const sw=sbn("width",.72),sh=sbn("height",.38),sx=(sbn("x",.14)+sw/2-.5)*1.55,sy=.72-(sbn("y",.50)+sh/2)*1.05;
+  const stoneScale=objectModel.stoneShape==="flat"?[Math.max(.5,sw*1.55),Math.max(.14,sh*.9),.92]:[Math.max(.5,sw*1.55),Math.max(.24,sh*1.15),.91];
+  const shellModel=mul(base,mul(tr(sx,sy,0),sc(...stoneScale)));
   draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],false,viewMode==="cutaway"?.42:.88);
  }
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
