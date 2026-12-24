@@ -52,7 +52,7 @@
     <section id="echoWorkspace" class="tool-workspace hidden" aria-label="فضای کاری پژواک سنگ">
       <div class="workspace-header">
         <button id="echoWorkspaceBack" class="secondary-button" type="button">بازگشت به تنظیمات</button>
-        <div><b>پژواک سنگ</b><small>نسخه فعلی پنج‌پژواکی · مستقل از چت و اسکنر جدید</small></div>
+        <div><b>پژواک سنگ</b><small>ثبت ده‌پالسی چندجهته · مستقل از چت و اسکنر جدید</small></div>
       </div>
       <section class="echo-camera-card" aria-label="دوربین و تحلیل تصویری پژواک">
         <div class="echo-camera-head"><b>چشم تصویری پژواک</b><small>تصویر زنده برای بررسی دیداری توسط الی</small></div>
@@ -69,15 +69,15 @@
         <div id="echoVisionResult" class="echo-vision-result" aria-live="polite">نتیجه تحلیل تصویری اینجا نمایش داده می‌شود.</div>
       </section>
     <section class="echo-panel" aria-label="آزمایش پژواک ECHO EYE">
-      <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>ثبت پنج‌پالس با کنترل لرزش گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
-      <p class="echo-warning">این آزمایش فقط اختلاف بازتاب صوتی و پایداری ثبت‌ها را می‌سنجد؛ درصد اختلاف، درصد طلا/فلز یا احتمال وجود معدن نیست و ساختار داخلی سنگ را نشان نمی‌دهد.</p>
+      <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>ثبت ده‌پالس متوالی با کنترل لرزش گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
+      <p class="echo-warning">این آزمایش فقط شدت و پایداری پاسخ صوتی ده پالس را در پنج جهت ثبت می‌کند؛ درصد اختلاف، درصد طلا/فلز یا احتمال وجود معدن نیست و ساختار داخلی سنگ را نشان نمی‌دهد.</p>
       <div class="echo-steps">
-        <button id="echoBaseline" class="secondary-button">۱ · ثبت مرجع</button>
-        <button id="echoTarget" class="secondary-button">۲ · ثبت حالت جسم</button>
+        <button id="echoBaseline" class="secondary-button">شروع ثبت ده‌پالسی</button>
+        <button id="echoTarget" class="secondary-button">مرحله دوم لازم نیست</button>
       </div>
-      <div class="echo-readout" id="echoReadout">گوشی را روبه‌روی سنگ در جای ثابت نگه دار. الی پیش از هر پالس، با حسگر حرکت پایداری گوشی را بررسی می‌کند؛ سپس ثبت مرجع و ثبت دوم را در همان زاویه بگیر.</div>
+      <div class="echo-readout" id="echoReadout">گوشی را روبه‌روی سنگ ثابت نگه دار. الی ده پالس متوالی می‌فرستد و پاسخ میکروفون و پایداری گوشی را برای هر پالس ثبت می‌کند؛ سنگ را جابه‌جا نکن.</div>
       <div class="echo-meter"><span id="echoMeterFill"></span></div>
-      <div class="echo-profile-wrap"><small>نمایه تقریبی اختلاف پنج پالس</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار اختلاف پنج پالس صوتی"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
+      <div class="echo-profile-wrap"><small>نمایه زمانی ده پالس</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار پاسخ ده پالس صوتی"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
       <small id="echoStatus">برای شروع، یکی از دو مرحله را لمس کن و اجازه میکروفون بده.</small>
     </section>
 \n
@@ -103,13 +103,13 @@
         <article><b>۵. مقایسه لایه‌ها</b><strong id="eaBands">—</strong><small>مقایسه سه بخش زمانی سیگنال</small></article>
         <article><b>۶. پایداری ثبت‌ها</b><strong id="eaConfidence">—</strong><small>پایداری پنج پالس در هر ثبت؛ نه احتمال وجود حفره</small></article>
       </div>
-      <p id="eaNotice">ابتدا سنگ را در موقعیت ثابت بگذار و «ثبت مرجع» را بگیر؛ سپس سنگ را بدون جابه‌جایی گوشی بردار و «ثبت حالت دوم» را بگیر.</p>
+      <p id="eaNotice">در هر جهت، سنگ را دست‌نخورده نگه دار و یک ثبت ده‌پالسی بگیر. برای پوشش چندجهته، گوشی را پیرامون سنگ بچرخان.</p>
     </section>
 
 
     <section class="echo-section-view" aria-label="اسکن چندجهته سنگ">
-      <div class="echo-advanced-head"><b>اسکن چندجهته · نقشه پاسخ صوتی</b><small>۵ جهت؛ در هر جهت دو ثبت پنج‌پالسی</small></div>
-      <p id="multiAngleStatus">جهت ۱ از ۵ · گوشی را در فاصله و ارتفاع ثابت روبه‌روی سنگ نگه دار. ابتدا با سنگ ثبت بگیر، سپس سنگ را بردار و ثبت دوم را انجام بده.</p>
+      <div class="echo-advanced-head"><b>اسکن چندجهته · نقشه پاسخ صوتی</b><small>۵ جهت؛ در هر جهت یک ثبت ده‌پالسی</small></div>
+      <p id="multiAngleStatus">جهت ۱ از ۵ · گوشی را در فاصله و ارتفاع ثابت روبه‌روی سنگ نگه دار. در هر جهت فقط یک ثبت ده‌پالسی بگیر؛ سنگ را برندار.</p>
       <div id="multiAngleResults" aria-live="polite">هنوز اسکن چندجهته‌ای ثبت نشده است.</div>
       <button id="multiAngleReset" type="button" class="secondary-button">شروع دوباره اسکن چندجهته</button>
     </section>
@@ -280,6 +280,6 @@
   </script>
   <script src="./rock3d.js?v=20261224-3d2"></script>
   <script src="./eli3d.js?v=20261217-3"></script>
-  <script src="./app.js?v=20261221-06" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261225-10pulse" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
