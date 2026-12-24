@@ -1398,6 +1398,7 @@
     if(mapCtx)mapCtx.clearRect(0,0,map.width,map.height);
     ["eaMulti","eaChange","eaAnomaly","eaBands","eaConfidence"].forEach(id=>{const node=$(id);if(node)node.textContent="در انتظار ثبت جدید";});
     const notice=$("eaNotice");if(notice)notice.textContent="داده‌های آزمایش قبلی پاک شد. نتایج فقط پس از ثبت پالس‌های آزمایش جدید نمایش داده می‌شوند.";
+    const diagnostics=$("eaDiagnostics");if(diagnostics)diagnostics.textContent="پس از ثبت جهت اول، جزئیات هر پالس اینجا نمایش داده می‌شود.";
     const meter=$("echoMeterFill");if(meter)meter.style.width="0%";
     const bins=$("rockTimeBins");if(bins)bins.innerHTML="";
     drawRockSection(rockLastValues,rockLastStability);
