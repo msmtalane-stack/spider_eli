@@ -1,4 +1,4 @@
-const CACHE = "eli-echo-calibration-20261225-01";
+const CACHE = "eli-echo-calibration-20261225-02";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./rock3d.js", "./eli3d.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
