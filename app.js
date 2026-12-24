@@ -1204,33 +1204,43 @@
     await echoContext.resume();
     if(!echoStream) echoStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const source=echoContext.createMediaStreamSource(echoStream), analyser=echoContext.createAnalyser();
-    analyser.fftSize=2048; analyser.smoothingTimeConstant=0; source.connect(analyser);
+    // Short analysis windows improve time tracking, but still measure microphone level—not an image or depth.
+    analyser.fftSize=512; analyser.smoothingTimeConstant=0; source.connect(analyser);
     const buffer=new Float32Array(analyser.fftSize), values=[], traces=[],motionFlags=[];
+    let clippedSamples=0,totalSamples=0;
     for(let n=0;n<10;n++){
       $("echoStatus").textContent="گوشی را ثابت نگه دار · آماده‌سازی پالس "+(n+1)+" از ۱۰";
       const stable=await waitForStablePhone();
       motionFlags.push(stable);
       $("echoStatus").textContent=(stable?"گوشی پایدار شد":"حسگر حرکت در دسترس نبود یا گوشی ثابت نشد")+" · ثبت پالس "+(n+1)+" از ۱۰";
       const osc=echoContext.createOscillator(), gain=echoContext.createGain();
-      osc.type="sine"; osc.frequency.setValueAtTime(900,echoContext.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(4200,echoContext.currentTime+.16);
-      gain.gain.setValueAtTime(.0001,echoContext.currentTime);
-      gain.gain.linearRampToValueAtTime(.10,echoContext.currentTime+.015);
-      gain.gain.setValueAtTime(.0001,echoContext.currentTime+.16);
-      osc.connect(gain); gain.connect(echoContext.destination); osc.start(); osc.stop(echoContext.currentTime+.17);
+      const pulseStart=echoContext.currentTime;
+      osc.type="sine"; osc.frequency.setValueAtTime(700,pulseStart);
+      osc.frequency.exponentialRampToValueAtTime(5200,pulseStart+.12);
+      gain.gain.setValueAtTime(.0001,pulseStart);
+      gain.gain.linearRampToValueAtTime(.075,pulseStart+.012);
+      gain.gain.setValueAtTime(.0001,pulseStart+.125);
+      osc.connect(gain); gain.connect(echoContext.destination); osc.start(pulseStart); osc.stop(pulseStart+.13);
       const trace=[];
-      for(let frame=0;frame<20;frame++){
+      // Sample the received microphone level at 5 ms intervals for 160 ms.
+      for(let frame=0;frame<32;frame++){
         analyser.getFloatTimeDomainData(buffer);
         let sum=0;
-        for(let i=0;i<buffer.length;i++) sum+=buffer[i]*buffer[i];
+        for(let i=0;i<buffer.length;i++){
+          const sample=buffer[i]; sum+=sample*sample;
+          if(Math.abs(sample)>=.985)clippedSamples++;
+          totalSamples++;
+        }
         trace.push(Math.sqrt(sum/buffer.length));
-        await new Promise(resolve=>setTimeout(resolve,20));
+        await new Promise(resolve=>setTimeout(resolve,5));
       }
       traces.push(trace);
-      values.push(trace.reduce((sum,v)=>sum+v,0)/trace.length);
-      await new Promise(resolve=>setTimeout(resolve,180));
+      values.push(trace.reduce((sum,v)=>sum+v,0)/Math.max(1,trace.length));
+      await new Promise(resolve=>setTimeout(resolve,220));
     }
-    source.disconnect(); return {values,traces,motionFlags};
+    source.disconnect();
+    const settings=echoStream.getAudioTracks?.()[0]?.getSettings?.()||{};
+    return {values,traces,motionFlags,clipRate:totalSamples?clippedSamples/totalSamples:0,sampleRate:echoContext.sampleRate,audioSettings:settings};
   }
   function drawEchoProfile(traces){
     const canvas=$("echoProfile"); if(!canvas) return;
@@ -1281,6 +1291,9 @@
     multiAngleResults=[];
     echoReference=null;
     echoAdvancedReference=null;
+    // A fresh run starts with a genuinely empty result set; old scans remain only in backups if exported.
+    state.echoScans=[];
+    save();
     rockLastValues=Array(12).fill(0);
     rockLastStability=0;
     const profile=$("echoProfile");
@@ -1393,7 +1406,7 @@
     const measuredAngles=multiAngleResults.map(Number).filter(Number.isFinite);
     const angleMean=measuredAngles.length?measuredAngles.reduce((sum,v)=>sum+v,0)/measuredAngles.length:0;
     // Show modest relative differences; never normalize the strongest reading to full red.
-    const angleDisplay=multiAngleResults.map(v=>Number.isFinite(Number(v))&&angleMean>0?Math.max(0,Math.min(100,50+((Number(v)-angleMean)/angleMean)*100)):null);
+    const angleDisplay=multiAngleResults.map(v=>Number.isFinite(Number(v))&&angleMean>0?Math.max(0,Math.min(100,50+((Number(v)-angleMean)/angleMean)*50)):null);
     window.ELIRock3D?.render(rockLastValues,rockLastStability,rockAngle,rockPitch,rockZoom,angleDisplay);
     const bins=$("rockTimeBins");
     if(bins) bins.innerHTML=rockLastValues.map((v,i)=>'<span title="بازه '+(i+1)+' · '+Number(v).toFixed(1)+'٪" style="height:'+Math.max(3,Math.min(100,Number(v)||0))+'%"></span>').join("");
@@ -1434,22 +1447,34 @@
       });
       map.push(count?total/count:0);
     }
-    const peak=Math.max(1e-8,...map), normalized=map.map(v=>v/peak*100);
-    drawRockSection(normalized,stability);
+    // Bars are relative time windows only. They are never mapped to positions inside the rock.
+    const peak=Math.max(1e-8,...map), normalized=map.map(v=>Math.max(0,Math.min(100,v/peak*100)));
+    drawRockSection(Array(12).fill(0),stability);
     const canvas=$("eaMap"),ctx=canvas&&canvas.getContext("2d");
-    if(ctx){ctx.clearRect(0,0,canvas.width,canvas.height);normalized.forEach((v,i)=>{ctx.fillStyle="hsl("+(190-v*1.5)+",75%,55%)";ctx.fillRect(i*25+2,100-v*.7,20,v*.7);});}
-    const sorted=normalized.map((v,i)=>({v,i})).sort((x,y)=>y.v-x.v);
-    const anomaly=sorted[0]&&sorted[0].v>0?"بازه زمانی "+(sorted[0].i+1)+" از ۱۲":"سیگنال قابل اتکا ثبت نشد";
-    const bandNames=["ابتدای ثبت","میانه ثبت","انتهای ثبت"],bands=[];
-    for(let k=0;k<3;k++){const vals=normalized.slice(k*4,(k+1)*4);bands.push(bandNames[k]+": "+(vals.reduce((s,v)=>s+v,0)/Math.max(1,vals.length)).toFixed(0)+"٪");}
-    $("eaMulti").textContent+="";
-    $("eaMulti").textContent=traces.length+" از ۱۰ پالس · میانگین شدت "+mean.toFixed(4);
-    $("eaChange").textContent="پراکندگی پالس‌ها "+(cv*100).toFixed(1)+"٪";
-    $("eaAnomaly").textContent=anomaly;
+    if(ctx){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      map.forEach((v,i)=>{
+        const level=peak>1e-8?Math.max(0,Math.min(100,v/peak*100)):0;
+        const h=level*.7;
+        ctx.fillStyle="#4aa9c5";
+        ctx.fillRect(i*25+2,100-h,20,h);
+      });
+    }
+    const bandNames=["ابتدای بازه زمانی","میانه بازه زمانی","انتهای بازه زمانی"],bands=[];
+    for(let k=0;k<3;k++){
+      const vals=normalized.slice(k*4,(k+1)*4);
+      bands.push(bandNames[k]+": "+(vals.reduce((s,v)=>s+v,0)/Math.max(1,vals.length)).toFixed(0)+"٪ نسبی");
+    }
+    const clipRate=Number(capture.clipRate)||0;
+    $("eaMulti").textContent=traces.length+" از ۱۰ پالس · میانگین سطح میکروفون "+mean.toFixed(5);
+    $("eaChange").textContent="پراکندگی سطح پالس‌ها "+(cv*100).toFixed(1)+"٪";
+    $("eaAnomaly").textContent="مکان ناهنجاری قابل تعیین نیست؛ این نمودار فقط زمان را نشان می‌دهد.";
     $("eaBands").textContent=bands.join(" | ");
-    $("eaConfidence").textContent=stability+"٪ پایداری نسبی ده پالس";
-    $("eaNotice").textContent="این خروجی فقط الگوی زمانی صدای دریافتی در همین ثبت را خلاصه می‌کند. بدون حسگر موج‌بر/فراصوت و کالیبراسیون، از آن نمی‌توان وجود کوزه، حفره یا عمق داخل سنگ را نتیجه گرفت.";
-    return {mean,stability,cv,normalized};
+    $("eaConfidence").textContent=stability+"٪ تکرارپذیری نسبی سطح صدا";
+    const sampleRate=Number(capture.sampleRate)||0;
+    const audioSettings=capture.audioSettings||{};
+    $("eaNotice").textContent="ثبت میکروفون: "+(sampleRate?sampleRate+" Hz":"نرخ نمونه نامشخص")+" · برش سیگنال: "+(clipRate*100).toFixed(2)+"٪ · فاصله و جهت بلندگو/میکروفون، بالش، کنترل خودکار گوشی و بازتاب محیط روی سطح صدا اثر می‌گذارند. این اندازه‌گیری پژواک جداشده، نقشه مکانی، حفره یا عمق سنگ نیست.";
+    return {mean,stability,cv,normalized,clipRate,audioSettings};
   }
   async function echoStage(){
     if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";return;}
@@ -1466,7 +1491,7 @@
       const result=analyzeSingleEcho(capture);
       const stableCount=capture.motionFlags.filter(Boolean).length;
       $("echoMeterFill").style.width=result.stability+"%";
-      $("echoReadout").textContent="ثبت کامل شد: ۱۰ پالس · "+stableCount+" پالس با پایداری حرکتی تأییدشده · پایداری نسبی سیگنال "+result.stability+"٪. سنگ جابه‌جا نشده و ثبت مرجعِ برداشتن سنگ لازم نیست.";
+      $("echoReadout").textContent="ثبت کامل شد: ۱۰ پالس · "+stableCount+" پالس با پایداری حرکتی تأییدشده · تکرارپذیری نسبی سطح میکروفون "+result.stability+"٪. نمودار فقط زمان را نشان می‌دهد، نه نقاط یا ساختار داخل سنگ. برای مقایسه جهت‌ها فاصله، ارتفاع و جهت گوشی را ثابت نگه دار؛ سنگ را جابه‌جا نکن.";
       multiAngleResults[multiAngleIndex]=result.mean;
       drawRockSection(result.normalized,result.stability);
       if(multiAngleIndex<multiAngleCount-1){
