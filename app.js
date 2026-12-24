@@ -1282,7 +1282,26 @@
     $("echoReadout").textContent="اسکن چندجهته از نو آماده است؛ برای هر جهت فقط یک ثبت ده‌پالسی لازم است.";
     $("echoStatus").textContent="آماده ثبت جهت اول.";
   }
+  function finishPartialMultiAngleScan(){
+    const valid=multiAngleResults.filter(v=>Number.isFinite(Number(v)));
+    const count=valid.length;
+    const statusText=count
+      ? "اسکن با "+count+" جهت ثبت‌شده پایان یافت. بخش‌های فاقد اندازه‌گیری در مدل سه‌بعدی نامشخص می‌مانند؛ هیچ داده‌ای برای آن‌ها حدس زده نمی‌شود."
+      : "اسکن بدون داده جهت‌دار پایان یافت؛ مدل فقط هندسه نمایشی سنگ‌ها را نشان می‌دهد.";
+    $("echoStatus").textContent=statusText;
+    updateMultiAngleUI(statusText);
+    drawRockSection(rockLastValues,rockLastStability);
+  }
+  function skipMultiAngleDirection(){
+    if(multiAngleIndex>=multiAngleCount)return;
+    multiAngleIndex++;
+    if(multiAngleIndex>=multiAngleCount){finishPartialMultiAngleScan();return;}
+    updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · جهت قبلی رد شد؛ فقط در صورت دسترسی ثبت بگیر یا اسکن را با داده‌های فعلی پایان بده.");
+    $("echoStatus").textContent="جهت فعلی رد شد؛ داده‌ای برای آن ثبت نمی‌شود.";
+  }
   $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);
+  $("multiAngleSkip")?.addEventListener("click",skipMultiAngleDirection);
+  $("multiAngleFinish")?.addEventListener("click",finishPartialMultiAngleScan);
 
   function analyzeAdvancedEcho(reference,current){
     const a=reference.traces||[], b=current.traces||[];
@@ -1437,10 +1456,15 @@
         $("echoStatus").textContent="جهت ثبت شد؛ گوشی را به جهت بعدی دور سنگ بچرخان.";
         updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را دست‌نخورده نگه دار؛ گوشی را حدود ۷۲ درجه دور آن بچرخان و دوباره یک ثبت ده‌پالسی انجام بده.");
       }else{
-        const avg=multiAngleResults.reduce((x,y)=>x+y,0)/multiAngleResults.length;
-        const min=Math.min(...multiAngleResults),max=Math.max(...multiAngleResults);
-        $("echoStatus").textContent="ثبت ده‌پالسی در هر پنج جهت کامل شد.";
-        updateMultiAngleUI("پنج جهت کامل شد. میانگین شدت نسبی "+avg.toFixed(4)+"؛ دامنه جهت‌ها "+min.toFixed(4)+" تا "+max.toFixed(4)+". این داده نقشه شدت صدای دریافتی است، نه تصویر داخل سنگ.");
+        const valid=multiAngleResults.filter(v=>Number.isFinite(Number(v)));
+        const avg=valid.reduce((x,y)=>x+y,0)/Math.max(1,valid.length);
+        const min=valid.length?Math.min(...valid):0,max=valid.length?Math.max(...valid):0;
+        const complete=valid.length===multiAngleCount;
+        const message=complete
+          ? "پنج جهت کامل شد. میانگین شدت نسبی "+avg.toFixed(4)+"؛ دامنه جهت‌ها "+min.toFixed(4)+" تا "+max.toFixed(4)+". این داده نقشه شدت صدای دریافتی است، نه تصویر داخل سنگ."
+          : "ثبت جهت‌ها پایان یافت: "+valid.length+" از ۵ جهت. نواحی بدون اندازه‌گیری در مدل نامشخص می‌مانند؛ داده‌ای برای آن‌ها حدس زده نمی‌شود.";
+        $("echoStatus").textContent=message;
+        updateMultiAngleUI(message);
       }
     }catch(error){$("echoStatus").textContent="آزمایش انجام نشد: "+error.message;}
     finally{if(a)a.disabled=false;if(b)b.disabled=false;}
