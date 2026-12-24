@@ -1285,6 +1285,7 @@
   function finishPartialMultiAngleScan(){
     const valid=multiAngleResults.filter(v=>Number.isFinite(Number(v)));
     const count=valid.length;
+    multiAngleIndex=multiAngleCount;
     const statusText=count
       ? "اسکن با "+count+" جهت ثبت‌شده پایان یافت. بخش‌های فاقد اندازه‌گیری در مدل سه‌بعدی نامشخص می‌مانند؛ هیچ داده‌ای برای آن‌ها حدس زده نمی‌شود."
       : "اسکن بدون داده جهت‌دار پایان یافت؛ مدل فقط هندسه نمایشی سنگ‌ها را نشان می‌دهد.";
@@ -1435,6 +1436,7 @@
     return {mean,stability,cv,normalized};
   }
   async function echoStage(){
+    if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";return;}
     const a=$("echoBaseline"),b=$("echoTarget");if(a)a.disabled=true;if(b)b.disabled=true;
     try{
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
