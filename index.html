@@ -116,10 +116,8 @@
     <section class="echo-section-view" aria-label="مدل سه‌بعدی سنگ مورد آزمایش">
       <div class="echo-advanced-head"><b>۷. نمایش سه‌بعدی مرجع سنگ · ELI</b><small>هندسه پوسته صرفاً نمایشی است؛ رنگ سطح فقط درون‌یابی اختلاف صدای ثبت‌شده از جهت‌هاست، نه تصویر داخل سنگ</small></div>
       <div class="rock-view-modes" aria-label="حالت‌های نمایشی پوسته سنگ"><button id="rockViewTransparent" type="button" class="secondary-button">نمای کامل</button><button id="rockViewCutaway" type="button" class="secondary-button">نمای نیمه‌شفاف</button></div>
-      <div id="rockSceneCounts" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0;padding:10px;border:1px solid rgba(95,190,220,.22);border-radius:12px;background:rgba(8,28,42,.55)">
-        <label style="display:flex;align-items:center;gap:7px">تعداد سیگارها <input id="rockCigaretteCount" type="number" min="0" max="30" step="1" value="20" inputmode="numeric" style="width:64px;min-height:38px"></label>
-        <label style="display:flex;align-items:center;gap:7px">تعداد سنگ‌ها <input id="rockStoneCount" type="number" min="0" max="12" step="1" value="3" inputmode="numeric" style="width:64px;min-height:38px"></label>
-        <small style="flex-basis:100%;opacity:.78">تعدادها دستی و نمایشی‌اند؛ پژواک گوشی آن‌ها را استخراج یا تأیید نمی‌کند.</small>
+      <div id="rockSceneCounts" style="margin:10px 0;padding:10px;border:1px solid rgba(95,190,220,.22);border-radius:12px;background:rgba(8,28,42,.55)">
+        <small>شکل جسم، وجود سنگ زیر آن و تعداد محتویات فقط از تصویر قابل مشاهده تحلیل می‌شوند. اگر بسته بسته باشد، تعداد سیگارهای داخل آن قابل شمارش نیست و حدس زده نمی‌شود.</small>
       </div>
       <div class="rock-toolbar" aria-label="کنترل مدل سه‌بعدی">
         <button id="rockZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
@@ -283,8 +281,8 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./rock3d.js?v=20261225-echo-scene-v6"></script>
+  <script src="./rock3d.js?v=20261225-echo-vision-geometry-v7"></script>
   <script src="./eli3d.js?v=20261217-3"></script>
-  <script src="./app.js?v=20261225-echo-calibration-v5" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261225-echo-matched-filter-v6" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
