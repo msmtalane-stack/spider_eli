@@ -1562,7 +1562,11 @@
     const resolved=metrics.filter(item=>item&&item.resolved);
     const avgDirect=metrics.length?metrics.reduce((sum,item)=>sum+(Number(item.direct)||0),0)/metrics.length:0;
     const avgDelay=resolved.length?resolved.reduce((sum,item)=>sum+Number(item.delayMs||0),0)/resolved.length:null;
-    $("eaNotice").textContent="نرخ نمونه‌برداری: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش: "+(clipRate*100).toFixed(2)+"٪ · همبستگی مسیر مستقیم میانگین "+avgDirect.toFixed(3)+" · بازگشت تأخیریِ کاندیدا در "+resolved.length+" از "+metrics.length+" پالس"+(avgDelay===null?"":" · تأخیر نسبی میانگین "+avgDelay.toFixed(2)+" ms")+". این جداسازی نرم‌افزاری قطعی نیست؛ بازتاب‌های نزدیک ممکن است با صدای مستقیم هم‌پوشانی داشته باشند. بدون کالیبراسیون آکوستیکی و مبدل جداگانه، عمق یا ساختار داخل سنگ قابل تعیین نیست.";
+    const noiseLevels=(capture.noiseLevels||[]).map(Number).filter(Number.isFinite);
+    const peakLevels=(capture.peakLevels||[]).map(Number).filter(Number.isFinite);
+    const noiseMean=noiseLevels.length?noiseLevels.reduce((sum,v)=>sum+v,0)/noiseLevels.length:0;
+    const peakMean=peakLevels.length?peakLevels.reduce((sum,v)=>sum+v,0)/peakLevels.length:0;
+    $("eaNotice").textContent="نرخ نمونه‌برداری: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش: "+(clipRate*100).toFixed(2)+"٪ · RMS سیگنال فعال پس از کسر کف نویز: "+rawMean.toFixed(6)+" · RMS کف نویز: "+noiseMean.toFixed(6)+" · میانگین قله نمونه: "+peakMean.toFixed(5)+" · همبستگی مسیر مستقیم میانگین "+avgDirect.toFixed(3)+" · بازگشت تأخیریِ کاندیدا در "+resolved.length+" از "+metrics.length+" پالس"+(avgDelay===null?"":" · تأخیر نسبی میانگین "+avgDelay.toFixed(2)+" ms")+". این جداسازی نرم‌افزاری قطعی نیست؛ بازتاب‌های نزدیک ممکن است با صدای مستقیم هم‌پوشانی داشته باشند. بدون کالیبراسیون آکوستیکی و مبدل جداگانه، عمق یا ساختار داخل سنگ قابل تعیین نیست.";
     return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings};
   }
   async function echoStage(){
