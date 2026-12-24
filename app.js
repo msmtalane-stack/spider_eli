@@ -1141,7 +1141,8 @@
     const video=$("echoVisionVideo");
     if(!echoCameraStream||!video?.videoWidth){$("echoVisionStatus").textContent="ابتدا دوربین پژواک را روشن کن.";return;}
     echoVisionBusy=true;$("echoAnalyzeImage").disabled=true;
-    window.ELIRock3D?.setObjectModel({label:"در انتظار تحلیل تصویر",shape:"unknown",packageOpen:false,cigaretteCount:null,cigarettesVisible:false,stoneVisible:false,stoneShape:"unknown",notes:""});
+    window.ELIRock3D?.resetObjectModel?.();
+    window.ELIRock3D?.setObjectModel({label:"در انتظار تحلیل تصویر",shape:"unknown",packageOpen:false,cigaretteCount:null,cigarettesVisible:false,stoneVisible:false,stoneShape:"unknown",objectBox:null,stoneBox:null,notes:""});
     $("echoVisionStatus").textContent="الی در حال بررسی تصویر است...";
     try{
       const scale=Math.min(1,800/video.videoWidth),canvas=document.createElement("canvas");
@@ -1151,24 +1152,27 @@
       const bytes=new Uint8Array(await blob.arrayBuffer());let binary="";
       for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
       const image={mimeType:blob.type||"image/jpeg",data:btoa(binary)};
-      const data=await coreRequest("/api/vision",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:"این تصویر برای مدل هندسی تقریبی ECHO EYE است. فقط از پیکسل‌های تصویر استفاده کن. JSON معتبر بدون Markdown برگردان: object_label، shape از rectangular/cylindrical/irregular/unknown، package_open boolean، cigarettes_visible_count عدد صحیح یا null، cigarettes_count_confidence عدد 0..1، underlying_stone_visible boolean، stone_shape از irregular/round/flat/unknown، object_bbox و stone_bbox. هر bbox یک شیء با x,y,width,height نرمال‌شده بین 0 و 1 نسبت به کل تصویر و با مبدأ گوشه بالا-چپ است؛ فقط اگر مرز جسم/سنگ واقعاً قابل تشخیص است بده، وگرنه null. جسم را از سنگ جدا کن؛ اگر هم‌پوشانی یا پوشیدگی اجازه مرزبندی نمی‌دهد bbox را null بده. سیگارهای بسته را نشمار. هیچ ویژگی پنهان، عمق، کوزه یا حفره را حدس نزن. visual_notes رشته فارسی کوتاه.",image,history:[],memories:[],conciseReplies:false})},45000);
+      const data=await coreRequest("/api/vision",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:"این تصویر برای مدل هندسی تقریبی ECHO EYE است. فقط از پیکسل‌های تصویر استفاده کن. JSON معتبر بدون Markdown برگردان: object_label، shape از rectangular/cylindrical/irregular/unknown، package_open boolean، cigarettes_visible_count عدد صحیح یا null، cigarettes_count_confidence عدد 0..1، underlying_stone_visible boolean، stone_visibility_confidence عدد 0..1، stone_shape از irregular/round/flat/unknown، object_bbox و stone_bbox. هر bbox یک شیء با x,y,width,height نرمال‌شده بین 0 و 1 نسبت به کل تصویر و با مبدأ گوشه بالا-چپ است؛ فقط اگر مرز جسم/سنگ واقعاً قابل تشخیص است بده، وگرنه null. جسم را از سنگ جدا کن؛ اگر هم‌پوشانی یا پوشیدگی اجازه مرزبندی نمی‌دهد bbox را null بده. سیگارهای بسته را نشمار. هیچ ویژگی پنهان، عمق، کوزه یا حفره را حدس نزن. visual_notes رشته فارسی کوتاه.",image,history:[],memories:[],conciseReplies:false})},45000);
       const answer=String(data.reply||"پاسخی دریافت نشد.");
       let visualModel=null;
       try{const jsonMatch=answer.match(/\{[\s\S]*\}/);if(jsonMatch)visualModel=JSON.parse(jsonMatch[0]);}catch(_){}
       if(visualModel&&window.ELIRock3D?.setObjectModel){
         const shape=String(visualModel.shape||"unknown").toLowerCase();
-        const count=Number.isInteger(visualModel.cigarettes_visible_count)&&visualModel.cigarettes_visible_count>=0?visualModel.cigarettes_visible_count:null;
+        const countConfidence=Number(visualModel.cigarettes_count_confidence);
+        const rawCount=Number.isInteger(visualModel.cigarettes_visible_count)&&visualModel.cigarettes_visible_count>=0?visualModel.cigarettes_visible_count:null;
+        const count=rawCount!==null&&Number.isFinite(countConfidence)&&countConfidence>=0.60?rawCount:null;
         const open=visualModel.package_open===true;
+        const validBox=box=>{if(!box||typeof box!=="object")return null;const keys=["x","y","width","height"];if(!keys.every(k=>Number.isFinite(Number(box[k]))))return null;const x=Number(box.x),y=Number(box.y),w=Number(box.width),h=Number(box.height);if(x<0||y<0||w<=0||h<=0||x+w>1.001||y+h>1.001)return null;return{x,y,width:w,height:h};};
         window.ELIRock3D.setObjectModel({
           label:String(visualModel.object_label||"جسم دیده‌شده"),
           shape:["rectangular","cylindrical","irregular"].includes(shape)?shape:"unknown",
           packageOpen:open,cigaretteCount:open?count:null,cigarettesVisible:open&&count!==null,
-          objectBox:visualModel.object_bbox&&typeof visualModel.object_bbox==="object"?visualModel.object_bbox:null,
-          stoneBox:visualModel.stone_bbox&&typeof visualModel.stone_bbox==="object"?visualModel.stone_bbox:null,
-          stoneVisible:visualModel.underlying_stone_visible===true,
+          objectBox:validBox(visualModel.object_bbox),
+          stoneBox:validBox(visualModel.stone_bbox),
+          stoneVisible:visualModel.underlying_stone_visible===true&&Number(visualModel.stone_visibility_confidence)>=0.60,
           stoneShape:String(visualModel.stone_shape||"unknown"),notes:String(visualModel.visual_notes||"")
         });
-        const countText=open&&count!==null?" · "+count+" سیگارِ قابل مشاهده":open?" · تعداد سیگار قابل شمارش نیست":" · بسته بسته است؛ تعداد داخل قابل مشاهده نیست";
+        const countText=open&&count!==null?" · "+count+" سیگارِ قابل مشاهده (اطمینان "+Math.round(countConfidence*100)+"٪)":open?" · تعداد سیگار با اطمینان کافی قابل شمارش نیست":" · بسته بسته است؛ تعداد داخل قابل مشاهده نیست";
         $("echoVisionResult").textContent=String(visualModel.object_label||"جسم")+" · شکل: "+shape+countText+" · "+String(visualModel.visual_notes||"");
       }else{$("echoVisionResult").textContent="تحلیل تصویری دریافت شد، اما مدل ساختاری معتبر نبود. پاسخ خام: "+answer;}
       $("echoVisionStatus").textContent="تحلیل دیداری پایان یافت؛ فقط ویژگی‌های قابل مشاهده وارد مدل شدند.";
