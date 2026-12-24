@@ -1140,6 +1140,7 @@
     const video=$("echoVisionVideo");
     if(!echoCameraStream||!video?.videoWidth){$("echoVisionStatus").textContent="ابتدا دوربین پژواک را روشن کن.";return;}
     echoVisionBusy=true;$("echoAnalyzeImage").disabled=true;
+    window.ELIRock3D?.setObjectModel({label:"در انتظار تحلیل تصویر",shape:"unknown",packageOpen:false,cigaretteCount:null,cigarettesVisible:false,stoneVisible:false,stoneShape:"unknown",notes:""});
     $("echoVisionStatus").textContent="الی در حال بررسی تصویر است...";
     try{
       const scale=Math.min(1,800/video.videoWidth),canvas=document.createElement("canvas");
