@@ -117,15 +117,10 @@ function render(v,s,y,p,z,angles){
  const showStone=objectModel.stoneVisible===true;
  const knownShape=objectModel.shape;
  const hasObject=knownShape!=="unknown";
- if(hasObject){
-  const objectScale=knownShape==="rectangular"?[.72,.72,.36]:knownShape==="cylindrical"?[.40,.72,.40]:[.58,.62,.52];
-  const objectMatrix=mul(base,mul(tr(0,.40,0),sc(...objectScale)));
-  const packageAlpha=objectModel.packageOpen ? .38 : 1;
-  if(knownShape==="cylindrical")draw(cigaretteMesh,objectMatrix,mul(projection,objectMatrix),[.10,.35,.55],false,packageAlpha);
-  else if(knownShape==="irregular")draw(plainShell,objectMatrix,mul(projection,objectMatrix),[.34,.40,.45],false,packageAlpha);
-  else draw(packMesh,objectMatrix,mul(projection,objectMatrix),[.10,.35,.55],false,packageAlpha);
- }
+ const objectScale=knownShape==="rectangular"?[.72,.72,.36]:knownShape==="cylindrical"?[.40,.72,.40]:[.58,.62,.52];
+ const objectMatrix=mul(base,mul(tr(0,.40,0),sc(...objectScale)));
  const cigCount=objectModel.cigarettesVisible&&Number.isInteger(objectModel.cigaretteCount)?Math.max(0,Math.min(30,objectModel.cigaretteCount)):0;
+ // Draw only visibly counted contents, then overlay an open package translucently.
  if(cigCount>0){
   const cols=Math.min(5,Math.max(1,cigCount)),rows=Math.ceil(cigCount/cols);
   for(let i=0;i<cigCount;i++){
@@ -133,6 +128,13 @@ function render(v,s,y,p,z,angles){
    const cm=mul(base,mul(tr(x,y,z),mul(ry(.04),sc(.035,.31,.035))));
    draw(cigaretteMesh,cm,mul(projection,cm),[.83,.78,.63]);
   }
+ }
+ if(hasObject){
+  if(objectModel.packageOpen){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);}
+  if(knownShape==="cylindrical")draw(cigaretteMesh,objectMatrix,mul(projection,objectMatrix),[.10,.35,.55],false,objectModel.packageOpen?.38:1);
+  else if(knownShape==="irregular")draw(plainShell,objectMatrix,mul(projection,objectMatrix),[.34,.40,.45],false,objectModel.packageOpen?.38:1);
+  else draw(packMesh,objectMatrix,mul(projection,objectMatrix),[.10,.35,.55],false,objectModel.packageOpen?.38:1);
+  if(objectModel.packageOpen){gl.depthMask(true);gl.disable(gl.BLEND);}
  }
 
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
