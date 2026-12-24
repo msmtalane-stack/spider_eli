@@ -74,7 +74,7 @@
       <div class="echo-steps">
         <button id="echoBaseline" class="primary-button">شروع ثبت ده‌پالسی</button>
       </div>
-      <div class="echo-readout" id="echoReadout">گوشی را روبه‌روی سنگ ثابت نگه دار. الی ده پالس متوالی می‌فرستد و پاسخ میکروفون و پایداری گوشی را برای هر پالس ثبت می‌کند؛ سنگ را جابه‌جا نکن.</div>
+      <div class="echo-readout" id="echoReadout">برای ثبت مقایسه‌ای، گوشی را با بلندگو و میکروفون رو به سنگ و در فاصله حدود ۳ سانتی‌متر نگه دار. بین گوشی و سنگ بالش یا پارچه قرار نده؛ سطح زیر سنگ و گوشی ثابت باشد. ده پالس ثبت می‌شود؛ این آزمون شدت صوت دریافتی را می‌سنجد، نه ساختار داخلی سنگ.</div>
       <div class="echo-meter"><span id="echoMeterFill"></span></div>
       <div class="echo-profile-wrap"><small>نمایه زمانی ده پالس</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار پاسخ ده پالس صوتی"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
       <small id="echoStatus">برای شروع، دکمه ثبت ده‌پالسی را لمس کن و اجازه میکروفون بده. داده خام روی حافظه همین گوشی ذخیره می‌شود و در پشتیبان ELI هم قرار می‌گیرد.</small>
@@ -108,7 +108,7 @@
 
     <section class="echo-section-view" aria-label="اسکن چندجهته سنگ">
       <div class="echo-advanced-head"><b>اسکن چندجهته · نقشه پاسخ صوتی</b><small>۵ جهت؛ در هر جهت یک ثبت ده‌پالسی</small></div>
-      <p id="multiAngleStatus">جهت ۱ از ۵ · گوشی را در فاصله و ارتفاع ثابت روبه‌روی سنگ نگه دار. در هر جهت فقط یک ثبت ده‌پالسی بگیر؛ سنگ را برندار.</p>
+      <p id="multiAngleStatus">جهت ۱ از ۵ · فاصله حدود ۳ سانتی‌متر و ارتفاع را ثابت نگه دار؛ گوشی را با بلندگو و میکروفون رو به سنگ قرار بده. بالش یا پارچه بین گوشی و سنگ نباشد. هر جهت شامل ده پالس است؛ سنگ را جابه‌جا نکن.</p>
       <div id="multiAngleResults" aria-live="polite">هنوز اسکن چندجهته‌ای ثبت نشده است.</div>
       <div class="multi-angle-actions"><button id="multiAngleSkip" type="button" class="secondary-button">رد کردن جهت فعلی</button><button id="multiAngleFinish" type="button" class="primary-button">پایان با جهت‌های موجود</button><button id="multiAngleReset" type="button" class="secondary-button">شروع دوباره اسکن چندجهته</button></div>
     </section>
