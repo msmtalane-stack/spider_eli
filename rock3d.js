@@ -30,7 +30,30 @@ function mesh(kind,phi0,phi1,lat=52,lon=84){
  const sb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sig),gl.DYNAMIC_DRAW);
  return{pb,nb,ub,sb,ib,count:ix.length,lat,lon,phi0,phi1};
 }
-const start=0,end=Math.PI*2;
+function primitive(pos,norm,uvs,indices){
+ const make=(target,data,usage)=>{const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,usage);return b;};
+ return{pb:make(gl.ARRAY_BUFFER,new Float32Array(pos),gl.STATIC_DRAW),nb:make(gl.ARRAY_BUFFER,new Float32Array(norm),gl.STATIC_DRAW),ub:make(gl.ARRAY_BUFFER,new Float32Array(uvs),gl.STATIC_DRAW),sb:make(gl.ARRAY_BUFFER,new Float32Array(pos.length/3).fill(0),gl.STATIC_DRAW),ib:make(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW),count:indices.length};
+}
+function boxGeometry(){
+ const p=[],n=[],uv=[],ix=[];
+ const faces=[
+  [[0,0,1],[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]],
+  [[0,0,-1],[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]],
+  [[1,0,0],[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5]],
+  [[-1,0,0],[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5]],
+  [[0,1,0],[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5]],
+  [[0,-1,0],[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]]
+ ];
+ faces.forEach(f=>{const b=p.length/3;for(let j=1;j<=4;j++){p.push(...f[j]);n.push(...f[0]);uv.push(j===2||j===3?1:0,j>=3?1:0);}ix.push(b,b+1,b+2,b,b+2,b+3);});
+ return primitive(p,n,uv,ix);
+}
+function cylinderGeometry(segments=16){
+ const p=[],n=[],uv=[],ix=[];
+ for(let i=0;i<=segments;i++){const a=i/segments*Math.PI*2,x=Math.cos(a),z=Math.sin(a);p.push(x,-.5,z,x,.5,z);n.push(x,0,z,x,0,z);uv.push(i/segments,0,i/segments,1);}
+ for(let i=0;i<segments;i++){const a=i*2,b=a+1,c=a+2,d=a+3;ix.push(a,c,b,b,c,d);}
+ return primitive(p,n,uv,ix);
+}
+const packMesh=boxGeometry(), cigaretteMesh=cylinderGeometry(),const start=0,end=Math.PI*2;
 const shell=mesh(0,start,end), halfShell=mesh(0,start,Math.PI), plainShell=mesh(0,start,end), cavityMesh=mesh(7,0,Math.PI*2,36,52), innerObjectMesh=mesh(8,0,Math.PI*2,36,52), strata=[mesh(1,start,end),mesh(2,start,end),mesh(3,start,end),mesh(4,start,end)];
 let viewMode="transparent";
 const directionMarker=mesh(5,0,Math.PI*2,18,24);
@@ -91,20 +114,39 @@ function render(v,s,y,p,z,angles){
  const stone=(x,y,z,sx,sy,sz,color,alpha=1,showSignal=false)=>{const model=mul(base,mul(tr(x,y,z),sc(sx,sy,sz)));draw(showSignal?shell:plainShell,model,mul(projection,model),color,false,alpha);};
  // Render one neutral target rock only. No fixed neighboring stones, cavity, or inner object:
  // the phone microphone/speaker data cannot locate or reconstruct those structures.
- const shellModel=mul(base,mul(tr(0,0,0),sc(1.08,.78,.91)));
+ const shellModel=mul(base,mul(tr(0,-.52,0),sc(1.08,.62,.91)));
+ // Illustrative arrangement; counts are user-entered and are not inferred from acoustic data.
+ const packModel=mul(base,mul(tr(0,.66,0),sc(1.02,.82,.52)));
+ draw(packMesh,packModel,mul(projection,packModel),[.10,.35,.55]);
+ const cigCount=Math.max(0,Math.min(30,Number(document.getElementById("rockCigaretteCount")?.value)||0));
+ const cigCols=5;
+ for(let i=0;i<cigCount;i++){
+  const col=i%cigCols,row=Math.floor(i/cigCols),x=(col-2)*.17,y=1.13,z=(row-1.5)*.13;
+  const cm=mul(base,mul(tr(x,y,z),mul(ry(.04),sc(.047,.39,.047))));
+  draw(cigaretteMesh,cm,mul(projection,cm),[.83,.78,.63]);
+ }
+ const stoneCount=Math.max(0,Math.min(12,Number(document.getElementById("rockStoneCount")?.value)||0));
+ const stonePositions=[[-.62,-1.15,-.25],[-.18,-1.2,.24],[.34,-1.12,-.18],[.68,-1.18,.22],[-.78,-1.27,.28],[.02,-1.34,-.32],[.55,-1.3,-.36],[-.42,-1.33,.36],[.82,-1.29,0],[-.05,-1.38,.38],[.38,-1.4,.34],[-.7,-1.4,-.38]];
+ for(let i=0;i<stoneCount;i++){
+  const q=stonePositions[i],size=.19+(i%3)*.035;
+  const sm=mul(base,mul(tr(q[0],q[1],q[2]),mul(ry(i*.7),sc(size*1.25,size*.78,size))));
+  draw(plainShell,sm,mul(projection,sm),[.49,.46,.39]);
+ }
+
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  if(viewMode==="cutaway")gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
  draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],false,viewMode==="cutaway"?.42:.88);
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
- if(label)label.textContent="پوسته هندسیِ مرجع و غیرمقیاس. "+(count?count+" جهت دارای داده؛ رنگ سطح فقط بین این جهت‌ها درون‌یابی شده و نشانگرها جایگاه جهت‌های ثبت را مشخص می‌کنند.":"هنوز داده جهت‌داری ثبت نشده است.")+" هیچ مختصات عمقی، جسم، حفره، ترک یا لایه‌ای از این اندازه‌گیری به دست نمی‌آید؛ صدای مستقیم بلندگو نیز از بازتاب جدا نشده است.";
+ if(label)label.textContent="چیدمان سه‌بعدی شماتیک: قوطی، "+cigCount+" سیگار و "+stoneCount+" سنگِ واردشده توسط کاربر. این تعدادها از پژواک گوشی استخراج نشده‌اند. "+(count?count+" جهت دارای داده صوتی؛ نشانگرها فقط جهت‌های ثبت را مشخص می‌کنند.":"هنوز داده جهت‌داری ثبت نشده است.")+" پوسته سنگ مقیاس واقعی و تصویر داخل سنگ نیست.";
  if(count){
   angleValues.forEach((value,i)=>{if(!Number.isFinite(Number(value)))return;const strength=Math.max(0,Math.min(1,Number(value)/100));const theta=-Math.PI/2+i*Math.PI*2/5;const x=Math.cos(theta)*.91,z=Math.sin(theta)*.79;const size=.035+.035*strength;const marker=mul(base,mul(tr(x,.02,z),sc(size,size,size)));draw(directionMarker,marker,mul(projection,marker),strength>.55?[1,.34,.08]:[.08,.82,.92]);});
  }
  if(fallback)fallback.hidden=true;
 }
-window.ELIRock3D={render,setPhoto,setMode(mode){if(["transparent","cutaway"].includes(mode)){viewMode=mode;render(vals,stability,yaw,pitch,zoom,angleValues);}}};
-["rockViewTransparent","rockViewCutaway","rockViewExploded"].forEach((id,index)=>{const button=document.getElementById(id);if(button)button.addEventListener("click",()=>window.ELIRock3D.setMode(index===1?"cutaway":"transparent"));});
+window.ELIRock3D={render,setPhoto,setMode(mode){if(["transparent","cutaway"].includes(mode)){viewMode=mode;render(vals,stability,yaw,pitch,zoom,angleValues);}},setCounts(){render(vals,stability,yaw,pitch,zoom,angleValues);}};
+["rockViewTransparent","rockViewCutaway"].forEach((id,index)=>{const button=document.getElementById(id);if(button)button.addEventListener("click",()=>window.ELIRock3D.setMode(index===1?"cutaway":"transparent"));});
+["rockCigaretteCount","rockStoneCount"].forEach(id=>{const input=document.getElementById(id);if(input)input.addEventListener("input",()=>window.ELIRock3D.setCounts());});
 const imageInput=document.getElementById("rockImageInput");if(imageInput)imageInput.addEventListener("change",()=>{const file=imageInput.files&&imageInput.files[0];if(!file)return;if(!/^image\//.test(file.type)){alert("لطفاً یک فایل تصویری انتخاب کن.");return;}const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result));reader.onerror=()=>{const f=document.getElementById("rock3dFallback");if(f){f.hidden=false;f.textContent="خواندن فایل عکس ناموفق بود.";} };reader.readAsDataURL(file);});window.addEventListener("resize",()=>render(vals,stability,yaw,pitch,zoom));render(vals,0,0,-.18,1);
 })();
