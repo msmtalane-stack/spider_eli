@@ -1206,11 +1206,11 @@
     const source=echoContext.createMediaStreamSource(echoStream), analyser=echoContext.createAnalyser();
     analyser.fftSize=2048; analyser.smoothingTimeConstant=0; source.connect(analyser);
     const buffer=new Float32Array(analyser.fftSize), values=[], traces=[],motionFlags=[];
-    for(let n=0;n<5;n++){
-      $("echoStatus").textContent="گوشی را ثابت نگه دار · آماده‌سازی پالس "+(n+1)+" از ۵";
+    for(let n=0;n<10;n++){
+      $("echoStatus").textContent="گوشی را ثابت نگه دار · آماده‌سازی پالس "+(n+1)+" از ۱۰";
       const stable=await waitForStablePhone();
       motionFlags.push(stable);
-      $("echoStatus").textContent=(stable?"گوشی پایدار شد":"حسگر حرکت در دسترس نبود یا گوشی ثابت نشد")+" · ثبت پالس "+(n+1)+" از ۵";
+      $("echoStatus").textContent=(stable?"گوشی پایدار شد":"حسگر حرکت در دسترس نبود یا گوشی ثابت نشد")+" · ثبت پالس "+(n+1)+" از ۱۰";
       const osc=echoContext.createOscillator(), gain=echoContext.createGain();
       osc.type="sine"; osc.frequency.setValueAtTime(900,echoContext.currentTime);
       osc.frequency.exponentialRampToValueAtTime(4200,echoContext.currentTime+.16);
@@ -1268,7 +1268,7 @@
   const multiAngleCount=5;
   function updateMultiAngleUI(message){
     const statusNode=$("multiAngleStatus"),resultsNode=$("multiAngleResults");
-    if(statusNode) statusNode.textContent=message||("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · ابتدا با سنگ ثبت بگیر؛ سپس سنگ را بردار و ثبت دوم را انجام بده.");
+    if(statusNode) statusNode.textContent=message||("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را در جای خود نگه دار و یک ثبت ده‌پالسی بگیر.");
     if(resultsNode){
       resultsNode.textContent=multiAngleResults.length
         ? "نتایج ثبت‌شده: "+multiAngleResults.map((x,i)=>"جهت "+(i+1)+": "+x.toFixed(1)+"٪").join(" | ")
@@ -1278,8 +1278,8 @@
   function resetMultiAngleScan(){
     multiAngleIndex=0;multiAngleResults=[];echoReference=null;echoAdvancedReference=null;
     drawRockSection(rockLastValues,rockLastStability);
-    updateMultiAngleUI("جهت ۱ از ۵ · گوشی را روبه‌روی سنگ نگه دار؛ ابتدا با سنگ ثبت بگیر.");
-    $("echoReadout").textContent="اسکن چندجهته از نو آماده است.";
+    updateMultiAngleUI("جهت ۱ از ۵ · گوشی را روبه‌روی سنگ ثابت کن و ثبت ده‌پالسی را آغاز کن.");
+    $("echoReadout").textContent="اسکن چندجهته از نو آماده است؛ برای هر جهت فقط یک ثبت ده‌پالسی لازم است.";
     $("echoStatus").textContent="آماده ثبت جهت اول.";
   }
   $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);
@@ -1381,45 +1381,67 @@
     drawRockSection(rockLastValues,rockLastStability);
   }
 
-  async function echoStage(stage){
-    const a=$("echoBaseline"),b=$("echoTarget"); a.disabled=b.disabled=true;
+  function analyzeSingleEcho(capture){
+    const traces=capture.traces||[], pulseLevels=(capture.values||[]).map(Number).filter(Number.isFinite);
+    const mean=pulseLevels.reduce((s,v)=>s+v,0)/Math.max(1,pulseLevels.length);
+    const variance=pulseLevels.reduce((s,v)=>s+(v-mean)**2,0)/Math.max(1,pulseLevels.length);
+    const cv=mean>1e-8?Math.sqrt(variance)/mean:1;
+    const stability=Math.max(0,Math.min(100,Math.round(100*(1-Math.min(1,cv)))));
+    const bins=12,map=[];
+    for(let k=0;k<bins;k++){
+      let total=0,count=0;
+      traces.forEach(trace=>{
+        const lo=Math.floor(k*trace.length/bins),hi=Math.max(lo+1,Math.floor((k+1)*trace.length/bins));
+        for(let j=lo;j<Math.min(hi,trace.length);j++){total+=Math.abs(trace[j]||0);count++;}
+      });
+      map.push(count?total/count:0);
+    }
+    const peak=Math.max(1e-8,...map), normalized=map.map(v=>v/peak*100);
+    drawRockSection(normalized,stability);
+    const canvas=$("eaMap"),ctx=canvas&&canvas.getContext("2d");
+    if(ctx){ctx.clearRect(0,0,canvas.width,canvas.height);normalized.forEach((v,i)=>{ctx.fillStyle="hsl("+(190-v*1.5)+",75%,55%)";ctx.fillRect(i*25+2,100-v*.7,20,v*.7);});}
+    const sorted=normalized.map((v,i)=>({v,i})).sort((x,y)=>y.v-x.v);
+    const anomaly=sorted[0]&&sorted[0].v>0?"بازه زمانی "+(sorted[0].i+1)+" از ۱۲":"سیگنال قابل اتکا ثبت نشد";
+    const bandNames=["ابتدای ثبت","میانه ثبت","انتهای ثبت"],bands=[];
+    for(let k=0;k<3;k++){const vals=normalized.slice(k*4,(k+1)*4);bands.push(bandNames[k]+": "+(vals.reduce((s,v)=>s+v,0)/Math.max(1,vals.length)).toFixed(0)+"٪");}
+    $("eaMulti").textContent+="";
+    $("eaMulti").textContent=traces.length+" از ۱۰ پالس · میانگین شدت "+mean.toFixed(4);
+    $("eaChange").textContent="پراکندگی پالس‌ها "+(cv*100).toFixed(1)+"٪";
+    $("eaAnomaly").textContent=anomaly;
+    $("eaBands").textContent=bands.join(" | ");
+    $("eaConfidence").textContent=stability+"٪ پایداری نسبی ده پالس";
+    $("eaNotice").textContent="این خروجی فقط الگوی زمانی صدای دریافتی در همین ثبت را خلاصه می‌کند. بدون حسگر موج‌بر/فراصوت و کالیبراسیون، از آن نمی‌توان وجود کوزه، حفره یا عمق داخل سنگ را نتیجه گرفت.";
+    return {mean,stability,cv,normalized};
+  }
+  async function echoStage(){
+    const a=$("echoBaseline"),b=$("echoTarget");a.disabled=b.disabled=true;
     try{
-      if(stage==="target"&&echoReference===null) throw new Error("ابتدا مرجع را ثبت کن.");
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
       const motionReady=await prepareMotionSensor();
-      if(motionReady) $("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
-      const capture=await captureEchoLevel(), level=capture.values;
+      if(motionReady)$("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
+      const capture=await captureEchoLevel();
       drawEchoProfile(capture.traces);
-      if(stage==="baseline"){
-        echoReference=level.slice(); echoAdvancedReference=capture;
-        $("echoReadout").textContent="پنج پالس ثبت شد. «"+capture.motionFlags.filter(Boolean).length+" از ۵» پالس هنگام پایداری گوشی ثبت شد. نمودار شدت صدای دریافتی را نشان می‌دهد.";
-        $("echoMeterFill").style.width="0%";
-        $("echoStatus").textContent="ثبت اول انجام شد؛ سنگ را بردار، گوشی را تکان نده و ثبت دوم را بگیر.";
-        updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · ثبت اول کامل شد؛ سنگ را بردار و ثبت دوم را در همان جای گوشی انجام بده.");
+      const result=analyzeSingleEcho(capture);
+      const stableCount=capture.motionFlags.filter(Boolean).length;
+      $("echoMeterFill").style.width=result.stability+"%";
+      $("echoReadout").textContent="ثبت کامل شد: ۱۰ پالس · "+stableCount+" پالس با پایداری حرکتی تأییدشده · پایداری نسبی سیگنال "+result.stability+"٪. سنگ جابه‌جا نشده و ثبت مرجعِ برداشتن سنگ لازم نیست.";
+      multiAngleResults[multiAngleIndex]=result.mean;
+      drawRockSection(result.normalized,result.stability);
+      if(multiAngleIndex<multiAngleCount-1){
+        multiAngleIndex++;
+        $("echoStatus").textContent="جهت ثبت شد؛ گوشی را به جهت بعدی دور سنگ بچرخان.";
+        updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را دست‌نخورده نگه دار؛ گوشی را حدود ۷۲ درجه دور آن بچرخان و دوباره یک ثبت ده‌پالسی انجام بده.");
       }else{
-        const result=echoAdvancedReference?analyzeAdvancedEcho(echoAdvancedReference,capture):{signedMean:0,absMean:0,stability:0};
-        const delta=result.signedMean;
-        $("echoMeterFill").style.width=Math.min(100,result.absMean)+"%";
-        $("echoReadout").textContent="اختلاف متقارن میانگین: "+result.absMean.toFixed(1)+"٪ · جهت تغییر: "+(delta>0?"افزایش":delta<0?"کاهش":"بدون تغییر مشخص")+" · پالس‌های پایدار: "+capture.motionFlags.filter(Boolean).length+" از ۵ · این داده تصویر داخل سنگ نیست.";
-        multiAngleResults[multiAngleIndex]=result.absMean;
-        drawRockSection(rockLastValues,rockLastStability);
-        if(multiAngleIndex < multiAngleCount-1){
-          multiAngleIndex++;
-          echoReference=null;echoAdvancedReference=null;
-          $("echoStatus").textContent="جهت ثبت شد؛ گوشی را حدود ۷۲ درجه دور سنگ جابه‌جا کن.";
-          updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · گوشی را حدود ۷۲ درجه دور سنگ جابه‌جا کن؛ فاصله و ارتفاع را ثابت نگه دار. سپس دوباره دو ثبت پنج‌پالسی بگیر.");
-        }else{
-          const avg=multiAngleResults.reduce((a,b)=>a+b,0)/multiAngleResults.length;
-          const min=Math.min(...multiAngleResults),max=Math.max(...multiAngleResults);
-          $("echoStatus").textContent="هر پنج جهت ثبت شد.";
-          updateMultiAngleUI("اسکن پنج‌جهته کامل شد. میانگین اختلاف "+avg.toFixed(1)+"٪؛ دامنه جهت‌ها "+min.toFixed(1)+" تا "+max.toFixed(1)+"٪. این نقشه پاسخ صوتی چندجهته است، نه بازسازی واقعی داخل سنگ.");
-        }
+        const avg=multiAngleResults.reduce((x,y)=>x+y,0)/multiAngleResults.length;
+        const min=Math.min(...multiAngleResults),max=Math.max(...multiAngleResults);
+        $("echoStatus").textContent="ثبت ده‌پالسی در هر پنج جهت کامل شد.";
+        updateMultiAngleUI("پنج جهت کامل شد. میانگین شدت نسبی "+avg.toFixed(4)+"؛ دامنه جهت‌ها "+min.toFixed(4)+" تا "+max.toFixed(4)+". این داده نقشه شدت صدای دریافتی است، نه تصویر داخل سنگ.");
       }
     }catch(error){$("echoStatus").textContent="آزمایش انجام نشد: "+error.message;}
     finally{a.disabled=b.disabled=false;}
   }
-  $("echoBaseline").addEventListener("click",()=>echoStage("baseline"));
-  $("echoTarget").addEventListener("click",()=>echoStage("target"));
+  $("echoBaseline")?.addEventListener("click",echoStage);
+  $("echoTarget")?.addEventListener("click",()=>{ $("echoStatus").textContent="این مرحله حذف شده است؛ برای هر جهت فقط یک ثبت ده‌پالسی لازم است.";});
   window.addEventListener("pagehide",()=>{stopEchoCamera();if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
 
   updateMultiAngleUI();
