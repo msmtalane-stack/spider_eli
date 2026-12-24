@@ -72,23 +72,22 @@
       <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>ثبت ده‌پالس متوالی با کنترل لرزش گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
       <p class="echo-warning">این آزمایش فقط شدت و پایداری پاسخ صوتی ده پالس را در پنج جهت ثبت می‌کند؛ درصد اختلاف، درصد طلا/فلز یا احتمال وجود معدن نیست و ساختار داخلی سنگ را نشان نمی‌دهد.</p>
       <div class="echo-steps">
-        <button id="echoBaseline" class="secondary-button">شروع ثبت ده‌پالسی</button>
-        <button id="echoTarget" class="secondary-button">مرحله دوم لازم نیست</button>
+        <button id="echoBaseline" class="primary-button">شروع ثبت ده‌پالسی</button>
       </div>
       <div class="echo-readout" id="echoReadout">گوشی را روبه‌روی سنگ ثابت نگه دار. الی ده پالس متوالی می‌فرستد و پاسخ میکروفون و پایداری گوشی را برای هر پالس ثبت می‌کند؛ سنگ را جابه‌جا نکن.</div>
       <div class="echo-meter"><span id="echoMeterFill"></span></div>
       <div class="echo-profile-wrap"><small>نمایه زمانی ده پالس</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار پاسخ ده پالس صوتی"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
-      <small id="echoStatus">برای شروع، یکی از دو مرحله را لمس کن و اجازه میکروفون بده.</small>
+      <small id="echoStatus">برای شروع، دکمه ثبت ده‌پالسی را لمس کن و اجازه میکروفون بده.</small>
     </section>
 \n
     <section class="echo-section-view" aria-label="پروتکل آزمایش حفره و کوزه">
       <div class="echo-advanced-head"><b>پروتکل آزمایش · فضای خالی و کوزه</b><small>آزمایش کنترل‌شده؛ بدون حفاری و بدون ادعای کشف</small></div>
       <p>هدف این آزمایش بررسی این فرضیه است: پشت یک مانع سنگی، فضای خالی وجود دارد و درون آن یک کوزه سفالی قرار گرفته است.</p>
       <ol>
-        <li><b>نمونه A ـ سنگ توپر:</b> ثبت پنج پالس در پنج جهت به‌عنوان کنترل پایه.</li>
-        <li><b>نمونه B ـ سنگ با فضای خالی:</b> همان فاصله، ارتفاع، جهت و شرایط محیطی؛ فقط وجود حفره تغییر کند.</li>
-        <li><b>نمونه C ـ حفره همراه کوزه سفالی:</b> شرایط نمونه B حفظ شود و فقط کوزه به حفره اضافه شود.</li>
-        <li><b>تکرار:</b> هر وضعیت دست‌کم سه بار ثبت شود؛ نتایج خام و شرایط هر بار ذخیره و با هم مقایسه شوند.</li>
+        <li><b>نمونه A ـ سنگ توپر:</b> ثبت ده پالس در هر یک از پنج جهت؛ بدون جابه‌جایی سنگ.</li>
+        <li><b>نمونه B ـ سنگ با فضای خالی:</b> در آزمایش کالیبراسیون جداگانه، همان فاصله، ارتفاع، جهت و شرایط محیطی حفظ شود.</li>
+        <li><b>نمونه C ـ حفره همراه کوزه سفالی:</b> در آزمایش کالیبراسیون، فقط وجود کوزه نسبت به نمونه B تغییر کند.</li>
+        <li><b>تکرار:</b> هر وضعیت دست‌کم سه بار با ده پالس در هر جهت تکرار شود؛ داده خام و شرایط ثبت مقایسه شوند.</li>
       </ol>
       <p id="echoCavityProtocolNote">محدودیت فعلی: ECHO با بلندگو و میکروفون گوشی، پژواک صوتی و تغییرات نسبی آن را ثبت می‌کند. این روش در نسخه فعلی قادر به تصویربرداری از پشت سنگ یا تشخیص قطعی کوزه نیست. تفاوت A، B و C فقط وقتی قابل بررسی است که در آزمایش کنترل‌شده، تکرارپذیر و فراتر از نویز محیط دیده شود.</p>
     </section>
@@ -97,7 +96,7 @@
       <div class="echo-advanced-head"><b>تحلیل پیشرفته سنگ · ELI</b><small>ابزارهای مقایسه‌ای؛ درصدها فقط شاخص سیگنال هستند، نه عیار یا احتمال کشف ماده</small></div>
       <div class="echo-advanced-grid">
         <article><b>۱. تحلیل چندپالسی</b><strong id="eaMulti">در انتظار ثبت</strong><small>تعداد و پایداری پالس‌ها</small></article>
-        <article><b>۲. تشخیص تغییرات</b><strong id="eaChange">—</strong><small>اختلاف پاسخ مرجع و هدف</small></article>
+        <article><b>۲. تشخیص تغییرات</b><strong id="eaChange">—</strong><small>پراکندگی پاسخ ده پالس</small></article>
         <article><b>۳. نقشه بازتاب</b><canvas id="eaMap" width="300" height="100"></canvas><small>نقشه اختلاف زمانی؛ نه تصویر داخلی</small></article>
         <article><b>۴. ناهنجاری صوتی</b><strong id="eaAnomaly">—</strong><small>بازه‌های دارای اختلاف بیشتر</small></article>
         <article><b>۵. مقایسه لایه‌ها</b><strong id="eaBands">—</strong><small>مقایسه سه بخش زمانی سیگنال</small></article>
