@@ -121,7 +121,7 @@
         <button id="rockReset" type="button">بازنشانی نما</button>
         <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
       </div>
-      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی یک سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">فقط یک سنگ مرجع نمایش داده می‌شود؛ نشانگرها جهت‌های ثبت‌شده را نشان می‌دهند.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>سنگ مورد آزمایش</span><span>جهت‌های ثبت‌شده</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">اطمینان نمایش = پایداری تکرار پالس‌ها؛ نه احتمال وجود ترک یا حفره. مقیاس عمق واقعی از این داده قابل محاسبه نیست.</small>
+      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی یک سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">فقط یک سنگ مرجع نمایش داده می‌شود؛ نشانگرها جهت‌های ثبت‌شده را نشان می‌دهند.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>پوستهٔ نمایشی سنگ</span><span>قرمز: شدت صوت بالاتر از میانگین · آبی: پایین‌تر</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">اطمینان نمایش = پایداری تکرار پالس‌ها؛ نه احتمال وجود ترک یا حفره. مقیاس عمق واقعی از این داده قابل محاسبه نیست.</small>
       <p>در این نسخه فقط پوسته سنگ نمایش داده می‌شود. بدون حسگر مناسب و داده کالیبره‌شده، نمایش حفره یا جسم داخلی مجاز نیست.</p>
     </section>
 
@@ -278,8 +278,8 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./rock3d.js?v=20261225-echo-reset-v3"></script>
+  <script src="./rock3d.js?v=20261225-echo-calibration-v4"></script>
   <script src="./eli3d.js?v=20261217-3"></script>
-  <script src="./app.js?v=20261225-echo-reset-v3" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261225-echo-calibration-v4" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
