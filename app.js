@@ -1271,7 +1271,7 @@
     if(statusNode) statusNode.textContent=message||("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را در جای خود نگه دار و یک ثبت ده‌پالسی بگیر.");
     if(resultsNode){
       resultsNode.textContent=multiAngleResults.length
-        ? "نتایج ثبت‌شده: "+multiAngleResults.map((x,i)=>"جهت "+(i+1)+": "+x.toFixed(1)+"٪").join(" | ")
+        ? "شدت خام ثبت‌شده: "+multiAngleResults.map((x,i)=>"جهت "+(i+1)+": "+Number(x).toFixed(4)).join(" | ")
         : "هنوز اسکن چندجهته‌ای ثبت نشده است.";
     }
   }
@@ -1356,7 +1356,9 @@
   function drawRockSection(values,stability){
     rockLastValues=Array.isArray(values)?values.slice(0,12):Array(12).fill(0);
     rockLastStability=Number(stability)||0;
-    window.ELIRock3D?.render(rockLastValues,rockLastStability,rockAngle,rockPitch,rockZoom,multiAngleResults);
+    const angleMax=Math.max(0,...multiAngleResults.map(v=>Number(v)||0));
+    const angleDisplay=multiAngleResults.map(v=>angleMax>0?Math.max(0,Math.min(100,(Number(v)||0)/angleMax*100)):0);
+    window.ELIRock3D?.render(rockLastValues,rockLastStability,rockAngle,rockPitch,rockZoom,angleDisplay);
     const bins=$("rockTimeBins");
     if(bins) bins.innerHTML=rockLastValues.map((v,i)=>'<span title="بازه '+(i+1)+' · '+Number(v).toFixed(1)+'٪" style="height:'+Math.max(3,Math.min(100,Number(v)||0))+'%"></span>').join("");
   }
