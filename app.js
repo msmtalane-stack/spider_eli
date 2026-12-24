@@ -1366,9 +1366,17 @@
     if(resultsNode){
       const rawText=multiAngleResults.map((x,i)=>hasMeasuredValue(x)?"جهت "+(i+1)+" RMS: "+Number(x).toFixed(6):null).filter(Boolean);
       const delayedText=multiAngleDelayedResults.map((x,i)=>hasMeasuredValue(x)?"جهت "+(i+1)+" همبستگی تأخیری: "+Number(x).toFixed(5):null).filter(Boolean);
-      resultsNode.textContent=rawText.length||delayedText.length
+      const qualityText=multiAngleResults.map((x,i)=>{
+        const scan=[...(state.echoScans||[])].reverse().find(item=>Number(item.angle)===i+1);
+        if(!scan||!Array.isArray(scan.pulseDiagnostics))return null;
+        const pulses=scan.pulseDiagnostics,needsReview=pulses.filter(item=>item.quality!=="دریافت قابل‌قبول؛ فقط کیفیت ضبط").length;
+        const avgSnr=pulses.length?pulses.reduce((sum,item)=>sum+(Number(item.snrDb)||0),0)/pulses.length:0;
+        return "جهت "+(i+1)+" کیفیت ضبط: "+(needsReview?needsReview+" پالس نیازمند بررسی":"قابل‌قبول")+" · SNR "+avgSnr.toFixed(1)+" dB · اشباع "+(Number(scan.clipRate||0)*100).toFixed(2)+"٪";
+      }).filter(Boolean);
+      resultsNode.textContent=rawText.length||delayedText.length||qualityText.length
         ? (rawText.length?"شدت سیگنال دریافتی · "+rawText.join(" | "):"شدت خام برای این جهت‌ها ذخیره نشده است.")
           +(delayedText.length?" || "+delayedText.join(" | "):"")
+          +(qualityText.length?" || "+qualityText.join(" | "):"")
         : "هنوز اسکن چندجهته‌ای ثبت نشده است.";
     }
   }
