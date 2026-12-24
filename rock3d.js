@@ -95,9 +95,11 @@ function render(v,s,y,p,z,angles){
  stone(1.22,-.18,.02,.59,.46,.64,[.39,.42,.39],1);
  // The cavity and inner object are separate illustrative meshes, never inferred discoveries.
  const innerShift=viewMode==="exploded"?.48:0;
- const cavityModel=mul(base,mul(tr(innerShift,.12,.015),sc(.48,.27,.39)));
- draw(cavityMesh,cavityModel,mul(projection,cavityModel),[.025,.10,.16],false,.96);
- const objectModel=mul(base,mul(tr(innerShift+.055,.12,.025),sc(.205,.155,.245)));
+ const cavityModel=mul(base,mul(tr(innerShift,.12,.035),sc(.48,.27,.39)));
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
+ draw(cavityMesh,cavityModel,mul(projection,cavityModel),[.025,.10,.16],false,.24);
+ gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
+ const objectModel=mul(base,mul(tr(innerShift+.055,.12,-.14),sc(.205,.155,.245)));
  draw(innerObjectMesh,objectModel,mul(projection,objectModel),[.92,.56,.20],false,.98);
  // A transparent shell (or half-shell cutaway) reveals the separate illustrative interior.
  const shellModel=mul(base,mul(tr(0,.12,0),sc(1.08,.78,.91)));
