@@ -1263,7 +1263,7 @@
       const resolved=delayedIndex>=0&&delayed>=.12&&delayed>=direct*.16;
       return {direct,delayed:resolved?delayed:0,delayMs:resolved?(delayedIndex-directIndex)*decimation/sr*1000:null,resolved};
     }
-    const values=[],traces=[],motionFlags=[],echoMetrics=[];let clippedSamples=0,totalSamples=0;
+    const values=[],rawLevels=[],noiseLevels=[],peakLevels=[],traces=[],motionFlags=[],echoMetrics=[];let clippedSamples=0,totalSamples=0;
     try{
       for(let n=0;n<10;n++){
         $("echoStatus").textContent="کالیبراسیون شکل موج · آماده‌سازی پالس "+(n+1)+" از ۱۰";
@@ -1279,6 +1279,21 @@
         let offset=0;for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.length;}
         if(raw.length<refLength+Math.floor(sr*.01))throw new Error("نمونه موج میکروفون ناقص بود؛ پالس را دوباره ثبت کن.");
         const metric=correlate(raw);echoMetrics.push(metric);values.push(metric.delayed);
+        // Measure the received waveform independently from template correlation.
+        let totalEnergy=0,activeEnergy=0,noiseEnergy=0,peak=0;
+        for(let i=0;i<raw.length;i++){
+          const v=raw[i],sq=v*v;totalEnergy+=sq;
+          if(Math.abs(v)>peak)peak=Math.abs(v);
+          if(i<Math.floor(sr*.025))noiseEnergy+=sq;
+          if(i>=Math.floor(sr*.025)&&i<Math.min(raw.length,Math.floor(sr*.26)))activeEnergy+=sq;
+        }
+        const noiseEnd=Math.min(raw.length,Math.floor(sr*.025));
+        const activeStart=Math.min(raw.length,Math.floor(sr*.025));
+        const activeEnd=Math.min(raw.length,Math.floor(sr*.26));
+        const noiseRms=noiseEnd?Math.sqrt(noiseEnergy/noiseEnd):0;
+        const activeRms=activeEnd>activeStart?Math.sqrt(activeEnergy/(activeEnd-activeStart)):0;
+        const signalRms=Math.sqrt(Math.max(0,activeRms*activeRms-noiseRms*noiseRms));
+        rawLevels.push(signalRms);noiseLevels.push(noiseRms);peakLevels.push(peak);
         const trace=[],windowSize=Math.max(1,Math.floor(raw.length/32));
         for(let k=0;k<32;k++){
           const lo=k*windowSize,hi=Math.min(raw.length,(k+1)*windowSize);let sum=0;
@@ -1289,7 +1304,7 @@
       }
     }finally{recording=false;try{source.disconnect();processor.disconnect();mute.disconnect();}catch(_){}}
     const settings=echoStream.getAudioTracks?.()[0]?.getSettings?.()||{};
-    return {values,traces,motionFlags,echoMetrics,clipRate:totalSamples?clippedSamples/totalSamples:0,sampleRate:sr,audioSettings:settings};
+    return {values,rawLevels,noiseLevels,peakLevels,traces,motionFlags,echoMetrics,clipRate:totalSamples?clippedSamples/totalSamples:0,sampleRate:sr,audioSettings:settings};
   }
   function drawEchoProfile(traces){
     const canvas=$("echoProfile"); if(!canvas) return;
@@ -1324,16 +1339,16 @@
   let echoAdvancedReference=null;
   const multiAngleCount=5;
   // Restore the latest valid measurement for each direction after reload.
+  // Raw received signal and delayed-correlation evidence are separate measurements.
   const multiAngleResults=Array(multiAngleCount).fill(null);
+  const multiAngleDelayedResults=Array(multiAngleCount).fill(null);
   (Array.isArray(state.echoScans)?state.echoScans:[]).forEach(scan=>{
     const angle=Number(scan&&scan.angle),index=angle-1;
     if(!Number.isInteger(index)||index<0||index>=multiAngleCount)return;
-    let value=Number(scan.angleMean);
-    if(!Number.isFinite(value)){
-      const samples=Array.isArray(scan.values)?scan.values.map(Number).filter(Number.isFinite):[];
-      value=samples.length?samples.reduce((sum,v)=>sum+v,0)/samples.length:NaN;
-    }
-    if(Number.isFinite(value))multiAngleResults[index]=value;
+    const raw=Number(scan&&scan.rawSignalMean);
+    const delayed=Number(scan&&scan.angleMean);
+    if(Number.isFinite(raw)&&raw>=0)multiAngleResults[index]=raw;
+    if(Number.isFinite(delayed)&&delayed>=0)multiAngleDelayedResults[index]=delayed;
   });
   let multiAngleIndex=multiAngleResults.findIndex(value=>value===null);
   if(multiAngleIndex<0)multiAngleIndex=multiAngleCount;
@@ -1342,8 +1357,11 @@
     const statusNode=$("multiAngleStatus"),resultsNode=$("multiAngleResults");
     if(statusNode) statusNode.textContent=message||("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را در جای خود نگه دار و یک ثبت ده‌پالسی بگیر.");
     if(resultsNode){
-      resultsNode.textContent=multiAngleResults.some(hasMeasuredValue)
-        ? "سطح خام صدای دریافتی: "+multiAngleResults.map((x,i)=>hasMeasuredValue(x)?"جهت "+(i+1)+": "+Number(x).toFixed(5):null).filter(Boolean).join(" | ")
+      const rawText=multiAngleResults.map((x,i)=>hasMeasuredValue(x)?"جهت "+(i+1)+" RMS: "+Number(x).toFixed(6):null).filter(Boolean);
+      const delayedText=multiAngleDelayedResults.map((x,i)=>hasMeasuredValue(x)?"جهت "+(i+1)+" همبستگی تأخیری: "+Number(x).toFixed(5):null).filter(Boolean);
+      resultsNode.textContent=rawText.length||delayedText.length
+        ? (rawText.length?"شدت سیگنال دریافتی · "+rawText.join(" | "):"شدت خام برای این جهت‌ها ذخیره نشده است.")
+          +(delayedText.length?" || "+delayedText.join(" | "):"")
         : "هنوز اسکن چندجهته‌ای ثبت نشده است.";
     }
   }
@@ -1351,6 +1369,7 @@
     // A new experiment must not inherit any previous scan's signal or direction data.
     multiAngleIndex=0;
     multiAngleResults.fill(null);
+    multiAngleDelayedResults.fill(null);
     echoReference=null;
     echoAdvancedReference=null;
     // A fresh run starts with a genuinely empty result set; old scans remain only in backups if exported.
@@ -1467,7 +1486,7 @@
     rockLastStability=Number(stability)||0;
     const measuredAngles=multiAngleResults.filter(hasMeasuredValue).map(Number);
     const angleMean=measuredAngles.length?measuredAngles.reduce((sum,v)=>sum+v,0)/measuredAngles.length:0;
-    // Show modest relative differences; never normalize the strongest reading to full red.
+    // Relative surface indicators are derived from raw received RMS, never delayed correlation.
     const angleDisplay=multiAngleResults.map(v=>hasMeasuredValue(v)&&angleMean>0?Math.max(0,Math.min(100,50+((Number(v)-angleMean)/angleMean)*50)):null);
     window.ELIRock3D?.render(rockLastValues,rockLastStability,rockAngle,rockPitch,rockZoom,angleDisplay);
     const bins=$("rockTimeBins");
@@ -1496,10 +1515,12 @@
 
   function analyzeSingleEcho(capture){
     const traces=capture.traces||[], pulseLevels=(capture.values||[]).map(Number).filter(Number.isFinite);
+    const rawPulseLevels=(capture.rawLevels||[]).map(Number).filter(Number.isFinite);
     const mean=pulseLevels.reduce((s,v)=>s+v,0)/Math.max(1,pulseLevels.length);
-    const variance=pulseLevels.reduce((s,v)=>s+(v-mean)**2,0)/Math.max(1,pulseLevels.length);
-    const cv=mean>1e-8?Math.sqrt(variance)/mean:1;
-    const stability=Math.max(0,Math.min(100,Math.round(100*(1-Math.min(1,cv)))));
+    const rawMean=rawPulseLevels.reduce((s,v)=>s+v,0)/Math.max(1,rawPulseLevels.length);
+    const variance=rawPulseLevels.reduce((s,v)=>s+(v-rawMean)**2,0)/Math.max(1,rawPulseLevels.length);
+    const rawCv=rawMean>1e-5?Math.sqrt(variance)/rawMean:null;
+    const stability=rawCv===null?null:Math.max(0,Math.min(100,Math.round(100*(1-Math.min(1,rawCv)))));
     const bins=12,map=[];
     for(let k=0;k<bins;k++){
       let total=0,count=0;
@@ -1529,10 +1550,12 @@
     }
     const clipRate=Number(capture.clipRate)||0;
     $("eaMulti").textContent=traces.length+" از ۱۰ پالس · میانگین همبستگی بازگشت تأخیری "+mean.toFixed(5);
-    $("eaChange").textContent="پراکندگی پاسخ تأخیری "+(cv*100).toFixed(1)+"٪";
+    $("eaChange").textContent=rawCv===null
+      ?"ثبات سطح خام نامشخص · سیگنال نزدیک کف نویز است"
+      :"پراکندگی سطح خام ده پالس "+(rawCv*100).toFixed(1)+"٪";
     $("eaAnomaly").textContent="مکان ناهنجاری قابل تعیین نیست؛ این نمودار فقط زمان را نشان می‌دهد.";
     $("eaBands").textContent=bands.join(" | ");
-    $("eaConfidence").textContent=stability+"٪ ثبات نسبی سطح ده پالس";
+    $("eaConfidence").textContent=stability===null?"ثبات قابل محاسبه نیست · سیگنال ضعیف یا نزدیک کف نویز":"ثبات نسبی سطح خام ده پالس "+stability+"٪";
     const sampleRate=Number(capture.sampleRate)||0;
     const audioSettings=capture.audioSettings||{};
     const metrics=Array.isArray(capture.echoMetrics)?capture.echoMetrics:[];
@@ -1540,35 +1563,33 @@
     const avgDirect=metrics.length?metrics.reduce((sum,item)=>sum+(Number(item.direct)||0),0)/metrics.length:0;
     const avgDelay=resolved.length?resolved.reduce((sum,item)=>sum+Number(item.delayMs||0),0)/resolved.length:null;
     $("eaNotice").textContent="نرخ نمونه‌برداری: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش: "+(clipRate*100).toFixed(2)+"٪ · همبستگی مسیر مستقیم میانگین "+avgDirect.toFixed(3)+" · بازگشت تأخیریِ کاندیدا در "+resolved.length+" از "+metrics.length+" پالس"+(avgDelay===null?"":" · تأخیر نسبی میانگین "+avgDelay.toFixed(2)+" ms")+". این جداسازی نرم‌افزاری قطعی نیست؛ بازتاب‌های نزدیک ممکن است با صدای مستقیم هم‌پوشانی داشته باشند. بدون کالیبراسیون آکوستیکی و مبدل جداگانه، عمق یا ساختار داخل سنگ قابل تعیین نیست.";
-    return {mean,stability,cv,normalized,clipRate,audioSettings};
+    return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings};
   }
   async function echoStage(){
     if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";return;}
     const a=$("echoBaseline"),b=$("echoTarget");if(a)a.disabled=true;if(b)b.disabled=true;
     try{
-      if(multiAngleIndex===0&&!multiAngleResults.some(v=>Number.isFinite(Number(v)))){
-        // A newly started experiment replaces prior visible and stored scan data.
-        state.echoScans=[];
-        save();
-      }
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
       const motionReady=await prepareMotionSensor();
       if(motionReady)$("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
       const capture=await captureEchoLevel();
       if(!Array.isArray(state.echoScans))state.echoScans=[];
-      state.echoScans.push({timestamp:new Date().toISOString(),angle:multiAngleIndex+1,values:capture.values,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics});
+      state.echoScans.push({timestamp:new Date().toISOString(),angle:multiAngleIndex+1,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics});
       state.echoScans=state.echoScans.slice(-50);save();
       drawEchoProfile(capture.traces);
       const result=analyzeSingleEcho(capture);
       const stableCount=capture.motionFlags.filter(Boolean).length;
-      $("echoMeterFill").style.width=result.stability+"%";
+      $("echoMeterFill").style.width=(result.stability===null?0:result.stability)+"%";
       const resolvedCount=(capture.echoMetrics||[]).filter(item=>item&&item.resolved).length;
-      $("echoReadout").textContent="ثبت کامل شد: ۱۰ پالس · "+stableCount+" پالس با ثبات حرکتی · "+resolvedCount+" بازگشت تأخیریِ قابل تفکیک به‌صورت کاندیدا. مسیر مستقیم با همبستگی شناسایی و از جست‌وجوی بازگشت‌های دیرتر کنار گذاشته شد؛ این جداسازی قطعی نیست و بازتاب نزدیک می‌تواند با مسیر مستقیم هم‌پوشانی داشته باشد. هیچ عمق یا جسم داخلی از این عدد نتیجه نمی‌شود.";
-      multiAngleResults[multiAngleIndex]=result.mean;
+      $("echoReadout").textContent="ثبت کامل شد: ۱۰ پالس · شدت خام RMS میانگین "+result.rawMean.toFixed(6)+" · "+stableCount+" پالس با ثبات حرکتی · "+resolvedCount+" بازگشت تأخیریِ کاندیدا. ثبات سطح فقط از شدت خام محاسبه می‌شود؛ همبستگی تأخیری شاخصی جداست. هیچ عمق یا جسم داخلی از این اعداد نتیجه نمی‌شود.";
+      multiAngleResults[multiAngleIndex]=result.rawMean;
+      multiAngleDelayedResults[multiAngleIndex]=result.mean;
       const savedScan=state.echoScans[state.echoScans.length-1];
       if(savedScan&&savedScan.angle===multiAngleIndex+1){
+        savedScan.rawSignalMean=result.rawMean;
         savedScan.angleMean=result.mean;
         savedScan.stability=result.stability;
+        savedScan.rawCv=result.rawCv;
       }
       save();
       drawRockSection(result.normalized,result.stability);
@@ -1582,7 +1603,7 @@
         const min=valid.length?Math.min(...valid):0,max=valid.length?Math.max(...valid):0;
         const complete=valid.length===multiAngleCount;
         const message=complete
-          ? "پنج جهت کامل شد. میانگین شدت نسبی "+avg.toFixed(4)+"؛ دامنه جهت‌ها "+min.toFixed(4)+" تا "+max.toFixed(4)+". این داده نقشه شدت صدای دریافتی است، نه تصویر داخل سنگ."
+          ? "پنج جهت کامل شد. میانگین شدت خام RMS "+avg.toFixed(6)+"؛ دامنه جهت‌ها "+min.toFixed(6)+" تا "+max.toFixed(6)+". همبستگی تأخیری جداگانه نمایش داده می‌شود؛ این داده تصویر داخل سنگ نیست."
           : "ثبت جهت‌ها پایان یافت: "+valid.length+" از ۵ جهت. نواحی بدون اندازه‌گیری در مدل نامشخص می‌مانند؛ داده‌ای برای آن‌ها حدس زده نمی‌شود.";
         $("echoStatus").textContent=message;
         updateMultiAngleUI(message);
