@@ -97,32 +97,32 @@
       <div class="echo-advanced-grid">
         <article><b>۱. تحلیل چندپالسی</b><strong id="eaMulti">در انتظار ثبت</strong><small>تعداد و پایداری پالس‌ها</small></article>
         <article><b>۲. تشخیص تغییرات</b><strong id="eaChange">—</strong><small>پراکندگی پاسخ ده پالس</small></article>
-        <article><b>۳. نقشه بازتاب</b><canvas id="eaMap" width="300" height="100"></canvas><small>نقشه اختلاف زمانی؛ نه تصویر داخلی</small></article>
-        <article><b>۴. ناهنجاری صوتی</b><strong id="eaAnomaly">—</strong><small>بازه‌های دارای اختلاف بیشتر</small></article>
-        <article><b>۵. مقایسه لایه‌ها</b><strong id="eaBands">—</strong><small>مقایسه سه بخش زمانی سیگنال</small></article>
-        <article><b>۶. پایداری ثبت‌ها</b><strong id="eaConfidence">—</strong><small>پایداری پنج پالس در هر ثبت؛ نه احتمال وجود حفره</small></article>
+        <article><b>۳. نمایه زمانی سطح صدا</b><canvas id="eaMap" width="300" height="100"></canvas><small>۱۲ بازه زمانی؛ نه نقشه مکانی یا بازتاب جداشده</small></article>
+        <article><b>۴. بازه زمانی برجسته</b><strong id="eaAnomaly">—</strong><small>فقط اختلاف سطح در زمان؛ نه محل ناهنجاری داخل سنگ</small></article>
+        <article><b>۵. مقایسه سه بازه زمانی</b><strong id="eaBands">—</strong><small>ابتدا، میانه و انتهای پنجره ضبط</small></article>
+        <article><b>۶. ثبات سطح ده پالس</b><strong id="eaConfidence">—</strong><small>یکنواختی نسبی همین ثبت؛ نه تکرارپذیری اسکن‌های جداگانه</small></article>
       </div>
       <p id="eaNotice">در هر جهت، سنگ را دست‌نخورده نگه دار و یک ثبت ده‌پالسی بگیر. برای پوشش چندجهته، گوشی را پیرامون سنگ بچرخان.</p>
     </section>
 
 
     <section class="echo-section-view" aria-label="اسکن چندجهته سنگ">
-      <div class="echo-advanced-head"><b>اسکن چندجهته · نقشه پاسخ صوتی</b><small>۵ جهت؛ در هر جهت یک ثبت ده‌پالسی</small></div>
+      <div class="echo-advanced-head"><b>مقایسه پنج جهت ثبت</b><small>۵ جهت؛ هر جهت یک ثبت ده‌پالسی · شدت صدای دریافتی</small></div>
       <p id="multiAngleStatus">جهت ۱ از ۵ · فاصله حدود ۳ سانتی‌متر و ارتفاع را ثابت نگه دار؛ گوشی را با بلندگو و میکروفون رو به سنگ قرار بده. بالش یا پارچه بین گوشی و سنگ نباشد. هر جهت شامل ده پالس است؛ سنگ را جابه‌جا نکن.</p>
       <div id="multiAngleResults" aria-live="polite">هنوز اسکن چندجهته‌ای ثبت نشده است.</div>
       <div class="multi-angle-actions"><button id="multiAngleSkip" type="button" class="secondary-button">رد کردن جهت فعلی</button><button id="multiAngleFinish" type="button" class="primary-button">پایان با جهت‌های موجود</button><button id="multiAngleReset" type="button" class="secondary-button">شروع دوباره اسکن چندجهته</button></div>
     </section>
 
     <section class="echo-section-view" aria-label="مدل سه‌بعدی سنگ مورد آزمایش">
-      <div class="echo-advanced-head"><b>۷. مدل سه‌بعدی سنگ مورد آزمایش · ELI</b><small>نمای یک سنگ؛ رنگ فقط اختلاف نسبی پاسخ جهت‌های ثبت‌شده را نشان می‌دهد</small></div>
+      <div class="echo-advanced-head"><b>۷. نمایش سه‌بعدی مرجع سنگ · ELI</b><small>هندسه پوسته صرفاً نمایشی است؛ رنگ سطح فقط درون‌یابی اختلاف صدای ثبت‌شده از جهت‌هاست، نه تصویر داخل سنگ</small></div>
       <div class="rock-view-modes" aria-label="حالت‌های نمایشی پوسته سنگ"><button id="rockViewTransparent" type="button" class="secondary-button">پوسته معمولی</button><button id="rockViewCutaway" type="button" class="secondary-button">نیم‌پوسته شفاف</button><button id="rockViewExploded" type="button" class="secondary-button">بازگشت به پوسته کامل</button></div>
       <div class="rock-toolbar" aria-label="کنترل مدل سه‌بعدی">
         <button id="rockZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
         <button id="rockReset" type="button">بازنشانی نما</button>
         <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
       </div>
-      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی یک سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">فقط یک سنگ مرجع نمایش داده می‌شود؛ نشانگرها جهت‌های ثبت‌شده را نشان می‌دهند.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>پوستهٔ نمایشی سنگ</span><span>قرمز: شدت صوت بالاتر از میانگین · آبی: پایین‌تر</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">اطمینان نمایش = پایداری تکرار پالس‌ها؛ نه احتمال وجود ترک یا حفره. مقیاس عمق واقعی از این داده قابل محاسبه نیست.</small>
-      <p>در این نسخه فقط پوسته سنگ نمایش داده می‌شود. بدون حسگر مناسب و داده کالیبره‌شده، نمایش حفره یا جسم داخلی مجاز نیست.</p>
+      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی یک سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">فقط یک سنگ مرجع نمایش داده می‌شود؛ نشانگرها جهت‌های ثبت‌شده را نشان می‌دهند.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>پوسته هندسیِ غیرمقیاس و نمایشی</span><span>قرمز/آبی: اختلاف نسبی سطح صدا در جهت‌های ثبت‌شده؛ بدون اطلاعات عمق</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">رنگ‌ها فقط روی سطح بیرونی و بین جهت‌های اندازه‌گیری‌شده درون‌یابی می‌شوند. بخش‌های فاقد داده خالی می‌مانند؛ هیچ جسم، ترک، لایه یا حفره داخلی بازسازی نمی‌شود. مقیاس عمق واقعی موجود نیست.</small>
+      <p>این مدل، شکل واقعی سنگ را از عکس یا حسگر سه‌بعدی استخراج نمی‌کند؛ فقط یک پوسته مرجع برای نمایش داده‌های جهت‌دار است. بازسازی ساختار داخلی به حسگر و کالیبراسیون مستقل نیاز دارد.</p>
     </section>
 
     </section>
