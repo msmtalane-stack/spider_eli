@@ -1,5 +1,5 @@
-const CACHE = "eli-echo-vision-20261225-05";
-const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./rock3d.js?v=20261225-echo-vision-geometry-v8", "./eli3d.js", "./manifest.webmanifest"];
+const CACHE = "eli-echo-vision-20261225-06";
+const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./rock3d.js?v=20261225-echo-vision-geometry-v9", "./eli3d.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
