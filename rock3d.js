@@ -98,7 +98,7 @@ function render(v,s,y,p,z,angles){
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
- if(label)label.textContent="فقط یک سنگِ مرجع نمایش داده می‌شود. "+(count?count+" جهت ثبت‌شده؛ رنگ سطح صرفاً اختلاف نسبی شدت صدای دریافتی در همان جهت‌هاست.":"هنوز داده جهت‌داری ثبت نشده است.")+" هیچ سنگ کناری، حفره یا جسم داخلی از داده‌ها تأیید نشده؛ عمق و شکل داخل سنگ قابل بازسازی نیست.";
+ if(label)label.textContent="فقط یک پوستهٔ خنثی و نمایشی. "+(count?count+" جهت ثبت‌شده؛ نشانگر قرمز یعنی سطح صدای دریافتی نسبت به میانگین بالاتر و آبی یعنی پایین‌تر است.":"هنوز داده جهت‌داری ثبت نشده است.")+" رنگ‌ها محل جسم، حفره، ترک یا لایه نیستند؛ این گوشی با بلندگو و میکروفون عمق داخل سنگ را بازسازی نمی‌کند.";
  if(count){
   angleValues.forEach((value,i)=>{if(!Number.isFinite(Number(value)))return;const strength=Math.max(0,Math.min(1,Number(value)/100));const theta=-Math.PI/2+i*Math.PI*2/5;const x=Math.cos(theta)*.91,z=Math.sin(theta)*.79;const size=.035+.035*strength;const marker=mul(base,mul(tr(x,.02,z),sc(size,size,size)));draw(directionMarker,marker,mul(projection,marker),strength>.55?[1,.34,.08]:[.08,.82,.92]);});
  }
