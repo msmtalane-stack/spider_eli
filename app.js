@@ -1276,10 +1276,24 @@
     }
   }
   function resetMultiAngleScan(){
-    multiAngleIndex=0;multiAngleResults=[];echoReference=null;echoAdvancedReference=null;
+    // A new experiment must not inherit any previous scan's signal or direction data.
+    multiAngleIndex=0;
+    multiAngleResults=[];
+    echoReference=null;
+    echoAdvancedReference=null;
+    rockLastValues=Array(12).fill(0);
+    rockLastStability=0;
+    const profile=$("echoProfile");
+    if(profile){const ctx=profile.getContext("2d");if(ctx)ctx.clearRect(0,0,profile.width,profile.height);}
+    const map=$("eaMap"),mapCtx=map&&map.getContext("2d");
+    if(mapCtx)mapCtx.clearRect(0,0,map.width,map.height);
+    ["eaMulti","eaChange","eaAnomaly","eaBands","eaConfidence"].forEach(id=>{const node=$(id);if(node)node.textContent="در انتظار ثبت جدید";});
+    const notice=$("eaNotice");if(notice)notice.textContent="داده‌های آزمایش قبلی پاک شد. نتایج فقط پس از ثبت پالس‌های آزمایش جدید نمایش داده می‌شوند.";
+    const meter=$("echoMeterFill");if(meter)meter.style.width="0%";
+    const bins=$("rockTimeBins");if(bins)bins.innerHTML="";
     drawRockSection(rockLastValues,rockLastStability);
     updateMultiAngleUI("جهت ۱ از ۵ · گوشی را روبه‌روی سنگ ثابت کن و ثبت ده‌پالسی را آغاز کن.");
-    $("echoReadout").textContent="اسکن چندجهته از نو آماده است؛ برای هر جهت فقط یک ثبت ده‌پالسی لازم است.";
+    $("echoReadout").textContent="آزمایش تازه آماده است؛ هیچ داده‌ای از اسکن قبلی استفاده نمی‌شود.";
     $("echoStatus").textContent="آماده ثبت جهت اول.";
   }
   function finishPartialMultiAngleScan(){
