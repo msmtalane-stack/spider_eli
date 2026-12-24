@@ -68,6 +68,76 @@
     try { localStorage.setItem(STORE, JSON.stringify(state)); }
     catch (_) { setMessage("حافظه گوشی پر شده است؛ از گفتگو پشتیبان بگیر."); }
   }
+  // Raw ECHO waveforms live in IndexedDB, separate from localStorage.
+  const ECHO_DB_NAME = "eli-echo-waveforms-v1";
+  const ECHO_DB_STORE = "captures";
+  function openEchoDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) return reject(new Error("حافظه IndexedDB در این مرورگر در دسترس نیست."));
+      const request = indexedDB.open(ECHO_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(ECHO_DB_STORE)) db.createObjectStore(ECHO_DB_STORE, { keyPath: "id" });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("باز کردن حافظه موج خام ناموفق بود."));
+    });
+  }
+  async function saveEchoWaveforms(id, waveforms, metadata) {
+    const db = await openEchoDatabase();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(ECHO_DB_STORE, "readwrite");
+        tx.objectStore(ECHO_DB_STORE).put({ id, savedAt: new Date().toISOString(), metadata, waveforms: waveforms.map(samples => new Float32Array(samples)) });
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("ذخیره موج خام ناموفق بود."));
+        tx.onabort = () => reject(tx.error || new Error("ذخیره موج خام لغو شد."));
+      });
+    } finally { db.close(); }
+  }
+  async function readEchoWaveforms() {
+    const db = await openEchoDatabase();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(ECHO_DB_STORE, "readonly");
+        const request = tx.objectStore(ECHO_DB_STORE).getAll();
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error || new Error("خواندن موج‌های خام ناموفق بود."));
+      });
+    } finally { db.close(); }
+  }
+  function downloadEchoFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = filename; link.style.display = "none";
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  async function exportEchoRawJson() {
+    try {
+      const captures = await readEchoWaveforms();
+      const payload = {
+        format: "ELI-ECHO-RAW-v1", exportedAt: new Date().toISOString(),
+        note: "Raw microphone waveforms and capture metadata; not proof of internal objects.",
+        scans: state.echoScans || [],
+        captures: captures.map(item => ({ id: item.id, savedAt: item.savedAt, metadata: item.metadata, waveforms: item.waveforms.map(samples => Array.from(samples)) }))
+      };
+      downloadEchoFile("eli-echo-raw-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json", JSON.stringify(payload), "application/json;charset=utf-8");
+      $("echoStatus").textContent = "پشتیبان JSON آماده شد: " + captures.length + " ثبت موج خام.";
+    } catch (error) { $("echoStatus").textContent = "خروجی JSON ناموفق بود: " + error.message; }
+  }
+  function exportEchoDiagnosticsCsv() {
+    const rows = [["scan_timestamp","angle","pulse","sample_rate_hz","sample_count","signal_rms","noise_rms","active_rms","peak","snr_db","clip_rate","motion_stable","quality","delayed_correlation","delay_ms"]];
+    (state.echoScans || []).forEach(scan => (scan.pulseDiagnostics || []).forEach((pulse, index) => {
+      const metric = (scan.echoMetrics || [])[index] || {};
+      rows.push([scan.timestamp || "",scan.angle ?? "",pulse.pulse ?? index+1,scan.sampleRate || "",pulse.sampleCount || "",pulse.signalRms ?? "",pulse.noiseRms ?? "",pulse.activeRms ?? "",pulse.peak ?? "",pulse.snrDb ?? "",pulse.clipRate ?? "",pulse.motionStable ?? "",pulse.quality || "",metric.delayed ?? "",metric.delayMs ?? ""]);
+    }));
+    const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    downloadEchoFile("eli-echo-diagnostics-" + new Date().toISOString().replace(/[:.]/g, "-") + ".csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
+    $("echoStatus").textContent = "گزارش CSV شاخص‌های هر پالس آماده شد؛ شکل موج کامل در خروجی JSON قرار دارد.";
+  }
+
   function status(value) { $("connectionStatus").textContent = value; }
   function setMessage(value) { $("assistantMessage").textContent = value; }
   function showPanel(show) { $("settingsPanel").classList.toggle("hidden", !show); }
@@ -1263,7 +1333,7 @@
       const resolved=delayedIndex>=0&&delayed>=.12&&delayed>=direct*.16;
       return {direct,delayed:resolved?delayed:0,delayMs:resolved?(delayedIndex-directIndex)*decimation/sr*1000:null,resolved};
     }
-    const values=[],rawLevels=[],noiseLevels=[],peakLevels=[],traces=[],motionFlags=[],echoMetrics=[],pulseDiagnostics=[];let clippedSamples=0,totalSamples=0;
+    const values=[],rawLevels=[],noiseLevels=[],peakLevels=[],traces=[],motionFlags=[],echoMetrics=[],pulseDiagnostics=[],rawWaveforms=[];let clippedSamples=0,totalSamples=0;
     try{
       for(let n=0;n<10;n++){
         $("echoStatus").textContent="کالیبراسیون شکل موج · آماده‌سازی پالس "+(n+1)+" از ۱۰";
@@ -1278,6 +1348,7 @@
         const length=chunks.reduce((sum,c)=>sum+c.length,0),raw=new Float32Array(length);
         let offset=0;for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.length;}
         if(raw.length<refLength+Math.floor(sr*.01))throw new Error("نمونه موج میکروفون ناقص بود؛ پالس را دوباره ثبت کن.");
+        rawWaveforms.push(new Float32Array(raw));
         const metric=correlate(raw);echoMetrics.push(metric);values.push(metric.delayed);
         // Measure the received waveform independently from template correlation.
         let totalEnergy=0,activeEnergy=0,noiseEnergy=0,peak=0;
@@ -1311,7 +1382,7 @@
       }
     }finally{recording=false;try{source.disconnect();processor.disconnect();mute.disconnect();}catch(_){}}
     const settings=echoStream.getAudioTracks?.()[0]?.getSettings?.()||{};
-    return {values,rawLevels,noiseLevels,peakLevels,traces,motionFlags,echoMetrics,pulseDiagnostics,clipRate:totalSamples?clippedSamples/totalSamples:0,sampleRate:sr,audioSettings:settings};
+    return {values,rawLevels,noiseLevels,peakLevels,traces,motionFlags,echoMetrics,pulseDiagnostics,rawWaveforms,clipRate:totalSamples?clippedSamples/totalSamples:0,sampleRate:sr,audioSettings:settings};
   }
   function drawEchoProfile(traces){
     const canvas=$("echoProfile"); if(!canvas) return;
@@ -1425,6 +1496,8 @@
     $("echoStatus").textContent="جهت فعلی رد شد؛ داده‌ای برای آن ثبت نمی‌شود.";
   }
   $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);
+  $("echoExportRaw")?.addEventListener("click",exportEchoRawJson);
+  $("echoExportCsv")?.addEventListener("click",exportEchoDiagnosticsCsv);
   $("multiAngleSkip")?.addEventListener("click",skipMultiAngleDirection);
   $("multiAngleFinish")?.addEventListener("click",finishPartialMultiAngleScan);
 
@@ -1614,14 +1687,21 @@
       if(motionReady)$("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
       const capture=await captureEchoLevel();
       if(!Array.isArray(state.echoScans))state.echoScans=[];
-      state.echoScans.push({timestamp:new Date().toISOString(),angle:multiAngleIndex+1,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
+      const scanTimestamp=new Date().toISOString();
+      const rawDataId="echo-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
+      let rawDataSaved=false;
+      try {
+        await saveEchoWaveforms(rawDataId,capture.rawWaveforms,{timestamp:scanTimestamp,angle:multiAngleIndex+1,sampleRate:capture.sampleRate,pulseCount:capture.rawWaveforms.length,audioSettings:capture.audioSettings});
+        rawDataSaved=true;
+      } catch(storageError) { console.warn("ELI raw waveform storage:",storageError); }
+      state.echoScans.push({timestamp:scanTimestamp,angle:multiAngleIndex+1,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
       state.echoScans=state.echoScans.slice(-50);save();
       drawEchoProfile(capture.traces);
       const result=analyzeSingleEcho(capture);
       const stableCount=capture.motionFlags.filter(Boolean).length;
       $("echoMeterFill").style.width=(result.stability===null?0:result.stability)+"%";
       const resolvedCount=(capture.echoMetrics||[]).filter(item=>item&&item.resolved).length;
-      $("echoReadout").textContent="ثبت کامل شد: ۱۰ پالس · شدت خام RMS میانگین "+result.rawMean.toFixed(6)+" · "+stableCount+" پالس با ثبات حرکتی · "+resolvedCount+" بازگشت تأخیریِ کاندیدا. ثبات سطح فقط از شدت خام محاسبه می‌شود؛ همبستگی تأخیری شاخصی جداست. هیچ عمق یا جسم داخلی از این اعداد نتیجه نمی‌شود.";
+      $("echoReadout").textContent="ثبت کامل شد: ۱۰ پالس · شدت خام RMS میانگین "+result.rawMean.toFixed(6)+" · "+stableCount+" پالس با ثبات حرکتی · "+resolvedCount+" بازگشت تأخیریِ کاندیدا. "+(rawDataSaved?"شکل موج خام هر ۱۰ پالس در حافظه جداگانه ذخیره شد؛":"هشدار: ذخیره شکل موج خام انجام نشد؛")+" ثبات سطح فقط از شدت خام محاسبه می‌شود؛ همبستگی تأخیری شاخصی جداست. هیچ عمق یا جسم داخلی از این اعداد نتیجه نمی‌شود.";
       multiAngleResults[multiAngleIndex]=result.rawMean;
       multiAngleDelayedResults[multiAngleIndex]=result.mean;
       const savedScan=state.echoScans[state.echoScans.length-1];
