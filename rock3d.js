@@ -5,7 +5,7 @@ const fallback=document.getElementById("rock3dFallback");
 const gl=canvas.getContext("webgl",{alpha:false,antialias:true,powerPreference:"low-power"})||canvas.getContext("experimental-webgl");
 if(!gl){if(fallback)fallback.hidden=false;return;}
 const vs=`attribute vec3 aPosition;attribute vec3 aNormal;attribute vec2 aUV;attribute float aSignal;uniform mat4 uMVP;uniform mat4 uModel;varying vec3 vNormal;varying vec3 vPos;varying vec2 vUV;varying float vSignal;void main(){vNormal=mat3(uModel)*aNormal;vPos=aPosition;vUV=aUV;vSignal=aSignal;gl_Position=uMVP*vec4(aPosition,1.0);}`;
-const fs=`precision mediump float;uniform vec3 uColor;uniform float uAlpha;uniform float uUseTexture;uniform sampler2D uTexture;varying vec3 vNormal;varying vec3 vPos;varying vec2 vUV;varying float vSignal;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-0.45,0.8,0.9));float d=max(dot(n,light),0.0);float grain=0.94+0.06*sin(vPos.x*48.0+sin(vPos.y*31.0)*2.0)*sin(vPos.z*39.0);float rim=pow(1.0-max(dot(n,normalize(vec3(0.0,0.0,1.0))),0.0),2.0);vec3 c=uColor*grain*(0.27+0.73*d)+vec3(0.08,0.34,0.43)*rim*0.28;vec3 photo=texture2D(uTexture,vUV).rgb; c=mix(c,photo*(0.72+0.28*d),uUseTexture);vec3 heat=mix(vec3(0.05,0.65,0.78),vec3(1.0,0.34,0.08),vSignal);c=mix(c,heat,0.10+0.62*vSignal);gl_FragColor=vec4(c,uAlpha);}`;
+const fs=`precision mediump float;uniform vec3 uColor;uniform float uAlpha;uniform float uUseTexture;uniform sampler2D uTexture;varying vec3 vNormal;varying vec3 vPos;varying vec2 vUV;varying float vSignal;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-0.45,0.8,0.9));float d=max(dot(n,light),0.0);float grain=0.94+0.06*sin(vPos.x*48.0+sin(vPos.y*31.0)*2.0)*sin(vPos.z*39.0);float rim=pow(1.0-max(dot(n,normalize(vec3(0.0,0.0,1.0))),0.0),2.0);vec3 c=uColor*grain*(0.27+0.73*d)+vec3(0.08,0.34,0.43)*rim*0.28;vec3 photo=texture2D(uTexture,vUV).rgb; c=mix(c,photo*(0.72+0.28*d),uUseTexture);if(vSignal < -0.5){float hatch=step(0.5,fract((vUV.x+vUV.y)*34.0));c=mix(c,vec3(0.16,0.24,0.30),0.22+0.12*hatch);}else{vec3 heat=mix(vec3(0.05,0.65,0.78),vec3(1.0,0.34,0.08),clamp(vSignal,0.0,1.0));c=mix(c,heat,0.10+0.62*clamp(vSignal,0.0,1.0));}gl_FragColor=vec4(c,uAlpha);}`;
 function shader(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x;}
 let program;
 try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));}
@@ -43,7 +43,10 @@ function sc(x,y,z){return new Float32Array([x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1]);}
 function draw(o,model,mvp,color,textured=false,alpha=1){gl.bindBuffer(gl.ARRAY_BUFFER,o.pb);gl.enableVertexAttribArray(L.p);gl.vertexAttribPointer(L.p,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.nb);gl.enableVertexAttribArray(L.n);gl.vertexAttribPointer(L.n,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.ub);gl.enableVertexAttribArray(L.uv);gl.vertexAttribPointer(L.uv,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.sb);gl.vertexAttribPointer(L.sig,1,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(L.sig);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib);gl.uniform1f(L.useTex,textured&&hasPhoto?1:0);gl.activeTexture(gl.TEXTURE0);if(photoTexture)gl.bindTexture(gl.TEXTURE_2D,photoTexture);gl.uniform1i(L.tex,0);gl.uniformMatrix4fv(L.u,false,model);gl.uniformMatrix4fv(L.m,false,mvp);gl.uniform3fv(L.c,color);gl.uniform1f(L.a,alpha);gl.drawElements(gl.TRIANGLES,o.count,gl.UNSIGNED_SHORT,0);}
 function updateSignalMesh(o,values,angles){
  const valid=[];
- (Array.isArray(angles)?angles:[]).forEach((v,i)=>{if(Number.isFinite(Number(v)))valid.push({i,value:Math.max(0,Math.min(100,Number(v)))/100,theta:-Math.PI/2+i*Math.PI*2/5});});
+ (Array.isArray(angles)?angles:[]).forEach((v,i)=>{
+  if(v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v)))
+   valid.push({i,value:Math.max(0,Math.min(100,Number(v)))/100,theta:-Math.PI/2+i*Math.PI*2/5});
+ });
  const p=[],n=[],uv=[],sig=[];
  for(let y=0;y<=o.lat;y++){
   const th=Math.PI*y/o.lat;
@@ -53,23 +56,29 @@ function updateSignalMesh(o,values,angles){
    const r=wave*(1+0.004*Math.sin(21*ph+9*th));
    const xx=Math.sin(th)*Math.cos(ph)*r,yy=Math.cos(th)*r,zz=Math.sin(th)*Math.sin(ph)*r;
    p.push(xx,yy,zz);n.push(xx,yy,zz);uv.push(x/o.lon,1-y/o.lat);
-   let signal=0;
-   if(valid.length){
-    const az=Math.atan2(zz,xx);
-    let weighted=0,total=0;
-    valid.forEach(a=>{const w=Math.exp(5*(Math.cos(az-a.theta)-1));weighted+=a.value*w;total+=w;});
-    signal=total?weighted/total:0;
-   }
-   sig.push(signal);
+   let weighted=0,total=0,nearest=Math.PI;
+   const az=Math.atan2(zz,xx);
+   valid.forEach(a=>{
+    const delta=Math.atan2(Math.sin(az-a.theta),Math.cos(az-a.theta));
+    const distance=Math.abs(delta);
+    nearest=Math.min(nearest,distance);
+    if(distance<=0.72){
+     const w=Math.exp(-7.5*distance*distance);
+     weighted+=a.value*w;total+=w;
+    }
+   });
+   sig.push(total>0&&nearest<=0.72?weighted/total:-1);
   }
  }
  gl.bindBuffer(gl.ARRAY_BUFFER,o.pb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(p),gl.DYNAMIC_DRAW);
  gl.bindBuffer(gl.ARRAY_BUFFER,o.nb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(n),gl.DYNAMIC_DRAW);
  gl.bindBuffer(gl.ARRAY_BUFFER,o.ub);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv),gl.STATIC_DRAW);
  gl.bindBuffer(gl.ARRAY_BUFFER,o.sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sig),gl.DYNAMIC_DRAW);
- window.ELIRock3DPattern=valid.length===5?"نقشه پاسخ صوتی پنج‌جهته":valid.length?"نقشه پاسخ صوتی ناقص · "+valid.length+" از ۵ جهت":"در انتظار داده چندجهته";
+ const count=valid.length;
+ window.ELIRock3DPattern=count===5?"پوشش پنج‌جهته":count?"پوشش محدود · "+count+" جهت از ۵":"بدون داده جهت‌دار";
  canvas.dataset.pattern=window.ELIRock3DPattern;
- canvas.setAttribute("aria-label","مدل سه‌بعدی سنگ با نقشه شدت پاسخ صوتی سطحی؛ بدون بازسازی عمق داخلی");
+ canvas.dataset.observedDirections=String(count);
+ canvas.setAttribute("aria-label","مدل سه‌بعدی سنگ؛ بخش رنگی فقط جهت‌های ثبت‌شده و بخش هاشورخورده ناحیه بدون داده را نشان می‌دهد؛ بدون بازسازی عمق داخلی");
 }
 function resize(){const d=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.floor(canvas.clientWidth*d)),h=Math.max(1,Math.floor(canvas.clientHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);}
 let yaw=0,pitch=-.18,zoom=1,vals=Array(12).fill(0),stability=0,angleValues=[];
@@ -85,8 +94,8 @@ function render(v,s,y,p,z,angles){
  stone(-1.22,-.20,.04,.57,.48,.66,[.43,.42,.37],1);
  stone(1.22,-.18,.02,.59,.46,.64,[.39,.42,.39],1);
  const label=document.getElementById("rockAnomalyLabel");
- const count=angleValues.filter(v=>Number.isFinite(Number(v))).length;
- if(label)label.textContent=count?(("مدل هندسی چهار سنگ: سنگ اصلی، سنگ زیرین و دو سنگ کناری؛ نشانگرهای پنج‌جهته فقط شدت نسبی پاسخ سطحی را نشان می‌دهند. داده فعلی شکل داخلی یا عمق را بازسازی نمی‌کند.")): "مدل هندسی چهار سنگ آماده است؛ پس از ثبت جهت‌ها، شدت پاسخ روی سطح سنگ اصلی نمایش داده می‌شود.";
+ const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
+ if(label)label.textContent=count?(("مدل هندسی چهار سنگ · "+count+" جهت ثبت‌شده. ناحیه رنگی فقط پاسخ سطحی جهت‌های اندازه‌گیری‌شده را نشان می‌دهد؛ ناحیه هاشورخورده فاقد داده است. هیچ شکل داخلی یا عمقی بازسازی نشده است.")): "مدل هندسی چهار سنگ آماده است؛ هنوز داده جهت‌داری ثبت نشده است.";
  if(count){
   angleValues.forEach((value,i)=>{if(!Number.isFinite(Number(value)))return;const strength=Math.max(0,Math.min(1,Number(value)/100));const theta=-Math.PI/2+i*Math.PI*2/5;const x=Math.cos(theta)*.91,z=Math.sin(theta)*.79;const size=.035+.035*strength;const marker=mul(base,mul(tr(x,.12,z),sc(size,size,size)));draw(directionMarker,marker,mul(projection,marker),strength>.55?[1,.34,.08]:[.08,.82,.92]);});
  }
