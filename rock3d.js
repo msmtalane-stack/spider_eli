@@ -131,9 +131,9 @@ function render(v,s,y,p,z,angles){
  }
  if(hasObject){
   if(objectModel.packageOpen){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);}
-  if(knownShape==="cylindrical")draw(cigaretteMesh,objectMatrix,mul(projection,objectMatrix),[.10,.35,.55],false,objectModel.packageOpen?.38:1);
-  else if(knownShape==="irregular")draw(plainShell,objectMatrix,mul(projection,objectMatrix),[.34,.40,.45],false,objectModel.packageOpen?.38:1);
-  else draw(packMesh,objectMatrix,mul(projection,objectMatrix),[.10,.35,.55],false,objectModel.packageOpen?.38:1);
+  if(knownShape==="cylindrical")draw(cigaretteMesh,objectMatrix,mul(projection,objectMatrix),[.10,.35,.55],false,(objectModel.packageOpen ? 0.38 : 1));
+  else if(knownShape==="irregular")draw(plainShell,objectMatrix,mul(projection,objectMatrix),[.34,.40,.45],false,(objectModel.packageOpen ? 0.38 : 1));
+  else draw(packMesh,objectMatrix,mul(projection,objectMatrix),[.10,.35,.55],false,(objectModel.packageOpen ? 0.38 : 1));
   if(objectModel.packageOpen){gl.depthMask(true);gl.disable(gl.BLEND);}
  }
 
