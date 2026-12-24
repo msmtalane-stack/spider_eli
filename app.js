@@ -3,13 +3,14 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], voiceEnabled: true, handsFreeEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], voiceEnabled: true, handsFreeEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
   if (!Array.isArray(state.messages)) state.messages = [];
   if (!Array.isArray(state.avatarMessages)) state.avatarMessages = [];
   if (!Array.isArray(state.memories)) state.memories = [];
+  if (!Array.isArray(state.echoScans)) state.echoScans = [];
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
   if (typeof state.handsFreeEnabled !== "boolean") state.handsFreeEnabled = false;
   if (typeof state.cameraAnalysisEnabled !== "boolean") state.cameraAnalysisEnabled = false;
@@ -1150,7 +1151,7 @@
       const bytes=new Uint8Array(await blob.arrayBuffer());let binary="";
       for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
       const image={mimeType:blob.type||"image/jpeg",data:btoa(binary)};
-      const data=await coreRequest("/api/vision",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:"این تصویر برای مدل سه‌بعدی دیداری ECHO EYE است. فقط از خود تصویر استفاده کن و هیچ ویژگی پنهانی را حدس نزن. فقط یک JSON معتبر و بدون Markdown با این کلیدها برگردان: object_label (نام جسم یا null)، shape (یکی از rectangular, cylindrical, irregular, unknown)، package_open (boolean)، cigarettes_visible_count (عدد صحیح فقط اگر تک‌تک سیگارها در تصویر واقعاً قابل شمارش‌اند؛ در غیر این صورت null)، cigarettes_count_confidence (عدد 0 تا 1)، underlying_stone_visible (boolean فقط اگر سنگ زیر جسم واقعاً در تصویر دیده می‌شود)، stone_shape (irregular, round, flat, unknown)، visual_notes (رشته فارسی کوتاه). قوطی سیگار بسته را مستطیلی تشخیص بده، اما از روی بسته بسته تعداد سیگار داخل آن را حدس نزن. اگر جسم یا سنگ پوشیده است، unknown/null بده. هیچ ادعایی درباره داخل سنگ، فلز، کوزه یا حفره نکن.",image,history:[],memories:[],conciseReplies:false})},45000);
+      const data=await coreRequest("/api/vision",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:"این تصویر برای مدل هندسی تقریبی ECHO EYE است. فقط از پیکسل‌های تصویر استفاده کن. JSON معتبر بدون Markdown برگردان: object_label، shape از rectangular/cylindrical/irregular/unknown، package_open boolean، cigarettes_visible_count عدد صحیح یا null، cigarettes_count_confidence عدد 0..1، underlying_stone_visible boolean، stone_shape از irregular/round/flat/unknown، object_bbox و stone_bbox. هر bbox یک شیء با x,y,width,height نرمال‌شده بین 0 و 1 نسبت به کل تصویر و با مبدأ گوشه بالا-چپ است؛ فقط اگر مرز جسم/سنگ واقعاً قابل تشخیص است بده، وگرنه null. جسم را از سنگ جدا کن؛ اگر هم‌پوشانی یا پوشیدگی اجازه مرزبندی نمی‌دهد bbox را null بده. سیگارهای بسته را نشمار. هیچ ویژگی پنهان، عمق، کوزه یا حفره را حدس نزن. visual_notes رشته فارسی کوتاه.",image,history:[],memories:[],conciseReplies:false})},45000);
       const answer=String(data.reply||"پاسخی دریافت نشد.");
       let visualModel=null;
       try{const jsonMatch=answer.match(/\{[\s\S]*\}/);if(jsonMatch)visualModel=JSON.parse(jsonMatch[0]);}catch(_){}
@@ -1162,6 +1163,8 @@
           label:String(visualModel.object_label||"جسم دیده‌شده"),
           shape:["rectangular","cylindrical","irregular"].includes(shape)?shape:"unknown",
           packageOpen:open,cigaretteCount:open?count:null,cigarettesVisible:open&&count!==null,
+          objectBox:visualModel.object_bbox&&typeof visualModel.object_bbox==="object"?visualModel.object_bbox:null,
+          stoneBox:visualModel.stone_bbox&&typeof visualModel.stone_bbox==="object"?visualModel.stone_bbox:null,
           stoneVisible:visualModel.underlying_stone_visible===true,
           stoneShape:String(visualModel.stone_shape||"unknown"),notes:String(visualModel.visual_notes||"")
         });
@@ -1315,9 +1318,21 @@
 
   // Advanced comparative analysis: acoustic measurements only; no subsurface imaging.
   let echoAdvancedReference=null;
-  let multiAngleIndex=0;
-  let multiAngleResults=[];
   const multiAngleCount=5;
+  // Restore the latest valid measurement for each direction after reload.
+  const multiAngleResults=Array(multiAngleCount).fill(null);
+  (Array.isArray(state.echoScans)?state.echoScans:[]).forEach(scan=>{
+    const angle=Number(scan&&scan.angle),index=angle-1;
+    if(!Number.isInteger(index)||index<0||index>=multiAngleCount)return;
+    let value=Number(scan.angleMean);
+    if(!Number.isFinite(value)){
+      const samples=Array.isArray(scan.values)?scan.values.map(Number).filter(Number.isFinite):[];
+      value=samples.length?samples.reduce((sum,v)=>sum+v,0)/samples.length:NaN;
+    }
+    if(Number.isFinite(value))multiAngleResults[index]=value;
+  });
+  let multiAngleIndex=multiAngleResults.findIndex(value=>value===null);
+  if(multiAngleIndex<0)multiAngleIndex=multiAngleCount;
   const hasMeasuredValue=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value));
   function updateMultiAngleUI(message){
     const statusNode=$("multiAngleStatus"),resultsNode=$("multiAngleResults");
@@ -1331,7 +1346,7 @@
   function resetMultiAngleScan(){
     // A new experiment must not inherit any previous scan's signal or direction data.
     multiAngleIndex=0;
-    multiAngleResults=[];
+    multiAngleResults.fill(null);
     echoReference=null;
     echoAdvancedReference=null;
     // A fresh run starts with a genuinely empty result set; old scans remain only in backups if exported.
@@ -1546,6 +1561,12 @@
       const resolvedCount=(capture.echoMetrics||[]).filter(item=>item&&item.resolved).length;
       $("echoReadout").textContent="ثبت کامل شد: ۱۰ پالس · "+stableCount+" پالس با ثبات حرکتی · "+resolvedCount+" بازگشت تأخیریِ قابل تفکیک به‌صورت کاندیدا. مسیر مستقیم با همبستگی شناسایی و از جست‌وجوی بازگشت‌های دیرتر کنار گذاشته شد؛ این جداسازی قطعی نیست و بازتاب نزدیک می‌تواند با مسیر مستقیم هم‌پوشانی داشته باشد. هیچ عمق یا جسم داخلی از این عدد نتیجه نمی‌شود.";
       multiAngleResults[multiAngleIndex]=result.mean;
+      const savedScan=state.echoScans[state.echoScans.length-1];
+      if(savedScan&&savedScan.angle===multiAngleIndex+1){
+        savedScan.angleMean=result.mean;
+        savedScan.stability=result.stability;
+      }
+      save();
       drawRockSection(result.normalized,result.stability);
       if(multiAngleIndex<multiAngleCount-1){
         multiAngleIndex++;
@@ -1569,7 +1590,15 @@
   $("echoTarget")?.addEventListener("click",()=>{ $("echoStatus").textContent="این مرحله حذف شده است؛ برای هر جهت فقط یک ثبت ده‌پالسی لازم است.";});
   window.addEventListener("pagehide",()=>{stopEchoCamera();if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
 
-  updateMultiAngleUI();
+  if(state.echoScans.length){
+    const latest=state.echoScans[state.echoScans.length-1];
+    if(latest&&Array.isArray(latest.traces))drawEchoProfile(latest.traces);
+  }
+  updateMultiAngleUI(multiAngleIndex>=multiAngleCount
+    ?"پنج جهت ثبت‌شده از حافظه بازیابی شد؛ برای آزمایش تازه، اسکن را بازنشانی کن."
+    :multiAngleResults.some(hasMeasuredValue)
+      ?"نتایج قبلی بازیابی شد؛ ادامه از جهت "+(multiAngleIndex+1)+" از ۵."
+      :undefined);
   initRockControls();
   applyHiddenButtons();
   renderConversation();
