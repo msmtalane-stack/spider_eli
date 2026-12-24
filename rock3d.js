@@ -89,29 +89,18 @@ function render(v,s,y,p,z,angles){
  gl.clearColor(.018,.055,.085,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
  const projection=persp(Math.PI/4,canvas.width/canvas.height,.1,100),view=tr(0,0,-4.65/zoom),rotation=mul(ry(yaw),rx(pitch)),base=mul(view,rotation);
  const stone=(x,y,z,sx,sy,sz,color,alpha=1,showSignal=false)=>{const model=mul(base,mul(tr(x,y,z),sc(sx,sy,sz)));draw(showSignal?shell:plainShell,model,mul(projection,model),color,false,alpha);};
- // Draw the three surrounding stones as independent solid meshes.
- stone(0,-.88,-.02,1.00,.34,.82,[.37,.39,.35],1);
- stone(-1.22,-.20,.04,.57,.48,.66,[.43,.42,.37],1);
- stone(1.22,-.18,.02,.59,.46,.64,[.39,.42,.39],1);
- // The cavity and inner object are separate illustrative meshes, never inferred discoveries.
- const innerShift=viewMode==="exploded"?.48:0;
- const cavityModel=mul(base,mul(tr(innerShift,.12,.035),sc(.48,.27,.39)));
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
- draw(cavityMesh,cavityModel,mul(projection,cavityModel),[.025,.10,.16],false,.24);
- gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
- const objectModel=mul(base,mul(tr(innerShift+.055,.12,-.14),sc(.205,.155,.245)));
- draw(innerObjectMesh,objectModel,mul(projection,objectModel),[.92,.56,.20],false,.98);
- // A transparent shell (or half-shell cutaway) reveals the separate illustrative interior.
- const shellModel=mul(base,mul(tr(0,.12,0),sc(1.08,.78,.91)));
+ // Render one neutral target rock only. No fixed neighboring stones, cavity, or inner object:
+ // the phone microphone/speaker data cannot locate or reconstruct those structures.
+ const shellModel=mul(base,mul(tr(0,0,0),sc(1.08,.78,.91)));
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  if(viewMode==="cutaway")gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
- draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],false,viewMode==="cutaway"?.30:.20);
+ draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],false,viewMode==="cutaway"?.42:.88);
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
- if(label)label.textContent="چهار سنگ مستقل؛ پوسته شفاف و فضای داخلی نمایشی. جسم نارنجی یک نمونه فرضیِ جداشده است و از داده صوتی کشف یا مکان‌یابی نشده. "+(count?count+" جهت ثبت‌شده؛ پوشش سطحی محدود به داده‌ها.":"هنوز داده جهت‌داری ثبت نشده است.")+" رنگ سطح فقط اختلاف نسبی پاسخ ثبت‌ها را نشان می‌دهد؛ عمق و شکل داخلی اندازه‌گیری نشده‌اند.";
+ if(label)label.textContent="فقط یک سنگِ مرجع نمایش داده می‌شود. "+(count?count+" جهت ثبت‌شده؛ رنگ سطح صرفاً اختلاف نسبی شدت صدای دریافتی در همان جهت‌هاست.":"هنوز داده جهت‌داری ثبت نشده است.")+" هیچ سنگ کناری، حفره یا جسم داخلی از داده‌ها تأیید نشده؛ عمق و شکل داخل سنگ قابل بازسازی نیست.";
  if(count){
-  angleValues.forEach((value,i)=>{if(!Number.isFinite(Number(value)))return;const strength=Math.max(0,Math.min(1,Number(value)/100));const theta=-Math.PI/2+i*Math.PI*2/5;const x=Math.cos(theta)*.91,z=Math.sin(theta)*.79;const size=.035+.035*strength;const marker=mul(base,mul(tr(x,.12,z),sc(size,size,size)));draw(directionMarker,marker,mul(projection,marker),strength>.55?[1,.34,.08]:[.08,.82,.92]);});
+  angleValues.forEach((value,i)=>{if(!Number.isFinite(Number(value)))return;const strength=Math.max(0,Math.min(1,Number(value)/100));const theta=-Math.PI/2+i*Math.PI*2/5;const x=Math.cos(theta)*.91,z=Math.sin(theta)*.79;const size=.035+.035*strength;const marker=mul(base,mul(tr(x,.02,z),sc(size,size,size)));draw(directionMarker,marker,mul(projection,marker),strength>.55?[1,.34,.08]:[.08,.82,.92]);});
  }
  if(fallback)fallback.hidden=true;
 }
