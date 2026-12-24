@@ -1480,6 +1480,11 @@
     if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";return;}
     const a=$("echoBaseline"),b=$("echoTarget");if(a)a.disabled=true;if(b)b.disabled=true;
     try{
+      if(multiAngleIndex===0&&!multiAngleResults.some(v=>Number.isFinite(Number(v)))){
+        // A newly started experiment replaces prior visible and stored scan data.
+        state.echoScans=[];
+        save();
+      }
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
       const motionReady=await prepareMotionSensor();
       if(motionReady)$("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
