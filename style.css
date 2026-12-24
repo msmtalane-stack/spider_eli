@@ -752,3 +752,8 @@ body::before{
 /* Partial multi-angle 3D scan controls */
 .multi-angle-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .multi-angle-actions button{flex:1;min-width:145px}
+
+
+/* ELI 3D shell / cutaway / illustrative exploded-view controls */
+.rock-view-modes{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.rock-view-modes button{flex:1;min-width:105px;font-size:10px;padding:9px 7px}

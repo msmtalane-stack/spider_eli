@@ -1376,8 +1376,10 @@
   function drawRockSection(values,stability){
     rockLastValues=Array.isArray(values)?values.slice(0,12):Array(12).fill(0);
     rockLastStability=Number(stability)||0;
-    const angleMax=Math.max(0,...multiAngleResults.map(v=>Number(v)||0));
-    const angleDisplay=multiAngleResults.map(v=>angleMax>0?Math.max(0,Math.min(100,(Number(v)||0)/angleMax*100)):0);
+    const measuredAngles=multiAngleResults.map(Number).filter(Number.isFinite);
+    const angleMean=measuredAngles.length?measuredAngles.reduce((sum,v)=>sum+v,0)/measuredAngles.length:0;
+    // Show modest relative differences; never normalize the strongest reading to full red.
+    const angleDisplay=multiAngleResults.map(v=>Number.isFinite(Number(v))&&angleMean>0?Math.max(0,Math.min(100,50+((Number(v)-angleMean)/angleMean)*100)):null);
     window.ELIRock3D?.render(rockLastValues,rockLastStability,rockAngle,rockPitch,rockZoom,angleDisplay);
     const bins=$("rockTimeBins");
     if(bins) bins.innerHTML=rockLastValues.map((v,i)=>'<span title="بازه '+(i+1)+' · '+Number(v).toFixed(1)+'٪" style="height:'+Math.max(3,Math.min(100,Number(v)||0))+'%"></span>').join("");
