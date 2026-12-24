@@ -1414,7 +1414,7 @@
     return {mean,stability,cv,normalized};
   }
   async function echoStage(){
-    const a=$("echoBaseline"),b=$("echoTarget");a.disabled=b.disabled=true;
+    const a=$("echoBaseline"),b=$("echoTarget");if(a)a.disabled=true;if(b)b.disabled=true;
     try{
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
       const motionReady=await prepareMotionSensor();
@@ -1438,7 +1438,7 @@
         updateMultiAngleUI("پنج جهت کامل شد. میانگین شدت نسبی "+avg.toFixed(4)+"؛ دامنه جهت‌ها "+min.toFixed(4)+" تا "+max.toFixed(4)+". این داده نقشه شدت صدای دریافتی است، نه تصویر داخل سنگ.");
       }
     }catch(error){$("echoStatus").textContent="آزمایش انجام نشد: "+error.message;}
-    finally{a.disabled=b.disabled=false;}
+    finally{if(a)a.disabled=false;if(b)b.disabled=false;}
   }
   $("echoBaseline")?.addEventListener("click",echoStage);
   $("echoTarget")?.addEventListener("click",()=>{ $("echoStatus").textContent="این مرحله حذف شده است؛ برای هر جهت فقط یک ثبت ده‌پالسی لازم است.";});
