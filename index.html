@@ -125,7 +125,7 @@
         <button id="rockReset" type="button">بازنشانی نما</button>
         <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
       </div>
-      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی یک سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">فقط یک سنگ مرجع نمایش داده می‌شود؛ نشانگرها جهت‌های ثبت‌شده را نشان می‌دهند.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>هندسه تقریبی جسم از تصویر دوربین</span><span>رنگ سطح: اختلاف نسبی پاسخ تأخیری در جهت‌های ثبت‌شده؛ بدون اطلاعات عمق</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">رنگ‌ها فقط اختلاف پاسخ صوتی را روی سطح بیرونی نشان می‌دهند. شکل جسم و سنگ فقط از بخش‌های قابل مشاهده تصویر تخمین زده می‌شود؛ هیچ عمق واقعی، ترک، لایه یا حفره داخلی از این داده‌ها بازسازی نمی‌شود.</small>
+      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی یک سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">فقط یک سنگ مرجع نمایش داده می‌شود؛ نشانگرها جهت‌های ثبت‌شده را نشان می‌دهند.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>هندسه تقریبی جسم از تصویر دوربین</span><span>نشانگر سطح: فقط جهت‌های دارای پاسخ تأخیریِ واجد شرایط؛ بدون اطلاعات عمق یا تصویر داخل سنگ</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">نشانگر صوتی فقط وقتی نمایش داده می‌شود که چند پاسخ تأخیریِ کاندیدا از کنترل کیفیت عبور کنند؛ این نشانگر محل جسم یا حفره را مشخص نمی‌کند. شکل جسم و سنگ فقط از بخش‌های قابل مشاهده تصویر تخمین زده می‌شود؛ هیچ عمق واقعی، ترک، لایه یا حفره داخلی از این داده‌ها بازسازی نمی‌شود.</small>
       <p>این مدل، شکل ظاهری جسم و سنگِ قابل مشاهده را از تصویر دوبعدی به هندسه سه‌بعدی تقریبی تبدیل می‌کند؛ اندازه‌گیری دقیق ابعاد یا بازسازی پشت جسم انجام نمی‌شود. بازسازی ساختار داخلی سنگ به حسگر مستقل و کالیبراسیون معتبر نیاز دارد.</p>
     </section>
 
@@ -282,8 +282,8 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./rock3d.js?v=20261225-echo-vision-geometry-v9"></script>
+  <script src="./rock3d.js?v=20261225-echo-evidence-gate-v10"></script>
   <script src="./eli3d.js?v=20261217-3"></script>
-  <script src="./app.js?v=20261225-echo-matched-filter-v7" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261225-echo-evidence-gate-v8" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
