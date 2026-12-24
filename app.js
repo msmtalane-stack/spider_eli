@@ -1263,7 +1263,7 @@
       const resolved=delayedIndex>=0&&delayed>=.12&&delayed>=direct*.16;
       return {direct,delayed:resolved?delayed:0,delayMs:resolved?(delayedIndex-directIndex)*decimation/sr*1000:null,resolved};
     }
-    const values=[],rawLevels=[],noiseLevels=[],peakLevels=[],traces=[],motionFlags=[],echoMetrics=[];let clippedSamples=0,totalSamples=0;
+    const values=[],rawLevels=[],noiseLevels=[],peakLevels=[],traces=[],motionFlags=[],echoMetrics=[],pulseDiagnostics=[];let clippedSamples=0,totalSamples=0;
     try{
       for(let n=0;n<10;n++){
         $("echoStatus").textContent="کالیبراسیون شکل موج · آماده‌سازی پالس "+(n+1)+" از ۱۰";
@@ -1293,18 +1293,25 @@
         const noiseRms=noiseEnd?Math.sqrt(noiseEnergy/noiseEnd):0;
         const activeRms=activeEnd>activeStart?Math.sqrt(activeEnergy/(activeEnd-activeStart)):0;
         const signalRms=Math.sqrt(Math.max(0,activeRms*activeRms-noiseRms*noiseRms));
+        const snrDb=20*Math.log10(Math.max(activeRms,1e-8)/Math.max(noiseRms,1e-8));
+        let pulseClippedSamples=0,pulseTotalSamples=0;
+        for(let i=0;i<raw.length;i++){pulseTotalSamples++;if(Math.abs(raw[i])>=.985)pulseClippedSamples++;}
+        clippedSamples+=pulseClippedSamples;totalSamples+=pulseTotalSamples;
         rawLevels.push(signalRms);noiseLevels.push(noiseRms);peakLevels.push(peak);
         const trace=[],windowSize=Math.max(1,Math.floor(raw.length/32));
         for(let k=0;k<32;k++){
           const lo=k*windowSize,hi=Math.min(raw.length,(k+1)*windowSize);let sum=0;
-          for(let j=lo;j<hi;j++){const v=raw[j];sum+=v*v;if(Math.abs(v)>=.985)clippedSamples++;totalSamples++;}
+          for(let j=lo;j<hi;j++){const v=raw[j];sum+=v*v;}
           trace.push(hi>lo?Math.sqrt(sum/(hi-lo)):0);
         }
+        const pulseClipRate=pulseTotalSamples?pulseClippedSamples/pulseTotalSamples:0;
+        const quality=pulseClipRate>=.01?"اشباع میکروفون":signalRms<=1e-5?"سیگنال نزدیک کف نویز":snrDb<6?"تفکیک ضعیف از نویز":!stable?"گوشی هنگام پالس ثابت نبود":"دریافت قابل‌قبول؛ فقط کیفیت ضبط";
+        pulseDiagnostics.push({pulse:n+1,signalRms,noiseRms,activeRms,peak,snrDb,clipRate:pulseClipRate,motionStable:stable,quality,sampleCount:raw.length});
         traces.push(trace);await new Promise(resolve=>setTimeout(resolve,180));
       }
     }finally{recording=false;try{source.disconnect();processor.disconnect();mute.disconnect();}catch(_){}}
     const settings=echoStream.getAudioTracks?.()[0]?.getSettings?.()||{};
-    return {values,rawLevels,noiseLevels,peakLevels,traces,motionFlags,echoMetrics,clipRate:totalSamples?clippedSamples/totalSamples:0,sampleRate:sr,audioSettings:settings};
+    return {values,rawLevels,noiseLevels,peakLevels,traces,motionFlags,echoMetrics,pulseDiagnostics,clipRate:totalSamples?clippedSamples/totalSamples:0,sampleRate:sr,audioSettings:settings};
   }
   function drawEchoProfile(traces){
     const canvas=$("echoProfile"); if(!canvas) return;
@@ -1564,9 +1571,13 @@
     const avgDelay=resolved.length?resolved.reduce((sum,item)=>sum+Number(item.delayMs||0),0)/resolved.length:null;
     const noiseLevels=(capture.noiseLevels||[]).map(Number).filter(Number.isFinite);
     const peakLevels=(capture.peakLevels||[]).map(Number).filter(Number.isFinite);
+    const pulseDiagnostics=Array.isArray(capture.pulseDiagnostics)?capture.pulseDiagnostics:[];
     const noiseMean=noiseLevels.length?noiseLevels.reduce((sum,v)=>sum+v,0)/noiseLevels.length:0;
     const peakMean=peakLevels.length?peakLevels.reduce((sum,v)=>sum+v,0)/peakLevels.length:0;
-    $("eaNotice").textContent="نرخ نمونه‌برداری: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش: "+(clipRate*100).toFixed(2)+"٪ · RMS سیگنال فعال پس از کسر کف نویز: "+rawMean.toFixed(6)+" · RMS کف نویز: "+noiseMean.toFixed(6)+" · میانگین قله نمونه: "+peakMean.toFixed(5)+" · همبستگی مسیر مستقیم میانگین "+avgDirect.toFixed(3)+" · بازگشت تأخیریِ کاندیدا در "+resolved.length+" از "+metrics.length+" پالس"+(avgDelay===null?"":" · تأخیر نسبی میانگین "+avgDelay.toFixed(2)+" ms")+". این جداسازی نرم‌افزاری قطعی نیست؛ بازتاب‌های نزدیک ممکن است با صدای مستقیم هم‌پوشانی داشته باشند. بدون کالیبراسیون آکوستیکی و مبدل جداگانه، عمق یا ساختار داخل سنگ قابل تعیین نیست.";
+    $("eaNotice").textContent="نرخ نمونه‌برداری: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش کلی میکروفون: "+(clipRate*100).toFixed(2)+"٪ · RMS سیگنال فعال: "+rawMean.toFixed(6)+" · RMS کف نویز: "+noiseMean.toFixed(6)+" · میانگین قله: "+peakMean.toFixed(5)+" · همبستگی مسیر مستقیم: "+avgDirect.toFixed(3)+" · بازگشت تأخیریِ کاندیدا: "+resolved.length+" از "+metrics.length+" پالس"+(avgDelay===null?"":" · تأخیر نسبی "+avgDelay.toFixed(2)+" ms")+". این‌ها شاخص کیفیت ضبط‌اند؛ بازتاب واقعی یا عمق سنگ را اثبات نمی‌کنند.";
+    const trackSettings=audioSettings&&Object.keys(audioSettings).length?Object.entries(audioSettings).filter(([key])=>["sampleRate","channelCount","echoCancellation","noiseSuppression","autoGainControl"].includes(key)).map(([key,value])=>key+"="+value).join(" · "):"تنظیمات سخت‌افزاری میکروفون گزارش نشد";
+    const pulseLines=pulseDiagnostics.map(item=>"پالس "+item.pulse+": "+item.quality+" | سیگنال "+Number(item.signalRms).toFixed(5)+" | نویز "+Number(item.noiseRms).toFixed(5)+" | SNR "+Number(item.snrDb).toFixed(1)+" dB | قله "+Number(item.peak).toFixed(3)+" | اشباع "+(Number(item.clipRate)*100).toFixed(2)+"٪ | "+(item.motionStable?"ثابت":"حرکت‌دار")).join("\n");
+    const diag=$("eaDiagnostics");if(diag)diag.textContent="تنظیمات ورودی: "+trackSettings+"\nتفسیر: SNR فقط نسبت سطح پنجره فعال به کف نویز است؛ معیار تشخیص جسم نیست.\n"+(pulseLines||"جزئیات پالس در دسترس نیست.");
     return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings};
   }
   async function echoStage(){
@@ -1578,7 +1589,7 @@
       if(motionReady)$("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
       const capture=await captureEchoLevel();
       if(!Array.isArray(state.echoScans))state.echoScans=[];
-      state.echoScans.push({timestamp:new Date().toISOString(),angle:multiAngleIndex+1,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics});
+      state.echoScans.push({timestamp:new Date().toISOString(),angle:multiAngleIndex+1,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
       state.echoScans=state.echoScans.slice(-50);save();
       drawEchoProfile(capture.traces);
       const result=analyzeSingleEcho(capture);
@@ -1594,6 +1605,10 @@
         savedScan.angleMean=result.mean;
         savedScan.stability=result.stability;
         savedScan.rawCv=result.rawCv;
+        savedScan.pulseDiagnostics=capture.pulseDiagnostics;
+        savedScan.clipRate=capture.clipRate;
+        savedScan.sampleRate=capture.sampleRate;
+        savedScan.audioSettings=capture.audioSettings;
       }
       save();
       drawRockSection(result.normalized,result.stability);
