@@ -1420,6 +1420,9 @@
       const motionReady=await prepareMotionSensor();
       if(motionReady)$("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
       const capture=await captureEchoLevel();
+      if(!Array.isArray(state.echoScans))state.echoScans=[];
+      state.echoScans.push({timestamp:new Date().toISOString(),angle:multiAngleIndex+1,values:capture.values,traces:capture.traces,motionFlags:capture.motionFlags});
+      state.echoScans=state.echoScans.slice(-50);save();
       drawEchoProfile(capture.traces);
       const result=analyzeSingleEcho(capture);
       const stableCount=capture.motionFlags.filter(Boolean).length;
