@@ -777,7 +777,19 @@
     if (pendingAction) {
       const decision = question.replace(/[؟?!.،]/g, "").trim();
       if (/^(تأیید|تایید|آره|اره|بله|اجرا کن|انجام بده)$/i.test(decision)) {
-        const action = pendingAction; pendingAction = null; action.run(); return;
+        const action = pendingAction;
+        pendingAction = null;
+        status("در حال اجرای درخواست: " + action.label);
+        try {
+          const result = action.run();
+          if (result && typeof result.then === "function") await result;
+          status("درخواست اجرا شد: " + action.label);
+        } catch (error) {
+          const detail = String(error?.message || error || "خطای نامشخص").slice(0, 220);
+          status("اجرای درخواست ناموفق بود");
+          say("اجرای «" + action.label + "» ناموفق بود: " + detail, false);
+        }
+        return;
       }
       if (/^(لغو|نه|خیر|بیخیال|بی خیال|انصراف)$/i.test(decision)) {
         pendingAction = null; say("درخواست لغو شد."); return;
