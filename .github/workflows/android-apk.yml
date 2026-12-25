@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'app.js'
+      - 'worker.js'
       - 'index.html'
       - 'style.css'
       - 'rock3d.js'
