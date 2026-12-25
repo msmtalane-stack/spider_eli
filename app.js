@@ -226,6 +226,8 @@
         utterance.lang = "fa-IR"; utterance.rate = 0.94; utterance.pitch = 1.03; utterance.volume = 1;
         const voices = synth.getVoices();
         const faVoice = voices.find(v => /^fa([-_]|$)/i.test(v.lang)) || voices.find(v => /persian|farsi|فارسی/i.test(v.name));
+        // Never let the phone silently substitute an English voice for Persian.
+        if (voices.length && !faVoice) return resolve(false);
         if (faVoice) utterance.voice = faVoice;
         let settled = false, timer = null;
         const finish = ok => {
@@ -305,12 +307,22 @@
     for (const word of wordsA) if (wordsB.has(word)) overlap++;
     return overlap / Math.max(1, Math.min(wordsA.size, wordsB.size)) >= 0.6;
   }
+  function persianOnlySpeech(value) {
+    return String(value || "")
+      .replace(/https?:\\/\\/\\S+/gi, " ")
+      .replace(/\\b[A-Za-z][A-Za-z0-9._+/#:-]*\\b/g, " ")
+      .replace(/[_*#`~]+/g, " ")
+      .replace(/\\s+/g, " ")
+      .trim();
+  }
   async function speakText(value) {
+    const spokenText = persianOnlySpeech(value);
+    if (!spokenText) return;
     const token = ++speechToken;
     speechActive = true;
     // Keep the microphone active during TTS so the user can interrupt Eli.
     if (listeningWanted && !recognition) startRecognition();
-    for (const chunk of splitSpeechText(value)) {
+    for (const chunk of splitSpeechText(spokenText)) {
       if (token !== speechToken) return;
       currentSpeechText = chunk;
       let cloudPlayed = false;
@@ -643,7 +655,7 @@
     const data = await coreRequest("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies, useGoogleSearch: /جستجو|سرچ|تحقیق|آخرین|جدیدترین|قیمت امروز|وضعیت فعلی|امروز چه خبر/i.test(message) })
+      body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies, useGoogleSearch: /جستجو|سرچ|تحقیق|اینترنت|گوگل|وب ?سایت|سایت ها|پیدا کن|بررسی کن|مقایسه کن|منبع|لینک|آخرین|جدیدترین|قیمت امروز|وضعیت فعلی|امروز چه خبر|الان چند|امروز چند/i.test(message) })
     }, 35000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
@@ -707,6 +719,15 @@
       $("eliAvatarPanel")?.classList.add("hidden");
       showPanel(false);
       say("به صفحه اصلی برگشتم.");
+      return true;
+    }
+    if (/^(?:الی )?(?:موقعیت من کجاست|موقعیتم رو پیدا کن|موقعیت من رو پیدا کن|جی پی اس رو روشن کن|لوکیشن رو باز کن|موقعیت مکانی رو باز کن)$/i.test(q)) {
+      getCurrentLocation();
+      return true;
+    }
+    if (/^(?:الی )?(?:گوگل رو باز کن|جستجوی گوگل|گوگل سرچ)$/i.test(q)) {
+      window.open("https://www.google.com/", "_blank", "noopener");
+      say("صفحه گوگل را باز کردم.");
       return true;
     }
     if (/^(?:الی )?(?:دوربین|محیط دوربین|دوربین رو باز کن)$/i.test(q)) {
@@ -805,11 +826,6 @@
       say("تحلیل دوربین متوقف شد و تا فرمان شروع دوباره، خودکار فعال نمی‌شود."); return true;
     }
     if (/^(الی )?تنظیمات رو باز کن$/.test(q)) { $("apiUrl").value=state.apiUrl; showPanel(true); say("تنظیمات باز شد."); return true; }
-    if (/^(الی )?(موقعیت من کجاست|موقعیتم رو پیدا کن|موقعیت من رو پیدا کن|جی پی اس رو روشن کن)$/.test(q)) {
-      pendingAction = { label: "دریافت موقعیت مکانی", run: () => getCurrentLocation() };
-      say("اجازه می‌دهی موقعیت مکانی گوشی برای همین درخواست خوانده شود؟ بگو «تأیید» یا «لغو».");
-      return true;
-    }
     if (/^(الی )?گفتگو رو پاک کن$/.test(q)) { say("برای پاک‌کردن گفتگو باید از دکمه پاک‌کردن در تنظیمات تأیید کنی."); return true; }
     return false;
   }
@@ -979,6 +995,10 @@
         " متر. نقشه: " + mapUrl +
         ". این مختصات را به عنوان موقعیت فعلی من در نظر بگیر و اگر لازم است درباره آن راهنمایی کن.";
       status("موقعیت GPS دریافت شد");
+      try {
+        const mapWindow = window.open(mapUrl, "_blank", "noopener");
+        if (!mapWindow) say("موقعیت دریافت شد. اگر نقشه خودکار باز نشد، پیوند نقشه را از پیام بعدی باز کن.", false);
+      } catch (_) {}
       await ask(report);
     }, error => {
       status("دریافت موقعیت ناموفق بود");
