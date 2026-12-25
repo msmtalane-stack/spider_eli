@@ -677,6 +677,32 @@
   }
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
+    // Natural-language navigation across all ELI workspaces (not limited to ECHO).
+    const navigation = [
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:پژواک|بخش پژواک|ابزار پژواک)$/i, id: "openEchoWorkspace", label: "پژواک" },
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اسکنر|اسکنر سخت افزاری|بخش اسکنر)$/i, id: "openScannerWorkspace", label: "اسکنر" },
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:مدیریت از راه دور|مدیریت دستگاه|دستگاه های متصل)$/i, id: "openRemoteManager", label: "مدیریت دستگاه‌ها" },
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:آواتار|چهره الی|نمایش الی)$/i, id: "openAvatar", label: "آواتار الی" },
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:دوربین|محیط دوربین)$/i, id: "cameraStart", label: "دوربین" }
+    ];
+    const nav = navigation.find(item => item.pattern.test(q));
+    if (nav) {
+      const control = $(nav.id);
+      if (!control) { say("بخش «" + nav.label + "» در این نسخه در دسترس نیست.", false); return true; }
+      control.click();
+      say("بخش «" + nav.label + "» باز شد.");
+      return true;
+    }
+    if (/^(?:الی )?(?:بازگشت|برگرد|برگرد به تنظیمات|خروج از ابزار)$/i.test(q)) {
+      const back = $("echoWorkspaceBack") && !$("echoWorkspace")?.classList.contains("hidden") ? $("echoWorkspaceBack")
+        : $("scannerWorkspaceBack") && !$("scannerWorkspace")?.classList.contains("hidden") ? $("scannerWorkspaceBack")
+        : $("closeAvatar") && !$("eliAvatarPanel")?.classList.contains("hidden") ? $("closeAvatar")
+        : $("closeSettings");
+      if (back) { back.click(); say("به صفحه قبلی برگشتم."); }
+      else say("در حال حاضر صفحه فرعی برای بازگشت وجود ندارد.", false);
+      return true;
+    }
     if (/^(?:الی )?(?:یه |یک )?(?:عکس|تصویر)(?:ی)? (?:از گوگل )?(?:پیدا کن|بیار)$/i.test(q)) { say("چه موضوعی را در تصاویر گوگل جستجو کنم؟"); return true; }
     const imageSearch = q.match(/^(?:الی )?(?:عکس|تصویر) (.+?) (?:رو |را )?(?:از گوگل )?(?:پیدا کن|جستجو کن|نشون بده|بیار)$/i)
       || q.match(/^(?:الی )?از گوگل (?:عکس|تصویر) (.+?) پیدا کن$/i);
