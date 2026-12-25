@@ -506,6 +506,16 @@
     save(); renderAvatarConversation();
   }
   function coreUrl(path) { return state.apiUrl.replace(/\/+$/, "") + path; }
+  // Mirror ELI conversation text to the private EU D1 log. Failures never block chat.
+  function syncChatMessage(role, content, channel = "chat") {
+    const text = String(content || "").trim();
+    if (!text) return;
+    coreRequest("/api/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ role, content: text.slice(0, 8000), channel })
+    }, 10000).catch(() => {});
+  }
   async function coreRequest(path, options = {}, timeoutMs = 30000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -753,6 +763,7 @@
   async function ask(input, destination = "main") {
     const question = String(input || "").trim();
     if (!question || sending) return;
+    syncChatMessage("user", question, destination === "avatar" ? "avatar" : "chat");
     if (/^(الی[، ]*)?(ساکت شو|دیگه با ویس حرف نزن|پاسخ صوتی رو خاموش کن|صداتو قطع کن|قطع صدا|بس کن|خاموش شو)$/i.test(question)) {
       setVoiceEnabled(false);
       setMessage("باشه. از این به بعد فقط متنی جواب می‌دهم تا وقتی خودت بگویی «با صدا جواب بده».");
@@ -798,6 +809,7 @@
       const conversationHistory = getConversationContext();
       const answer = stream ? await postVision(enrichedQuestion, conversationHistory) : await postChat(enrichedQuestion, conversationHistory);
       if (answer.trim() === "[NO_CHANGE]") return;
+      syncChatMessage("assistant", answer, destination === "avatar" ? "avatar" : (stream ? "vision" : "chat"));
       if (destination === "avatar") addAvatarMessage("assistant", answer);
       else addMessage("assistant", answer);
       say(answer, true, false);
