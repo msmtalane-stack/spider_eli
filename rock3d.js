@@ -88,28 +88,29 @@ function render(v,s,y,p,z,angles){
  updateSignalMesh(shell,vals,angleValues);resize();gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
  gl.clearColor(.018,.055,.085,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
  const projection=persp(Math.PI/4,canvas.width/canvas.height,.1,100),view=tr(0,0,-4.65/zoom),rotation=mul(ry(yaw),rx(pitch)),base=mul(view,rotation);
- const stone=(x,y,z,sx,sy,sz,color,alpha=1,showSignal=false)=>{const model=mul(base,mul(tr(x,y,z),sc(sx,sy,sz)));draw(showSignal?shell:plainShell,model,mul(projection,model),color,false,alpha);};
- // Draw the three surrounding stones as independent solid meshes.
- stone(0,-.88,-.02,1.00,.34,.82,[.37,.39,.35],1);
- stone(-1.22,-.20,.04,.57,.48,.66,[.43,.42,.37],1);
- stone(1.22,-.18,.02,.59,.46,.64,[.39,.42,.39],1);
- // The cavity and inner object are separate illustrative meshes, never inferred discoveries.
- const innerShift=viewMode==="exploded"?.48:0;
- const cavityModel=mul(base,mul(tr(innerShift,.12,.035),sc(.48,.27,.39)));
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
- draw(cavityMesh,cavityModel,mul(projection,cavityModel),[.025,.10,.16],false,.24);
- gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
- const objectModel=mul(base,mul(tr(innerShift+.055,.12,-.14),sc(.205,.155,.245)));
- draw(innerObjectMesh,objectModel,mul(projection,objectModel),[.92,.56,.20],false,.98);
- // A transparent shell (or half-shell cutaway) reveals the separate illustrative interior.
- const shellModel=mul(base,mul(tr(0,.12,0),sc(1.08,.78,.91)));
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
- if(viewMode==="cutaway")gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
- draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],false,viewMode==="cutaway"?.30:.20);
- gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
+ // Render one target stone only. Layer geometry is schematic, not detected geology.
+ const shellModel=mul(base,mul(tr(0,0,0),sc(1.08,.88,.94)));
+ if(viewMode==="transparent"){
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+  draw(shell,shellModel,mul(projection,shellModel),[.48,.57,.58],false,.48);
+  gl.depthMask(true);gl.disable(gl.BLEND);
+ }else{
+  const layerColors=[[.68,.46,.28],[.48,.55,.42],[.61,.57,.40],[.34,.46,.56]];
+  const scales=[.88,.70,.52,.34];
+  scales.forEach((k,i)=>{
+   const spread=viewMode==="exploded"?(i-1.5)*.16:0;
+   const model=mul(base,mul(tr(spread,0,0),sc(1.08*k,.88*k,.94*k)));
+   draw(strata[i],model,mul(projection,model),layerColors[i],false,viewMode==="cutaway"?.96:.88);
+  });
+  if(viewMode==="cutaway"){
+   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+   draw(halfShell,shellModel,mul(projection,shellModel),[.56,.60,.58],false,.22);
+   gl.depthMask(true);gl.disable(gl.BLEND);
+  }
+ }
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
- if(label)label.textContent="چهار سنگ مستقل؛ پوسته شفاف و فضای داخلی نمایشی. جسم نارنجی یک نمونه فرضیِ جداشده است و از داده صوتی کشف یا مکان‌یابی نشده. "+(count?count+" جهت ثبت‌شده؛ پوشش سطحی محدود به داده‌ها.":"هنوز داده جهت‌داری ثبت نشده است.")+" رنگ سطح فقط اختلاف نسبی پاسخ ثبت‌ها را نشان می‌دهد؛ عمق و شکل داخلی اندازه‌گیری نشده‌اند.";
+ if(label)label.textContent="یک سنگ مرجع نمایش داده می‌شود. حالت برش و جداسازی، لایه‌های هندسی شماتیک را نشان می‌دهد؛ این لایه‌ها از پژواک کشف نشده‌اند. "+(count?count+" جهت ثبت‌شده؛ نشانگرها فقط اختلاف نسبی پاسخ صوتی‌اند.":"هنوز داده جهت‌داری ثبت نشده است.");
  if(count){
   angleValues.forEach((value,i)=>{if(!Number.isFinite(Number(value)))return;const strength=Math.max(0,Math.min(1,Number(value)/100));const theta=-Math.PI/2+i*Math.PI*2/5;const x=Math.cos(theta)*.91,z=Math.sin(theta)*.79;const size=.035+.035*strength;const marker=mul(base,mul(tr(x,.12,z),sc(size,size,size)));draw(directionMarker,marker,mul(projection,marker),strength>.55?[1,.34,.08]:[.08,.82,.92]);});
  }
