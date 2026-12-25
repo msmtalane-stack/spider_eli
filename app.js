@@ -978,7 +978,12 @@
       status("حالت بدون دخالت دست فعال شد؛ برای فرمان، اول بگو «الی»");
     }
   }
-  function getCurrentLocation() {
+  function getCurrentLocation(mapWindow = null) {
+    // Open Maps synchronously when invoked by the visible location button,
+    // before the asynchronous GPS permission/result callback can block popups.
+    if (!mapWindow) {
+      try { mapWindow = window.open("https://www.google.com/maps/", "_blank"); } catch (_) {}
+    }
     if (!navigator.geolocation) {
       say("مرورگر این گوشی از GPS یا مکان‌یابی پشتیبانی نمی‌کند.", false);
       return;
@@ -996,8 +1001,8 @@
         ". این مختصات را به عنوان موقعیت فعلی من در نظر بگیر و اگر لازم است درباره آن راهنمایی کن.";
       status("موقعیت GPS دریافت شد");
       try {
-        const mapWindow = window.open(mapUrl, "_blank", "noopener");
-        if (!mapWindow) say("موقعیت دریافت شد. اگر نقشه خودکار باز نشد، پیوند نقشه را از پیام بعدی باز کن.", false);
+        if (mapWindow && !mapWindow.closed) mapWindow.location.href = mapUrl;
+        else window.open(mapUrl, "_blank");
       } catch (_) {}
       await ask(report);
     }, error => {
@@ -1087,7 +1092,11 @@
   $("sendButton").addEventListener("click", () => ask($("commandInput").value));
   $("commandInput").addEventListener("keydown", event => { if (event.key === "Enter") ask($("commandInput").value); });
   $("voiceButton").addEventListener("click", listenToggle);
-  $("locationButton").addEventListener("click", getCurrentLocation);
+  $("locationButton").addEventListener("click", () => {
+    let mapWindow = null;
+    try { mapWindow = window.open("https://www.google.com/maps/", "_blank"); } catch (_) {}
+    getCurrentLocation(mapWindow);
+  });
   $("stopSpeaking").addEventListener("click", stopSpeaking);
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
   $("openAvatar")?.addEventListener("click", openAvatar);
