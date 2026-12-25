@@ -106,6 +106,35 @@
       });
     } finally { db.close(); }
   }
+  async function importEchoWaveforms(captures) {
+    if (!Array.isArray(captures)) throw new Error("ساختار موج‌های خام پشتیبان معتبر نیست.");
+    if (!captures.length) return 0;
+    if (captures.length > 100) throw new Error("تعداد ثبت‌های موج خام در پشتیبان بیش از حد مجاز است.");
+    const normalized = captures.map((item, index) => {
+      if (!item || typeof item.id !== "string" || !item.id || !Array.isArray(item.waveforms)) {
+        throw new Error("ساختار ثبت موج خام شماره " + (index + 1) + " معتبر نیست.");
+      }
+      const waveforms = item.waveforms.map(samples => {
+        if (!Array.isArray(samples) || samples.length > 2000000) throw new Error("اندازه شکل موج در پشتیبان معتبر نیست.");
+        const values = samples.map(Number);
+        if (!values.every(Number.isFinite)) throw new Error("داده غیرعددی در شکل موج پشتیبان وجود دارد.");
+        return new Float32Array(values);
+      });
+      return { id: item.id, savedAt: item.savedAt || new Date().toISOString(), metadata: item.metadata || {}, waveforms };
+    });
+    const db = await openEchoDatabase();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(ECHO_DB_STORE, "readwrite");
+        const store = tx.objectStore(ECHO_DB_STORE);
+        normalized.forEach(item => store.put(item));
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("بازیابی موج‌های خام ناموفق بود."));
+        tx.onabort = () => reject(tx.error || new Error("بازیابی موج‌های خام لغو شد."));
+      });
+    } finally { db.close(); }
+    return normalized.length;
+  }
   function downloadEchoFile(filename, content, mime) {
     const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -1162,18 +1191,44 @@
   $("analysisToggle").checked = state.cameraAnalysisEnabled;
   $("analysisToggle").addEventListener("change", event => { state.cameraAnalysisEnabled = Boolean(event.target.checked); save(); if (state.cameraAnalysisEnabled) startVisionLoop(); else stopVisionLoop(); });
   $("analysisInterval").addEventListener("change", () => { if (state.cameraAnalysisEnabled && $("analysisToggle").checked) startVisionLoop(); });
-  $("backupExport").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob), link = document.createElement("a");
-    link.href = url; link.download = "eli-backup.json"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $("backupExport").addEventListener("click", async () => {
+    const button = $("backupExport");
+    if (button) button.disabled = true;
+    try {
+      const captures = await readEchoWaveforms();
+      const payload = {
+        format: "ELI-BACKUP-v2",
+        exportedAt: new Date().toISOString(),
+        note: "ELI settings, conversations, memories, ECHO scan summaries and raw waveforms.",
+        state,
+        echoCaptures: captures.map(item => ({
+          id: item.id, savedAt: item.savedAt, metadata: item.metadata,
+          waveforms: (item.waveforms || []).map(samples => Array.from(samples))
+        }))
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+      const url = URL.createObjectURL(blob), link = document.createElement("a");
+      link.href = url; link.download = "eli-backup-" + new Date().toISOString().slice(0,10) + ".json";
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      say("پشتیبان کامل ELI آماده شد؛ شامل " + captures.length + " ثبت موج خام پژواک.", false);
+    } catch (error) {
+      say("ساخت پشتیبان ناموفق بود: " + error.message, false);
+    } finally { if (button) button.disabled = false; }
   });
   $("backupImport").addEventListener("change", async event => {
     const file = event.target.files[0]; if (!file) return;
     try {
-      const data = JSON.parse(await file.text());
-      if (!Array.isArray(data.messages) || !Array.isArray(data.memories)) throw new Error("ساختار پشتیبان معتبر نیست");
-      state = { ...defaults, ...data, apiUrl: data.apiUrl || CORE_URL };
-      save(); renderConversation(); say("پشتیبان بازیابی شد.");
+      const payload = JSON.parse(await file.text());
+      const data = payload && payload.format === "ELI-BACKUP-v2" ? payload.state : payload;
+      if (!data || !Array.isArray(data.messages) || !Array.isArray(data.memories)) throw new Error("ساختار پشتیبان معتبر نیست");
+      const importedCaptures = payload && payload.format === "ELI-BACKUP-v2"
+        ? await importEchoWaveforms(payload.echoCaptures || []) : 0;
+      state = { ...defaults, ...data, apiUrl: CORE_URL };
+      if (!Array.isArray(state.echoScans)) state.echoScans = [];
+      if (!Array.isArray(state.avatarMessages)) state.avatarMessages = [];
+      save(); renderConversation(); renderAvatarConversation();
+      say("پشتیبان بازیابی شد." + (payload.format === "ELI-BACKUP-v2" ? " تعداد " + importedCaptures + " ثبت موج خام پژواک هم بازیابی شد." : " این پشتیبان قدیمی بود و موج‌های خام جداگانه‌ای نداشت."));
     } catch (error) { say("بازیابی ناموفق بود: " + error.message, false); }
     event.target.value = "";
   });
