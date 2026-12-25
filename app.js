@@ -309,10 +309,10 @@
   }
   function persianOnlySpeech(value) {
     return String(value || "")
-      .replace(/https?:\\/\\/\\S+/gi, " ")
-      .replace(/\\b[A-Za-z][A-Za-z0-9._+/#:-]*\\b/g, " ")
-      .replace(/[_*#`~]+/g, " ")
-      .replace(/\\s+/g, " ")
+      .replace(/https?:\/\/\S+/gi, " ")
+      .replace(/\b[A-Za-z][A-Za-z0-9._+/#:-]*\b/g, " ")
+      .replace(/[_*#~]+/g, " ")
+      .replace(/\s+/g, " ")
       .trim();
   }
   async function speakText(value) {
