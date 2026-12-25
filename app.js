@@ -683,9 +683,37 @@
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:پژواک|بخش پژواک|ابزار پژواک)$/i, id: "openEchoWorkspace", label: "پژواک" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اسکنر|اسکنر سخت افزاری|بخش اسکنر)$/i, id: "openScannerWorkspace", label: "اسکنر" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:مدیریت از راه دور|مدیریت دستگاه|دستگاه های متصل)$/i, id: "openRemoteManager", label: "مدیریت دستگاه‌ها" },
-      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:آواتار|چهره الی|نمایش الی)$/i, id: "openAvatar", label: "آواتار الی" },
-      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:دوربین|محیط دوربین)$/i, id: "cameraStart", label: "دوربین" }
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:آواتار|چهره الی|نمایش الی)$/i, id: "openAvatar", label: "آواتار الی" }
     ];
+    if (/^(?:الی )?(?:راهنما|چه کارهایی بلدی|فرمان ها|فرمان های صوتی)$/i.test(q)) {
+      say("فرمان‌های مستقیم: تنظیمات، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، بازگشت، صفحه اصلی، وضعیت اتصال، شروع گفتگوی جدید، جستجو در گوگل، روشن یا خاموش‌کردن دوربین، شروع یا توقف تحلیل زنده. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
+      return true;
+    }
+    if (/^(?:الی )?(?:وضعیت اتصال|اتصال هسته|هسته وصله|سلامت اتصال)$/i.test(q)) {
+      say("وضعیت اتصال را بررسی می‌کنم.", false);
+      checkConnection(true);
+      return true;
+    }
+    if (/^(?:الی )?(?:شروع گفتگوی جدید|گفتگوی جدید|چت جدید)$/i.test(q)) {
+      const field = $("commandInput");
+      if (field) { field.value = ""; field.focus(); }
+      say("گفتگوی تازه را شروع کن؛ پیام قبلی حذف نمی‌شود.");
+      return true;
+    }
+    if (/^(?:الی )?(?:صفحه اصلی|خانه|برگرد صفحه اصلی)$/i.test(q)) {
+      if ($("echoWorkspace") && !$("echoWorkspace").classList.contains("hidden")) $("echoWorkspaceBack")?.click();
+      if ($("scannerWorkspace") && !$("scannerWorkspace").classList.contains("hidden")) $("scannerWorkspaceBack")?.click();
+      if ($("remoteInputsWorkspace") && !$("remoteInputsWorkspace").classList.contains("hidden")) $("remoteWorkspaceBack")?.click();
+      $("eliAvatarPanel")?.classList.add("hidden");
+      showPanel(false);
+      say("به صفحه اصلی برگشتم.");
+      return true;
+    }
+    if (/^(?:الی )?(?:دوربین|محیط دوربین|دوربین رو باز کن)$/i.test(q)) {
+      say("برای امنیت مرورگر، شروع دوربین باید با لمس دکمه «روشن‌کردن دوربین» انجام شود. بخش دوربین را باز کردم.");
+      $("cameraWorkspace")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return true;
+    }
     const nav = navigation.find(item => item.pattern.test(q));
     if (nav) {
       const control = $(nav.id);
