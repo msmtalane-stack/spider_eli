@@ -120,7 +120,7 @@
     </section>
 
     <section class="echo-section-view" aria-label="مدل سه‌بعدی سنگ مورد آزمایش">
-      <div class="echo-advanced-head"><b>۷. نمایش سه‌بعدی جسم و سنگ · ELI</b><small>هندسه جسم از تحلیل تصویر دوربین تخمین زده می‌شود؛ داده صوتی فقط نشانگر جهت‌ها را می‌افزاید، نه تصویر داخل سنگ</small></div>
+      <div class="echo-advanced-head"><b>۷. نمایش سه‌بعدی سنگ و برش لایه‌ای · ELI</b><small>یک سنگ مرجع؛ لایه‌های شماتیک در حالت برش و جداسازی</small></div>
       <div class="rock-view-modes" aria-label="حالت‌های نمایش پوسته و لایه‌های سنگ"><button id="rockViewTransparent" type="button" class="secondary-button">پوسته شفاف</button><button id="rockViewCutaway" type="button" class="secondary-button">برش لایه‌ها</button><button id="rockViewExploded" type="button" class="secondary-button">جداسازی لایه‌ها</button></div>
       <div id="rockSceneCounts" style="margin:10px 0;padding:10px;border:1px solid rgba(95,190,220,.22);border-radius:12px;background:rgba(8,28,42,.55)">
         <small>شکل جسم، وجود سنگ زیر آن و تعداد محتویات فقط از تصویر قابل مشاهده تحلیل می‌شوند. اگر بسته بسته باشد، تعداد سیگارهای داخل آن قابل شمارش نیست و حدس زده نمی‌شود.</small>
@@ -287,7 +287,7 @@
       if (node && event.message) node.textContent = "خطای اجرای الی: " + event.message;
     });
   </script>
-  <script src="./rock3d.js?v=20261225-layer-cut-v12"></script>
+  <script src="./rock3d.js?v=20261225-single-stone-layers-v13"></script>
   <script src="./eli3d.js?v=20261217-3"></script>
   <script src="./app.js?v=20261225-remove-3cm-v12" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
