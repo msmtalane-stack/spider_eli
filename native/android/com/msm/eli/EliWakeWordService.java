@@ -19,6 +19,14 @@ import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Locale;
 
@@ -202,7 +210,7 @@ public class EliWakeWordService extends Service {
         if (command.isEmpty()) {
             awaitingCommand = true;
             commandDeadline = now + 9000L;
-            sendWake("", false);
+            if (isUiVisible()) sendWake("", false);
             updateNotification("الی بیدار شد · فرمانت را بگو");
             if (persianTtsReady && textToSpeech != null) {
                 acknowledgementSpeaking = true;
@@ -212,9 +220,87 @@ public class EliWakeWordService extends Service {
                     scheduleRestart(350);
                 }
             }
-        } else {
+        } else if (isUiVisible()) {
             sendWake(command, true);
             updateNotification("فرمان دریافت شد · دوباره بگو «الی»");
+        } else {
+            answerInBackground(command);
+        }
+    }
+
+    private boolean isUiVisible() {
+        return getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
+            .getBoolean("ui_visible", true);
+    }
+
+    // Background voice replies are conversational only. Device actions and sensitive
+    // operations remain in the foreground app, where the normal approval flow applies.
+    private void answerInBackground(String command) {
+        acknowledgementSpeaking = true;
+        updateNotification("الی در حال آماده‌کردن پاسخ صوتی است");
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            String reply;
+            try {
+                URL endpoint = new URL("https://eli-core.msmtalane.workers.dev/api/chat");
+                connection = (HttpURLConnection) endpoint.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(12000);
+                connection.setReadTimeout(30000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                connection.setRequestProperty("Accept", "application/json");
+                JSONObject body = new JSONObject();
+                body.put("message",
+                    "این پیام در حالت مکالمه صوتی پس‌زمینه دریافت شده است. فقط پاسخ گفتگویی فارسی بده. " +
+                    "هیچ فرمانی روی گوشی اجرا نکن، پیام یا محتوایی ارسال نکن، چیزی را حذف یا تغییر نده، " +
+                    "و هرگز ادعا نکن عملی انجام شده است. اگر کاربر اجرای عملی می‌خواهد، توضیح بده برای " +
+                    "اجرای امن آن باید برنامه ELI باز شود و تأیید لازم انجام شود.\\n\\nپیام کاربر: " + command);
+                body.put("history", new org.json.JSONArray());
+                body.put("memories", new org.json.JSONArray());
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                }
+                int statusCode = connection.getResponseCode();
+                InputStream stream = statusCode >= 200 && statusCode < 300
+                    ? connection.getInputStream() : connection.getErrorStream();
+                StringBuilder response = new StringBuilder();
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) response.append(line);
+                    }
+                }
+                JSONObject result = new JSONObject(response.toString());
+                if (statusCode < 200 || statusCode >= 300) {
+                    throw new IllegalStateException(result.optString("error", "پاسخ هسته دریافت نشد."));
+                }
+                reply = result.optString("reply", "").trim();
+                if (reply.isEmpty()) throw new IllegalStateException("پاسخ خالی از هسته دریافت شد.");
+            } catch (Exception error) {
+                reply = "الان نتوانستم به هسته وصل شوم. اتصال اینترنت را بررسی کن و دوباره بگو.";
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+            final String spokenReply = reply;
+            handler.post(() -> speakBackgroundReply(spokenReply));
+        }, "ELI-background-chat").start();
+    }
+
+    private void speakBackgroundReply(String reply) {
+        if (textToSpeech == null || !persianTtsReady) {
+            acknowledgementSpeaking = false;
+            updateNotification("پاسخ آماده شد، اما صدای فارسی گوشی در دسترس نیست");
+            scheduleRestart(500);
+            return;
+        }
+        updateNotification("الی در حال پاسخ‌گویی صوتی است");
+        int result = textToSpeech.speak(reply, TextToSpeech.QUEUE_FLUSH, null,
+            "eli-background-" + System.currentTimeMillis());
+        if (result == TextToSpeech.ERROR) {
+            acknowledgementSpeaking = false;
+            updateNotification("پخش پاسخ صوتی ناموفق بود");
+            scheduleRestart(500);
         }
     }
 
@@ -229,11 +315,6 @@ public class EliWakeWordService extends Service {
         event.putExtra("text", text);
         event.putExtra("hasCommand", hasCommand);
         sendBroadcast(event);
-        try {
-            Intent launch = new Intent(this, MainActivity.class);
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            startActivity(launch);
-        } catch (Exception ignored) {}
     }
 
     private Notification buildNotification(String message) {
