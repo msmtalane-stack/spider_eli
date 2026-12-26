@@ -831,7 +831,7 @@
     return false;
   }
   function runLocalCommand(raw) {
-    const q = String(raw || "").trim().replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
+    const q = String(raw || "").trim().replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     if (/^(?:الی )?(?:تصویرت رو بیار|تصویرتو بیار|آواتارت رو نشون بده|چهره ات رو نشون بده|خودت رو نشون بده|تصویر الی رو باز کن)$/i.test(q)) { openAvatar(); say("تصویرم را باز کردم."); return true; }
     if (/^(?:الی )?(?:تصویرت رو ببند|تصویرتو ببند|آواتار رو ببند|چهره ات رو ببند|تصویر الی رو مخفی کن)$/i.test(q)) { closeAvatar(); say("تصویرم بسته شد؛ گفت‌وگو و صدای من فعال می‌ماند."); return true; }
     if (/^(?:الی )?(?:تصویرت رو بیار پس زمینه|تصویرتو شناور کن|آواتارت رو شناور کن|تصویرت رو گوشه صفحه بیار)$/i.test(q)) { setAvatarFloating(true); return true; }
@@ -910,40 +910,6 @@
       openNativeConnectivity("bluetooth");
       return true;
     }
-    if (/^(?:الی )?(?:اتصالات|بخش اتصالات|اتصالات گوشی) رو (?:باز کن|بیار|نمایش بده)$/i.test(q)) {
-      $("openConnectivityWorkspace")?.click();
-      say("بخش اتصالات گوشی باز شد.");
-      return true;
-    }
-    if (/^(?:الی )?(?:اتصالات|بخش اتصالات|اتصالات گوشی) رو (?:ببند|جمع کن|خارج شو)$/i.test(q)) {
-      $("connectivityWorkspace")?.classList.add("hidden");
-      say("بخش اتصالات بسته شد.");
-      return true;
-    }
-    if (/^(?:الی )?(?:اسکن وای ?فای|شبکه های وای ?فای|شبکه های اطراف) رو (?:شروع کن|اسکن کن|نمایش بده)$/i.test(q) ||
-        /^(?:الی )?(?:مجوز وای ?فای|مجوز اسکن وای ?فای) رو درخواست کن$/i.test(q)) {
-      $("openConnectivityWorkspace")?.click();
-      $("scanWifiNetworks")?.click();
-      return true;
-    }
-    if (/^(?:الی )?(?:اسکن بلوتوث|دستگاه های بلوتوث اطراف|دستگاه های نزدیک) رو (?:شروع کن|اسکن کن|پیدا کن|نمایش بده)$/i.test(q) ||
-        /^(?:الی )?(?:مجوز بلوتوث|مجوز دستگاه های نزدیک) رو درخواست کن$/i.test(q)) {
-      $("openConnectivityWorkspace")?.click();
-      $("scanBluetoothNearby")?.click();
-      return true;
-    }
-    if (/^(?:الی )?دستگاه های جفت شده رو (?:نشون بده|نمایش بده|بخون)$/i.test(q)) {
-      $("openConnectivityWorkspace")?.click();
-      $("loadPairedBluetooth")?.click();
-      return true;
-    }
-    if (/^(?:الی )?(?:وضعیت اتصالات|وضعیت وای ?فای و بلوتوث|اتصالات رو تازه کن)$/i.test(q)) {
-      $("refreshConnectivity")?.click();
-      say("وضعیت وای‌فای و بلوتوث را به‌روزرسانی می‌کنم.");
-      return true;
-    }
-    if (/^(?:الی )?(?:وای ?فای|وایرلس)(?: رو)? (?:باز کن|وصل کن|شبکه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به وای ?فای وصل شو$/i.test(q)) { openNativeConnectivity("wifi"); return true; }
-    if (/^(?:الی )?بلوتوث(?: رو)? (?:باز کن|روشن کن|وصل کن|دستگاه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به بلوتوث وصل شو$/i.test(q)) { openNativeConnectivity("bluetooth"); return true; }
     if (/^(?:الی )?(?:وضعیت اتصال|اتصال هسته|هسته وصله|سلامت اتصال)$/i.test(q)) {
       say("وضعیت اتصال را بررسی می‌کنم.", false);
       checkConnection(true);
