@@ -41,6 +41,10 @@ public class EliWakeWordService extends Service {
     private boolean listening = false;
     private boolean awaitingCommand = false;
     private long commandDeadline = 0L;
+    // After an in-app answer, briefly accept the next user turn without requiring
+    // the wake word again. The session returns to wake-word mode after 30 seconds.
+    private boolean followUpMode = false;
+    private long followUpDeadline = 0L;
     private boolean localRecognition = false;
     private boolean directMode = false;
     private boolean acknowledgementSpeaking = false;
@@ -97,6 +101,7 @@ public class EliWakeWordService extends Service {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_PAUSE_FOR_REPLY.equals(action)) {
             externalReplyPending = true;
+            followUpMode = false;
             handler.removeCallbacks(restartTask);
             if (recognizer != null) {
                 try { recognizer.cancel(); } catch (Exception ignored) {}
@@ -107,6 +112,8 @@ public class EliWakeWordService extends Service {
         }
         if (ACTION_RESUME_AFTER_REPLY.equals(action)) {
             externalReplyPending = false;
+            followUpMode = true;
+            followUpDeadline = System.currentTimeMillis() + 30000L;
             scheduleRestart(450);
             updateNotification("پاسخ تمام شد · شنود دوباره فعال می‌شود");
             return START_STICKY;
@@ -231,11 +238,27 @@ public class EliWakeWordService extends Service {
         }
         long now = System.currentTimeMillis();
 
+        // Voice-chat style follow-up: after Eli finishes a reply, accept the next
+        // sentence directly for 30 seconds. No repeated "Eli" prefix is needed.
+        if (followUpMode && now <= followUpDeadline) {
+            followUpMode = false;
+            if (isUiVisible()) {
+                externalReplyPending = true;
+                sendWake(text, true);
+                updateNotification("ادامه گفتگوی صوتی · فرمان دریافت شد");
+            } else {
+                answerInBackground(text);
+            }
+            return;
+        }
+        if (followUpMode && now > followUpDeadline) followUpMode = false;
+
         if (awaitingCommand && now <= commandDeadline) {
             awaitingCommand = false;
             if (isUiVisible()) {
+                externalReplyPending = true;
                 sendWake(text, true);
-                updateNotification("فرمان دریافت شد · دوباره بگو «الی»");
+                updateNotification("فرمان دریافت شد · الی در حال پاسخ‌گویی است");
             } else {
                 answerInBackground(text);
             }
@@ -270,8 +293,9 @@ public class EliWakeWordService extends Service {
                 }
             }
         } else if (isUiVisible()) {
+            externalReplyPending = true;
             sendWake(command, true);
-            updateNotification("فرمان دریافت شد · دوباره بگو «الی»");
+            updateNotification("فرمان دریافت شد · الی در حال پاسخ‌گویی است");
         } else {
             answerInBackground(command);
         }
