@@ -190,6 +190,10 @@ public class EliDeviceControlPlugin extends Plugin {
         else if (action.equals("setText")) ok = service.setText(call.getString("text", ""), call.getString("value", ""));
         else if (action.equals("scrollDown")) ok = service.scroll(true);
         else if (action.equals("scrollUp")) ok = service.scroll(false);
-        JSObject out = new JSObject(); out.put("success", ok); call.resolve(out);
+        String visibleText = action.equals("readText") ? service.readVisibleText() : "";
+        if (action.equals("readText")) ok = !visibleText.isEmpty();
+        JSObject out = new JSObject(); out.put("success", ok);
+        if (action.equals("readText")) out.put("text", visibleText);
+        call.resolve(out);
     }
 }
