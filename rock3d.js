@@ -39,7 +39,8 @@ const layerDefaults=[{y:.72,rot:0,visible:false},{y:.27,rot:0,visible:false},{y:
 let layerState=layerDefaults.map(v=>({...v}));
 const interiorDefaults={cavity:{visible:false,x:0,y:0,z:0,rx:0,ry:0,rz:0,scale:1},object:{visible:false,x:0,y:0,z:0,rx:0,ry:0,rz:0,scale:1}};
 let interiorState=JSON.parse(JSON.stringify(interiorDefaults));
-const directionMarker=mesh(5,0,Math.PI*2,18,24);
+const directionMarker=mesh(0,0,Math.PI*2,18,24);
+let spatialEvidence=[];
 const anomalyVolume=mesh(6,0,Math.PI*2,28,40);
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
 function persp(f,asp,n,far){const q=1/Math.tan(f/2),z=1/(n-far);return new Float32Array([q/asp,0,0,0,0,q,0,0,0,0,(far+n)*z,-1,0,0,2*far*n*z,0]);}
@@ -134,6 +135,11 @@ function render(v,s,y,p,z,angles){
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  if(viewMode==="cutaway")gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
  draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],true,viewMode==="cutaway"?.30:.20);
+ spatialEvidence.forEach(point=>{
+  const uncertainty=Math.max(.012,Math.min(.055,point.uncertaintyMeters));
+  const model=mul(base,mul(tr(point.x*.92,.12+point.y*.70,point.z*.82),sc(uncertainty,uncertainty,uncertainty)));
+  draw(directionMarker,model,mul(projection,model),[.96,.28,.16],false,.95);
+ });
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
@@ -163,6 +169,7 @@ function syncLayerRow(index){
 }
 window.ELIRock3D={
  render,setPhoto,
+ setSpatialEvidence(points){spatialEvidence=Array.isArray(points)?points.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)):[];render(vals,stability,yaw,pitch,zoom,angleValues);return spatialEvidence.length;},
  setMode(mode){if(["transparent","cutaway","exploded"].includes(mode)){viewMode=mode;render(vals,stability,yaw,pitch,zoom,angleValues);}},
  setLayer(index,patch){if(index<0||index>=layerState.length)return false;layerState[index]={...layerState[index],...patch};syncLayerRow(index);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
  setInterior(key,patch){if(!interiorState[key])return false;interiorState[key]={...interiorState[key],...patch};syncInteriorRow(key);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
