@@ -592,10 +592,20 @@
     ).join("") : '<div class="avatar-chat-empty">گفتگو را با نوشتن پیام شروع کن.</div>';
     root.scrollTop = root.scrollHeight;
   }
+  function syncNativeConversationContext() {
+    const plugin = nativeWakePlugin();
+    if (!plugin || !nativeWakeActive) return;
+    const history = getConversationContext().slice(-12).map(item => ({
+      role: item.role,
+      content: String(item.content || "").slice(0, 1200)
+    }));
+    const memories = state.memories.slice(-12).map(item => String(item || "").slice(0, 500)).filter(Boolean);
+    Promise.resolve(plugin.setConversationContext({ history, memories })).catch(() => {});
+  }
   function addAvatarMessage(role, content) {
     state.avatarMessages.push({ role, content: String(content), time: Date.now() });
     state.avatarMessages = state.avatarMessages.slice(-60);
-    save(); renderAvatarConversation();
+    save(); renderAvatarConversation(); syncNativeConversationContext();
   }
   function coreUrl(path) { return state.apiUrl.replace(/\/+$/, "") + path; }
   // Mirror ELI conversation text to the private EU D1 log. Failures never block chat.
@@ -661,7 +671,7 @@
   function addMessage(role, content) {
     state.messages.push({ role, content: String(content), time: Date.now() });
     state.messages = state.messages.slice(-100);
-    save(); renderConversation();
+    save(); renderConversation(); syncNativeConversationContext();
   }
   function getConversationContext() {
     return [...state.messages, ...state.avatarMessages]
@@ -2046,6 +2056,9 @@
     if (!plugin) return false;
     try {
       await bindNativeWake(plugin);
+      const history = getConversationContext().slice(-12).map(item => ({ role: item.role, content: String(item.content || "").slice(0, 1200) }));
+      const memories = state.memories.slice(-12).map(item => String(item || "").slice(0, 500)).filter(Boolean);
+      await plugin.setConversationContext({ history, memories });
       await plugin.start();
       nativeWakeActive = true;
       listeningWanted = true;
