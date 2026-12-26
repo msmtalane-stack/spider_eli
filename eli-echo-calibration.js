@@ -5,11 +5,13 @@
   const cv=a=>{if(a.length<2)return null;const m=mean(a);if(m===null||Math.abs(m)<1e-12)return null;return Math.sqrt(mean(a.map(v=>(v-m)*(v-m))))/Math.abs(m);};
   function summarize(scan){
     const p=Array.isArray(scan&&scan.pulseDiagnostics)?scan.pulseDiagnostics:[];
-    const good=p.filter(x=>finite(x.signalRms)!==null&&finite(x.snrDb)!==null);
-    if(good.length<3)return null;
-    const rms=good.map(x=>finite(x.signalRms)),snr=good.map(x=>finite(x.snrDb));
-    const delays=(Array.isArray(scan.echoMetrics)?scan.echoMetrics:[]).filter(x=>x&&x.resolved&&finite(x.delayMs)!==null).map(x=>finite(x.delayMs));
-    return {count:good.length,meanRms:mean(rms),rmsCv:cv(rms),meanSnr:mean(snr),snrCv:cv(snr),meanDelay:mean(delays),resolved:delays.length,sampleRate:finite(scan.sampleRate),angle:finite(scan.angle),timestamp:scan.timestamp||null,settings:scan.audioSettings||{}};
+    const quality=scan&&scan.pulseQuality;
+    const good=p.filter((x,i)=>!quality||!Array.isArray(quality.pulses)||quality.pulses[i]?.accepted!==false);
+    const valid=good.filter(x=>finite(x.signalRms)!==null&&finite(x.snrDb)!==null);
+    if(valid.length<3)return null;
+    const rms=valid.map(x=>finite(x.signalRms)),snr=valid.map(x=>finite(x.snrDb));
+    const delays=(Array.isArray(scan.echoMetrics)?scan.echoMetrics:[]).filter((x,i)=>x&&x.resolved&&finite(x.delayMs)!==null&&(!quality||!Array.isArray(quality.pulses)||quality.pulses[i]?.accepted!==false)).map(x=>finite(x.delayMs));
+    return {count:valid.length,meanRms:mean(rms),rmsCv:cv(rms),meanSnr:mean(snr),snrCv:cv(snr),meanDelay:mean(delays),resolved:delays.length,sampleRate:finite(scan.sampleRate),angle:finite(scan.angle),timestamp:scan.timestamp||null,settings:scan.audioSettings||{}};
   }
   function settingsKey(s){const x=s||{};return ["sampleRate","channelCount","echoCancellation","noiseSuppression","autoGainControl"].map(k=>k+"="+String(x[k]??"")).join("|");}
   function compare(reference,current){
@@ -51,5 +53,25 @@
     return {valid:true,score:Math.round(avg*100),meanAbsoluteCorrelation:avg,pulses:results,
       note:"همبستگی شکل موج فقط شباهت الگوی ضبط‌شده را می‌سنجد؛ به‌تنهایی نشانه وجود حفره، جسم یا عمق نیست."};
   }
-global.ELIEEchoCalibration={summarize,compare,compareWaveforms};
+  function evaluatePulses(diagnostics){
+    const items=Array.isArray(diagnostics)?diagnostics:[];
+    const pulses=items.map((p,index)=>{
+      const reasons=[],warnings=[];
+      const rms=finite(p&&p.signalRms),snr=finite(p&&p.snrDb),clip=finite(p&&p.clipRate),samples=finite(p&&p.sampleCount),peak=finite(p&&p.peak);
+      if(rms===null||snr===null||clip===null)reasons.push("شاخص‌های اصلی ناقص");
+      if(samples!==null&&samples<256)reasons.push("نمونه صوتی ناکافی");
+      if(rms!==null&&rms<=1e-5)reasons.push("سیگنال نزدیک کف نویز");
+      if(snr!==null&&snr<6)reasons.push("تفکیک ضعیف از نویز");
+      if(clip!==null&&clip>=.01)reasons.push("اشباع بیش از یک درصد");
+      if(peak!==null&&peak>=.999&&clip!==null&&clip<.01)warnings.push("قله نزدیک حد اشباع");
+      if(p&&p.motionStable===false)warnings.push("حرکت گوشی گزارش شده یا حسگر حرکت در دسترس نبوده");
+      const accepted=reasons.length===0;
+      return {pulse:finite(p&&p.pulse)||index+1,accepted,status:accepted?(warnings.length?"قابل استفاده با هشدار":"قابل استفاده"):"کنار گذاشته شد",reasons,warnings};
+    });
+    const acceptedIndices=pulses.filter(p=>p.accepted).map(p=>p.pulse-1);
+    return {pulses,acceptedIndices,rejectedCount:pulses.length-acceptedIndices.length,acceptedCount:acceptedIndices.length,minimumRequired:3,
+      usable:acceptedIndices.length>=3,
+      summary:acceptedIndices.length>=3?acceptedIndices.length+" پالس از "+pulses.length+" پالس برای محاسبه پذیرفته شد.": "کمتر از سه پالس معتبر است؛ نتیجه این جهت نباید در میانگین چندجهته وارد شود."};
+  }
+global.ELIEEchoCalibration={summarize,compare,compareWaveforms,evaluatePulses};
 })(window);
