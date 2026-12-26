@@ -76,6 +76,15 @@
     "تعویض دوربین": "cameraSwitch", "عکس": "takePhoto", "ثبت تصویر": "takePhoto"
   };
 
+  function normalizeEliCommand(value) {
+    const normalizer = window.ELICommandNormalizer;
+    if (normalizer && typeof normalizer.normalize === "function") return normalizer.normalize(value);
+    return String(value || "").replace(/[يى]/g, "ی").replace(/ك/g, "ک")
+      .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+      .replace(/[\u200c\u200f]/g, "").replace(/[؟?!.،,؛;]+$/g, "")
+      .replace(/\s+/g, " ").trim();
+  }
+
   function load() {
     try {
       const current = localStorage.getItem(STORE);
@@ -961,7 +970,7 @@
     return false;
   }
   function runLocalCommand(raw) {
-    const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
+    const q = normalizeEliCommand(raw);
     const taskMemory = window.ELITaskMemory;
     const missionAPI = window.ELIMissionOrchestrator;
     const environmentMap = window.ELIEnvironmentMap;
@@ -1691,7 +1700,7 @@
     }
   }
   function handleEchoVoiceCommand(input) {
-    const raw=String(input||"").toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200f]/g," ").replace(/[؟?!.،؛]/g," ").replace(/\s+/g," ").trim();
+    const raw=normalizeEliCommand(input);
     const api=window.ELIRock3D;if(!api)return false;
     const layerMatch=raw.match(/لایه\s*(اول|یک|۱|دوم|دو|۲|سوم|سه|۳|چهارم|چهار|۴)/);
     const layerNames={"اول":0,"یک":0,"۱":0,"دوم":1,"دو":1,"۲":1,"سوم":2,"سه":2,"۳":2,"چهارم":3,"چهار":3,"۴":3};
@@ -1725,9 +1734,10 @@
 
   async function ask(input, destination = "main") {
     const question = String(input || "").trim();
+    const normalizedQuestion = normalizeEliCommand(question);
     if (!question || sending) return;
     syncChatMessage("user", question, destination === "avatar" ? "avatar" : "chat");
-    if (/^(الی[، ]*)?(ساکت شو|دیگه با ویس حرف نزن|پاسخ صوتی رو خاموش کن|صداتو (?:قطع کن|ببند|خاموش کن)|قطع صدا|بس کن|خاموش شو)$/i.test(question)) {
+    if (/^(الی )?(ساکت شو|دیگه با ویس حرف نزن|پاسخ صوتی رو خاموش کن|صداتو (?:قطع کن|ببند|خاموش کن)|قطع صدا|بس کن|خاموش شو)$/i.test(normalizedQuestion)) {
       setVoiceEnabled(false);
       setMessage("باشه. از این به بعد فقط متنی جواب می‌دهم تا وقتی خودت بگویی «با صدا جواب بده».");
       return;
@@ -1738,7 +1748,7 @@
       return;
     }
     if (pendingAction) {
-      const decision = question.replace(/[؟?!.،]/g, "").trim();
+      const decision = normalizedQuestion;
       if (/^(تأیید|تایید|آره|اره|بله|اجرا کن|انجام بده)$/i.test(decision)) {
         const action = pendingAction;
         if (!(await authenticateOwnerForAction(action))) return;
@@ -1764,9 +1774,9 @@
       say("برای «" + pendingAction.label + "» بگو «تأیید» یا «لغو»، یا از دکمه‌های روی صفحه استفاده کن.");
       return;
     }
-    if (handleMemoryCommand(question)) return;
-    if (destination === "main" && runLocalCommand(question)) return;
-    if (destination === "main" && handleEchoVoiceCommand(question)) return;
+    if (handleMemoryCommand(normalizedQuestion)) return;
+    if (destination === "main" && runLocalCommand(normalizedQuestion)) return;
+    if (destination === "main" && handleEchoVoiceCommand(normalizedQuestion)) return;
     const workshopIntent = destination === "main" ? handleLiveWorkshopIntent(question) : null;
     if (workshopIntent?.stopped) {
       say("کارگاه زنده متوقف شد. هر زمان خواستی دوباره شروع می‌کنیم.");
