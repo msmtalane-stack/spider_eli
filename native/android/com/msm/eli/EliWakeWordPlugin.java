@@ -57,6 +57,41 @@ public class EliWakeWordPlugin extends Plugin {
         continueAfterMicrophone(call);
     }
 
+    @PluginMethod
+    public void listenOnce(PluginCall call) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microphone", call, "oneShotMicrophonePermissionCallback");
+            return;
+        }
+        continueAfterMicrophoneOneShot(call);
+    }
+
+    @PermissionCallback
+    private void oneShotMicrophonePermissionCallback(PluginCall call) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            call.reject("برای دریافت صدای فرمان، مجوز میکروفون لازم است.");
+            return;
+        }
+        continueAfterMicrophoneOneShot(call);
+    }
+
+    private void continueAfterMicrophoneOneShot(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "oneShotNotificationPermissionCallback");
+            return;
+        }
+        startService(call, true);
+    }
+
+    @PermissionCallback
+    private void oneShotNotificationPermissionCallback(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            call.reject("برای نمایش شفاف فعالیت میکروفون، مجوز اعلان لازم است.");
+            return;
+        }
+        startService(call, true);
+    }
+
     @PermissionCallback
     private void microphonePermissionCallback(PluginCall call) {
         if (getPermissionState("microphone") != PermissionState.GRANTED) {
@@ -83,9 +118,12 @@ public class EliWakeWordPlugin extends Plugin {
         startService(call);
     }
 
-    private void startService(PluginCall call) {
+    private void startService(PluginCall call) { startService(call, false); }
+
+    private void startService(PluginCall call, boolean oneShot) {
         try {
             Intent intent = new Intent(getContext(), EliWakeWordService.class);
+            intent.putExtra("direct_mode", oneShot);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 getContext().startForegroundService(intent);
             } else {
