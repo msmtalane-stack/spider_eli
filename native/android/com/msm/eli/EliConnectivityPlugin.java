@@ -26,24 +26,47 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class EliConnectivityPlugin extends Plugin {
     @PluginMethod
     public void getStatus(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 31 && getPermissionState("bluetoothConnect") != PermissionState.GRANTED) {
+            requestPermissionForAlias("bluetoothConnect", call, "statusBluetoothPermissionCallback");
+            return;
+        }
+        resolveStatus(call, true);
+    }
+
+    @PermissionCallback
+    private void statusBluetoothPermissionCallback(PluginCall call) {
+        boolean granted = Build.VERSION.SDK_INT < 31 ||
+            getPermissionState("bluetoothConnect") == PermissionState.GRANTED;
+        resolveStatus(call, granted);
+    }
+
+    private void resolveStatus(PluginCall call, boolean canReadBluetooth) {
         JSObject result = new JSObject();
         try {
             WifiManager wifi = (WifiManager) getContext().getApplicationContext().getSystemService(Context.WIFI_SERVICE);
             result.put("wifiEnabled", wifi != null && wifi.isWifiEnabled());
+            result.put("wifiStatusAvailable", wifi != null);
         } catch (Exception error) {
             result.put("wifiEnabled", false);
             result.put("wifiStatusAvailable", false);
         }
-        try {
-            BluetoothManager manager = (BluetoothManager) getContext().getSystemService(Context.BLUETOOTH_SERVICE);
-            BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
-            result.put("bluetoothEnabled", adapter != null && adapter.isEnabled());
-        } catch (SecurityException error) {
+        if (!canReadBluetooth) {
             result.put("bluetoothEnabled", false);
             result.put("bluetoothStatusAvailable", false);
-        } catch (Exception error) {
-            result.put("bluetoothEnabled", false);
-            result.put("bluetoothStatusAvailable", false);
+            result.put("bluetoothPermissionRequired", true);
+        } else {
+            try {
+                BluetoothManager manager = (BluetoothManager) getContext().getSystemService(Context.BLUETOOTH_SERVICE);
+                BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
+                result.put("bluetoothEnabled", adapter != null && adapter.isEnabled());
+                result.put("bluetoothStatusAvailable", adapter != null);
+            } catch (SecurityException error) {
+                result.put("bluetoothEnabled", false);
+                result.put("bluetoothStatusAvailable", false);
+            } catch (Exception error) {
+                result.put("bluetoothEnabled", false);
+                result.put("bluetoothStatusAvailable", false);
+            }
         }
         result.put("native", true);
         call.resolve(result);
