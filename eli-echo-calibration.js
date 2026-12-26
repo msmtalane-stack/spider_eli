@@ -6,8 +6,9 @@
   function summarize(scan){
     const p=Array.isArray(scan&&scan.pulseDiagnostics)?scan.pulseDiagnostics:[];
     const quality=scan&&scan.pulseQuality;
-    const good=p.filter((x,i)=>!quality||!Array.isArray(quality.pulses)||quality.pulses[i]?.accepted!==false);
-    const valid=good.filter(x=>finite(x.signalRms)!==null&&finite(x.snrDb)!==null);
+    if(!quality||!Array.isArray(quality.pulses)||quality.pulses.length!==5||p.length!==5)return null;
+    const good=p.filter((x,i)=>quality.pulses[i]?.accepted===true&&x&&x.playbackCompleted===true);
+    const valid=good.filter(x=>finite(x.signalRms)!==null&&finite(x.snrDb)!==null&&finite(x.noiseRms)!==null&&finite(x.activeRms)!==null);
     if(valid.length<3)return null;
     const rms=valid.map(x=>finite(x.signalRms)),snr=valid.map(x=>finite(x.snrDb));
     const delays=(Array.isArray(scan.echoMetrics)?scan.echoMetrics:[]).filter((x,i)=>x&&x.resolved&&finite(x.delayMs)!==null&&(!quality||!Array.isArray(quality.pulses)||quality.pulses[i]?.accepted!==false)).map(x=>finite(x.delayMs));
@@ -30,7 +31,9 @@
     const left=Array.isArray(reference&&reference.waveforms)?reference.waveforms:[];
     const right=Array.isArray(current&&current.waveforms)?current.waveforms:[];
     const count=Math.min(left.length,right.length,5);
-    const accepted=(scan,index)=>!Array.isArray(scan&&scan.pulseQuality?.pulses)||scan.pulseQuality.pulses[index]?.accepted!==false;
+    const qualityReady=scan=>Array.isArray(scan&&scan.pulseQuality?.pulses)&&scan.pulseQuality.pulses.length===5;
+    if(!qualityReady(reference)||!qualityReady(current))return {valid:false,reason:"گزارش کیفیت پنج پالس در یکی از ثبت‌ها موجود نیست؛ برای جلوگیری از مقایسه داده نامطمئن، ابتدا اسکن تازه بگیر."};
+    const accepted=(scan,index)=>scan.pulseQuality.pulses[index]?.accepted===true&&scan.pulseDiagnostics?.[index]?.playbackCompleted===true;
     const indices=Array.from({length:count},(_,i)=>i).filter(i=>accepted(reference,i)&&accepted(current,i));
     if(indices.length<3)return {valid:false,reason:"پس از کنارگذاشتن پالس‌های نامعتبر، کمتر از سه جفت موج معتبر برای مقایسه باقی مانده است."};
     const results=[];
