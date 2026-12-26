@@ -2,7 +2,7 @@ const CACHE = "eli-mission-20261226-38";
 const ASSETS = [
   "./", "./index.html",
   "./style.css?v=20261226-environment-map-v1",
-  "./app.js?v=20261226-guardian-v3",
+  "./app.js?v=20261226-mission-v1",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
   "./eli-network.js?v=20261226-network-guardian-v1",
