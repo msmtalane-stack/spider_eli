@@ -5,7 +5,8 @@
   "main": "app.js",
   "scripts": {
     "prepare:android": "node scripts/prepare-android.js",
-    "build:android": "npm run prepare:android && npx cap sync android && node scripts/patch-android-manifest.js"
+    "build:android": "npm run prepare:android && npx cap sync android && node scripts/patch-android-manifest.js",
+    "test": "node --test tests/*.test.cjs"
   },
   "repository": {
     "type": "git",
