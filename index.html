@@ -293,8 +293,13 @@
     <article class="connectivity-card">
       <div class="connectivity-card-icon">ᛒ</div>
       <div><b>بلوتوث</b><small id="bluetoothConnectionStatus">وضعیت در انتظار بررسی</small></div>
-      <button id="openBluetoothSettings" class="primary-button" type="button">دستگاه‌های بلوتوث</button>
+      <button id="openBluetoothSettings" class="primary-button" type="button">تنظیمات بلوتوث</button>
     </article>
+    <section class="connectivity-card" style="display:block">
+      <div><b>دستگاه‌های جفت‌شده</b><small>فقط دستگاه‌هایی که قبلاً در تنظیمات اندروید جفت شده‌اند</small></div>
+      <button id="loadPairedBluetooth" class="secondary-button" type="button">نمایش دستگاه‌های جفت‌شده</button>
+      <div id="pairedBluetoothList" class="connectivity-help" aria-live="polite">هنوز فهرست دستگاه‌ها دریافت نشده است.</div>
+    </section>
     <div class="connectivity-actions">
       <button id="refreshConnectivity" class="secondary-button" type="button">به‌روزرسانی وضعیت</button>
     </div>
