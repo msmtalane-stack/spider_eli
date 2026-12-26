@@ -731,7 +731,8 @@
     if (/^(?:الی )?(?:صفحه اصلی|خانه|برگرد صفحه اصلی)$/i.test(q)) {
       if ($("echoWorkspace") && !$("echoWorkspace").classList.contains("hidden")) $("echoWorkspaceBack")?.click();
       if ($("scannerWorkspace") && !$("scannerWorkspace").classList.contains("hidden")) $("scannerWorkspaceBack")?.click();
-      if ($("remoteInputsWorkspace") && !$("remoteInputsWorkspace").classList.contains("hidden")) $("remoteWorkspaceBack")?.click();\n      $("connectivityWorkspace")?.classList.add("hidden");
+      if ($("remoteInputsWorkspace") && !$("remoteInputsWorkspace").classList.contains("hidden")) $("remoteWorkspaceBack")?.click();
+      $("connectivityWorkspace")?.classList.add("hidden");
       $("eliAvatarPanel")?.classList.add("hidden");
       showPanel(false);
       say("به صفحه اصلی برگشتم.");
