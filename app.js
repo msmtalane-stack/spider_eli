@@ -850,6 +850,7 @@
     const navigation = [
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اتصالات|بخش اتصالات|اتصالات گوشی)$/i, id: "openConnectivityWorkspace", label: "اتصالات گوشی" },
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:مرکز برنامه ها|مرکز کنترل برنامه ها|برنامه های گوشی)$/i, id: "openAppControlWorkspace", label: "مرکز کنترل برنامه‌ها" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:پژواک|بخش پژواک|ابزار پژواک)$/i, id: "openEchoWorkspace", label: "پژواک" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اسکنر|اسکنر سخت افزاری|بخش اسکنر)$/i, id: "openScannerWorkspace", label: "اسکنر" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:مدیریت از راه دور|مدیریت دستگاه|دستگاه های متصل)$/i, id: "openRemoteManager", label: "مدیریت دستگاه‌ها" },
@@ -866,6 +867,16 @@
     }
     if (/^(?:الی )?(?:دسترسی صوتی اندروید|تنظیمات دسترس پذیری|ویس اکسس) رو (?:باز کن|فعال کن|بیار)$/i.test(q)) {
       runDeviceTouch("openAccessibilitySettings", {}, "تنظیمات دسترس‌پذیری اندروید باز شد. برای کنترل کاملاً صوتی ماسک، قابلیت Voice Access اندروید را یک‌بار فعال و راه‌اندازی کن.");
+      return true;
+    }
+    if (/^(?:الی )?(?:مرکز برنامه ها|مرکز کنترل برنامه ها|برنامه های گوشی) رو (?:باز کن|بیار|نمایش بده)$/i.test(q)) {
+      $("openAppControlWorkspace")?.click();
+      say("مرکز کنترل برنامه‌ها باز شد. حتی بدون اتصال ماسک، کنترل مستقیم روی همین گوشی انجام می‌شود.");
+      return true;
+    }
+    if (/^(?:الی )?(?:مرکز برنامه ها|مرکز کنترل برنامه ها|برنامه های گوشی) رو (?:ببند|جمع کن|خارج شو)$/i.test(q)) {
+      $("appControlWorkspace")?.classList.add("hidden");
+      say("مرکز کنترل برنامه‌ها بسته شد.");
       return true;
     }
     if (/^(?:الی )?(?:بخش )?(?:اتصالات|اتصالات گوشی|شبکه ها و دستگاه ها) رو (?:باز کن|بیار|نمایش بده)$/i.test(q)) {
@@ -1277,6 +1288,57 @@
     await refreshConnectivityStatus();
   });
   $("connectivityBack")?.addEventListener("click", () => $("connectivityWorkspace")?.classList.add("hidden"));
+  async function loadLaunchableApps() {
+    const output = $("launchableAppsList");
+    const plugin = nativeDevicePlugin();
+    if (!output) return;
+    if (!plugin || typeof plugin.listLaunchableApps !== "function") {
+      output.textContent = "فهرست برنامه‌ها در نسخه وب در دسترس نیست؛ نسخه اندروید جدید ELI لازم است.";
+      return;
+    }
+    output.textContent = "در حال دریافت فهرست برنامه‌های قابل اجرا...";
+    try {
+      const result = await plugin.listLaunchableApps();
+      const apps = Array.isArray(result.apps) ? result.apps : [];
+      output.replaceChildren();
+      if (!apps.length) {
+        output.textContent = "برنامه قابل اجرایی پیدا نشد.";
+        return;
+      }
+      apps.forEach(app => {
+        const row = document.createElement("div");
+        row.className = "connectivity-app-row";
+        const label = document.createElement("span");
+        label.textContent = app.name || app.packageName || "برنامه";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "secondary-button";
+        button.textContent = "بازکردن";
+        button.addEventListener("click", () => {
+          if (!plugin.openApp) return;
+          Promise.resolve(plugin.openApp({name: app.name || app.packageName}))
+            .then(() => say((app.name || "برنامه") + " باز شد."))
+            .catch(error => say("بازکردن برنامه ناموفق بود: " + (error?.message || "خطای اندروید"), false));
+        });
+        row.append(label, button);
+        output.appendChild(row);
+      });
+      say(apps.length + " برنامه قابل اجرا پیدا کردم.");
+    } catch (error) {
+      output.textContent = "دریافت فهرست برنامه‌ها ناموفق بود: " + (error?.message || "خطای اندروید");
+    }
+  }
+  $("openAppControlWorkspace")?.addEventListener("click", () => {
+    $("appControlWorkspace")?.classList.remove("hidden");
+    $("connectivityWorkspace")?.classList.add("hidden");
+    showPanel(false);
+    loadLaunchableApps();
+  });
+  $("appControlBack")?.addEventListener("click", () => $("appControlWorkspace")?.classList.add("hidden"));
+  $("refreshLaunchableApps")?.addEventListener("click", loadLaunchableApps);
+  $("openAndroidAccessibility")?.addEventListener("click", () =>
+    runDeviceTouch("openAccessibilitySettings", {}, "تنظیمات دسترس‌پذیری باز شد. سرویس ELI و Voice Access را در صورت تمایل فعال کن."));
+
   $("openWifiSettings")?.addEventListener("click", () => openNativeConnectivity("wifi"));
   $("openBluetoothSettings")?.addEventListener("click", () => openNativeConnectivity("bluetooth"));
   $("refreshConnectivity")?.addEventListener("click", refreshConnectivityStatus);
