@@ -2290,7 +2290,8 @@
         setTimeout(()=>URL.revokeObjectURL(url),30000);
         if(recordingStream)recordingStream.getTracks().forEach(t=>t.stop());
         recordingStream=null;mediaRecorder=null;recordedChunks=[];
-        const indicator=$("voiceRecordingStatus"); if(indicator){indicator.hidden=true;indicator.textContent="";}\n        say("فایل ضبط آماده شد؛ اگر مرورگر درخواست کرد، ذخیره آن را تأیید کن.");
+        const indicator=$("voiceRecordingStatus"); if(indicator){indicator.hidden=true;indicator.textContent="";}
+        say("فایل ضبط آماده شد؛ اگر مرورگر درخواست کرد، ذخیره آن را تأیید کن.");
       };
       mediaRecorder.start(250);
       say("ضبط صدا شروع شد. چراغ ضبط روی صفحه روشن است؛ برای پایان بگو «الی ضبط رو متوقف کن» یا دکمه توقف را بزن.");
