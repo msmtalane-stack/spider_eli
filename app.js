@@ -185,10 +185,11 @@
     } catch (error) { $("echoStatus").textContent = "خروجی JSON ناموفق بود: " + error.message; }
   }
   function exportEchoDiagnosticsCsv() {
-    const rows = [["scan_timestamp","angle","pulse","sample_rate_hz","sample_count","signal_rms","noise_rms","active_rms","peak","snr_db","clip_rate","motion_stable","quality","delayed_correlation","delay_ms"]];
+    const rows = [["scan_timestamp","session_id","archived_at","angle","orientation_alpha_deg","orientation_beta_deg","orientation_gamma_deg","orientation_absolute","pulse","sample_rate_hz","sample_count","signal_rms","noise_rms","active_rms","peak","snr_db","clip_rate","motion_stable","quality","delayed_correlation","delay_ms"]];
     (state.echoScans || []).forEach(scan => (scan.pulseDiagnostics || []).forEach((pulse, index) => {
       const metric = (scan.echoMetrics || [])[index] || {};
-      rows.push([scan.timestamp || "",scan.angle ?? "",pulse.pulse ?? index+1,scan.sampleRate || "",pulse.sampleCount || "",pulse.signalRms ?? "",pulse.noiseRms ?? "",pulse.activeRms ?? "",pulse.peak ?? "",pulse.snrDb ?? "",pulse.clipRate ?? "",pulse.motionStable ?? "",pulse.quality || "",metric.delayed ?? "",metric.delayMs ?? ""]);
+      const orientation=scan.orientation||{};
+      rows.push([scan.timestamp||"",scan.sessionId||"",scan.archivedAt||"",scan.angle??"",orientation.alpha??"",orientation.beta??"",orientation.gamma??"",orientation.absolute??"",pulse.pulse??index+1,scan.sampleRate||"",pulse.sampleCount||"",pulse.signalRms??"",pulse.noiseRms??"",pulse.activeRms??"",pulse.peak??"",pulse.snrDb??"",pulse.clipRate??"",pulse.motionStable??"",pulse.quality||"",metric.delayed??"",metric.delayMs??""]);
     }));
     const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
     downloadEchoFile("eli-echo-diagnostics-" + new Date().toISOString().replace(/[:.]/g, "-") + ".csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
