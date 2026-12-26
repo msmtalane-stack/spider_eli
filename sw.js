@@ -2,7 +2,7 @@ const CACHE = "eli-audit-cache-20261226-1";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=20261227-echo-external-mic-v1",
+  "./style.css?v=20261227-echo-mic-test-v3",
   "./rock3d.js?v=20261226-echo-exploded-layout-v6",
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
@@ -15,7 +15,7 @@ const ASSETS = [
   "./eli-mission-orchestrator.js?v=20261226-mission-v1",
   "./eli-mission-planner.js?v=20261226-planner-v1",
   "./eli-echo-calibration.js?v=20261226-pairwise-null-safe-v2",
-  "./app.js?v=20261227-echo-mic-routing-v2",
+  "./app.js?v=20261227-echo-mic-test-v3",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"
