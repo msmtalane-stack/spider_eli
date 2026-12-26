@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(EliWakeWordPlugin.class);
         registerPlugin(EliConnectivityPlugin.class);
+        registerPlugin(EliDeviceControlPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
