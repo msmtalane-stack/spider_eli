@@ -25,7 +25,7 @@ for (const name of assets) {
 const nativeSource = path.join(root, 'native', 'android', 'com', 'msm', 'eli');
 const nativeTarget = path.join(root, 'android', 'app', 'src', 'main', 'java', 'com', 'msm', 'eli');
 fs.mkdirSync(nativeTarget, { recursive: true });
-for (const name of ['MainActivity.java', 'EliWakeWordPlugin.java', 'EliWakeWordService.java', 'EliConnectivityPlugin.java', 'EliDeviceControlPlugin.java', 'EliAccessibilityService.java']) {
+for (const name of ['MainActivity.java', 'EliWakeWordPlugin.java', 'EliBiometricPlugin.java', 'EliWakeWordService.java', 'EliConnectivityPlugin.java', 'EliDeviceControlPlugin.java', 'EliAccessibilityService.java']) {
   const source = path.join(nativeSource, name);
   if (!fs.existsSync(source)) throw new Error('Missing native Android source: ' + name);
   fs.copyFileSync(source, path.join(nativeTarget, name));
