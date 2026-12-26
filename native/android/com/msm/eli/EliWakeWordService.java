@@ -81,12 +81,16 @@ public class EliWakeWordService extends Service {
                     @Override public void onDone(String utteranceId) {
                         handler.post(() -> {
                             acknowledgementSpeaking = false;
+                            followUpMode = true;
+                            followUpDeadline = System.currentTimeMillis() + 30000L;
                             scheduleRestart(350);
                         });
                     }
                     @Override public void onError(String utteranceId) {
                         handler.post(() -> {
                             acknowledgementSpeaking = false;
+                            followUpMode = true;
+                            followUpDeadline = System.currentTimeMillis() + 30000L;
                             scheduleRestart(350);
                         });
                     }
