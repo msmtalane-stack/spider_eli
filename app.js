@@ -1329,7 +1329,7 @@
       const colors = ["#32c8ff","#f6b94a","#8c79ff"];
       const bounds = [];
       routeData.routes.slice(0,3).forEach((route,index) => {
-        const layer = window.L.geoJSON(route.geometry, { style:{ color:colors[index], weight:index===0?6:4, opacity:index===0?0.95:0.72, dashArray:index===0:null } }).addTo(eliMap);
+        const layer = window.L.geoJSON(route.geometry, { style:{ color:colors[index], weight:index===0?6:4, opacity:index===0?0.95:0.72, dashArray:index===0 ? "" : "8 8" } }).addTo(eliMap);
         eliMapRouteLayers.push(layer); bounds.push(layer.getBounds());
         const card = document.createElement("button"); card.type="button"; card.className="eli-map-route-option";
         const km = (route.distance/1000).toFixed(1), mins = Math.round(route.duration/60);
