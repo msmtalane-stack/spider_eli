@@ -37,6 +37,7 @@ public class EliWakeWordPlugin extends Plugin {
                 JSObject data = new JSObject();
                 data.put("text", intent.getStringExtra("text") == null ? "" : intent.getStringExtra("text"));
                 data.put("hasCommand", intent.getBooleanExtra("hasCommand", false));
+                data.put("id", intent.getLongExtra("id", 0L));
                 notifyListeners("wake", data);
             }
         };
@@ -55,6 +56,58 @@ public class EliWakeWordPlugin extends Plugin {
             return;
         }
         continueAfterMicrophone(call);
+    }
+
+    @PluginMethod
+    public void startConversation(PluginCall call) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microphone", call, "conversationMicrophonePermissionCallback");
+            return;
+        }
+        continueAfterConversation(call);
+    }
+
+    @PermissionCallback
+    private void conversationMicrophonePermissionCallback(PluginCall call) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            call.reject("برای مکالمه پیوسته، مجوز میکروفون لازم است.");
+            return;
+        }
+        continueAfterConversation(call);
+    }
+
+    private void continueAfterConversation(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "conversationNotificationPermissionCallback");
+            return;
+        }
+        startService(call, false, true);
+    }
+
+    @PermissionCallback
+    private void conversationNotificationPermissionCallback(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            call.reject("برای نمایش شفاف فعالیت میکروفون، مجوز اعلان لازم است.");
+            return;
+        }
+        startService(call, false, true);
+    }
+
+    @PluginMethod
+    public void resumeConversation(PluginCall call) {
+        try {
+            Intent intent = new Intent(getContext(), EliWakeWordService.class);
+            intent.putExtra("conversation_mode", true);
+            intent.putExtra("resume_listening", true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) getContext().startForegroundService(intent);
+            else getContext().startService(intent);
+            JSObject result = new JSObject();
+            result.put("active", true);
+            result.put("conversationMode", true);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("ادامه مکالمه صوتی ممکن نشد: " + error.getMessage(), error);
+        }
     }
 
     @PluginMethod
@@ -118,12 +171,14 @@ public class EliWakeWordPlugin extends Plugin {
         startService(call);
     }
 
-    private void startService(PluginCall call) { startService(call, false); }
+    private void startService(PluginCall call) { startService(call, false, false); }
+    private void startService(PluginCall call, boolean oneShot) { startService(call, oneShot, false); }
 
-    private void startService(PluginCall call, boolean oneShot) {
+    private void startService(PluginCall call, boolean oneShot, boolean conversationMode) {
         try {
             Intent intent = new Intent(getContext(), EliWakeWordService.class);
             intent.putExtra("direct_mode", oneShot);
+            intent.putExtra("conversation_mode", conversationMode);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 getContext().startForegroundService(intent);
             } else {
@@ -131,7 +186,8 @@ public class EliWakeWordPlugin extends Plugin {
             }
             JSObject result = new JSObject();
             result.put("active", true);
-            result.put("message", "سرویس بیدارباش الی شروع شد.");
+            result.put("conversationMode", conversationMode);
+            result.put("message", conversationMode ? "جلسه مکالمه پیوسته شروع شد." : "سرویس بیدارباش الی شروع شد.");
             call.resolve(result);
         } catch (Exception error) {
             call.reject("شروع سرویس بیدارباش ممکن نشد: " + error.getMessage(), error);
@@ -141,6 +197,7 @@ public class EliWakeWordPlugin extends Plugin {
     @PluginMethod
     public void stop(PluginCall call) {
         getContext().stopService(new Intent(getContext(), EliWakeWordService.class));
+        getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE).edit().putBoolean("conversation_mode", false).apply();
         JSObject result = new JSObject();
         result.put("active", false);
         call.resolve(result);
@@ -174,6 +231,7 @@ public class EliWakeWordPlugin extends Plugin {
         } catch (Exception ignored) {}
         JSObject result = new JSObject();
         result.put("active", active);
+        result.put("conversationMode", getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE).getBoolean("conversation_mode", false));
         call.resolve(result);
     }
 
