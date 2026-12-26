@@ -1,36 +1,8 @@
 name: Build Eli Android APK
 
+# APK builds are manual-only until ELI's feature audit and device tests are approved.
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'app.js'
-      - 'eli-task-memory.js'
-      - 'eli-environment-map.js'
-      - 'eli-guardian.js'
-      - 'eli-network.js'
-      - 'eli-intelligence.js'
-      - 'eli-capabilities.js'
-      - 'eli-execution.js'
-      - 'eli-mission-orchestrator.js'
-      - 'eli-mission-planner.js'
-      - 'eli-echo-calibration.js'
-      - 'worker.js'
-      - 'sw.js'
-      - 'manifest.webmanifest'
-      - 'icon.svg'
-      - 'index.html'
-      - 'style.css'
-      - 'rock3d.js'
-      - 'eli3d.js'
-      - 'eli_hologram_talking.gif'
-      - 'package.json'
-      - 'capacitor.config.json'
-      - 'scripts/**'
-      - 'tests/**'
-      - 'native/**'
-      - '.github/workflows/android-apk.yml'
-
 permissions:
   contents: read
 
