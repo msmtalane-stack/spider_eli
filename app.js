@@ -955,6 +955,17 @@
       stopEliGpsTracking(); say("ردیابی پیوسته موقعیت متوقف شد.");
       return true;
     }
+    const routeChoiceMatch = q.match(/^(?:الی )?(کوتاه ترین|سریع ترین|بهترین) مسیر (?:به |تا )(.+?)(?: رو)?(?: بگو| چیه| چیست| پیدا کن| حساب کن)?$/i);
+    if (routeChoiceMatch) {
+      const preference = routeChoiceMatch[1].includes("کوتاه") ? "shortest" : "fastest";
+      routeToDestination(routeChoiceMatch[2].trim(), { showMap:false, preference });
+      return true;
+    }
+    const spokenRouteMatch = q.match(/^(?:الی )?(?:مسیر|راه) (?:به |تا )(.+?)(?: رو)? (?:بگو|چیه|چی هست|پیشنهاد بده)$/i);
+    if (spokenRouteMatch) {
+      routeToDestination(spokenRouteMatch[1].trim(), { showMap:false, preference:"fastest" });
+      return true;
+    }
     const routeMatch = q.match(/^(?:الی )?(?:(?:سه|چند|چندتا|۳|3) مسیر|مسیرها|مسیر) (?:به |تا )(.+?) (?:نشون بده|نمایش بده|پیدا کن|رو نقشه بذار|روی نقشه قرار بده|روی نقشه بکش)$/i);
     if (routeMatch) { routeToDestination(routeMatch[1]); return true; }
     if (/^(?:الی )?(?:(?:سه|چند|چندتا) مسیر نشون بده|مسیرها رو نشون بده)$/i.test(q)) { openMapWorkspace(); say("مقصد را در کادر نقشه بنویس یا بگو؛ بعد مسیرهای موجود را روی نقشه می‌کشم."); return true; }
