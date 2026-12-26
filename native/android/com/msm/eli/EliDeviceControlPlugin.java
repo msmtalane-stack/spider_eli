@@ -133,6 +133,18 @@ public class EliDeviceControlPlugin extends Plugin {
         launch(call, i);
     }
 
+    @PluginMethod public void openUrl(PluginCall call) {
+        String raw = call.getString("url", "");
+        try {
+            Uri uri = Uri.parse(raw);
+            String scheme = uri.getScheme();
+            if (uri.getHost() == null || scheme == null || !(scheme.equals("https") || scheme.equals("http"))) {
+                call.reject("فقط نشانی معتبر وب با http یا https مجاز است."); return;
+            }
+            launch(call, new Intent(Intent.ACTION_VIEW, uri));
+        } catch (Exception e) { call.reject("بازکردن نشانی وب ناموفق بود: " + e.getMessage(), e); }
+    }
+
     @PluginMethod public void openAccessibilitySettings(PluginCall call) {
         launch(call, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
     }
