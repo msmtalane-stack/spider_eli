@@ -30,6 +30,24 @@ for (const name of ['MainActivity.java', 'EliWakeWordPlugin.java', 'EliBiometric
   if (!fs.existsSync(source)) throw new Error('Missing native Android source: ' + name);
   fs.copyFileSync(source, path.join(nativeTarget, name));
 }
+\nconst nativeResXml = path.join(root, 'native', 'android', 'res', 'xml');
+const androidResXml = path.join(root, 'android', 'app', 'src', 'main', 'res', 'xml');
+fs.mkdirSync(androidResXml, { recursive: true });
+const accessibilityConfig = path.join(nativeResXml, 'eli_accessibility_service.xml');
+if (!fs.existsSync(accessibilityConfig)) throw new Error('Missing ELI accessibility service configuration.');
+fs.copyFileSync(accessibilityConfig, path.join(androidResXml, 'eli_accessibility_service.xml'));
+
+const valuesDir = path.join(root, 'android', 'app', 'src', 'main', 'res', 'values');
+fs.mkdirSync(valuesDir, { recursive: true });
+const stringsPath = path.join(valuesDir, 'strings.xml');
+let stringsXml = fs.existsSync(stringsPath)
+  ? fs.readFileSync(stringsPath, 'utf8')
+  : '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n</resources>\\n';
+if (!stringsXml.includes('name="eli_accessibility_description"')) {
+  stringsXml = stringsXml.replace('</resources>',
+    '    <string name="eli_accessibility_description">ELI uses accessibility only when you enable it, to follow your spoken commands and interact with visible controls on your device.</string>\\n</resources>');
+}
+fs.writeFileSync(stringsPath, stringsXml);
 
 const manifestPath = path.join(root, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
 if (fs.existsSync(manifestPath)) {
@@ -84,6 +102,22 @@ if (fs.existsSync(manifestPath)) {
   ].join('\n');
   if (!xml.includes('android:name=".EliWakeWordService"')) {
     xml = xml.replace('</application>', serviceDeclaration + '\n    </application>');
+  }
+  const accessibilityServiceDeclaration = [
+    '        <service',
+    '            android:name=".EliAccessibilityService"',
+    '            android:label="ELI کنترل صوتی"',
+    '            android:description="@string/eli_accessibility_description"',
+    '            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"',
+    '            android:exported="true">',
+    '            <intent-filter>',
+    '                <action android:name="android.accessibilityservice.AccessibilityService" />',
+    '            </intent-filter>',
+    '            <meta-data android:name="android.accessibilityservice" android:resource="@xml/eli_accessibility_service" />',
+    '        </service>'
+  ].join('\n');
+  if (!xml.includes('android:name=".EliAccessibilityService"')) {
+    xml = xml.replace('</application>', accessibilityServiceDeclaration + '\n    </application>');
   }
   fs.writeFileSync(manifestPath, xml);
 }
