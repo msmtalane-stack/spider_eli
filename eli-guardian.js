@@ -53,21 +53,37 @@
     const report={
       id:"incident-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),
       createdAt:new Date().toISOString(),description:text,category,severity,
-      source:"user_report",verified:false,confidence:"low",steps
+      source:"user_report",verified:false,confidence:"low",status:"open",steps
     };
     const reports=read();reports.push(report);
     try{root.localStorage.setItem(KEY,JSON.stringify(reports.slice(-MAX)));}catch(_){}
     return Object.freeze(report);
   }
-  function list(){return read().map(item=>Object.freeze(item));}
+  function list(){return read().map(item=>Object.freeze({...item,status:["open","in_review","resolved"].includes(item.status)?item.status:"open"}));}
+  function updateStatus(id,status){
+    if(!["open","in_review","resolved"].includes(status))throw new Error("وضعیت گزارش معتبر نیست.");
+    const reports=read(),report=reports.find(item=>item.id===id);
+    if(!report)throw new Error("گزارش پیدا نشد.");
+    report.status=status;report.updatedAt=new Date().toISOString();
+    root.localStorage.setItem(KEY,JSON.stringify(reports.slice(-MAX)));
+    return Object.freeze({...report});
+  }
+  function updateLatestStatus(status){
+    const reports=read(),latest=reports[reports.length-1];
+    if(!latest)throw new Error("هنوز گزارشی ثبت نشده است.");
+    return updateStatus(latest.id,status);
+  }
   function summary(){
-    const reports=read();
+    const reports=list();
     return Object.freeze({
       count:reports.length,
       urgent:reports.filter(item=>item.severity==="urgent").length,
       elevated:reports.filter(item=>item.severity==="elevated").length,
+      open:reports.filter(item=>item.status==="open").length,
+      inReview:reports.filter(item=>item.status==="in_review").length,
+      resolved:reports.filter(item=>item.status==="resolved").length,
       latest:reports.length?reports[reports.length-1]:null
     });
   }
-  root.ELIGuardian=Object.freeze({version:"1.0.0",analyze,list,summary});
+  root.ELIGuardian=Object.freeze({version:"1.1.0",analyze,list,updateStatus,updateLatestStatus,summary});
 })(window);
