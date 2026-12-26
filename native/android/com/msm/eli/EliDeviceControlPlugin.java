@@ -192,7 +192,19 @@ public class EliDeviceControlPlugin extends Plugin {
         else if (action.equals("scrollUp")) ok = service.scroll(false);
         String visibleText = action.equals("readText") ? service.readVisibleText() : "";
         if (action.equals("readText")) ok = !visibleText.isEmpty();
-        JSObject out = new JSObject(); out.put("success", ok);
+        if (!action.equals("back") && !action.equals("home") && !action.equals("recents")
+            && !action.equals("clickText") && !action.equals("setText")
+            && !action.equals("scrollDown") && !action.equals("scrollUp")
+            && !action.equals("readText")) {
+            call.reject("فرمان دسترس‌پذیری شناخته نشد: " + action); return;
+        }
+        if (!ok) {
+            call.reject(action.equals("readText")
+                ? "متن قابل‌خواندن در صفحه فعال پیدا نشد."
+                : "انجام فرمان ممکن نشد؛ عنصر یا ناحیه قابل تعامل پیدا نشد.");
+            return;
+        }
+        JSObject out = new JSObject(); out.put("success", true);
         if (action.equals("readText")) out.put("text", visibleText);
         call.resolve(out);
     }
