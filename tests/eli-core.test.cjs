@@ -81,16 +81,29 @@ test("echo calibration rejects weak captures and accepts three usable pulses", (
   const calibration = window.ELIEEchoCalibration;
   const weak = calibration.evaluatePulses([{ signalRms: 0, snrDb: 1, clipRate: 0, sampleCount: 100 }]);
   assert.equal(weak.usable, false);
-  const good = Array.from({ length: 5 }, (_, i) => ({
-    pulse: i + 1, signalRms: 0.02 + i * 0.001, snrDb: 12, clipRate: 0,
-    sampleCount: 1024, peak: 0.4, motionStable: true
-  }));
+  const good = Array.from({ length: 5 }, (_, i) => {
+    const signalRms = 0.02 + i * 0.001;
+    const noiseRms = 0.01;
+    const activeRms = Math.sqrt(signalRms * signalRms + noiseRms * noiseRms);
+    return {
+      pulse: i + 1, signalRms, noiseRms, activeRms,
+      snrDb: 20 * Math.log10(activeRms / noiseRms),
+      clipRate: 0, sampleCount: 1024, peak: 0.4,
+      chunkCount: 2, captureDurationMs: 300, captureStartOffsetMs: 200,
+      noiseWindowMs: [0, 150], activeWindowMs: [205, 450],
+      timingSource: "playbackTime", playbackCompleted: true,
+      motionStable: true
+    };
+  });
   const accepted = calibration.evaluatePulses(good);
   assert.equal(accepted.usable, true);
   assert.equal(accepted.acceptedCount, 5);
-  assert.equal(calibration.summarize({ pulseDiagnostics: good, angle: 1, sampleRate: 48000 })?.count, 5);
+  const summary = calibration.summarize({
+    pulseDiagnostics: good, pulseQuality: accepted,
+    angle: 1, sampleRate: 48000, echoMetrics: []
+  });
+  assert.equal(summary?.count, 5);
 });
-
 test("Android manifest patch declares modern and legacy Bluetooth permissions", () => {
   const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
   assert.match(patch, /android\.permission\.BLUETOOTH_CONNECT/);
