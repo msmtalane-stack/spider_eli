@@ -96,7 +96,7 @@ test("Android manifest patch declares modern and legacy Bluetooth permissions", 
   assert.match(patch, /android\.permission\.BLUETOOTH_CONNECT/);
   assert.match(patch, /android\.permission\.BLUETOOTH'.*maxSdkVersion: 30/);
   assert.match(patch, /android\.permission\.BLUETOOTH_ADMIN'.*maxSdkVersion: 30/);
-  assert.match(patch, /const declaration = .*\\\\n/);
+  assert.match(patch, /const declaration = .*\\n/);
   const activity = fs.readFileSync("native/android/com/msm/eli/MainActivity.java", "utf8");
   assert.match(activity, /registerPlugin\(EliConnectivityPlugin\.class\)/);
 });
