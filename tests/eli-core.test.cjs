@@ -346,6 +346,15 @@ test("ECHO captures the selected pulse batch automatically and reports live prog
   assert.match(app, /بدون کلیک مجدد/);
   assert.match(app, /drawEchoProfile\(progress\.traces\)/);
 });
+test("ECHO cavity illustration is not a ring-shaped object and remains hidden by default", () => {
+  const geometry = fs.readFileSync("eli-echo-geometry.js", "utf8");
+  assert.match(geometry, /Neutral, irregular cavity-volume illustration/);
+  assert.doesNotMatch(geometry, /const v=TAU\*t,R=\.48,r=\.19/);
+  const renderer = fs.readFileSync("rock3d.js", "utf8");
+  assert.match(renderer, /cavity:\{visible:false/);
+  assert.match(renderer, /if\(cavity\.visible\)draw\(cavityMesh/);
+  assert.match(renderer, /اجزای شماتیک/);
+});
 test("ECHO spatial evidence accepts only calibrated multi-sensor coordinates", () => {
   const { window } = load("eli-echo-spatial.js");
   const collect = window.ELIEEchoSpatial.collect;
