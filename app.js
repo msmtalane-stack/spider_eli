@@ -1063,6 +1063,8 @@
     }
     if (/^(?:الی )?(?:وای ?فای|وایرلس)(?: رو)? (?:باز کن|وصل کن|شبکه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به وای ?فای وصل شو$/i.test(q)) { openNativeConnectivity("wifi"); return true; }
     if (/^(?:الی )?بلوتوث(?: رو)? (?:باز کن|روشن کن|وصل کن|دستگاه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به بلوتوث وصل شو$/i.test(q)) { openNativeConnectivity("bluetooth"); return true; }
+    if (/^(?:الی )?(?:نقشه موقعیت|نقشه محیط|ترسیم نقشه|نقشه دستی رو باز کن)$/i.test(q)) { openSituationMap(); say("نقشه دستی موقعیت باز شد؛ خانه‌ها را بر اساس چیزی که خودت می‌بینی علامت بزن."); return true; }
+    if (/^(?:الی )?(?:تحلیل نقشه|نقشه رو تحلیل کن|نقشه موقعیت رو بررسی کن)$/i.test(q)) { $("situationMapAnalyze")?.click(); return true; }
     if (/^(?:الی )?(?:وضعیت اتصال|اتصال هسته|هسته وصله|سلامت اتصال)$/i.test(q)) {
       say("وضعیت اتصال را بررسی می‌کنم.", false);
       checkConnection(true);
@@ -1079,6 +1081,7 @@
       if ($("scannerWorkspace") && !$("scannerWorkspace").classList.contains("hidden")) $("scannerWorkspaceBack")?.click();
       if ($("remoteInputsWorkspace") && !$("remoteInputsWorkspace").classList.contains("hidden")) $("remoteWorkspaceBack")?.click();
       $("connectivityWorkspace")?.classList.add("hidden");
+      $("situationMapWorkspace")?.classList.add("hidden");
       $("eliAvatarPanel")?.classList.add("hidden");
       showPanel(false);
       say("به صفحه اصلی برگشتم.");
@@ -1125,7 +1128,8 @@
       return true;
     }
     if (/^(?:الی )?(?:بازگشت|برگرد|برگرد به تنظیمات|خروج از ابزار)$/i.test(q)) {
-      const back = $("connectivityWorkspace") && !$("connectivityWorkspace").classList.contains("hidden") ? $("connectivityBack")
+      const back = $("situationMapWorkspace") && !$("situationMapWorkspace").classList.contains("hidden") ? $("situationMapBack")
+        : $("connectivityWorkspace") && !$("connectivityWorkspace").classList.contains("hidden") ? $("connectivityBack")
         : $("echoWorkspaceBack") && !$("echoWorkspace")?.classList.contains("hidden") ? $("echoWorkspaceBack")
         : $("scannerWorkspaceBack") && !$("scannerWorkspace")?.classList.contains("hidden") ? $("scannerWorkspaceBack")
         : $("closeAvatar") && !$("eliAvatarPanel")?.classList.contains("hidden") ? $("closeAvatar")
