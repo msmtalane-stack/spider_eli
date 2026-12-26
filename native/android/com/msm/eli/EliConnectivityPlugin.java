@@ -276,6 +276,54 @@ public class EliConnectivityPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void cancelBluetoothScan(PluginCall call) {
+        if (bluetoothTimeout != null) handler.removeCallbacks(bluetoothTimeout);
+        bluetoothTimeout = null;
+        try { if (bluetoothReceiver != null) getContext().unregisterReceiver(bluetoothReceiver); } catch (Exception ignored) {}
+        bluetoothReceiver = null;
+        try {
+            BluetoothManager manager = (BluetoothManager) getContext().getSystemService(Context.BLUETOOTH_SERVICE);
+            BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
+            if (adapter != null && adapter.isDiscovering()) adapter.cancelDiscovery();
+        } catch (Exception ignored) {}
+        PluginCall pending = bluetoothScanCall;
+        bluetoothScanCall = null;
+        if (pending != null) {
+            JSArray devices = new JSArray();
+            for (JSObject item : nearbyBluetooth) devices.put(item);
+            JSObject result = new JSObject();
+            result.put("devices", devices);
+            result.put("count", devices.length());
+            result.put("cancelled", true);
+            pending.resolve(result);
+        }
+        JSObject result = new JSObject();
+        result.put("cancelled", true);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void cancelWifiScan(PluginCall call) {
+        if (wifiTimeout != null) handler.removeCallbacks(wifiTimeout);
+        wifiTimeout = null;
+        try { if (wifiReceiver != null) getContext().unregisterReceiver(wifiReceiver); } catch (Exception ignored) {}
+        wifiReceiver = null;
+        PluginCall pending = wifiScanCall;
+        wifiScanCall = null;
+        if (pending != null) {
+            JSObject result = new JSObject();
+            result.put("networks", new JSArray());
+            result.put("count", 0);
+            result.put("cancelled", true);
+            result.put("updated", false);
+            pending.resolve(result);
+        }
+        JSObject result = new JSObject();
+        result.put("cancelled", true);
+        call.resolve(result);
+    }
+
+    @PluginMethod
     public void scanWifiNetworks(PluginCall call) {
         if (getPermissionState("location") != PermissionState.GRANTED) {
             requestPermissionForAlias("location", call, "wifiScanPermissionCallback");
