@@ -5,15 +5,28 @@ const manifest = path.join(root, 'android', 'app', 'src', 'main', 'AndroidManife
 if (!fs.existsSync(manifest)) throw new Error('AndroidManifest.xml not found after Capacitor sync.');
 let xml = fs.readFileSync(manifest, 'utf8');
 const permissions = [
-  'android.permission.RECORD_AUDIO',
-  'android.permission.CAMERA',
-  'android.permission.POST_NOTIFICATIONS',
-  'android.permission.FOREGROUND_SERVICE',
-  'android.permission.FOREGROUND_SERVICE_MICROPHONE',
-  'android.permission.WRITE_SETTINGS',
-  'android.permission.WAKE_LOCK'
+  { name: 'android.permission.RECORD_AUDIO' },
+  { name: 'android.permission.CAMERA' },
+  { name: 'android.permission.POST_NOTIFICATIONS' },
+  { name: 'android.permission.FOREGROUND_SERVICE' },
+  { name: 'android.permission.FOREGROUND_SERVICE_MICROPHONE' },
+  { name: 'android.permission.WRITE_SETTINGS' },
+  { name: 'android.permission.WAKE_LOCK' },
+  // Android 12+ requires BLUETOOTH_CONNECT to read adapter state and paired devices.
+  { name: 'android.permission.BLUETOOTH_CONNECT' },
+  // Legacy Bluetooth permissions are limited to Android 11 and below.
+  { name: 'android.permission.BLUETOOTH', maxSdkVersion: 30 },
+  { name: 'android.permission.BLUETOOTH_ADMIN', maxSdkVersion: 30 }
 ];
-for (const p of permissions) if (!xml.includes('android:name="' + p + '"')) xml = xml.replace('<application', '    <uses-permission android:name="' + p + '" />\n    <application');
+for (const permission of permissions) {
+  const marker = 'android:name="' + permission.name + '"';
+  if (!xml.includes(marker)) {
+    const maxSdk = permission.maxSdkVersion ? ' android:maxSdkVersion="' + permission.maxSdkVersion + '"' : '';
+    const declaration = '    <uses-permission android:name="' + permission.name + '"' + maxSdk + ' />\\n';
+    if (!xml.includes('<application')) throw new Error('AndroidManifest.xml application tag not found.');
+    xml = xml.replace('<application', declaration + '    <application');
+  }
+}
 const queryVisibility = '    <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent></queries>\n';
 if (!xml.includes('<queries>')) xml = xml.replace('<application', queryVisibility + '    <application');
 const service = '        <service android:name=".EliWakeWordService" android:enabled="true" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="microphone" />';
