@@ -3,7 +3,7 @@ const ASSETS = [
   "./",
   "./index.html",
   "./style.css?v=20261227-echo-controls-v5",
-  "./rock3d.js?v=20261227-clear-workspace-v13",
+  "./rock3d.js?v=20261227-no-fabricated-layers-v14",
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
