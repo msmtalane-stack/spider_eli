@@ -43,6 +43,17 @@
   let sending = false;
   let pendingAction = null;
   let blankMode = false;
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let recordingStream = null;
+  let lastPhotoCanvas = null;
+  let nightVisionEnabled = false;
+  let trackingMode = false;
+  let trackingActive = false;
+  let trackingTimer = null;
+  let trackingTemplate = null;
+  let trackingBox = null;
+  let trackingFrameCanvas = null;
   const buttonNames = {
     "ارسال": "sendButton", "میکروفون": "voiceButton", "صدا": "stopSpeaking",
     "تنظیمات": "settingsButton", "دوربین": "cameraStart", "خاموش کردن دوربین": "cameraStop",
@@ -1129,6 +1140,170 @@
     if (old) { try { old.onend = null; old.stop(); } catch (_) {} }
     updateMic();
   }
+
+  function shutdownELI() {
+    pendingAction = null;
+    state.handsFreeEnabled = false;
+    state.cameraAnalysisEnabled = false;
+    save();
+    stopListening();
+    stopSpeaking();
+    stopCamera();
+    stopTracking();
+    stopVoiceRecording(false);
+    if (typeof stopEchoCamera === "function") stopEchoCamera();
+    if (typeof stopEchoCamera === "function" && echoCameraStream) stopEchoCamera();
+    setMessage("ELI خاموش شد. برای فعال‌سازی دوباره، برنامه را باز کن و میکروفون را فعال کن.");
+    status("ELI خاموش است");
+  }
+
+  function cameraCanvasFrame(width = 320, height = 180) {
+    const video = $("cameraVideo");
+    if (!stream || !video?.videoWidth) return null;
+    if (!trackingFrameCanvas) trackingFrameCanvas = document.createElement("canvas");
+    trackingFrameCanvas.width = width; trackingFrameCanvas.height = height;
+    const ctx = trackingFrameCanvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(video, 0, 0, width, height);
+    const rgba = ctx.getImageData(0, 0, width, height).data;
+    const gray = new Uint8Array(width * height);
+    for (let i = 0, p = 0; i < rgba.length; i += 4, p++) gray[p] = (rgba[i] * 0.299 + rgba[i+1] * 0.587 + rgba[i+2] * 0.114) | 0;
+    return { gray, width, height };
+  }
+  function trackingOverlay() { return $("visionTrackOverlay"); }
+  function drawTrackingBox() {
+    const canvas = trackingOverlay(), video = $("cameraVideo");
+    if (!canvas || !video) return;
+    const rect = video.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(rect.width * dpr)), h = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+    if (!trackingBox) return;
+    const sx = w / 320, sy = h / 180;
+    ctx.strokeStyle = trackingActive ? "#38e5a1" : "#ffd166";
+    ctx.lineWidth = Math.max(2, 2 * dpr);
+    ctx.setLineDash(trackingActive ? [] : [7*dpr,4*dpr]);
+    ctx.strokeRect(trackingBox.x*sx, trackingBox.y*sy, trackingBox.w*sx, trackingBox.h*sy);
+    ctx.setLineDash([]);
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.font = (12*dpr)+"px sans-serif";
+    ctx.fillText(trackingActive ? "ELI TRACK" : "TARGET", trackingBox.x*sx, Math.max(14*dpr, trackingBox.y*sy-5*dpr));
+  }
+  function enableTargetSelection() {
+    if (!stream) { say("ابتدا دوربین را روشن کن."); return; }
+    const canvas = trackingOverlay();
+    if (!canvas) { say("لایه انتخاب سوژه در این نسخه موجود نیست.", false); return; }
+    trackingMode = true; trackingActive = false; trackingBox = null; trackingTemplate = null;
+    canvas.style.pointerEvents = "auto";
+    canvas.style.cursor = "crosshair";
+    say("روی تصویر، دور سوژه موردنظر یک کادر بکش؛ سپس بگو «دنبالش کن».");
+  }
+  function selectTrackingRegion(start, end) {
+    const x = Math.max(0, Math.min(start.x, end.x)), y = Math.max(0, Math.min(start.y, end.y));
+    const w = Math.min(320-x, Math.max(10, Math.abs(end.x-start.x)));
+    const h = Math.min(180-y, Math.max(10, Math.abs(end.y-start.y)));
+    trackingBox = {x,y,w,h};
+    const frame = cameraCanvasFrame();
+    if (!frame) return false;
+    const patch = [];
+    for (let py=Math.floor(y); py<Math.floor(y+h); py+=2) for(let px=Math.floor(x); px<Math.floor(x+w); px+=2) patch.push(frame.gray[py*320+px]);
+    trackingTemplate = { values: patch, step:2, w:Math.max(1,Math.floor(w/2)), h:Math.max(1,Math.floor(h/2)) };
+    trackingMode = false;
+    const canvas = trackingOverlay(); if(canvas){canvas.style.pointerEvents="none";canvas.style.cursor="default";}
+    drawTrackingBox();
+    return true;
+  }
+  function trackTargetFrame() {
+    if (!trackingActive || !trackingTemplate || !trackingBox) return;
+    const frame = cameraCanvasFrame(); if (!frame) return;
+    const t=trackingTemplate, box=trackingBox;
+    const radiusX=Math.max(18,Math.round(box.w*.7)), radiusY=Math.max(18,Math.round(box.h*.7));
+    const cx=box.x+box.w/2, cy=box.y+box.h/2;
+    let best=Infinity, bestX=box.x, bestY=box.y;
+    const stepX=Math.max(2,Math.floor(box.w/10)), stepY=Math.max(2,Math.floor(box.h/10));
+    for(let y=Math.max(0,Math.floor(cy-radiusY)); y<=Math.min(180-box.h,Math.floor(cy+radiusY)); y+=4){
+      for(let x=Math.max(0,Math.floor(cx-radiusX)); x<=Math.min(320-box.w,Math.floor(cx+radiusX)); x+=4){
+        let diff=0,n=0,idx=0;
+        for(let py=0;py<box.h;py+=2) for(let px=0;px<box.w;px+=2){
+          const ref=t.values[idx++], cur=frame.gray[(y+py)*320+x+px];
+          diff+=Math.abs(ref-cur); n++;
+          if(diff/(n||1)>best) break;
+        }
+        const score=diff/Math.max(1,n);
+        if(score<best){best=score;bestX=x;bestY=y;}
+      }
+    }
+    if(best<62){trackingBox={x:bestX,y:bestY,w:box.w,h:box.h};drawTrackingBox();}
+    else { status("سوژه از دست رفت؛ دوباره در تصویر انتخابش کن"); }
+  }
+  function startTracking() {
+    if (!trackingTemplate || !trackingBox) { enableTargetSelection(); return; }
+    trackingActive = true; trackingMode = false;
+    if(trackingTimer) clearInterval(trackingTimer);
+    trackingTimer=setInterval(trackTargetFrame,300);
+    drawTrackingBox();
+    say("ردیابی تصویری شروع شد. برای توقف بگو «ردیابی رو متوقف کن».");
+  }
+  function stopTracking() {
+    trackingActive=false; trackingMode=false;
+    if(trackingTimer) clearInterval(trackingTimer);
+    trackingTimer=null; trackingTemplate=null; trackingBox=null;
+    const canvas=trackingOverlay();
+    if(canvas){canvas.style.pointerEvents="none";canvas.style.cursor="default";const ctx=canvas.getContext("2d");ctx?.clearRect(0,0,canvas.width,canvas.height);}
+  }
+  function enhanceCanvas(source, night = false) {
+    const canvas=document.createElement("canvas");
+    canvas.width=source.width; canvas.height=source.height;
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});
+    ctx.drawImage(source,0,0);
+    const image=ctx.getImageData(0,0,canvas.width,canvas.height), data=image.data;
+    const contrast=night?1.32:1.18, brightness=night?1.32:1.04;
+    const factor=(259*(contrast*255+255))/(255*(259-contrast*255));
+    for(let i=0;i<data.length;i+=4){
+      for(let c=0;c<3;c++) data[i+c]=Math.max(0,Math.min(255,factor*(data[i+c]*brightness-128)+128));
+    }
+    ctx.putImageData(image,0,0);
+    return canvas;
+  }
+  function downloadCanvas(canvas, filename) {
+    canvas.toBlob(blob=>{
+      if(!blob){say("ساخت فایل تصویر ناموفق بود.",false);return;}
+      const url=URL.createObjectURL(blob), a=document.createElement("a");
+      a.href=url; a.download=filename; a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),2000);
+    },"image/jpeg",.92);
+  }
+  async function startVoiceRecording() {
+    if(mediaRecorder && mediaRecorder.state==="recording"){say("ضبط صدا از قبل فعال است.");return;}
+    if(!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder==="undefined"){say("ضبط صدا در این مرورگر پشتیبانی نمی‌شود.",false);return;}
+    try{
+      recordingStream=await navigator.mediaDevices.getUserMedia({audio:true});
+      recordedChunks=[];
+      const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(type=>MediaRecorder.isTypeSupported?.(type));
+      mediaRecorder=new MediaRecorder(recordingStream,mime?{mimeType:mime}:undefined);
+      mediaRecorder.ondataavailable=e=>{if(e.data?.size)recordedChunks.push(e.data);};
+      mediaRecorder.onstop=()=>{
+        const blob=new Blob(recordedChunks,{type:mediaRecorder?.mimeType||"audio/webm"});
+        const url=URL.createObjectURL(blob),a=document.createElement("a");
+        a.href=url;a.download="eli-voice-"+new Date().toISOString().replace(/[:.]/g,"-")+".webm";a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+        if(recordingStream)recordingStream.getTracks().forEach(t=>t.stop());
+        recordingStream=null;mediaRecorder=null;recordedChunks=[];
+        say("ضبط صدا ذخیره شد.");
+      };
+      mediaRecorder.start(250);
+      say("ضبط صدا شروع شد. برای پایان، دکمه توقف ضبط را بزن.");
+      const stop=$("voiceRecordStop"); if(stop)stop.hidden=false;
+    }catch(error){if(recordingStream)recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null;say("ضبط صدا شروع نشد: "+error.message,false);}
+  }
+  function stopVoiceRecording(saveFile=true) {
+    if(mediaRecorder && mediaRecorder.state==="recording"){
+      if(saveFile) mediaRecorder.stop();
+      else {try{mediaRecorder.onstop=null;mediaRecorder.stop();}catch(_){} if(recordingStream)recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null;mediaRecorder=null;recordedChunks=[];}
+    }
+    const stop=$("voiceRecordStop");if(stop)stop.hidden=true;
+  }
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) { say("مرورگر این دستگاه از دوربین پشتیبانی نمی‌کند."); return; }
     try {
@@ -1138,7 +1313,9 @@
       $("cameraVideo").srcObject = stream;
       await $("cameraVideo").play().catch(() => {});
       $("cameraVideo").style.opacity = "1";
+      $("cameraVideo").style.filter = nightVisionEnabled ? "brightness(1.7) contrast(1.25) saturate(1.1)" : "";
       $("cameraPlaceholder").style.opacity = ".0";
+      drawTrackingBox();
       say("دوربین فعال شد. حالا می‌توانی از من بخواهی محیط را بررسی کنم.");
       if (resumeAnalysis) { state.cameraAnalysisEnabled = true; save(); $("analysisToggle").checked = true; startVisionLoop(); }
     } catch (error) { say("دسترسی دوربین داده نشد: " + error.message, false); }
@@ -1149,18 +1326,23 @@
     if (stream) stream.getTracks().forEach(track => track.stop());
     stream = null;
     if ($("cameraVideo")) $("cameraVideo").srcObject = null;
-    if ($("cameraVideo")) $("cameraVideo").style.opacity = "0";
+    if ($("cameraVideo")) { $("cameraVideo").style.opacity = "0"; $("cameraVideo").style.filter = ""; }
     if ($("cameraPlaceholder")) $("cameraPlaceholder").style.opacity = "1";
     if ($("analysisToggle")) $("analysisToggle").checked = false;
   }
   async function takePhoto() {
     if (!stream) { say("ابتدا دوربین را روشن کن."); return; }
     try {
-      const image = await imageFromCamera();
-      const link = document.createElement("a");
-      link.href = `data:${image.mimeType};base64,${image.data}`;
-      link.download = "eli-photo.jpg"; link.click();
-      say("تصویر ذخیره شد.");
+      const video=$("cameraVideo");
+      const canvas=document.createElement("canvas");
+      canvas.width=video.videoWidth||1280; canvas.height=video.videoHeight||720;
+      const ctx=canvas.getContext("2d",{alpha:false});
+      if(nightVisionEnabled) ctx.filter="brightness(1.7) contrast(1.25) saturate(1.1)";
+      ctx.drawImage(video,0,0,canvas.width,canvas.height);
+      ctx.filter="none";
+      lastPhotoCanvas=canvas;
+      downloadCanvas(canvas,"eli-photo-"+new Date().toISOString().replace(/[:.]/g,"-")+".jpg");
+      say("عکس با وضوح اصلی دوربین ثبت شد.");
     } catch (error) { say("ثبت تصویر ناموفق بود: " + error.message, false); }
   }
   async function analyzeFrame() {
@@ -1426,6 +1608,16 @@
   $("cameraStop").addEventListener("click", stopCamera);
   $("cameraSwitch").addEventListener("click", () => { facing = facing === "environment" ? "user" : "environment"; startCamera(); });
   $("takePhoto").addEventListener("click", takePhoto);
+  $("voiceRecordStart")?.addEventListener("click", startVoiceRecording);
+  $("voiceRecordStop")?.addEventListener("click", () => stopVoiceRecording(true));
+  $("targetSelectButton")?.addEventListener("click", enableTargetSelection);
+  $("trackingStopButton")?.addEventListener("click", () => { stopTracking(); say("ردیابی متوقف شد."); });
+  const trackingCanvas=trackingOverlay();
+  if(trackingCanvas){
+    trackingCanvas.addEventListener("pointerdown",event=>{if(!trackingMode)return;const r=trackingCanvas.getBoundingClientRect();trackingCanvas._start={x:(event.clientX-r.left)/r.width*320,y:(event.clientY-r.top)/r.height*180};trackingCanvas.setPointerCapture?.(event.pointerId);});
+    trackingCanvas.addEventListener("pointerup",event=>{if(!trackingMode||!trackingCanvas._start)return;const r=trackingCanvas.getBoundingClientRect();const end={x:(event.clientX-r.left)/r.width*320,y:(event.clientY-r.top)/r.height*180};if(selectTrackingRegion(trackingCanvas._start,end))say("سوژه انتخاب شد. برای شروع بگو «دنبالش کن».");trackingCanvas._start=null;});
+    window.addEventListener("resize",drawTrackingBox);
+  }
   $("analysisToggle").checked = state.cameraAnalysisEnabled;
   $("analysisToggle").addEventListener("change", event => { state.cameraAnalysisEnabled = Boolean(event.target.checked); save(); if (state.cameraAnalysisEnabled) startVisionLoop(); else stopVisionLoop(); });
   $("analysisInterval").addEventListener("change", () => { if (state.cameraAnalysisEnabled && $("analysisToggle").checked) startVisionLoop(); });
