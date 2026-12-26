@@ -3537,12 +3537,13 @@
       return [];
     }finally{if(temporary)temporary.getTracks().forEach(track=>track.stop());}
   }
-  let echoMicTestFrame=0,echoMicTestActive=false,echoMicTestAnalyser=null,echoMicTestSource=null,echoMicTestToken=0;
+  let echoMicTestFrame=0,echoMicTestActive=false,echoMicTestAnalyser=null,echoMicTestSource=null,echoMicTestToken=0,echoMicTestTimer=0,echoMicTestPeakRms=0,echoMicTestSamples=0,echoMicTestLabel="";
   function stopEchoMicTest(){
     echoMicTestToken++;
     echoMicTestActive=false;
     if(echoMicTestFrame)cancelAnimationFrame(echoMicTestFrame);
-    echoMicTestFrame=0;
+    if(echoMicTestTimer)clearTimeout(echoMicTestTimer);
+    echoMicTestFrame=0;echoMicTestTimer=0;
     try{echoMicTestSource?.disconnect();echoMicTestAnalyser?.disconnect();}catch(_){}
     echoMicTestSource=null;echoMicTestAnalyser=null;
     if(echoStream){echoStream.getTracks().forEach(track=>track.stop());echoStream=null;}
@@ -3572,7 +3573,9 @@
         if(statusEl)statusEl.textContent="اتصال میکروفون قطع شد یا مجوز آن لغو شد؛ ورودی را دوباره بررسی کن.";
       },{once:true});
       const settings=track.getSettings?.()||{};
-      if(statusEl)statusEl.textContent="آزمایش فعال: "+(track.label||"میکروفون انتخاب‌شده")+(settings.sampleRate?" · "+settings.sampleRate+" Hz":"")+". چند کلمه صحبت کن یا آرام ضربه بزن.";
+      echoMicTestLabel=track.label||"میکروفون انتخاب‌شده";echoMicTestPeakRms=0;echoMicTestSamples=0;
+      if(statusEl)statusEl.textContent="آزمایش ۶ ثانیه‌ای فعال: "+echoMicTestLabel+(settings.sampleRate?" · "+settings.sampleRate+" Hz":"")+". در این مدت صحبت کن.";
+
       echoMicTestSource=echoContext.createMediaStreamSource(echoStream);
       echoMicTestAnalyser=echoContext.createAnalyser();
       echoMicTestAnalyser.fftSize=1024;
@@ -3586,11 +3589,18 @@
         if(!echoMicTestActive||!echoMicTestAnalyser)return;
         echoMicTestAnalyser.getByteTimeDomainData(data);
         let sum=0;for(let i=0;i<data.length;i++){const v=(data[i]-128)/128;sum+=v*v;}
-        const rms=Math.sqrt(sum/data.length);
+        const rms=Math.sqrt(sum/data.length);echoMicTestPeakRms=Math.max(echoMicTestPeakRms,rms);echoMicTestSamples++;
         if(fill)fill.style.width=Math.min(100,Math.max(1,rms*350))+"%";
         echoMicTestFrame=requestAnimationFrame(draw);
       };
       draw();
+      echoMicTestTimer=setTimeout(()=>{
+        const peak=echoMicTestPeakRms,samples=echoMicTestSamples,label=echoMicTestLabel;
+        stopEchoMicTest();
+        if(statusEl)statusEl.textContent=samples>0&&peak>=.003
+          ?"آزمایش تمام شد: از «"+label+"» سیگنال صوتی دریافت شد. قله RMS: "+peak.toFixed(4)+". این فقط دریافت صدا را تأیید می‌کند، نه کیفیت قطعی اسکن."
+          :"آزمایش تمام شد، اما سیگنال واضحی دریافت نشد. صحبت‌کردن، اتصال فیش و انتخاب ورودی را بررسی کن.";
+      },6000);
     }catch(error){
       stopEchoMicTest();
       if(statusEl)statusEl.textContent="آزمایش میکروفون انجام نشد: "+error.message;
