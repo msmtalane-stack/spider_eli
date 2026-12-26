@@ -49,4 +49,30 @@ public class EliAccessibilityService extends AccessibilityService {
         if (root == null) return false;
         return root.performAction(down ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
     }
+
+    public String readVisibleText() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "";
+        StringBuilder text = new StringBuilder();
+        appendVisibleText(root, text, 0);
+        String value = text.toString().trim();
+        return value.length() > 4000 ? value.substring(0, 4000) : value;
+    }
+
+    private void appendVisibleText(AccessibilityNodeInfo node, StringBuilder out, int depth) {
+        if (node == null || depth > 40 || out.length() >= 4000) return;
+        if (node.isPassword()) return;
+        CharSequence label = node.getText();
+        if (label == null || label.length() == 0) label = node.getContentDescription();
+        if (label != null && label.length() > 0) {
+            String value = label.toString().trim();
+            if (!value.isEmpty() && !out.toString().contains(value)) {
+                if (out.length() > 0) out.append("\\n");
+                out.append(value);
+            }
+        }
+        for (int i = 0; i < node.getChildCount() && out.length() < 4000; i++) {
+            appendVisibleText(node.getChild(i), out, depth + 1);
+        }
+    }
 }
