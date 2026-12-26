@@ -3426,6 +3426,35 @@
         : "هنوز اسکن چندجهته‌ای ثبت نشده است.";
     }
   }
+  function renderEchoHistory(){
+    const host=$("echoHistoryList");
+    if(!host)return;
+    const scans=Array.isArray(state.echoScans)?state.echoScans:[];
+    const groups=new Map();
+    scans.forEach(scan=>{
+      const key=scan.sessionId||"echo-legacy-session";
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(scan);
+    });
+    const sessions=[...groups.entries()].map(([id,items])=>({id,items,latest:items[items.length-1]}))
+      .sort((a,b)=>String(b.latest?.timestamp||"").localeCompare(String(a.latest?.timestamp||""))).slice(0,8);
+    host.textContent="";
+    if(!sessions.length){host.textContent="هنوز سابقه‌ای ثبت نشده است.";return;}
+    sessions.forEach(session=>{
+      const row=document.createElement("div");
+      row.className="echo-history-row";
+      const title=document.createElement("b");
+      const date=session.latest?.timestamp?new Date(session.latest.timestamp).toLocaleString():"زمان نامشخص";
+      const archived=session.items.some(item=>item.archivedAt);
+      title.textContent=(archived?"بایگانی‌شده":"آزمایش جاری")+" · "+date;
+      const detail=document.createElement("small");
+      const angles=[...new Set(session.items.map(item=>Number(item.angle)).filter(n=>Number.isInteger(n)&&n>=1&&n<=5))].sort((x,y)=>x-y);
+      const pulses=session.items.reduce((sum,item)=>sum+(Array.isArray(item.pulseDiagnostics)?item.pulseDiagnostics.length:0),0);
+      const raw=session.items.filter(item=>item.rawDataSaved).length;
+      detail.textContent=angles.length+" جهت ثبت‌شده · "+pulses+" پالس تشخیصی · "+raw+" ثبت دارای موج خام ذخیره‌شده";
+      row.append(title,detail);host.append(row);
+    });
+  }
   function resetMultiAngleScan(){
     // A new experiment must not inherit any previous scan's signal or direction data.
     multiAngleIndex=0;
@@ -3439,6 +3468,7 @@
     activeEchoSessionId="echo-session-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
     state.activeEchoSessionId=activeEchoSessionId;
     save();
+    renderEchoHistory();
     rockLastValues=Array(12).fill(0);
     rockLastStability=0;
     const profile=$("echoProfile");
@@ -3695,6 +3725,7 @@
         savedScan.audioSettings=capture.audioSettings;
       }
       save();
+      renderEchoHistory();
       drawRockSection(result.normalized,result.stability);
       if(multiAngleIndex<multiAngleCount-1){
         multiAngleIndex++;
@@ -3722,6 +3753,7 @@
     const latest=currentEchoScans().slice(-1)[0];
     if(latest&&Array.isArray(latest.traces))drawEchoProfile(latest.traces);
   }
+  renderEchoHistory();
   updateMultiAngleUI(multiAngleIndex>=multiAngleCount
     ?"پنج جهت ثبت‌شده از حافظه بازیابی شد؛ برای آزمایش تازه، اسکن را بازنشانی کن."
     :multiAngleResults.some(hasMeasuredValue)
