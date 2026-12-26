@@ -11,7 +11,7 @@
     const valid=good.filter(x=>finite(x.signalRms)!==null&&finite(x.snrDb)!==null&&finite(x.noiseRms)!==null&&finite(x.activeRms)!==null);
     if(valid.length<3)return null;
     const rms=valid.map(x=>finite(x.signalRms)),snr=valid.map(x=>finite(x.snrDb));
-    const delays=(Array.isArray(scan.echoMetrics)?scan.echoMetrics:[]).filter((x,i)=>x&&x.resolved&&finite(x.delayMs)!==null&&(!quality||!Array.isArray(quality.pulses)||quality.pulses[i]?.accepted!==false)).map(x=>finite(x.delayMs));
+    const delays=(Array.isArray(scan.echoMetrics)?scan.echoMetrics:[]).filter((x,i)=>x&&x.resolved&&finite(x.delayMs)!==null&&quality.pulses[i]?.accepted===true&&p[i]?.playbackCompleted===true).map(x=>finite(x.delayMs));
     return {count:valid.length,meanRms:mean(rms),rmsCv:cv(rms),meanSnr:mean(snr),snrCv:cv(snr),meanDelay:mean(delays),resolved:delays.length,sampleRate:finite(scan.sampleRate),angle:finite(scan.angle),timestamp:scan.timestamp||null,settings:scan.audioSettings||{}};
   }
   function settingsKey(s){const x=s||{};return ["sampleRate","channelCount","echoCancellation","noiseSuppression","autoGainControl"].map(k=>k+"="+String(x[k]??"")).join("|");}
@@ -19,7 +19,7 @@
     const a=summarize(reference),b=summarize(current);
     if(!a||!b)return {valid:false,reason:"برای مقایسه معتبر، دست‌کم ۳ پالس دارای RMS و SNR در هر دو ثبت لازم است."};
     if(a.angle!==b.angle)return {valid:false,reason:"زاویه ثبت‌ها یکسان نیست؛ برای مقایسه، هر دو را از یک جهت بگیر."};
-    if(a.sampleRate!==b.sampleRate||settingsKey(a.settings)!==settingsKey(b.settings))return {valid:false,reason:"نرخ نمونه‌برداری یا تنظیمات میکروفون متفاوت است؛ این دو ثبت مستقیماً قابل مقایسه نیستند."};
+    if(a.sampleRate===null||b.sampleRate===null||a.sampleRate!==b.sampleRate||settingsKey(a.settings)!==settingsKey(b.settings))return {valid:false,reason:"نرخ نمونه‌برداری یا تنظیمات میکروفون متفاوت یا نامشخص است؛ این دو ثبت مستقیماً قابل مقایسه نیستند."};
     const rmsDrift=(b.meanRms-a.meanRms)/Math.max(Math.abs(a.meanRms),1e-9)*100;
     const snrDrift=b.meanSnr-a.meanSnr;
     const cvA=a.rmsCv===null?0:a.rmsCv*100,cvB=b.rmsCv===null?0:b.rmsCv*100;
@@ -31,8 +31,11 @@
     const left=Array.isArray(reference&&reference.waveforms)?reference.waveforms:[];
     const right=Array.isArray(current&&current.waveforms)?current.waveforms:[];
     const count=Math.min(left.length,right.length,10);
-    const qualityReady=scan=>Array.isArray(scan&&scan.pulseQuality?.pulses)&&scan.pulseQuality.pulses.length>=3&&scan.pulseQuality.pulses.length<=10&&Array.isArray(scan.pulseDiagnostics)&&scan.pulseDiagnostics.length===scan.pulseQuality.pulses.length;
-    if(!qualityReady(reference)||!qualityReady(current))return {valid:false,reason:"گزارش کیفیت پنج پالس در یکی از ثبت‌ها موجود نیست؛ برای جلوگیری از مقایسه داده نامطمئن، ابتدا اسکن تازه بگیر."};
+    const qualityReady=scan=>Array.isArray(scan&&scan.pulseQuality?.pulses)&&scan.pulseQuality.pulses.length>=3&&scan.pulseQuality.pulses.length<=10&&Array.isArray(scan.pulseDiagnostics)&&scan.pulseDiagnostics.length===scan.pulseQuality.pulses.length&&Array.isArray(scan.waveforms)&&scan.waveforms.length===scan.pulseDiagnostics.length;
+    if(finite(reference&&reference.sampleRate)===null||finite(current&&current.sampleRate)===null||finite(reference&&reference.sampleRate)!==finite(current&&current.sampleRate))return {valid:false,reason:"نرخ نمونه‌برداری دو موج خام متفاوت یا نامشخص است."};
+    if(finite(reference&&reference.angle)!==finite(current&&current.angle))return {valid:false,reason:"جهت دو ثبت یکسان نیست؛ مقایسه موج خام فقط برای یک جهت مشترک معتبر است."};
+    if(settingsKey(reference.audioSettings)!==settingsKey(current.audioSettings))return {valid:false,reason:"تنظیمات ورودی میکروفون بین دو ثبت متفاوت است."};
+    if(!qualityReady(reference)||!qualityReady(current))return {valid:false,reason:"گزارش کیفیت پالس‌ها یا تعداد موج‌های خام با هم سازگار نیست؛ برای جلوگیری از مقایسه داده نامطمئن، ابتدا اسکن تازه بگیر."};
     const accepted=(scan,index)=>scan.pulseQuality.pulses[index]?.accepted===true&&scan.pulseDiagnostics?.[index]?.playbackCompleted===true;
     const indices=Array.from({length:count},(_,i)=>i).filter(i=>accepted(reference,i)&&accepted(current,i));
     if(indices.length<3)return {valid:false,reason:"پس از کنارگذاشتن پالس‌های نامعتبر، کمتر از سه جفت موج معتبر برای مقایسه باقی مانده است."};
@@ -81,7 +84,7 @@
         if(Math.abs(expectedSignal-rms)>Math.max(1e-5,expectedSignal*.08))reasons.push("محاسبه شدت سیگنال با خط مبنای نویز سازگار نیست");
       }
       if(peak!==null&&peak>=.999&&clip!==null&&clip<.01)warnings.push("قله نزدیک حد اشباع");
-      if(p&&p.motionStable===false)warnings.push("حرکت گوشی هنگام ثبت تشخیص داده شد");
+      if(p&&p.motionStable===false)reasons.push("حرکت گوشی هنگام ثبت تأیید شد؛ این پالس برای اندازه‌گیری ثابت پذیرفته نمی‌شود");
       if(p&&p.motionStable===null)warnings.push("حسگر حرکت یا داده شتاب‌سنج در دسترس نبود؛ ثبات گوشی تأیید نشده است");
       if(p&&p.motionReport&&p.motionReport.available&&p.motionReport.maxRotationRate===null)warnings.push("سرعت چرخش از حسگر گزارش نشد؛ بررسی حرکت ناقص است");
       const accepted=reasons.length===0;
