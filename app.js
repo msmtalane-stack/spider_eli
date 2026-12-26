@@ -807,6 +807,15 @@
     if(urlMatch){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:urlMatch[1]}),"نشانی وب در مرورگر گوشی باز شد.");return true;}
     const appOpen=q.match(/^(?:الی )?(?:برنامه )(.+?)(?: رو| را)? (?:باز کن|اجرا کن)$/i);
     if(appOpen){if(!plugin){unavailable();return true;}run(plugin.openApp({name:appOpen[1].trim()}),"درخواست بازکردن برنامه ارسال شد.");return true;}
+    if (/^(?:الی )?(?:صفحه رو بخون|محتوای صفحه رو بخون|این صفحه رو خلاصه کن|متن صفحه رو بخون|پیام های صفحه رو بخون)$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      plugin.readVisibleText().then(result => {
+        const visible = String(result?.text || "").trim();
+        if (!visible) { say("متن قابل‌خواندنی در صفحه فعلی پیدا نکردم؛ مطمئن شو برنامه باز است و دسترسی‌پذیری ELI فعال شده."); return; }
+        ask("متن قابل مشاهده در صفحه فعلی گوشی این است:\n" + visible.slice(0, 9000) + "\n\nاین محتوا را خلاصه کن و نکات مهم را بگو.", "main");
+      }).catch(error => say("خواندن صفحه ناموفق بود: " + (error?.message || "سرویس دسترس‌پذیری را بررسی کن."), false));
+      return true;
+    }
     const fieldText=q.match(/^(?:الی )?(?:داخل فیلد|در قسمت|داخل کادر) (.+?) بنویس (.+)$/i);
     if(fieldText){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"setText",text:fieldText[1].trim(),value:fieldText[2].trim()}),"متن برای فیلد انتخاب‌شده ارسال شد.");return true;}
     const clickTarget=q.match(/^(?:الی )?(?:روی متن|روی دکمه|دکمه) (.+?) (?:بزن|کلیک کن)$/i);
