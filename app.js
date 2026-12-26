@@ -3518,7 +3518,7 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) { stopVisionLoop(); } else if (state.cameraAnalysisEnabled && $("analysisToggle").checked && stream) startVisionLoop(); });
 
   // ECHO EYE: experimental room-acoustic comparison, not subsurface imaging.
-  let echoContext=null, echoStream=null, echoReference=null, echoCameraStream=null, echoVisionBusy=false;
+  let echoContext=null, echoStream=null, echoReference=null, echoCameraStream=null, echoVisionBusy=false, echoCaptureBusy=false;
   async function startEchoCamera(){
     if(!navigator.mediaDevices?.getUserMedia){$("echoVisionStatus").textContent="این مرورگر از دوربین پشتیبانی نمی‌کند.";return;}
     try{
@@ -3814,7 +3814,7 @@
     if(!navigator.mediaDevices?.getUserMedia) throw new Error("دسترسی میکروفون پشتیبانی نمی‌شود.");
     if(!echoContext) echoContext=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
     await echoContext.resume();
-    if(echoStream&&!echoStream.getAudioTracks().some(track=>track.readyState==="live")){echoStream.getTracks().forEach(track=>track.stop());echoStream=null;}
+    if(echoStream&&(!echoStream.active||!echoStream.getAudioTracks().some(track=>track.readyState==="live"&&!track.muted))){echoStream.getTracks().forEach(track=>track.stop());echoStream=null;}
     if(!echoStream){
       const audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1};
       if(echoInputDeviceId)audio.deviceId={exact:echoInputDeviceId};
@@ -4549,6 +4549,8 @@
     return null;
   }
   async function echoStage(){
+    if(echoCaptureBusy)return;
+    echoCaptureBusy=true;
     if(echoMicTestActive)stopEchoMicTest();
     if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";return;}
     const echoHistoryBytes=new Blob([JSON.stringify(state.echoScans||[])]).size;
@@ -4561,6 +4563,7 @@
       const orientation=await captureEchoOrientation();
       const selectedPulseCount=Math.max(3,Math.min(10,Number(state.echoPulseCount)||5));
       $("echoReadout").textContent="ثبت چندپالسی آغاز شد: "+selectedPulseCount+" پالس در همین نوبت و بدون کلیک مجدد.";
+      drawEchoProfile([]);
       const capture=await captureEchoLevel(progress=>{
         $("echoStatus").textContent="ثبت خودکار پالس "+progress.completed+" از "+progress.total+" · گوشی را ثابت نگه دار؛ برای پالس بعدی کلیک نکن.";
         $("echoReadout").textContent="در حال ثبت "+progress.completed+" از "+progress.total+" پالس در همین جهت؛ "+(progress.diagnostic?.quality||"در حال ارزیابی کیفیت")+".";
@@ -4642,8 +4645,12 @@
         $("echoStatus").textContent=message;
         updateMultiAngleUI(message);
       }
-    }catch(error){$("echoStatus").textContent="آزمایش انجام نشد: "+error.message;}
-    finally{if(a)a.disabled=false;if(b)b.disabled=false;}
+    }catch(error){
+      $("echoStatus").textContent="آزمایش انجام نشد: "+error.message+" برای تلاش بعدی، اتصال میکروفون و بافر صوتی تازه‌سازی شد؛ نیازی به خروج از برنامه نیست.";
+      if(echoStream){echoStream.getTracks().forEach(track=>track.stop());echoStream=null;}
+      if(echoContext){try{await echoContext.close();}catch(_){}echoContext=null;}
+    }
+    finally{if(a)a.disabled=false;if(b)b.disabled=false;echoCaptureBusy=false;}
   }
   $("echoBaseline")?.addEventListener("click",echoStage);
   $("echoTarget")?.addEventListener("click",()=>{ $("echoStatus").textContent="این مرحله حذف شده است؛ برای هر جهت فقط یک ثبت با تعداد پالس انتخاب‌شده لازم است.";});
