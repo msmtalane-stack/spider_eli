@@ -1857,6 +1857,49 @@
       if (listeningWanted && !speechActive && !recognition && !recognitionRetryTimer) startRecognition();
     }
   }
+  let offlineReplayRunning = false;
+  async function replayOfflineQueue() {
+    if (offlineReplayRunning || !navigator.onLine || !Array.isArray(state.offlineQueue) || !state.offlineQueue.length) return;
+    offlineReplayRunning = true;
+    const pending = state.offlineQueue.filter(item => item && item.status === "waiting_for_connection").slice(0, 10);
+    if (!pending.length) { offlineReplayRunning = false; return; }
+    let recovered = 0;
+    status("اینترنت برگشته · در حال بازیابی " + pending.length + " درخواست ذخیره‌شده");
+    try {
+      for (const item of pending) {
+        if (!navigator.onLine) break;
+        item.status = "retrying";
+        save();
+        try {
+          // Replay is chat-only: queued text can never trigger local device actions.
+          const reply = await postChat(String(item.question || ""), getConversationContext());
+          if (!reply.trim()) throw new Error("پاسخ خالی دریافت شد");
+          state.offlineQueue = state.offlineQueue.filter(entry => entry.id !== item.id);
+          addMessage("assistant", "پاسخِ درخواست ذخیره‌شده:
+" + reply);
+          syncNativeConversationContext();
+          recovered++;
+          save();
+        } catch (error) {
+          item.status = "waiting_for_connection";
+          item.lastError = String(error?.message || error).slice(0, 180);
+          save();
+          break;
+        }
+      }
+      if (recovered) {
+        status("بازیابی مکالمه کامل شد · " + recovered + " پاسخ دریافت شد");
+        say(recovered + " پاسخ از درخواست‌های ذخیره‌شده بازیابی شد.");
+      } else if (pending.length) {
+        status("اتصال برگشته، اما بازیابی پاسخ‌ها هنوز ناموفق است؛ درخواست‌ها محفوظ ماندند.");
+      }
+    } finally {
+      state.offlineQueue = (state.offlineQueue || []).map(item => item.status === "retrying" ? { ...item, status: "waiting_for_connection" } : item);
+      save();
+      offlineReplayRunning = false;
+    }
+  }
+
   async function runNetworkGuardian(announce = false) {
     if (!window.ELINetworkGuardian) { say("ماژول عیب‌یابی شبکه هنوز بارگذاری نشده است.", false); return; }
     status("در حال عیب‌یابی شبکه و هسته");
@@ -3249,7 +3292,7 @@
     status("اینترنت برگشت؛ در حال بررسی هسته...");
     setTimeout(async () => {
       const healthy = await checkConnection(false);
-      if (healthy && state.offlineQueue?.length) say("اینترنت برگشت. " + state.offlineQueue.length + " درخواست آفلاین ذخیره شده؛ برای ادامه، بگو «درخواست‌های آفلاین رو ادامه بده» تا پیگیری کنیم.");
+      if (healthy && state.offlineQueue?.length) await replayOfflineQueue();
     }, 700);
   });
   window.addEventListener("offline", () => status("بدون اینترنت"));
