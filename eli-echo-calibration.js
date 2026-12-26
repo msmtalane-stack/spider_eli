@@ -66,7 +66,9 @@
       if(snr!==null&&snr<6)reasons.push("تفکیک ضعیف از نویز");
       if(clip!==null&&clip>=.01)reasons.push("اشباع بیش از یک درصد");
       if(peak!==null&&peak>=.999&&clip!==null&&clip<.01)warnings.push("قله نزدیک حد اشباع");
-      if(p&&p.motionStable===false)warnings.push("حرکت گوشی گزارش شده یا حسگر حرکت در دسترس نبوده");
+      if(p&&p.motionStable===false)warnings.push("حرکت گوشی هنگام ثبت تشخیص داده شد");
+      if(p&&p.motionStable===null)warnings.push("حسگر حرکت یا داده شتاب‌سنج در دسترس نبود؛ ثبات گوشی تأیید نشده است");
+      if(p&&p.motionReport&&p.motionReport.available&&p.motionReport.maxRotationRate===null)warnings.push("سرعت چرخش از حسگر گزارش نشد؛ بررسی حرکت ناقص است");
       const accepted=reasons.length===0;
       return {index,pulse:finite(p&&p.pulse)||index+1,accepted,status:accepted?(warnings.length?"قابل استفاده با هشدار":"قابل استفاده"):"کنار گذاشته شد",reasons,warnings};
     });
