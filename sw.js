@@ -1,5 +1,5 @@
-const CACHE = "eli-universal-assistant-20261226-08";
-const ASSETS = ["./", "./index.html", "./style.css", "./app.js?v=20261226-universal-router-v2", "./rock3d.js?v=20261225-three-stone-restore-v14", "./eli3d.js", "./manifest.webmanifest"];
+const CACHE = "eli-persian-google-gps-20261226-09";
+const ASSETS = ["./", "./index.html", "./style.css", "./app.js?v=20261226-persian-google-gps-v3", "./rock3d.js?v=20261225-three-stone-restore-v14", "./eli3d.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
