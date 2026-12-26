@@ -2,6 +2,9 @@ package com.msm.eli;
 
 import android.app.AlarmClock;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import java.util.List;
 import android.media.AudioManager;
 import android.media.session.MediaSessionManager;
 import android.os.Build;
@@ -54,11 +57,24 @@ public class EliDeviceControlPlugin extends Plugin {
         else if (name.equals("واتساپ")) pkg = "com.whatsapp";
         else if (name.equals("اینستاگرام")) pkg = "com.instagram.android";
         else if (name.equals("کروم") || name.equals("مرورگر")) pkg = "com.android.chrome";
+        PackageManager pm = getContext().getPackageManager();
         Intent i = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i == null && !(name.equals("موسیقی") || name.equals("آهنگ") || name.equals("music"))) {
+            try {
+                List<ApplicationInfo> installed = pm.getInstalledApplications(PackageManager.GET_META_DATA);
+                for (ApplicationInfo info : installed) {
+                    CharSequence label = pm.getApplicationLabel(info);
+                    if (label != null && label.toString().toLowerCase().contains(name)) {
+                        Intent candidate = pm.getLaunchIntentForPackage(info.packageName);
+                        if (candidate != null) { i = candidate; break; }
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
         if (i == null && (name.equals("موسیقی") || name.equals("آهنگ") || name.equals("music"))) {
             i = new Intent(Intent.ACTION_MAIN); i.addCategory(Intent.CATEGORY_APP_MUSIC);
         }
-        if (i == null) { call.reject("برنامه نصب‌شده‌ای با این نام پیدا نشد."); return; }
+        if (i == null) { call.reject("برنامه نصب‌شده‌ای با این نام پیدا نشد؛ نام برنامه را دقیق‌تر بگو."); return; }
         launch(call, i);
     }
 
