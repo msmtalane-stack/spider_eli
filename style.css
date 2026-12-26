@@ -795,3 +795,11 @@ body::before{
 .eli-map-routes{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}.eli-map-route-option{padding:9px 11px;border:1px solid #315170;border-radius:10px;background:#102239;text-align:right;font-size:11px}
 .eli-map-attribution{font-size:9px;color:#93a9c1;line-height:1.5}
 @media(max-width:480px){.eli-map-actions{grid-template-columns:1fr 1fr}.eli-map-actions input{grid-column:1/-1;grid-row:1}.eli-map-canvas{height:45vh;min-height:240px}}
+
+/* Dedicated mask display mode for a future wearable/headset presentation */
+:root.eli-mask-mode .app-shell,:root.eli-mask-mode #settingsPanel,:root.eli-mask-mode #locationMapWorkspace{display:none!important}
+:root.eli-mask-mode .eli-avatar-panel{position:fixed;inset:0;z-index:3000;padding:0;background:#020914;display:grid;place-items:stretch}
+:root.eli-mask-mode .eli-avatar-card{width:100%;height:100dvh;max-height:none;border:0;border-radius:0;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);display:flex;flex-direction:column;justify-content:space-between}
+:root.eli-mask-mode .eli-avatar-scene{height:76dvh;max-height:none;min-height:0;flex:1;margin:5px 0}
+:root.eli-mask-mode .eli-avatar-panel .avatar-chat-box{max-height:24dvh;overflow:auto}
+:root.eli-mask-mode .eli-avatar-panel .avatar-privacy{display:none}
