@@ -3435,11 +3435,12 @@
       const qualityText=multiAngleResults.map((x,i)=>{
         const scan=currentEchoScans().slice().reverse().find(item=>Number(item.angle)===i+1);
         if(!scan||!Array.isArray(scan.pulseDiagnostics))return null;
-        const pulses=scan.pulseDiagnostics,needsReview=pulses.filter(item=>item.quality!=="دریافت قابل‌قبول؛ فقط کیفیت ضبط").length;
-        const avgSnr=pulses.length?pulses.reduce((sum,item)=>sum+(Number(item.snrDb)||0),0)/pulses.length:0;
+        const gate=window.ELIEEchoCalibration?.evaluatePulses(scan.pulseDiagnostics);
+        const accepted=gate?gate.acceptedCount:0;
+        const status=gate?(gate.usable?(gate.rejectedCount?"معتبر با پالس نیازمند بررسی":"معتبر"):"نیازمند ثبت دوباره"):"گزارش کیفیت در دسترس نیست";
         const orient=scan.orientation;
         const orientText=orient&&Number.isFinite(orient.alpha)?" · زاویه نسبی α/β/γ: "+[orient.alpha,orient.beta,orient.gamma].map(v=>v===null?"—":Number(v).toFixed(0)+"°").join("/")+(orient.absolute?" (absolute)":" (relative)"):" · حسگر جهت گزارش نشد";
-        return "جهت "+(i+1)+" کیفیت ضبط: "+(needsReview?needsReview+" پالس نیازمند بررسی":"قابل‌قبول")+" · SNR "+avgSnr.toFixed(1)+" dB · اشباع "+(Number(scan.clipRate||0)*100).toFixed(2)+"٪"+orientText;
+        return "جهت "+(i+1)+" کیفیت: "+accepted+"/۵ پالس معتبر · "+status+orientText;
       }).filter(Boolean);
       resultsNode.textContent=rawText.length||delayedText.length||qualityText.length
         ? (rawText.length?"شدت سیگنال دریافتی · "+rawText.join(" | "):"شدت خام برای این جهت‌ها ذخیره نشده است.")
@@ -3589,6 +3590,7 @@
       : "اسکن بدون داده جهت‌دار پایان یافت؛ مدل فقط هندسه نمایشی سنگ‌ها را نشان می‌دهد.";
     $("echoStatus").textContent=statusText;
     updateMultiAngleUI(statusText);
+    renderEchoQualitySummary();
     drawRockSection(rockLastValues,rockLastStability);
   }
   function skipMultiAngleDirection(){
@@ -3597,6 +3599,7 @@
     if(multiAngleIndex>=multiAngleCount){finishPartialMultiAngleScan();return;}
     updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · جهت قبلی رد شد؛ فقط در صورت دسترسی ثبت بگیر یا اسکن را با داده‌های فعلی پایان بده.");
     $("echoStatus").textContent="جهت فعلی رد شد؛ داده‌ای برای آن ثبت نمی‌شود.";
+    renderEchoQualitySummary();
   }
   $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);
   $("echoExportRaw")?.addEventListener("click",exportEchoRawJson);
