@@ -3755,7 +3755,7 @@
       const q=pulseQuality.pulses[index]||{};
       return "پالس "+item.pulse+": "+(q.status||item.quality)+" | سیگنال "+Number(item.signalRms).toFixed(5)+" | نویز "+Number(item.noiseRms).toFixed(5)+" | SNR "+Number(item.snrDb).toFixed(1)+" dB | قله "+Number(item.peak).toFixed(3)+" | اشباع "+(Number(item.clipRate)*100).toFixed(2)+"٪"+(q.reasons?.length?" | علت رد: "+q.reasons.join("، "):"")+(q.warnings?.length?" | هشدار: "+q.warnings.join("، "):"");
     }).join("\n");
-    const diag=$("eaDiagnostics");if(diag)diag.textContent="تنظیمات ورودی: "+trackSettings+"\nتفسیر: SNR فقط نسبت سطح پنجره فعال به کف نویز است؛ معیار تشخیص جسم نیست.\n"+(pulseLines||"جزئیات پالس در دسترس نیست.");
+    const diag=$("eaDiagnostics");if(diag)diag.textContent="تنظیمات ورودی: "+trackSettings+"\n"+pulseQuality.summary+"\nتفسیر: SNR فقط نسبت سطح پنجره فعال به کف نویز است؛ معیار تشخیص جسم نیست. پالس‌های ردشده در میانگین این جهت وارد نمی‌شوند.\n"+(pulseLines||"جزئیات پالس در دسترس نیست.");
     return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings,pulseQuality,usable:pulseQuality.usable};
   }
   async function echoStage(){
