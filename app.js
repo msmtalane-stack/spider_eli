@@ -1217,9 +1217,11 @@
         return;
       }
       const normalized = command.replace(/[يى]/g, "ی").replace(/ك/g, "ک").trim();
-      if (/^(ساکت شو|صدا را قطع کن|صداتو قطع کن)$/.test(normalized)) {
+      if (/^(ساکت شو|صدا را قطع کن|صداتو قطع کن|صبر کن|مکث کن)$/.test(normalized)) {
         stopSpeaking();
-        setMessage("صدای الی متوقف شد.");
+        await stopNativeHandsFree();
+        setMessage("مکالمه صوتی متوقف شد.");
+        return;
       } else if (/^(شنود را خاموش کن|گوش دادن را خاموش کن|دیگر گوش نده)$/.test(normalized)) {
         await stopNativeHandsFree();
         setMessage("شنود پس‌زمینه خاموش شد.");
@@ -1573,9 +1575,11 @@
       const plugin = nativeWakePlugin();
       try { plugin?.stop(); } catch (_) {}
       nativeWakeActive = false;
+      nativeConversationActive = false;
       state.handsFreeEnabled = false;
       save();
     }
+    nativeOneShotActive = false;
     listeningWanted = false;
     const old = recognition; recognition = null;
     if (old) { try { old.onend = null; old.stop(); } catch (_) {} }
