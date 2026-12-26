@@ -1797,25 +1797,52 @@
       if (!routeResp.ok) throw new Error("سرویس محاسبه مسیر پاسخ نداد.");
       const routeData = await routeResp.json();
       if (routeData.code !== "Ok" || !routeData.routes?.length) throw new Error("مسیر قابل محاسبه‌ای پیدا نشد.");
-      const colors = ["#32c8ff","#f6b94a","#8c79ff"];
-      const bounds = [];
-      routeData.routes.slice(0,3).forEach((route,index) => {
-        const layer = window.L.geoJSON(route.geometry, { style:{ color:colors[index], weight:index===0?6:4, opacity:index===0?0.95:0.72, dashArray:index===0 ? "" : "8 8" } }).addTo(eliMap);
-        eliMapRouteLayers.push(layer); bounds.push(layer.getBounds());
-        const card = document.createElement("button"); card.type="button"; card.className="eli-map-route-option";
-        const km = (route.distance/1000).toFixed(1), mins = Math.round(route.duration/60);
-        card.textContent = "مسیر " + (index+1) + " · " + km + " کیلومتر · حدود " + mins + " دقیقه";
-        card.addEventListener("click", () => eliMap.fitBounds(layer.getBounds(), {padding:[24,24]}));
-        $("eliMapRoutes").appendChild(card);
-      });
-      if (eliMapUserMarker) bounds.push(eliMapUserMarker.getLatLng());
-      if (bounds.length) {
-        const all = window.L.latLngBounds([]);
-        bounds.forEach(b => { if (b && b.isValid) all.extend(b); else if (b && b.lat !== undefined) all.extend(b); });
-        if (all.isValid()) eliMap.fitBounds(all, {padding:[28,28]});
+      const routes = routeData.routes.slice(0, 3);
+      const shortest = routes.reduce((best, item) => item.distance < best.distance ? item : best, routes[0]);
+      const fastest = routes.reduce((best, item) => item.duration < best.duration ? item : best, routes[0]);
+      const selected = preference === "shortest" ? shortest : fastest;
+      const other = preference === "shortest" ? fastest : shortest;
+      const km = (selected.distance / 1000).toFixed(1);
+      const mins = Math.max(1, Math.round(selected.duration / 60));
+      const otherKm = (other.distance / 1000).toFixed(1);
+      const otherMins = Math.max(1, Math.round(other.duration / 60));
+      const preferenceLabel = preference === "shortest" ? "کوتاه‌ترین" : "سریع‌ترین";
+      const maneuverFa = step => {
+        const type = step?.maneuver?.type || "";
+        const mod = step?.maneuver?.modifier || "";
+        const road = step?.name ? " به مسیر " + step.name : "";
+        const words = {depart:"حرکت را شروع کن",arrive:"به مقصد می‌رسی",turn:mod.includes("left")?"به چپ بپیچ":mod.includes("right")?"به راست بپیچ":"تغییر جهت بده","new name":"وارد مسیر جدید شو",merge:"ادغام شو",fork:mod.includes("left")?"از شاخه چپ برو":"از شاخه راست برو","on ramp":"وارد رمپ شو","off ramp":"از خروجی خارج شو",continue:"مستقیم ادامه بده",roundabout:"وارد میدان شو و خروجی مشخص‌شده را بگیر",rotary:"وارد میدان شو و خروجی مشخص‌شده را بگیر","end of road":"در انتهای مسیر بپیچ"};
+        return (words[type] || (mod.includes("left") ? "به چپ برو" : mod.includes("right") ? "به راست برو" : "ادامه بده")) + road;
+      };
+      const instructions = (selected.legs || []).flatMap(leg => leg.steps || [])
+        .filter(step => step?.maneuver?.type !== "depart" && step?.maneuver?.type !== "arrive")
+        .slice(0, 5).map(maneuverFa);
+      const spoken = "برای " + (dest.display_name || place) + "، " + preferenceLabel +
+        " مسیر پیشنهادی حدود " + km + " کیلومتر و " + mins + " دقیقه است. " +
+        (preference === "shortest" ? "سریع‌ترین گزینه حدود " + otherKm + " کیلومتر و " + otherMins + " دقیقه زمان دارد." : "کوتاه‌ترین گزینه حدود " + otherKm + " کیلومتر و " + otherMins + " دقیقه است.") +
+        (instructions.length ? " راهنمای مسیر: " + instructions.join("؛ ") : "") +
+        " این برآورد بر اساس داده سرویس مسیریابی است و ترافیک زنده را تضمین نمی‌کند.";
+      say(spoken);
+      if (showMap) {
+        const colors = ["#32c8ff","#f6b94a","#8c79ff"];
+        const bounds = [];
+        routes.forEach((item,index) => {
+          const isSelected = item === selected;
+          const layer = window.L.geoJSON(item.geometry, { style:{ color:colors[index], weight:isSelected?7:4, opacity:isSelected?1:0.62, dashArray:isSelected ? "" : "8 8" } }).addTo(eliMap);
+          eliMapRouteLayers.push(layer); bounds.push(layer.getBounds());
+          const card = document.createElement("button"); card.type="button"; card.className="eli-map-route-option";
+          card.textContent = (isSelected ? "پیشنهاد " + preferenceLabel + " · " : "گزینه " + (index+1) + " · ") + (item.distance/1000).toFixed(1) + " کیلومتر · حدود " + Math.max(1,Math.round(item.duration/60)) + " دقیقه";
+          card.addEventListener("click", () => eliMap.fitBounds(layer.getBounds(), {padding:[24,24]}));
+          $("eliMapRoutes").appendChild(card);
+        });
+        if (eliMapUserMarker) bounds.push(eliMapUserMarker.getLatLng());
+        if (bounds.length) {
+          const all = window.L.latLngBounds([]);
+          bounds.forEach(b => { if (b && b.isValid) all.extend(b); else if (b && b.lat !== undefined) all.extend(b); });
+          if (all.isValid()) eliMap.fitBounds(all, {padding:[28,28]});
+        }
+        $("eliMapStatus").textContent = spoken;
       }
-      $("eliMapStatus").textContent = routeData.routes.length + " مسیر پیشنهادی برای " + (dest.display_name || place) + " نمایش داده شد. مسیرها بر اساس داده سرویس مسیریابی‌اند و ممکن است در ترافیک زنده تغییر کنند.";
-      say(routeData.routes.length + " مسیر روی نقشه داخلی نمایش داده شد.");
       return true;
     } catch (error) {
       $("eliMapStatus").textContent = error.message || "محاسبه مسیر ناموفق بود.";
