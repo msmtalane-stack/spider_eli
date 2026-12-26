@@ -275,7 +275,7 @@ public class EliConnectivityPlugin extends Plugin {
                     if (finished[0]) return;
                     finished[0] = true;
                     handler.removeCallbacksAndMessages(null);
-                    try { getContext().unregisterReceiver(this); } catch (Exception ignored) {}
+                    try { EliConnectivityPlugin.this.getContext().unregisterReceiver(this); } catch (Exception ignored) {}
                     try { if (adapter.isDiscovering()) adapter.cancelDiscovery(); } catch (Exception ignored) {}
                     JSObject result = new JSObject();
                     result.put("devices", devices);
