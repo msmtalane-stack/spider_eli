@@ -722,7 +722,7 @@
     }
     const volume=q.match(/^(?:الی )?(?:صدای گوشی|صدا)(?: رو)? (کم کن|زیاد کن|بی صدا کن|از بی صدا دربیار)$/i);
     if(volume){if(!plugin){unavailable();return true;}const dir=/زیاد/.test(volume[1])?"up":/بی صدا کن/.test(volume[1])?"mute":/در بی/.test(volume[1])?"unmute":"down";run(plugin.adjustVolume({direction:dir}),"صدای رسانه تنظیم شد.");return true;}
-    const setting=q.match(/^(?:الی )?(?:تنظیمات )?(نمایشگر|صفحه نمایش|صدا|وای ?فای|بلوتوث|برنامه ها|موقعیت مکانی|باتری|گوشی) (?:رو )?(?:باز کن|برو)$/i);
+    const setting=q.match(/^(?:الی )?(?:(?:برو )?(?:به )?)?(?:تنظیمات(?: گوشی)? )?(?:قسمت )?(نمایشگر|صفحه نمایش|صدا|وای ?فای|بلوتوث|برنامه ها|موقعیت مکانی|باتری|گوشی) (?:رو )?(?:باز کن|برو)$/i);
     if(setting){if(!plugin){unavailable();return true;}const map={"نمایشگر":"display","صفحه نمایش":"display","صدا":"sound","وای فای":"wifi","وایفای":"wifi","بلوتوث":"bluetooth","برنامه ها":"apps","موقعیت مکانی":"location","باتری":"battery","گوشی":"general"};run(plugin.openSettings({section:map[setting[1]]||"general"}),"بخش تنظیمات گوشی باز شد.");return true;}
     const brightness=q.match(/^(?:الی )?روشنایی(?: صفحه)? رو روی ([۰-۹0-9]{1,3}) درصد بذار$/i);
     if(brightness){if(!plugin){unavailable();return true;}const percent=Number(digits(brightness[1]));if(percent<1||percent>100){say("درصد روشنایی باید بین ۱ تا ۱۰۰ باشد.");return true;}run(plugin.setBrightness({percent}),"درخواست تنظیم روشنایی ارسال شد؛ اگر مجوز ویژه خواسته شد آن را در تنظیمات اندروید فعال کن.");return true;}
