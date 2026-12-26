@@ -912,6 +912,32 @@
       say("گزارش ماژول‌ها: " + report);
       return true;
     }
+    if (/^(?:الی )?(?:وضعیت پژواک|وضعیت ماژول پژواک رو بگو|پژواک آماده است)$/i.test(q)) {
+      const echo = window.ELICapabilities?.get?.("echo.acoustic");
+      if (!echo) { say("ماژول پژواک در این نسخه در دسترس نیست.", false); return true; }
+      window.ELICapabilities.invoke("echo.acoustic", "getStatus")
+        .then(status => say("وضعیت پژواک: دوربین " + (status.cameraActive ? "روشن" : "خاموش") +
+          "؛ ورودی صوتی " + (status.microphoneActive ? "فعال" : "غیرفعال") +
+          "؛ اسکن ذخیره‌شده " + Number(status.savedScans || 0) + " مورد."))
+        .catch(error => say("وضعیت پژواک خوانده نشد: " + String(error?.message || error), false));
+      return true;
+    }
+    if (/^(?:الی )?(?:وضعیت وای.?فای و بلوتوث|وضعیت اتصالات رو بگو|اتصالات گوشی چه وضعیه)$/i.test(q)) {
+      const registry = window.ELICapabilities;
+      const wifi = registry?.get?.("connectivity.wifi");
+      const bluetooth = registry?.get?.("connectivity.bluetooth");
+      if (!wifi && !bluetooth) { say("خواندن وضعیت مستقیم Wi-Fi و Bluetooth در این نسخه پشتیبانی نمی‌شود؛ می‌توانم صفحه تنظیمات اتصالات را باز کنم.", false); return true; }
+      Promise.allSettled([
+        wifi ? registry.invoke("connectivity.wifi", "getStatus") : Promise.reject(new Error("در دسترس نیست")),
+        bluetooth ? registry.invoke("connectivity.bluetooth", "getStatus") : Promise.reject(new Error("در دسترس نیست"))
+      ]).then(results => {
+        const describe = (result, label, key) => result.status === "fulfilled"
+          ? (result.value.readable === false ? label + ": وضعیت قابل خواندن نیست" : label + (result.value.enabled ? " روشن" : " خاموش"))
+          : label + ": در دسترس نیست";
+        say("وضعیت اتصالات؛ " + describe(results[0], "وای‌فای", "wifi") + "؛ " + describe(results[1], "بلوتوث", "bluetooth") + ".");
+      });
+      return true;
+    }
     if (/^(?:الی )?(?:دوربین زنده رو روشن کن|دوربین رو روشن کن و تحلیل زنده رو شروع کن|دید زنده رو فعال کن)$/i.test(q)) {
       if (!window.ELICapabilities?.get?.("camera.live")) { say("ماژول دوربین در این نسخه در دسترس نیست.", false); return true; }
       window.ELICapabilities.invoke("camera.live", "start", { analysis: true })
@@ -1398,10 +1424,12 @@
     if (window.ELIIntelligence) {
       try {
         const capabilitySnapshot = window.ELICapabilities ? window.ELICapabilities.all() : [];
-        const intelligencePlan = window.ELIIntelligence.plan(question, capabilitySnapshot);
-        enrichedQuestion += "\\n\\nبرنامه تحلیل هوشمند الی (نسخه ماژولار): " +
-          JSON.stringify(intelligencePlan) +
-          "\\nاین برنامه فقط برای تحلیل و پیشنهاد است؛ هیچ قابلیت دستگاهی را خودکار اجرا نکن. وضعیت ابزار و مجوز را واقعی بررسی کن، برای اقدام حساس تأیید روشن بگیر و نتیجه اندازه‌گیری‌نشده را قطعی اعلام نکن.";
+        const intelligenceDecision = typeof window.ELIIntelligence.decide === "function"
+          ? window.ELIIntelligence.decide(question, capabilitySnapshot)
+          : window.ELIIntelligence.plan(question, capabilitySnapshot);
+        enrichedQuestion += "\\n\\nتصمیم‌یار تطبیقی الی (نسخه ماژولار): " +
+          JSON.stringify(intelligenceDecision) +
+          "\\nاین تصمیم‌یار فقط تحلیل و پیشنهاد می‌دهد؛ هیچ قابلیت دستگاهی را خودکار اجرا نکن. وضعیت ابزار و مجوز را واقعی بررسی کن، محدودیت‌ها و گزینه‌های جایگزین را توضیح بده، برای اقدام حساس تأیید روشن بگیر و نتیجه اندازه‌گیری‌نشده را قطعی اعلام نکن.";
       } catch (intelligenceError) {
         console.warn("ELI Intelligence planner:", intelligenceError);
       }
