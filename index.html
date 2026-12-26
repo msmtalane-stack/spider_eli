@@ -219,6 +219,10 @@
         <small>هر ابزار فضای کاری و نتایج مستقل خودش را دارد.</small>
         <button id="openScannerWorkspace" class="secondary-button" type="button">اسکنر فلز و زمین</button>
       </div>
+      <div class="settings-tool-group connectivity-entry">
+        <b>اتصالات گوشی</b><small>مدیریت وای‌فای و بلوتوث؛ انتخاب شبکه و دستگاه در تنظیمات امن اندروید</small>
+        <button id="openConnectivityWorkspace" class="secondary-button" type="button">بازکردن بخش اتصالات</button>
+      </div>
       <label class="check-row"><input id="voiceEnabled" type="checkbox" checked><span>پاسخ صوتی الی فعال باشد</span></label>
       <label class="check-row"><input id="handsFreeEnabled" type="checkbox"><span>بیدارباش صوتی با گفتن «الی» (نسخه اندروید)</span></label>
       <p class="settings-hint">برای شنود پس‌زمینه، سرویس اندروید و اعلان دائمی فعال می‌شود. در نسخه وب، شنود فقط تا وقتی صفحه باز است کار می‌کند. میکروفون فقط برای تشخیص فرمان بیدارباش استفاده می‌شود؛ برای خاموش‌کردن بگو «الی، شنود را خاموش کن» یا تیک را بردار.</p>
@@ -240,6 +244,27 @@
   </aside>
 
 
+  <section id="connectivityWorkspace" class="connectivity-workspace hidden" aria-label="اتصالات گوشی">
+    <header class="connectivity-header">
+      <div><b>ELI · اتصالات گوشی</b><small>وای‌فای و بلوتوث · کنترل دستی و صوتی</small></div>
+      <button id="connectivityBack" class="icon-button" type="button">بازگشت</button>
+    </header>
+    <p class="connectivity-note">برای امنیت اندروید، انتخاب شبکه وای‌فای، رمز آن و جفت‌سازی بلوتوث در صفحه رسمی تنظیمات گوشی انجام می‌شود. الی می‌تواند این صفحه‌ها را با فرمان صوتی یا لمس باز کند؛ اتصال پنهانی یا دورزدن رمز انجام نمی‌دهد.</p>
+    <article class="connectivity-card">
+      <div class="connectivity-card-icon">⌁</div>
+      <div><b>وای‌فای</b><small id="wifiConnectionStatus">وضعیت در انتظار بررسی</small></div>
+      <button id="openWifiSettings" class="primary-button" type="button">شبکه‌های وای‌فای</button>
+    </article>
+    <article class="connectivity-card">
+      <div class="connectivity-card-icon">ᛒ</div>
+      <div><b>بلوتوث</b><small id="bluetoothConnectionStatus">وضعیت در انتظار بررسی</small></div>
+      <button id="openBluetoothSettings" class="primary-button" type="button">دستگاه‌های بلوتوث</button>
+    </article>
+    <div class="connectivity-actions">
+      <button id="refreshConnectivity" class="secondary-button" type="button">به‌روزرسانی وضعیت</button>
+    </div>
+    <small id="connectivityHelp" class="connectivity-help">فرمان‌های صوتی: «الی، وای‌فای رو باز کن»، «الی، بلوتوث رو باز کن»، «الی، بخش اتصالات رو باز کن».</small>
+  </section>
   <section id="remoteInputsWorkspace" class="remote-inputs-workspace hidden" aria-label="ورودی‌های اتصال ELI">
     <header class="remote-inputs-header">
       <div><b>ELI · ورودی‌های زنده</b><small id="remoteWorkspaceStatus">در انتظار اتصال مجاز...</small></div>
