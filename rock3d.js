@@ -172,5 +172,16 @@ window.ELIRock3D={
  resetInterior(){interiorState=JSON.parse(JSON.stringify(interiorDefaults));Object.keys(interiorState).forEach(syncInteriorRow);render(vals,stability,yaw,pitch,zoom,angleValues);}
 };
 ["rockViewTransparent","rockViewCutaway","rockViewExploded"].forEach((id,index)=>{const button=document.getElementById(id);if(button)button.addEventListener("click",()=>window.ELIRock3D.setMode(["transparent","cutaway","exploded"][index]));});
-const imageInput=document.getElementById("rockImageInput");if(imageInput)imageInput.addEventListener("change",()=>{const file=imageInput.files&&imageInput.files[0];if(!file)return;if(!/^image\//.test(file.type)){alert("لطفاً یک فایل تصویری انتخاب کن.");return;}const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result));reader.onerror=()=>{const f=document.getElementById("rock3dFallback");if(f){f.hidden=false;f.textContent="خواندن فایل عکس ناموفق بود.";} };reader.readAsDataURL(file);});window.addEventListener("resize",()=>render(vals,stability,yaw,pitch,zoom));bindLayerControls();bindInteriorControls();render(vals,0,0,-.18,1);
+const imageInput=document.getElementById("rockImageInput");if(imageInput)imageInput.addEventListener("change",()=>{const file=imageInput.files&&imageInput.files[0];if(!file)return;if(!/^image\//.test(file.type)){alert("لطفاً یک فایل تصویری انتخاب کن.");return;}const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result));reader.onerror=()=>{const f=document.getElementById("rock3dFallback");if(f){f.hidden=false;f.textContent="خواندن فایل عکس ناموفق بود.";} };reader.readAsDataURL(file);});let lastCssWidth=0,lastCssHeight=0;
+function refreshCanvasSize(){
+ const width=Math.max(1,Math.floor(canvas.clientWidth)),height=Math.max(1,Math.floor(canvas.clientHeight));
+ if(width!==lastCssWidth||height!==lastCssHeight){lastCssWidth=width;lastCssHeight=height;render(vals,stability,yaw,pitch,zoom,angleValues);}
+}
+window.addEventListener("resize",refreshCanvasSize,{passive:true});
+window.addEventListener("orientationchange",()=>setTimeout(refreshCanvasSize,120),{passive:true});
+if(typeof ResizeObserver!=="undefined"){
+ const canvasObserver=new ResizeObserver(refreshCanvasSize);
+ canvasObserver.observe(canvas);
+}
+bindLayerControls();bindInteriorControls();render(vals,0,0,-.18,1);
 })();
