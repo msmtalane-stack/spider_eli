@@ -4364,7 +4364,8 @@
   async function echoStage(){
     if(echoMicTestActive)stopEchoMicTest();
     if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";return;}
-    if((state.echoScans||[]).length>=300){$("echoStatus").textContent="ظرفیت ایمن تاریخچه به ۳۰۰ ثبت رسیده است. ابتدا از داده‌ها خروجی JSON/CSV بگیر و پوشه‌های غیرضروری را با تأیید خودت حذف کن؛ هیچ ثبت قدیمی خودکار پاک نمی‌شود.";return;}
+    const echoHistoryBytes=new Blob([JSON.stringify(state.echoScans||[])]).size;
+    if((state.echoScans||[]).length>=300||echoHistoryBytes>=2000000){$("echoStatus").textContent="ظرفیت ایمن تاریخچه به سقف ۳۰۰ ثبت یا ۲ مگابایت اطلاعات رسیده است. ابتدا خروجی JSON/CSV بگیر و پوشه‌های غیرضروری را با تأیید خودت حذف کن؛ هیچ ثبت قدیمی خودکار پاک نمی‌شود.";return;}
     const a=$("echoBaseline"),b=$("echoTarget");if(a)a.disabled=true;if(b)b.disabled=true;
     try{
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
