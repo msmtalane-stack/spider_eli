@@ -35,6 +35,8 @@ const shell=mesh(0,start,end), halfShell=mesh(0,start,Math.PI), plainShell=mesh(
 let viewMode="transparent";
 const layerDefaults=[{y:.72,rot:0,visible:true},{y:.27,rot:0,visible:true},{y:-.20,rot:0,visible:true},{y:-.63,rot:0,visible:true}];
 let layerState=layerDefaults.map(v=>({...v}));
+const interiorDefaults={cavity:{visible:true,x:0,y:0,z:0,rx:0,ry:0,rz:0,scale:1},object:{visible:true,x:0,y:0,z:0,rx:0,ry:0,rz:0,scale:1}};
+let interiorState=JSON.parse(JSON.stringify(interiorDefaults));
 const directionMarker=mesh(5,0,Math.PI*2,18,24);
 const anomalyVolume=mesh(6,0,Math.PI*2,28,40);
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
@@ -115,12 +117,14 @@ function render(v,s,y,p,z,angles){
   });
   gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  }
- const cavityModel=mul(base,mul(tr(innerShift,.12,.035),sc(.48,.27,.39)));
+ const cavity=interiorState.cavity;
+ const cavityModel=mul(base,mul(tr(innerShift+cavity.x,.12+cavity.y,.035+cavity.z),mul(rx(cavity.rx),mul(ry(cavity.ry),mul(rz(cavity.rz),sc(.48*cavity.scale,.27*cavity.scale,.39*cavity.scale))))));
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
- draw(cavityMesh,cavityModel,mul(projection,cavityModel),[.025,.10,.16],false,.24);
+ if(cavity.visible)draw(cavityMesh,cavityModel,mul(projection,cavityModel),[.025,.10,.16],false,.24);
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
- const objectModel=mul(base,mul(tr(innerShift+.055,.12,-.14),sc(.205,.155,.245)));
- draw(innerObjectMesh,objectModel,mul(projection,objectModel),[.92,.56,.20],false,.98);
+ const object=interiorState.object;
+ const objectModel=mul(base,mul(tr(innerShift+.055+object.x,.12+object.y,-.14+object.z),mul(rx(object.rx),mul(ry(object.ry),mul(rz(object.rz),sc(.205*object.scale,.155*object.scale,.245*object.scale))))));
+ if(object.visible)draw(innerObjectMesh,objectModel,mul(projection,objectModel),[.92,.56,.20],false,.98);
  // A transparent shell (or half-shell cutaway) reveals the separate illustrative interior.
  const shellModel=mul(base,mul(tr(0,.12,0),sc(1.08,.78,.91)));
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
@@ -135,6 +139,11 @@ function render(v,s,y,p,z,angles){
  }
  if(fallback)fallback.hidden=true;
 }
+function bindInteriorControls(){
+ const root=document.getElementById("rockInteriorControls");if(!root||root.dataset.bound)return;root.dataset.bound="1";
+ root.querySelectorAll("[data-interior]").forEach(row=>{const key=row.dataset.interior,visible=row.querySelector("[data-visible]");const update=()=>{const next={visible:!!visible.checked};row.querySelectorAll("[data-axis]").forEach(input=>{const axis=input.dataset.axis,value=Number(input.value);next[axis]=axis==="scale"?value/100:axis==="rx"||axis==="ry"||axis==="rz"?value*Math.PI/180:value/100;});interiorState[key]=next;render(vals,stability,yaw,pitch,zoom,angleValues);};row.querySelectorAll("input").forEach(input=>input.addEventListener("input",update));});
+ const reset=document.getElementById("rockInteriorReset");if(reset)reset.addEventListener("click",()=>{interiorState=JSON.parse(JSON.stringify(interiorDefaults));root.querySelectorAll("[data-interior]").forEach(row=>{row.querySelector("[data-visible]").checked=true;row.querySelectorAll("[data-axis]").forEach(input=>input.value=input.dataset.axis==="scale"?"100":"0");});render(vals,stability,yaw,pitch,zoom,angleValues);});
+}
 function bindLayerControls(){
  const root=document.getElementById("rockLayerControls");if(!root||root.dataset.bound)return;root.dataset.bound="1";
  root.querySelectorAll(".rock-layer-control").forEach(row=>{const index=Number(row.dataset.layer),visible=row.querySelector("[data-layer-visible]"),y=row.querySelector("[data-layer-y]"),rot=row.querySelector("[data-layer-rot]");const update=()=>{layerState[index]={visible:!!visible.checked,y:Number(y.value)/100,rot:Number(rot.value)*Math.PI/180};render(vals,stability,yaw,pitch,zoom,angleValues);};[visible,y,rot].forEach(control=>control.addEventListener("input",update));});
@@ -142,5 +151,5 @@ function bindLayerControls(){
 }
 window.ELIRock3D={render,setPhoto,setMode(mode){if(["transparent","cutaway","exploded"].includes(mode)){viewMode=mode;render(vals,stability,yaw,pitch,zoom,angleValues);}}};
 ["rockViewTransparent","rockViewCutaway","rockViewExploded"].forEach((id,index)=>{const button=document.getElementById(id);if(button)button.addEventListener("click",()=>window.ELIRock3D.setMode(["transparent","cutaway","exploded"][index]));});
-const imageInput=document.getElementById("rockImageInput");if(imageInput)imageInput.addEventListener("change",()=>{const file=imageInput.files&&imageInput.files[0];if(!file)return;if(!/^image\//.test(file.type)){alert("لطفاً یک فایل تصویری انتخاب کن.");return;}const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result));reader.onerror=()=>{const f=document.getElementById("rock3dFallback");if(f){f.hidden=false;f.textContent="خواندن فایل عکس ناموفق بود.";} };reader.readAsDataURL(file);});window.addEventListener("resize",()=>render(vals,stability,yaw,pitch,zoom));bindLayerControls();render(vals,0,0,-.18,1);
+const imageInput=document.getElementById("rockImageInput");if(imageInput)imageInput.addEventListener("change",()=>{const file=imageInput.files&&imageInput.files[0];if(!file)return;if(!/^image\//.test(file.type)){alert("لطفاً یک فایل تصویری انتخاب کن.");return;}const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result));reader.onerror=()=>{const f=document.getElementById("rock3dFallback");if(f){f.hidden=false;f.textContent="خواندن فایل عکس ناموفق بود.";} };reader.readAsDataURL(file);});window.addEventListener("resize",()=>render(vals,stability,yaw,pitch,zoom));bindLayerControls();bindInteriorControls();render(vals,0,0,-.18,1);
 })();
