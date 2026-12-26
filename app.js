@@ -851,6 +851,16 @@
     const digits = value => String(value).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const run = (promise, success) => Promise.resolve(promise).then(result => say(result?.message || success)).catch(error => say("اجرای فرمان ناموفق بود: " + (error?.message || "خطای اندروید"), false));
     const unavailable = () => say("این فرمان به نسخه اندروید به‌روز ELI نیاز دارد؛ نسخه وب امکان کنترل مستقیم گوشی را ندارد.", false);
+    if (/^(?:الی )?(?:شبکه های وای ?فای|شبکه های وایفای) رو (?:اسکن کن|پیدا کن)$/i.test(q)) { scanWifiNetworks(); return true; }
+    if (/^(?:الی )?(?:دستگاه های بلوتوث اطراف|دستگاه های اطراف بلوتوث) رو (?:پیدا کن|جستجو کن|اسکن کن)$/i.test(q)) { discoverBluetoothDevices(); return true; }
+    if (/^(?:الی )?دستگاه های جفت شده رو (?:نشون بده|نمایش بده)$/i.test(q)) { loadPairedBluetooth(); return true; }
+    if (/^(?:الی )?(?:بخش اتصالات|اتصالات گوشی) رو (?:باز کن|نشون بده)$/i.test(q)) {
+      $("connectivityWorkspace")?.classList.remove("hidden");
+      showPanel(false);
+      refreshConnectivityStatus();
+      say("بخش اتصالات گوشی باز شد.");
+      return true;
+    }
     const media = q.match(/^(?:الی )?(?:آهنگ|موسیقی) (?:رو )?(پخش کن|ادامه بده|متوقف کن|مکث کن|بعدی|قبلی)$/i);
     if (media) {
       if (!plugin) { unavailable(); return true; }
@@ -1490,6 +1500,77 @@
     }
   }
   $("loadPairedBluetooth")?.addEventListener("click", loadPairedBluetooth);
+  function renderConnectivityRows(output, rows, kind) {
+    output.replaceChildren();
+    if (!rows.length) {
+      output.textContent = kind === "wifi"
+        ? "شبکه‌ای در نتایج فعلی دیده نشد؛ وای‌فای و موقعیت مکانی را بررسی و دوباره تلاش کن."
+        : "دستگاه قابل کشفی پیدا نشد؛ بلوتوث دستگاه مقابل را روشن و نزدیک نگه دار.";
+      return;
+    }
+    rows.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "connectivity-device-row";
+      const info = document.createElement("div");
+      const name = document.createElement("b");
+      const detail = document.createElement("small");
+      name.textContent = kind === "wifi" ? (item.ssid || "شبکه بدون نام") : (item.name || "دستگاه بدون نام");
+      detail.textContent = kind === "wifi"
+        ? ((item.capabilities || "نوع امنیت نامشخص") + (item.frequency ? " · " + item.frequency + " MHz" : ""))
+        : (item.address || "نشانی دستگاه در دسترس نیست");
+      info.append(name, detail);
+      row.appendChild(info);
+      const signal = document.createElement("span");
+      signal.className = "connectivity-device-signal";
+      signal.textContent = kind === "wifi"
+        ? (Number.isFinite(Number(item.level)) ? item.level + " dBm" : "")
+        : (Number.isFinite(Number(item.rssi)) ? item.rssi + " dBm" : "");
+      row.appendChild(signal);
+      output.appendChild(row);
+    });
+  }
+  async function scanWifiNetworks() {
+    const output = $("wifiNetworksList"), plugin = connectivityPlugin();
+    if (!output) return;
+    if (!plugin || typeof plugin.getWifiNetworks !== "function") {
+      output.textContent = "اسکن شبکه‌ها به نسخه اندروید جدید ELI نیاز دارد.";
+      return;
+    }
+    output.textContent = "در حال اسکن شبکه‌های وای‌فای؛ ممکن است اندروید نتایج ذخیره‌شده را برگرداند...";
+    try {
+      const result = await plugin.getWifiNetworks();
+      const networks = Array.isArray(result.networks) ? result.networks : [];
+      renderConnectivityRows(output, networks, "wifi");
+      const note = document.createElement("small");
+      note.className = "connectivity-help";
+      note.textContent = result.note || "فهرست از نتایج قابل‌دسترسی اندروید تهیه شد.";
+      output.appendChild(note);
+      say(networks.length ? networks.length + " شبکه وای‌فای در نتایج فعلی پیدا شد." : "در نتایج فعلی شبکه‌ای پیدا نشد.", !!networks.length);
+    } catch (error) {
+      output.textContent = "اسکن انجام نشد: " + (error.message || "مجوز یا روشن‌بودن موقعیت مکانی را بررسی کن.");
+      say("اسکن وای‌فای انجام نشد: " + (error.message || "خطای اندروید"), false);
+    }
+  }
+  async function discoverBluetoothDevices() {
+    const output = $("nearbyBluetoothList"), plugin = connectivityPlugin();
+    if (!output) return;
+    if (!plugin || typeof plugin.discoverBluetoothDevices !== "function") {
+      output.textContent = "کشف دستگاه‌های اطراف به نسخه اندروید جدید ELI نیاز دارد.";
+      return;
+    }
+    output.textContent = "در حال جست‌وجوی دستگاه‌های بلوتوث اطراف؛ این کار حداکثر ۱۵ ثانیه طول می‌کشد...";
+    try {
+      const result = await plugin.discoverBluetoothDevices();
+      const devices = Array.isArray(result.devices) ? result.devices : [];
+      renderConnectivityRows(output, devices, "bluetooth");
+      say(devices.length ? devices.length + " دستگاه بلوتوث اطراف پیدا شد. برای جفت‌سازی، تنظیمات رسمی اندروید را باز کن." : "دستگاه بلوتوث قابل کشفی پیدا نشد.", !!devices.length);
+    } catch (error) {
+      output.textContent = "جست‌وجو انجام نشد: " + (error.message || "مجوزها و روشن‌بودن بلوتوث را بررسی کن.");
+      say("جست‌وجوی بلوتوث انجام نشد: " + (error.message || "خطای اندروید"), false);
+    }
+  }
+  $("scanWifiNetworks")?.addEventListener("click", scanWifiNetworks);
+  $("discoverBluetoothDevices")?.addEventListener("click", discoverBluetoothDevices);
   function runDeviceTouch(method, args = {}, success = "فرمان به گوشی ارسال شد.") {
     const plugin = nativeDevicePlugin();
     if (!plugin || typeof plugin[method] !== "function") { say("برای کنترل مستقیم گوشی، نسخه اندروید جدید ELI لازم است.", false); return; }
