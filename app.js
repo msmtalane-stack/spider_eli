@@ -1648,7 +1648,7 @@
       const index=layerNames[layerMatch[1]];
       if(/مخفی|پنهان|خاموش/.test(raw)){api.setLayer(index,{visible:false});say("لایه "+(index+1)+" مخفی شد.");return true;}
       if(/نمایش|نشون|روشن|ظاهر/.test(raw)){api.setLayer(index,{visible:true});say("لایه "+(index+1)+" نمایش داده شد.");return true;}
-      if(/بچرخ|چرخش/.test(raw)){api.setLayer(index,{rot:undefined});api.setLayer(index,{rot:(index+1)*Math.PI/12});say("چرخش نمایشی لایه "+(index+1)+" تغییر کرد.");return true;}
+      if(/بچرخ|چرخش/.test(raw)){api.setLayer(index,{rot:(index+1)*Math.PI/12});say("چرخش نمایشی لایه "+(index+1)+" تغییر کرد.");return true;}
       if(/بالا/.test(raw)){api.setLayer(index,{y:Math.min(1.1,(index===0?.72:[.72,.27,-.20,-.63][index])+.12)});say("لایه "+(index+1)+" کمی بالاتر رفت.");return true;}
       if(/پایین/.test(raw)){api.setLayer(index,{y:[.72,.27,-.20,-.63][index]-.12});say("لایه "+(index+1)+" کمی پایین‌تر رفت.");return true;}
     }
