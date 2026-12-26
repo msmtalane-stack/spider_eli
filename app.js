@@ -4051,13 +4051,18 @@
     const latest=(state.echoScans||[]).filter(scan=>scan&&!scan.archivedAt).slice(-1)[0];
     if(!latest){$("echoCalibrationReport").textContent="ابتدا یک ثبت با تعداد پالس انتخاب‌شده انجام بده.";return;}
     if(!window.ELIEEchoCalibration?.summarize(latest)){$("echoCalibrationReport").textContent="این ثبت حداقل سه پالس معتبر برای مرجع ندارد.";return;}
+    const previousReference=state.echoCalibrationReference;
     state.echoCalibrationReference={timestamp:latest.timestamp,rawDataId:latest.rawDataId,angle:latest.angle,sampleRate:latest.sampleRate,audioSettings:latest.audioSettings,pulseDiagnostics:latest.pulseDiagnostics,pulseQuality:latest.pulseQuality,echoMetrics:latest.echoMetrics};
-    save();renderEchoCalibration();
+    if(!save()){state.echoCalibrationReference=previousReference;$("echoCalibrationReport").textContent="مرجع ذخیره نشد؛ حافظه محلی کافی نیست. خروجی پشتیبان بگیر و دوباره تلاش کن.";return;}
+    renderEchoCalibration();
     $("echoStatus").textContent="ثبت اخیر به‌عنوان مرجع کالیبراسیون ذخیره شد.";
   });
   $("echoClearReference")?.addEventListener("click",()=>{
     if(!confirm("مرجع کالیبراسیون حذف شود؟ تاریخچه اسکن‌ها و موج‌های خام دست‌نخورده می‌مانند."))return;
-    state.echoCalibrationReference=null;save();renderEchoCalibration();
+    const previousReference=state.echoCalibrationReference;
+    state.echoCalibrationReference=null;
+    if(!save()){state.echoCalibrationReference=previousReference;$("echoStatus").textContent="پاک‌کردن مرجع ذخیره نشد؛ حافظه محلی کافی نیست.";return;}
+    renderEchoCalibration();
     $("echoStatus").textContent="مرجع کالیبراسیون پاک شد؛ تاریخچه آزمایش‌ها حفظ شده است.";
   });
   function resetMultiAngleScan(){
