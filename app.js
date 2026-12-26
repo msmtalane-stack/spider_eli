@@ -1323,6 +1323,7 @@
   function stopCamera() {
     state.cameraAnalysisEnabled = false; save();
     stopVisionLoop();
+    stopTracking();
     if (stream) stream.getTracks().forEach(track => track.stop());
     stream = null;
     if ($("cameraVideo")) $("cameraVideo").srcObject = null;
