@@ -3508,7 +3508,7 @@
     const latest=(state.echoScans||[]).filter(scan=>scan&&!scan.archivedAt).slice(-1)[0];
     if(!latest){$("echoCalibrationReport").textContent="ابتدا یک ثبت پنج‌پالسی انجام بده.";return;}
     if(!window.ELIEEchoCalibration?.summarize(latest)){$("echoCalibrationReport").textContent="این ثبت حداقل سه پالس معتبر برای مرجع ندارد.";return;}
-    state.echoCalibrationReference={timestamp:latest.timestamp,rawDataId:latest.rawDataId,angle:latest.angle,sampleRate:latest.sampleRate,audioSettings:latest.audioSettings,pulseDiagnostics:latest.pulseDiagnostics,echoMetrics:latest.echoMetrics};
+    state.echoCalibrationReference={timestamp:latest.timestamp,rawDataId:latest.rawDataId,angle:latest.angle,sampleRate:latest.sampleRate,audioSettings:latest.audioSettings,pulseDiagnostics:latest.pulseDiagnostics,pulseQuality:latest.pulseQuality,echoMetrics:latest.echoMetrics};
     save();renderEchoCalibration();
     $("echoStatus").textContent="ثبت اخیر به‌عنوان مرجع کالیبراسیون ذخیره شد.";
   });
@@ -3691,12 +3691,17 @@
   }
 
   function analyzeSingleEcho(capture){
-    const traces=capture.traces||[], pulseLevels=(capture.values||[]).map(Number).filter(Number.isFinite);
-    const rawPulseLevels=(capture.rawLevels||[]).map(Number).filter(Number.isFinite);
-    const mean=pulseLevels.reduce((s,v)=>s+v,0)/Math.max(1,pulseLevels.length);
-    const rawMean=rawPulseLevels.reduce((s,v)=>s+v,0)/Math.max(1,rawPulseLevels.length);
-    const variance=rawPulseLevels.reduce((s,v)=>s+(v-rawMean)**2,0)/Math.max(1,rawPulseLevels.length);
-    const rawCv=rawMean>1e-5?Math.sqrt(variance)/rawMean:null;
+    const pulseQuality=window.ELIEEchoCalibration?.evaluatePulses(capture.pulseDiagnostics)||{pulses:[],acceptedIndices:[0,1,2,3,4],acceptedCount:5,rejectedCount:0,usable:true,summary:"ارزیابی کیفیت پالس در دسترس نیست؛ داده‌ها بدون پالایش تحلیل شدند."};
+    capture.pulseQuality=pulseQuality;
+    const keep=pulseQuality.acceptedIndices;
+    const pick=list=>keep.map(i=>list&&list[i]).filter(v=>v!==undefined&&v!==null&&Number.isFinite(Number(v))).map(Number);
+    const traces=keep.map(i=>(capture.traces||[])[i]).filter(Boolean);
+    const pulseLevels=pick(capture.values);
+    const rawPulseLevels=pick(capture.rawLevels);
+    const mean=pulseQuality.usable&&pulseLevels.length>=3?pulseLevels.reduce((s,v)=>s+v,0)/pulseLevels.length:null;
+    const rawMean=pulseQuality.usable&&rawPulseLevels.length>=3?rawPulseLevels.reduce((s,v)=>s+v,0)/rawPulseLevels.length:null;
+    const variance=rawMean!==null?rawPulseLevels.reduce((s,v)=>s+(v-rawMean)**2,0)/Math.max(1,rawPulseLevels.length):0;
+    const rawCv=rawMean!==null&&rawMean>1e-5?Math.sqrt(variance)/rawMean:null;
     const stability=rawCv===null?null:Math.max(0,Math.min(100,Math.round(100*(1-Math.min(1,rawCv)))));
     const bins=12,map=[];
     for(let k=0;k<bins;k++){
@@ -3735,12 +3740,12 @@
     $("eaConfidence").textContent=stability===null?"ثبات قابل محاسبه نیست · سیگنال ضعیف یا نزدیک کف نویز":"ثبات نسبی سطح خام پنج پالس "+stability+"٪";
     const sampleRate=Number(capture.sampleRate)||0;
     const audioSettings=capture.audioSettings||{};
-    const metrics=Array.isArray(capture.echoMetrics)?capture.echoMetrics:[];
+    const metrics=keep.map(i=>(capture.echoMetrics||[])[i]).filter(Boolean);
     const resolved=metrics.filter(item=>item&&item.resolved);
     const avgDirect=metrics.length?metrics.reduce((sum,item)=>sum+(Number(item.direct)||0),0)/metrics.length:0;
     const avgDelay=resolved.length?resolved.reduce((sum,item)=>sum+Number(item.delayMs||0),0)/resolved.length:null;
-    const noiseLevels=(capture.noiseLevels||[]).map(Number).filter(Number.isFinite);
-    const peakLevels=(capture.peakLevels||[]).map(Number).filter(Number.isFinite);
+    const noiseLevels=pick(capture.noiseLevels);
+    const peakLevels=pick(capture.peakLevels);
     const pulseDiagnostics=Array.isArray(capture.pulseDiagnostics)?capture.pulseDiagnostics:[];
     const noiseMean=noiseLevels.length?noiseLevels.reduce((sum,v)=>sum+v,0)/noiseLevels.length:0;
     const peakMean=peakLevels.length?peakLevels.reduce((sum,v)=>sum+v,0)/peakLevels.length:0;
@@ -3748,7 +3753,7 @@
     const trackSettings=audioSettings&&Object.keys(audioSettings).length?Object.entries(audioSettings).filter(([key])=>["sampleRate","channelCount","echoCancellation","noiseSuppression","autoGainControl"].includes(key)).map(([key,value])=>key+"="+value).join(" · "):"تنظیمات سخت‌افزاری میکروفون گزارش نشد";
     const pulseLines=pulseDiagnostics.map(item=>"پالس "+item.pulse+": "+item.quality+" | سیگنال "+Number(item.signalRms).toFixed(5)+" | نویز "+Number(item.noiseRms).toFixed(5)+" | SNR "+Number(item.snrDb).toFixed(1)+" dB | قله "+Number(item.peak).toFixed(3)+" | اشباع "+(Number(item.clipRate)*100).toFixed(2)+"٪ | "+(item.motionStable?"ثابت":"حرکت‌دار")).join("\n");
     const diag=$("eaDiagnostics");if(diag)diag.textContent="تنظیمات ورودی: "+trackSettings+"\nتفسیر: SNR فقط نسبت سطح پنجره فعال به کف نویز است؛ معیار تشخیص جسم نیست.\n"+(pulseLines||"جزئیات پالس در دسترس نیست.");
-    return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings};
+    return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings,pulseQuality,usable:pulseQuality.usable};
   }
   async function echoStage(){
     if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";return;}
@@ -3767,16 +3772,16 @@
         await saveEchoWaveforms(rawDataId,capture.rawWaveforms,{timestamp:scanTimestamp,angle:multiAngleIndex+1,sampleRate:capture.sampleRate,pulseCount:capture.rawWaveforms.length,audioSettings:capture.audioSettings,orientation});
         rawDataSaved=true;
       } catch(storageError) { console.warn("ELI raw waveform storage:",storageError); }
-      state.echoScans.push({timestamp:scanTimestamp,sessionId:activeEchoSessionId,angle:multiAngleIndex+1,orientation,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
+      state.echoScans.push({timestamp:scanTimestamp,sessionId:activeEchoSessionId,angle:multiAngleIndex+1,orientation,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,pulseQuality:capture.pulseQuality,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
       state.echoScans=state.echoScans.slice(-50);save();
       drawEchoProfile(capture.traces);
       const result=analyzeSingleEcho(capture);
       const stableCount=capture.motionFlags.filter(Boolean).length;
       $("echoMeterFill").style.width=(result.stability===null?0:result.stability)+"%";
       const resolvedCount=(capture.echoMetrics||[]).filter(item=>item&&item.resolved).length;
-      $("echoReadout").textContent="ثبت کامل شد: ۵ پالس · شدت خام RMS میانگین "+result.rawMean.toFixed(6)+" · "+stableCount+" پالس با ثبات حرکتی · "+resolvedCount+" بازگشت تأخیریِ کاندیدا. "+(rawDataSaved?"شکل موج خام هر ۵ پالس در حافظه جداگانه ذخیره شد؛":"هشدار: ذخیره شکل موج خام انجام نشد؛")+" ثبات سطح فقط از شدت خام محاسبه می‌شود؛ همبستگی تأخیری شاخصی جداست. هیچ عمق یا جسم داخلی از این اعداد نتیجه نمی‌شود.";
-      multiAngleResults[multiAngleIndex]=result.rawMean;
-      multiAngleDelayedResults[multiAngleIndex]=result.mean;
+      $("echoReadout").textContent="ثبت کامل شد: "+(result.pulseQuality?.acceptedCount||0)+" پالس معتبر از ۵ · شدت خام RMS میانگین "+(result.rawMean===null?"محاسبه نشد":result.rawMean.toFixed(6))+" · "+stableCount+" پالس با ثبات حرکتی · "+resolvedCount+" بازگشت تأخیریِ کاندیدا. "+(rawDataSaved?"شکل موج خام هر ۵ پالس در حافظه جداگانه ذخیره شد؛":"هشدار: ذخیره شکل موج خام انجام نشد؛")+" ثبات سطح فقط از شدت خام محاسبه می‌شود؛ همبستگی تأخیری شاخصی جداست. هیچ عمق یا جسم داخلی از این اعداد نتیجه نمی‌شود.";
+      multiAngleResults[multiAngleIndex]=result.usable?result.rawMean:null;
+      multiAngleDelayedResults[multiAngleIndex]=result.usable?result.mean:null;
       const savedScan=state.echoScans[state.echoScans.length-1];
       if(savedScan&&savedScan.angle===multiAngleIndex+1){
         savedScan.sessionId=activeEchoSessionId;
@@ -3785,6 +3790,7 @@
         savedScan.stability=result.stability;
         savedScan.rawCv=result.rawCv;
         savedScan.pulseDiagnostics=capture.pulseDiagnostics;
+        savedScan.pulseQuality=result.pulseQuality;
         savedScan.clipRate=capture.clipRate;
         savedScan.sampleRate=capture.sampleRate;
         savedScan.audioSettings=capture.audioSettings;
