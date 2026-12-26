@@ -318,6 +318,7 @@ public class EliWakeWordService extends Service {
         event.setPackage(getPackageName());
         event.putExtra("text", text);
         event.putExtra("hasCommand", hasCommand);
+        event.putExtra("id", id);
         sendBroadcast(event);
     }
 
