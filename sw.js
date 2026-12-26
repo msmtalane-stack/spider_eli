@@ -1,8 +1,8 @@
-const CACHE = "eli-camera-device-consent-20261226-32";
+const CACHE = "eli-camera-device-consent-20261226-33";
 const ASSETS = [
   "./", "./index.html",
   "./style.css?v=20261226-environment-map-v1",
-  "./app.js?v=20261226-camera-device-consent-v3",
+  "./app.js?v=20261226-camera-device-consent-v4",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
   "./eli-network.js?v=20261226-network-guardian-v1",
