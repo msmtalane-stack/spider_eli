@@ -85,7 +85,7 @@
       </section>
     <section class="echo-mic-module" aria-label="ماژول میکروفون خارجی پژواک">
       <div class="echo-mic-title"><b>ماژول میکروفون خارجی</b><span>ورودی ۳٫۵ میلی‌متری</span></div>
-      <p>هندزفری سیمی را وصل کن؛ سپس ورودی میکروفون را شناسایی و انتخاب کن. اگر گوشی میکروفون هندزفری را پشتیبانی کند، پژواک از همان ورودی برای ضبط پنج پالس استفاده می‌کند.</p>
+      <p>هندزفری سیمی را وصل کن؛ سپس ورودی میکروفون را شناسایی و انتخاب کن. اگر گوشی میکروفون هندزفری را پشتیبانی کند، پژواک از همان ورودی برای ضبط تعداد پالس انتخاب‌شده استفاده می‌کند.</p>
       <div class="echo-mic-controls">
         <select id="echoMicSelect" aria-label="انتخاب میکروفون پژواک"><option value="">ورودی پیش‌فرض گوشی</option></select>
         <button id="echoMicRefresh" type="button" class="secondary-button">شناسایی ورودی‌ها</button>
@@ -112,8 +112,8 @@
       </div>
       <div class="echo-readout" id="echoReadout">برای ثبت مقایسه‌ای، گوشی را با بلندگو و میکروفون رو به سنگ و در فاصله‌ای ثابت و بدون تماس با سنگ نگه دار. بین گوشی و سنگ بالش یا پارچه قرار نده؛ سطح زیر سنگ و گوشی ثابت باشد. تعداد پالس انتخاب‌شده ثبت می‌شود؛ این آزمون شدت صوت دریافتی را می‌سنجد، نه ساختار داخلی سنگ.</div>
       <div class="echo-meter"><span id="echoMeterFill"></span></div>
-      <div class="echo-profile-wrap"><small>نمایه زمانی پالس‌های ثبت‌شده</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار پاسخ پنج پالس صوتی"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
-      <small id="echoStatus">برای شروع، دکمه ثبت پنج‌پالسی را لمس کن و اجازه میکروفون بده. داده خام روی حافظه همین گوشی ذخیره می‌شود و در پشتیبان ELI هم قرار می‌گیرد.</small>
+      <div class="echo-profile-wrap"><small>نمایه زمانی پالس‌های ثبت‌شده</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار پاسخ پالس‌های صوتی ثبت‌شده"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
+      <small id="echoStatus">برای شروع، دکمه ثبت پالس‌ها را لمس کن و اجازه میکروفون بده. داده خام روی حافظه همین گوشی ذخیره می‌شود و در پشتیبان ELI هم قرار می‌گیرد.</small>
     </section>
 
     <section class="echo-section-view" aria-label="پروتکل آزمایش حفره و کوزه">
@@ -132,13 +132,13 @@
       <div class="echo-advanced-head"><b>تحلیل پیشرفته سنگ · ELI</b><small>ابزارهای مقایسه‌ای؛ درصدها فقط شاخص سیگنال هستند، نه عیار یا احتمال کشف ماده</small></div>
       <div class="echo-advanced-grid">
         <article><b>۱. تحلیل چندپالسی</b><strong id="eaMulti">در انتظار ثبت</strong><small>تعداد و پایداری پالس‌ها</small></article>
-        <article><b>۲. تشخیص تغییرات</b><strong id="eaChange">—</strong><small>پراکندگی پاسخ پنج پالس</small></article>
+        <article><b>۲. تشخیص تغییرات</b><strong id="eaChange">—</strong><small>پراکندگی پاسخ پالس‌های ثبت‌شده</small></article>
         <article><b>۳. نمایه زمانی سطح صدا</b><canvas id="eaMap" width="300" height="100"></canvas><small>۱۲ بازه زمانی؛ نه نقشه مکانی یا بازتاب جداشده</small></article>
         <article><b>۴. بازه زمانی برجسته</b><strong id="eaAnomaly">—</strong><small>فقط اختلاف سطح در زمان؛ نه محل ناهنجاری داخل سنگ</small></article>
         <article><b>۵. مقایسه سه بازه زمانی</b><strong id="eaBands">—</strong><small>ابتدا، میانه و انتهای پنجره ضبط</small></article>
-        <article><b>۶. ثبات سطح پنج پالس</b><strong id="eaConfidence">—</strong><small>یکنواختی نسبی همین ثبت؛ نه تکرارپذیری اسکن‌های جداگانه</small></article>
+        <article><b>۶. ثبات سطح پالس‌های ثبت‌شده</b><strong id="eaConfidence">—</strong><small>یکنواختی نسبی همین ثبت؛ نه تکرارپذیری اسکن‌های جداگانه</small></article>
       </div>
-      <p id="eaNotice">در هر جهت، سنگ را دست‌نخورده نگه دار و یک ثبت پنج‌پالسی بگیر. برای پوشش چندجهته، گوشی را پیرامون سنگ بچرخان.</p>
+      <p id="eaNotice">در هر جهت، سنگ را دست‌نخورده نگه دار و با تعداد پالس انتخاب‌شده ثبت کن. برای پوشش چندجهته، گوشی را پیرامون سنگ بچرخان.</p>
       <details class="echo-diagnostics"><summary>گزارش تشخیصی پالس‌ها</summary><pre id="eaDiagnostics" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font:12px/1.8 Tahoma,sans-serif">پس از ثبت جهت اول، جزئیات هر پالس اینجا نمایش داده می‌شود.</pre></details>
       <div class="multi-angle-actions" aria-label="خروجی داده‌های آزمایش">
         <button id="echoExportRaw" type="button" class="primary-button">خروجی موج خام JSON</button>
@@ -149,8 +149,8 @@
 
 
     <section class="echo-section-view" aria-label="اسکن چندجهته سنگ">
-      <div class="echo-advanced-head"><b>مقایسه پنج جهت ثبت</b><small>۵ جهت؛ هر جهت یک ثبت پنج‌پالسی · شدت صدای دریافتی</small></div>
-      <p id="multiAngleStatus">جهت ۱ از ۵ · فاصله و ارتفاع گوشی را در تمام جهت‌ها یکسان نگه دار؛ گوشی را با بلندگو و میکروفون رو به سنگ قرار بده. بالش یا پارچه بین گوشی و سنگ نباشد. هر جهت شامل پنج پالس است؛ سنگ را جابه‌جا نکن.</p>
+      <div class="echo-advanced-head"><b>مقایسه پنج جهت ثبت</b><small>۵ جهت؛ هر جهت یک ثبت با تعداد پالس انتخاب‌شده · شدت صدای دریافتی</small></div>
+      <p id="multiAngleStatus">جهت ۱ از ۵ · فاصله و ارتفاع گوشی را در تمام جهت‌ها یکسان نگه دار؛ گوشی را با بلندگو و میکروفون رو به سنگ قرار بده. بالش یا پارچه بین گوشی و سنگ نباشد. هر جهت شامل تعداد پالس انتخاب‌شده است؛ سنگ را جابه‌جا نکن.</p>
       <small class="echo-calibration-note">در صورت پشتیبانی حسگر گوشی، زاویه نسبی دستگاه (α/β/γ) همراه هر جهت ذخیره می‌شود تا چرخش‌ها قابل مقایسه باشند. این اعداد قطب‌نمای کالیبره‌شده یا اندازه‌گیری فاصله نیستند؛ فاصله و ارتفاع را همچنان دستی ثابت نگه دار.</small>
       <div id="multiAngleResults" aria-live="polite">هنوز اسکن چندجهته‌ای ثبت نشده است.</div>
       <div class="echo-history-panel"><b>تاریخچه ثبت‌های پژواک</b><small>اسکن‌های قبلی با شروع آزمایش جدید حذف نمی‌شوند.</small><div id="echoHistoryList" aria-live="polite">هنوز سابقه‌ای ثبت نشده است.</div><div id="echoQualitySummary" class="echo-quality-summary" aria-live="polite">گزارش کیفیت جهت‌ها پس از ثبت اندازه‌گیری نمایش داده می‌شود.</div></div>
@@ -444,6 +444,6 @@
   <script src="./eli-mission-orchestrator.js?v=20261226-mission-v1"></script>
   <script src="./eli-mission-planner.js?v=20261226-planner-v1"></script>
   <script src="./eli-echo-calibration.js?v=20261227-variable-pulses-v1"></script>
-  <script src="./app.js?v=20261227-echo-pulse-folders-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261227-echo-pulse-folders-v2" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
