@@ -3261,6 +3261,40 @@
     }, { transport: "device-location", state: navigator.geolocation ? "ready" : "unavailable", available: Boolean(navigator.geolocation) });
   }
 
+  // Native connectivity adapters: expose only the Android bridge that is actually installed.
+  if (window.ELICapabilities) {
+    const nativeConnectivity = connectivityPlugin();
+    const available = Boolean(nativeConnectivity);
+    window.ELICapabilities.register("connectivity.wifi", {
+      getStatus: async () => {
+        if (!nativeConnectivity) throw new Error("کنترل بومی وای‌فای در این نسخه اندروید نصب نیست.");
+        const status = await nativeConnectivity.getStatus();
+        return { enabled: Boolean(status.wifiEnabled), readable: status.wifiStatusAvailable !== false };
+      },
+      openSettings: async () => {
+        if (!nativeConnectivity) throw new Error("تنظیمات وای‌فای فقط در نسخه اندروید پشتیبانی‌شده در دسترس است.");
+        return nativeConnectivity.openWifiSettings();
+      }
+    }, { transport: "android-native", state: available ? "ready" : "unavailable", available });
+    window.ELICapabilities.register("connectivity.bluetooth", {
+      getStatus: async () => {
+        if (!nativeConnectivity) throw new Error("کنترل بومی بلوتوث در این نسخه اندروید نصب نیست.");
+        const status = await nativeConnectivity.getStatus();
+        return { enabled: Boolean(status.bluetoothEnabled), readable: status.bluetoothStatusAvailable !== false };
+      },
+      getPairedDevices: async () => {
+        if (!nativeConnectivity || typeof nativeConnectivity.getPairedDevices !== "function") {
+          throw new Error("فهرست دستگاه‌های جفت‌شده در این نسخه اندروید پشتیبانی نمی‌شود.");
+        }
+        return nativeConnectivity.getPairedDevices();
+      },
+      openSettings: async () => {
+        if (!nativeConnectivity) throw new Error("تنظیمات بلوتوث فقط در نسخه اندروید پشتیبانی‌شده در دسترس است.");
+        return nativeConnectivity.openBluetoothSettings();
+      }
+    }, { transport: "android-native", state: available ? "ready" : "unavailable", available });
+  }
+
   // Register existing camera and ECHO functions behind the shared capability API.
   // Existing UI/voice flows remain the source of permission prompts and user consent.
   if (window.ELICapabilities) {
