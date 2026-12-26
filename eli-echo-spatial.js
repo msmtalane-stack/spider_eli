@@ -5,7 +5,7 @@
     const points=[],rejected=[];
     (Array.isArray(scans)?scans:[]).forEach((scan,index)=>{
       const e=scan&&scan.spatialEvidence;
-      if(!e){return;}
+      if(!e)return;
       const p=e.localPosition;
       const coords=p&&[finite(p.x),finite(p.y),finite(p.z)];
       const valid=scan.directionAccepted===true
@@ -17,12 +17,27 @@
         &&coords&&coords.every(v=>v!==null&&v>=-1&&v<=1)
         &&finite(e.uncertaintyMeters)!==null&&finite(e.uncertaintyMeters)>0
         &&finite(e.uncertaintyMeters)<=0.05;
-      if(!valid){rejected.push({index,reason:"مختصات سه‌بعدی به کالیبراسیون مکانی معتبر و TDOA چندحسگری نیاز دارد."});return;}
-      points.push({x:coords[0],y:coords[1],z:coords[2],uncertaintyMeters:Number(e.uncertaintyMeters),calibrationId:e.calibrationId,sourceIndex:index});
+      if(!valid){
+        rejected.push({index,reason:"مختصات سه‌بعدی به کالیبراسیون مکانی معتبر و TDOA چندحسگری نیاز دارد."});
+        return;
+      }
+      points.push({x:coords[0],y:coords[1],z:coords[2],uncertaintyMeters:Number(e.uncertaintyMeters),calibrationId:e.calibrationId.trim(),sourceIndex:index});
     });
-    return {points,rejectedCount:rejected.length,rejected,available:points.length>0,
-      status:points.length?"مختصات کالیبره‌شده چندحسگری موجود است؛ نشانگرها فقط محدوده عدم‌قطعیت را نمایش می‌دهند."
-        :"مختصات فضایی معتبر موجود نیست؛ ثبت‌های فعلی گوشی به‌تنهایی مکان حفره یا جسم داخل سنگ را تعیین نمی‌کنند."};
+    const calibrationIds=[...new Set(points.map(point=>point.calibrationId))];
+    if(calibrationIds.length>1){
+      points.forEach(point=>rejected.push({index:point.sourceIndex,reason:"ثبت‌ها به شناسه‌های کالیبراسیون متفاوت تعلق دارند؛ ادغام مختصات آن‌ها مجاز نیست."}));
+      return {
+        points:[],rejectedCount:rejected.length,rejected,available:false,calibrationId:null,
+        status:"ثبت‌ها با کالیبراسیون‌های متفاوت گرفته شده‌اند؛ برای جلوگیری از جابه‌جایی کاذب نقاط، آن‌ها روی یک مدل ادغام نشدند. همه جهت‌ها را با یک کالیبراسیون مشترک دوباره ثبت کن."
+      };
+    }
+    return {
+      points,rejectedCount:rejected.length,rejected,available:points.length>0,
+      calibrationId:calibrationIds[0]||null,
+      status:points.length
+        ?"مختصات کالیبره‌شده چندحسگری موجود است؛ نشانگرها فقط محدوده عدم‌قطعیت را نمایش می‌دهند."
+        :"مختصات فضایی معتبر موجود نیست؛ ثبت‌های فعلی گوشی به‌تنهایی مکان حفره یا جسم داخل سنگ را تعیین نمی‌کنند."
+    };
   }
   global.ELIEEchoSpatial=Object.freeze({collect});
 })(window);
