@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -34,6 +35,7 @@ public class EliWakeWordService extends Service {
     private boolean directMode = false;
     private boolean acknowledgementSpeaking = false;
     private TextToSpeech textToSpeech;
+    private PowerManager.WakeLock wakeLock;
     private boolean persianTtsReady = false;
 
     private final Runnable restartTask = new Runnable() {
@@ -45,6 +47,13 @@ public class EliWakeWordService extends Service {
         super.onCreate();
         createNotificationChannel();
         startForeground(NOTIFICATION_ID, buildNotification("در انتظار شنیدن «الی»"));
+        // Keep the CPU awake while the user has explicitly enabled background wake-word listening.
+        PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
+        if (powerManager != null) {
+            wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ELI:WakeWord");
+            wakeLock.setReferenceCounted(false);
+            wakeLock.acquire();
+        }
         textToSpeech = new TextToSpeech(this, result -> {
             if (result == TextToSpeech.SUCCESS) {
                 int language = textToSpeech.setLanguage(new Locale("fa", "IR"));
@@ -270,6 +279,10 @@ public class EliWakeWordService extends Service {
             textToSpeech = null;
         }
         listening = false;
+        if (wakeLock != null && wakeLock.isHeld()) {
+            try { wakeLock.release(); } catch (Exception ignored) {}
+        }
+        wakeLock = null;
         super.onDestroy();
     }
 
