@@ -32,6 +32,8 @@ import java.util.Locale;
 
 public class EliWakeWordService extends Service {
     public static final String ACTION_WAKE = "com.msm.eli.WAKE_WORD";
+    public static final String ACTION_PAUSE_FOR_REPLY = "com.msm.eli.PAUSE_FOR_REPLY";
+    public static final String ACTION_RESUME_AFTER_REPLY = "com.msm.eli.RESUME_AFTER_REPLY";
     private static final String CHANNEL_ID = "eli_wake_listener";
     private static final int NOTIFICATION_ID = 7104;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -42,6 +44,7 @@ public class EliWakeWordService extends Service {
     private boolean localRecognition = false;
     private boolean directMode = false;
     private boolean acknowledgementSpeaking = false;
+    private boolean externalReplyPending = false;
     private TextToSpeech textToSpeech;
     private PowerManager.WakeLock wakeLock;
     private boolean persianTtsReady = false;
@@ -91,6 +94,23 @@ public class EliWakeWordService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        String action = intent == null ? null : intent.getAction();
+        if (ACTION_PAUSE_FOR_REPLY.equals(action)) {
+            externalReplyPending = true;
+            handler.removeCallbacks(restartTask);
+            if (recognizer != null) {
+                try { recognizer.cancel(); } catch (Exception ignored) {}
+            }
+            listening = false;
+            updateNotification("الی در حال پاسخ‌گویی است · میکروفون موقتاً مکث کرد");
+            return START_STICKY;
+        }
+        if (ACTION_RESUME_AFTER_REPLY.equals(action)) {
+            externalReplyPending = false;
+            scheduleRestart(450);
+            updateNotification("پاسخ تمام شد · شنود دوباره فعال می‌شود");
+            return START_STICKY;
+        }
         directMode = intent != null && intent.getBooleanExtra("direct_mode", false);
         if (recognizer == null) createRecognizer();
         startRecognition();
@@ -136,7 +156,7 @@ public class EliWakeWordService extends Service {
                 ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if (matches != null && !matches.isEmpty()) handleTranscript(matches.get(0));
                 else if (directMode) stopSelf();
-                if (!directMode && !acknowledgementSpeaking) scheduleRestart(650);
+                if (!directMode && !acknowledgementSpeaking && !externalReplyPending) scheduleRestart(650);
             }
             @Override public void onPartialResults(android.os.Bundle partialResults) {}
             @Override public void onEvent(int eventType, android.os.Bundle params) {}
@@ -147,7 +167,7 @@ public class EliWakeWordService extends Service {
     }
 
     private void startRecognition() {
-        if (recognizer == null || listening) return;
+        if (recognizer == null || listening || externalReplyPending) return;
         try {
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
