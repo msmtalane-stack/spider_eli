@@ -60,14 +60,23 @@
     const pulses=items.map((p,index)=>{
       const reasons=[],warnings=[];
       const rms=finite(p&&p.signalRms),snr=finite(p&&p.snrDb),clip=finite(p&&p.clipRate),samples=finite(p&&p.sampleCount),peak=finite(p&&p.peak);
-      if(rms===null||snr===null||clip===null)reasons.push("شاخص‌های اصلی ناقص");
+      const noise=finite(p&&p.noiseRms),active=finite(p&&p.activeRms),chunks=finite(p&&p.chunkCount),duration=finite(p&&p.captureDurationMs);
+      if(rms===null||snr===null||clip===null||noise===null||active===null)reasons.push("شاخص‌های اصلی یا خط مبنای نویز ناقص است");
       if(samples===null||samples<256)reasons.push("تعداد نمونه صوتی نامشخص یا ناکافی");
-      if(finite(p&&p.chunkCount)!==null&&finite(p.chunkCount)<2)reasons.push("قطعه‌های ضبط کافی دریافت نشد");
-      if(finite(p&&p.captureDurationMs)!==null&&finite(p.captureDurationMs)<250)reasons.push("پنجره ضبط کوتاه یا ناقص بود");
-      if(p&&p.playbackCompleted===false)reasons.push("پخش پالس بلندگو کامل نشد");
+      if(chunks===null||chunks<2)reasons.push("قطعه‌های ضبط کافی دریافت نشد");
+      if(duration===null||duration<250)reasons.push("مدت واقعی ضبط کوتاه یا نامشخص است");
+      if(!p||p.playbackCompleted!==true)reasons.push("پایان پخش پالس بلندگو تأیید نشده است");
       if(rms!==null&&rms<=1e-5)reasons.push("سیگنال نزدیک کف نویز");
       if(snr!==null&&snr<6)reasons.push("تفکیک ضعیف از نویز");
       if(clip!==null&&clip>=.01)reasons.push("اشباع بیش از یک درصد");
+      if(noise!==null&&active!==null&&snr!==null){
+        const expectedSnr=20*Math.log10(Math.max(active,1e-8)/Math.max(noise,1e-8));
+        if(!Number.isFinite(expectedSnr)||Math.abs(expectedSnr-snr)>1.5)reasons.push("محاسبه نسبت سیگنال به نویز با داده خام سازگار نیست");
+      }
+      if(noise!==null&&active!==null&&rms!==null){
+        const expectedSignal=Math.sqrt(Math.max(0,active*active-noise*noise));
+        if(Math.abs(expectedSignal-rms)>Math.max(1e-5,expectedSignal*.08))reasons.push("محاسبه شدت سیگنال با خط مبنای نویز سازگار نیست");
+      }
       if(peak!==null&&peak>=.999&&clip!==null&&clip<.01)warnings.push("قله نزدیک حد اشباع");
       if(p&&p.motionStable===false)warnings.push("حرکت گوشی هنگام ثبت تشخیص داده شد");
       if(p&&p.motionStable===null)warnings.push("حسگر حرکت یا داده شتاب‌سنج در دسترس نبود؛ ثبات گوشی تأیید نشده است");
