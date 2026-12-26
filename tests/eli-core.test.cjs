@@ -321,6 +321,14 @@ test("ECHO 3D geometry separates cavity and vessel from the rock shell", () => {
   const html = fs.readFileSync("index.html", "utf8");
   assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
 });
+test("ECHO captures the selected pulse batch automatically and reports live progress", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /async function captureEchoLevel\(onPulseProgress\)/);
+  assert.match(app, /onPulseProgress\(\{completed:n\+1,total:pulseCount/);
+  assert.match(app, /ثبت خودکار پالس \+progress\.completed\+" از "\+progress\.total/);
+  assert.match(app, /بدون کلیک مجدد/);
+  assert.match(app, /drawEchoProfile\(progress\.traces\)/);
+});
 test("ECHO spatial evidence accepts only calibrated multi-sensor coordinates", () => {
   const { window } = load("eli-echo-spatial.js");
   const collect = window.ELIEEchoSpatial.collect;
