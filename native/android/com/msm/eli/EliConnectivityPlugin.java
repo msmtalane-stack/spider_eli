@@ -221,7 +221,7 @@ public class EliConnectivityPlugin extends Plugin {
             IntentFilter filter = new IntentFilter();
             filter.addAction(BluetoothDevice.ACTION_FOUND);
             filter.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
-            ContextCompat.registerReceiver(getContext(), bluetoothReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
+            ContextCompat.registerReceiver(getContext(), bluetoothReceiver, filter, ContextCompat.RECEIVER_EXPORTED);
             if (!adapter.startDiscovery()) {
                 try { if (bluetoothReceiver != null) getContext().unregisterReceiver(bluetoothReceiver); } catch (Exception ignored) {}
                 bluetoothReceiver = null;
@@ -363,7 +363,7 @@ public class EliConnectivityPlugin extends Plugin {
                 }
             };
             ContextCompat.registerReceiver(getContext(), wifiReceiver,
-                new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED);
+                new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION), ContextCompat.RECEIVER_EXPORTED);
             boolean started = wifi.startScan();
             if (!started) {
                 finishWifiScan(false);
