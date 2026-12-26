@@ -165,7 +165,7 @@
     </section>
 
     <section class="conversation-panel">
-      <div class="section-heading"><div><b>گفت‌وگو با الی</b><small>می‌توانی هنگام روشن‌بودن دوربین سؤال بپرسی</small></div><button id="stopSpeaking" class="text-button">توقف صدا</button></div>
+      <div class="section-heading"><div><b>گفت‌وگو با الی</b><small>با یک‌بار لمس میکروفون، گفتگو را شروع کن؛ الی پس از هر پاسخ دوباره گوش می‌دهد</small></div><button id="stopSpeaking" class="text-button">توقف صدا</button></div>
       <div id="conversationHistory" class="conversation-history" aria-live="polite">
         <div class="empty-state">هنوز گفت‌وگویی شروع نشده است.</div>
       </div>
@@ -176,7 +176,7 @@
       </div>
       <div class="composer">
         <button id="locationButton" class="mic-button" aria-label="دریافت موقعیت GPS" title="موقعیت من">⌖</button>
-        <button id="voiceButton" class="mic-button" aria-label="شروع گوش‌دادن">🎙</button>
+        <button id="voiceButton" class="mic-button" aria-label="شروع گفتگوی صوتی پیوسته" title="شروع یا توقف گفتگوی صوتی پیوسته">🎙</button>
         <input id="commandInput" type="text" placeholder="الی، اینجا چه چیزی می‌بینی؟" autocomplete="off">
         <button id="sendButton" class="send-button">ارسال</button>
       </div>
@@ -271,7 +271,7 @@
       <label class="check-row"><input id="proactiveStart" type="checkbox" checked><span>شروع خودجوش گفتگو توسط الی</span></label>
       <label class="check-row"><input id="appLaunchEnabled" type="checkbox" checked><span>اجازه بازکردن برنامه‌ها با فرمان من</span></label>
       <p class="settings-hint">بازکردن برنامه‌ها فقط برای برنامه‌های پشتیبانی‌شده و با فرمان صریح تو انجام می‌شود؛ دسترسی کامل به اطلاعات برنامه‌های دیگر وجود ندارد.</p>
-      <p class="settings-hint">صدای اصلی از هستهٔ هوشمند تولید می‌شود و در صورت اختلال، موتور گفتار فارسی گوشی به‌عنوان پشتیبان استفاده می‌شود.</p>
+      <p class="settings-hint">ورودی صوتی فعلی با تشخیص گفتار گوشی و پاسخ صوتی با موتور گفتار ابری انجام می‌شود؛ این نسخه هنوز مکالمه صوتی زنده و هم‌زمانِ دوطرفه مانند Voice Chat چت‌جی‌پی‌تی نیست.</p>
       <button id="testVoice" class="secondary-button" type="button">آزمایش صدای الی</button>
       <div class="settings-actions">
         <button id="checkConnection" class="secondary-button">بررسی اتصال</button>
@@ -397,6 +397,6 @@
   <script src="./eli-network.js?v=20261226-network-guardian-v1"></script>
   <script src="./eli-task-memory.js?v=20261226-task-memory-v2"></script>
   <script src="./eli-environment-map.js?v=20261226-environment-map-v1"></script>
-  <script src="./app.js?v=20261226-environment-context-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261226-voice-reconnect-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
