@@ -94,7 +94,7 @@ function render(v,s,y,p,z,angles){
  stone(-1.22,-.20,.04,.57,.48,.66,[.43,.42,.37],1);
  stone(1.22,-.18,.02,.59,.46,.64,[.39,.42,.39],1);
  // The cavity and inner object are separate illustrative meshes, never inferred discoveries.
- const innerShift=viewMode==="exploded"?.48:0;
+ const innerShift=viewMode==="exploded"?1.12:0;
  const cavityModel=mul(base,mul(tr(innerShift,.12,.035),sc(.48,.27,.39)));
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
  draw(cavityMesh,cavityModel,mul(projection,cavityModel),[.025,.10,.16],false,.24);
@@ -109,7 +109,7 @@ function render(v,s,y,p,z,angles){
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
- if(label)label.textContent="چهار سنگ مستقل؛ پوسته شفاف و فضای داخلی نمایشی. جسم نارنجی یک نمونه فرضیِ جداشده است و از داده صوتی کشف یا مکان‌یابی نشده. "+(count?count+" جهت ثبت‌شده؛ پوشش سطحی محدود به داده‌ها.":"هنوز داده جهت‌داری ثبت نشده است.")+" رنگ سطح فقط اختلاف نسبی پاسخ ثبت‌ها را نشان می‌دهد؛ عمق و شکل داخلی اندازه‌گیری نشده‌اند.";
+ if(label)label.textContent="مدل شماتیک سه‌بعدی؛ جسم نارنجی در حالت جداسازی از پوسته فاصله می‌گیرد و یک نمونه فرضی است، نه کشف واقعی. "+(count?count+" جهت ثبت‌شده؛ نشانگرها فقط جهت‌های دارای پاسخ صوتیِ واجد شرایط را نشان می‌دهند.":"هنوز داده جهت‌داری ثبت نشده است.")+" این مدل عمق یا ساختار داخلی سنگ را اندازه‌گیری نمی‌کند.";
  if(count){
   angleValues.forEach((value,i)=>{if(!Number.isFinite(Number(value)))return;const strength=Math.max(0,Math.min(1,Number(value)/100));const theta=-Math.PI/2+i*Math.PI*2/5;const x=Math.cos(theta)*.91,z=Math.sin(theta)*.79;const size=.035+.035*strength;const marker=mul(base,mul(tr(x,.12,z),sc(size,size,size)));draw(directionMarker,marker,mul(projection,marker),strength>.55?[1,.34,.08]:[.08,.82,.92]);});
  }
