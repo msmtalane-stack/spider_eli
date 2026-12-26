@@ -38,6 +38,7 @@
   let nativeWakeActive = false;
   let nativeWakeListener = null;
   let nativeWakeHandling = false;
+  let nativeOneShotActive = false;
   let speechActive = false;
   let speechToken = 0;
   let currentSpeechText = "";
@@ -1218,6 +1219,11 @@
       await ask(command);
     } finally {
       nativeWakeHandling = false;
+      if (nativeOneShotActive) {
+        nativeOneShotActive = false;
+        listeningWanted = false;
+        updateMic();
+      }
     }
   }
   async function bindNativeWake(plugin) {
@@ -1334,28 +1340,35 @@
     $("voiceButton").textContent = listeningWanted ? "■" : "🎙";
   }
   async function listenToggle() {
+    const plugin = nativeWakePlugin();
     if (listeningWanted) {
       if (nativeWakeActive) await stopNativeHandsFree();
       else {
+        if (nativeOneShotActive) { try { await plugin?.stop(); } catch (_) {} }
+        nativeOneShotActive = false;
         state.handsFreeEnabled = false; save();
-        stopListening(); status("گوش‌دادن بدون دکمه خاموش شد");
+        stopListening();
+        status("گوش‌دادن متوقف شد");
+      }
+      return;
+    }
+    // A tap on the microphone is a single direct dictation turn, not wake-word mode.
+    state.handsFreeEnabled = false; save();
+    listeningWanted = true;
+    updateMic();
+    if (plugin) {
+      try {
+        await bindNativeWake(plugin);
+        await plugin.listenOnce();
+        nativeOneShotActive = true;
+        status("الی گوش می‌دهد؛ جمله‌ات را بگو");
+      } catch (error) {
+        nativeOneShotActive = false; listeningWanted = false; updateMic();
+        say("شروع دریافت صدا ناموفق بود: " + (error?.message || "مجوز میکروفون یا سرویس گفتار را بررسی کن."), false);
       }
     } else {
-      state.handsFreeEnabled = true; save();
-      listeningWanted = true;
-      const nativeStarted = await startNativeHandsFree();
-      if (!nativeStarted) {
-        if (nativeWakePlugin()) {
-          state.handsFreeEnabled = false; save();
-          listeningWanted = false;
-          updateMic();
-          say("بیدارباش اندرویدی فعال نشد. مجوز میکروفون و اعلان را بررسی کن.", false);
-          return;
-        }
-        startRecognition();
-        status("حالت بدون دخالت دست فعال است؛ فقط تا وقتی صفحه الی باز بماند");
-      }
-      updateMic();
+      startRecognition();
+      status("الی گوش می‌دهد؛ جمله‌ات را بگو");
     }
   }
   let eliMap = null, eliMapUserMarker = null, eliMapRouteLayers = [], eliMapPosition = null, leafletPromise = null;
