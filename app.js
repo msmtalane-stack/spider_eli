@@ -909,6 +909,12 @@
     const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     const taskMemory = window.ELITaskMemory;
     const environmentMap = window.ELIEnvironmentMap;
+    const cameraSafetyCommand=/^(?:الی )?(?:خطرهای دوربین را بررسی کن|صحنه دوربین را برای خطر بررسی کن|محیط دوربین را از نظر ایمنی بررسی کن)$/i.test(q);
+    if(cameraSafetyCommand){
+      if(!stream){$("cameraWorkspace")?.scrollIntoView({behavior:"smooth",block:"center"});say("برای بررسی ایمنی، ابتدا دوربین را با دکمه روشن کن و مجوزش را بده؛ سپس همین فرمان را تکرار کن.",false);}
+      else analyzeFrame(true,"safety");
+      return true;
+    }
     const guardianMatch=q.match(/^(?:الی )?(?:بررسی تهدید|ثبت تهدید|خطر را بررسی کن)\s*[:：-]?\s*(.+)$/i);
     if(window.ELIGuardian&&guardianMatch){
       try{const report=window.ELIGuardian.analyze(guardianMatch[1]);renderGuardianReport(report);say(report.severity==="urgent"?"احتمال خطر فوری گزارش شده است. ابتدا به محل امن برو و با خدمات اضطراری محل تماس بگیر. من هیچ اقدام تهاجمی یا تماس خودکاری انجام نمی‌دهم.":"گزارش دریافت شد و راهنمای ایمنی نمایش داده شد. این گزارش هنوز راستی‌آزمایی نشده است.");}
@@ -3772,6 +3778,7 @@
     showPanel(true);
     setTimeout(()=>{$("guardianIncidentPanel")?.scrollIntoView({behavior:"smooth",block:"center"});$("guardianIncidentInput")?.focus();},80);
   }
+  $("analyzeCameraSafety")?.addEventListener("click",()=>{if(!stream){say("ابتدا دوربین را با اجازه خودت روشن کن.",false);$("cameraWorkspace")?.scrollIntoView({behavior:"smooth",block:"center"});return;}analyzeFrame(true,"safety");});
   $("analyzeGuardianIncident")?.addEventListener("click",analyzeGuardianInput);
   $("guardianIncidentInput")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")analyzeGuardianInput();});
   $("openGuardianPanel")?.addEventListener("click",openGuardianPanel);
