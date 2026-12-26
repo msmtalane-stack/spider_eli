@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="stylesheet" href="./style.css?v=20261227-echo-compact-v3">
+  <link rel="stylesheet" href="./style.css?v=20261227-echo-restore-v4">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -69,7 +69,21 @@
         <button id="echoWorkspaceBack" class="secondary-button" type="button">بازگشت به تنظیمات</button>
         <div><b>پژواک سنگ</b><small>ثبت چندپالسی قابل تنظیم · مستقل از چت و اسکنر جدید</small></div>
       </div>
-      <section class="echo-control-card" aria-label="ثبت و تنظیمات یکپارچه پژواک"><section class="echo-panel" aria-label="آزمایش پژواک ECHO EYE">
+      <section class="echo-camera-card" aria-label="دوربین و تحلیل تصویری پژواک">
+        <div class="echo-camera-head"><b>چشم تصویری پژواک</b><small>تصویر زنده برای بررسی دیداری توسط الی</small></div>
+        <div class="echo-camera-stage">
+          <video id="echoVisionVideo" autoplay playsinline muted></video>
+          <div id="echoVisionPlaceholder"><span>◉</span><b>دوربین پژواک خاموش است</b><small>برای شروع، اجازه دسترسی دوربین را بده.</small></div>
+        </div>
+        <div class="echo-camera-actions">
+          <button id="echoCameraStart" type="button" class="secondary-button">روشن‌کردن دوربین</button>
+          <button id="echoAnalyzeImage" type="button" class="primary-button">تحلیل تصویر با الی</button>
+          <button id="echoCameraStop" type="button" class="secondary-button">خاموش‌کردن</button>
+        </div>
+        <div id="echoVisionStatus" class="echo-vision-status" aria-live="polite">برای تحلیل تصویر، دوربین را روشن کن.</div>
+        <div id="echoVisionResult" class="echo-vision-result" aria-live="polite">نتیجه تحلیل تصویری اینجا نمایش داده می‌شود.</div>
+      </section>
+            <section class="echo-control-card" aria-label="ثبت و تنظیمات یکپارچه پژواک"><section class="echo-panel" aria-label="آزمایش پژواک ECHO EYE">
       <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>ثبت تعداد پالس انتخاب‌شده با کنترل لرزش گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
       <p class="echo-warning">این آزمایش فقط شدت و پایداری پاسخ صوتی پالس‌های انتخاب‌شده را در پنج جهت ثبت می‌کند؛ درصد اختلاف، درصد طلا/فلز یا احتمال وجود معدن نیست و ساختار داخلی سنگ را نشان نمی‌دهد.</p>
       <div class="echo-pulse-settings">
@@ -86,7 +100,7 @@
       </div>
       <div class="echo-readout" id="echoReadout">برای ثبت مقایسه‌ای، گوشی را با بلندگو و میکروفون رو به سنگ و در فاصله‌ای ثابت و بدون تماس با سنگ نگه دار. بین گوشی و سنگ بالش یا پارچه قرار نده؛ سطح زیر سنگ و گوشی ثابت باشد. تعداد پالس انتخاب‌شده ثبت می‌شود؛ این آزمون شدت صوت دریافتی را می‌سنجد، نه ساختار داخلی سنگ.</div>
       <div class="echo-meter"><span id="echoMeterFill"></span></div>
-      <div class="echo-profile-wrap"><small>نمایه زمانی پالس‌های ثبت‌شده</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار پاسخ پالس‌های صوتی ثبت‌شده"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
+      
       <small id="echoStatus">برای شروع، دکمه ثبت پالس‌ها را لمس کن و اجازه میکروفون بده. داده خام روی حافظه همین گوشی ذخیره می‌شود و در پشتیبان ELI هم قرار می‌گیرد.</small>
     </section><details class="echo-settings-drawer"><summary><span>تنظیمات دستگاه پژواک</span><small>دوربین، میکروفون و ورودی صدا</small></summary><div class="echo-settings-content"><section class="echo-mic-module" aria-label="ماژول میکروفون خارجی پژواک">
       <div class="echo-mic-title"><b>ماژول میکروفون خارجی</b><span>ورودی ۳٫۵ میلی‌متری</span></div>
@@ -99,20 +113,9 @@
       <div id="echoMicMeter" class="echo-mic-meter" hidden><div id="echoMicMeterFill" class="echo-mic-meter-fill"></div></div>
       <small id="echoMicStatus" aria-live="polite">در حال استفاده از ورودی پیش‌فرض گوشی. برای شناسایی میکروفون هندزفری، آن را وصل کن و دکمه شناسایی را بزن.</small>
       <small>نکته سازگاری: فیش باید میکروفون‌دار و استاندارد CTIA/TRRS باشد؛ تبدیل‌های ناسازگار یا هندزفری صرفاً خروجی صدا به‌عنوان میکروفون ظاهر نمی‌شوند. انتخاب ورودی از طریق مرورگر و مجوز سیستم انجام می‌شود.</small>
-    </section><section class="echo-camera-card" aria-label="دوربین و تحلیل تصویری پژواک">
-        <div class="echo-camera-head"><b>چشم تصویری پژواک</b><small>تصویر زنده برای بررسی دیداری توسط الی</small></div>
-        <div class="echo-camera-stage">
-          <video id="echoVisionVideo" autoplay playsinline muted></video>
-          <div id="echoVisionPlaceholder"><span>◉</span><b>دوربین پژواک خاموش است</b><small>برای شروع، اجازه دسترسی دوربین را بده.</small></div>
-        </div>
-        <div class="echo-camera-actions">
-          <button id="echoCameraStart" type="button" class="secondary-button">روشن‌کردن دوربین</button>
-          <button id="echoAnalyzeImage" type="button" class="primary-button">تحلیل تصویر با الی</button>
-          <button id="echoCameraStop" type="button" class="secondary-button">خاموش‌کردن</button>
-        </div>
-        <div id="echoVisionStatus" class="echo-vision-status" aria-live="polite">برای تحلیل تصویر، دوربین را روشن کن.</div>
-        <div id="echoVisionResult" class="echo-vision-result" aria-live="polite">نتیجه تحلیل تصویری اینجا نمایش داده می‌شود.</div>
-      </section></div></details></section>
+    </section></div></details></section>
+      <div class="echo-profile-wrap"><small>نمایه زمانی پالس‌های ثبت‌شده</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار پاسخ پالس‌های صوتی ثبت‌شده"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
+      
     
     
 
@@ -432,7 +435,7 @@
   </script>
   <script src="./eli-echo-geometry.js?v=20261227-parametric-v1"></script>
   <script src="./eli-echo-spatial.js?v=20261227-spatial-gate-v1"></script>
-  <script src="./rock3d.js?v=20261227-echo-touch-v8"></script>
+  <script src="./rock3d.js?v=20261227-echo-original-v9"></script>
   <script src="./eli3d.js?v=20261217-3"></script>
   <script src="./eli-capabilities.js?v=20261226-module-state-v2"></script>
   <script src="./eli-intelligence.js?v=20261226-decision-v3"></script>
@@ -446,6 +449,6 @@
   <script src="./eli-echo-calibration.js?v=20261227-echo-audit-v4"></script>
   <script src="./eli-command-normalizer.js?v=20261227-persian-commands-v2"></script>
   <script src="./eli-gps-navigation.js?v=20261227-gps-v1"></script>
-  <script src="./app.js?v=20261227-echo-touch-v8" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261227-echo-touch-v9" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
