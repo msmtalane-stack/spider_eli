@@ -116,8 +116,11 @@ function render(v,s,y,p,z,angles){
   const state=layerState[index]||layerDefaults[index];if(!state.visible)return;
   const separated=viewMode==="exploded";
   const x=0;
-  const y=separated?state.y*1.32:.12+state.y*.035;
-  const scale=separated?layer.scale:layer.scale.map(value=>value*(.78+index*.045));
+  // Keep the four schematic strata visibly separated in the normal shell view.
+  // Slider movement remains relative to each layer's calibrated UI default.
+  const normalOffsets=[.48,.16,-.16,-.48];
+  const y=separated?state.y*1.32:.12+normalOffsets[index]+(state.y-layerDefaults[index].y)*.06;
+  const scale=separated?layer.scale:layer.scale.map((value,axis)=>value*(axis===1?.68:(.78+index*.045)));
   const model=mul(base,mul(tr(x,y,0),mul(rz(state.rot),sc(scale[0],scale[1],scale[2]))));
   draw(strata[index],model,mul(projection,model),layer.color,false,separated?.99:.96);
  });
