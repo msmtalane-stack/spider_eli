@@ -853,3 +853,6 @@ body::before{
 .echo-mic-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .echo-mic-controls select{flex:1;min-width:150px;min-height:40px;padding:7px;border-radius:9px;border:1px solid #42627a;background:#071522;color:#e8f5ff;font:inherit;font-size:11px}
 .echo-mic-controls button{min-height:40px}
+
+.echo-mic-meter{height:9px;border-radius:20px;background:#071522;border:1px solid #36576a;overflow:hidden}
+.echo-mic-meter-fill{height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#28a7a1,#8de7bd);transition:width .08s linear}
