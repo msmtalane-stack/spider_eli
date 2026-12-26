@@ -854,6 +854,19 @@
     if (/^(?:الی )?(?:(?:سه|چند|چندتا) مسیر نشون بده|مسیرها رو نشون بده)$/i.test(q)) { openMapWorkspace(); say("مقصد را در کادر نقشه بنویس یا بگو؛ بعد مسیرهای موجود را روی نقشه می‌کشم."); return true; }
     if (/^(?:الی )?(?:نقشه رو باز کن|نقشه داخلی رو باز کن|موقعیت من رو روی نقشه نشون بده)$/i.test(q)) { openMapWorkspace(); if (eliMapPosition) { window.L?.marker([eliMapPosition.lat,eliMapPosition.lon]).addTo(eliMap); } else locateOnMap(true); return true; }
     if (/^(?:الی )?(?:نقشه رو ببند|بستن نقشه|از نقشه خارج شو)$/i.test(q)) { closeMapWorkspace(); say("نقشه بسته شد."); return true; }
+
+    if (/^(?:الی )?(?:تنظیمات ماسک|بخش تنظیمات ماسک) رو (?:باز کن|بیار|نمایش بده)$/i.test(q)) {
+      $("settingsButton")?.click();
+      $("settingsMaskTab")?.click();
+      say("بخش تنظیمات ماسک باز شد.");
+      return true;
+    }
+    if (/^(?:الی )?(?:تنظیمات عمومی|تب عمومی تنظیمات) رو باز کن$/i.test(q)) {
+      $("settingsButton")?.click();
+      $("settingsGeneralTab")?.click();
+      say("تنظیمات عمومی باز شد.");
+      return true;
+    }
     if (/^(?:الی )?(?:حالت ماسک رو فعال کن|حالت ماسک|نمای ماسک رو باز کن)$/i.test(q)) { setMaskMode(true); return true; }
     if (/^(?:الی )?(?:حالت ماسک رو ببند|خروج از حالت ماسک|حالت عادی رو فعال کن)$/i.test(q)) { setMaskMode(false); return true; }
     if (runNativeDeviceCommand(q)) return true;
