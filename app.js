@@ -2406,22 +2406,29 @@
   const multiAngleCount=5;
   // Restore the latest valid measurement for each direction after reload.
   // Raw received signal and delayed-correlation evidence are separate measurements.
+  const multiAngleRepeatCount=3;
+  const multiAngleRepeatResults=Array.from({length:multiAngleCount},()=>[]);
+  const multiAngleRepeatDelayedResults=Array.from({length:multiAngleCount},()=>[]);
   const multiAngleResults=Array(multiAngleCount).fill(null);
   const multiAngleDelayedResults=Array(multiAngleCount).fill(null);
   (Array.isArray(state.echoScans)?state.echoScans:[]).forEach(scan=>{
-    const angle=Number(scan&&scan.angle),index=angle-1;
+    const index=Number(scan&&scan.angle)-1;
     if(!Number.isInteger(index)||index<0||index>=multiAngleCount)return;
-    const raw=Number(scan&&scan.rawSignalMean);
-    const delayed=Number(scan&&scan.angleMean);
-    if(Number.isFinite(raw)&&raw>=0)multiAngleResults[index]=raw;
-    if(Number.isFinite(delayed)&&delayed>=0)multiAngleDelayedResults[index]=delayed;
+    const raw=Number(scan&&scan.rawSignalMean),delayed=Number(scan&&scan.angleMean);
+    if(Number.isFinite(raw)&&raw>=0&&multiAngleRepeatResults[index].length<multiAngleRepeatCount)multiAngleRepeatResults[index].push(raw);
+    if(Number.isFinite(delayed)&&delayed>=0&&multiAngleRepeatDelayedResults[index].length<multiAngleRepeatCount)multiAngleRepeatDelayedResults[index].push(delayed);
   });
-  let multiAngleIndex=multiAngleResults.findIndex(value=>value===null);
+  const averageValues=values=>values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
+  for(let i=0;i<multiAngleCount;i++){
+    multiAngleResults[i]=averageValues(multiAngleRepeatResults[i]);
+    multiAngleDelayedResults[i]=averageValues(multiAngleRepeatDelayedResults[i]);
+  }
+  let multiAngleIndex=multiAngleRepeatResults.findIndex(values=>values.length<multiAngleRepeatCount);
   if(multiAngleIndex<0)multiAngleIndex=multiAngleCount;
   const hasMeasuredValue=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value));
   function updateMultiAngleUI(message){
     const statusNode=$("multiAngleStatus"),resultsNode=$("multiAngleResults");
-    if(statusNode) statusNode.textContent=message||("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را در جای خود نگه دار و یک ثبت پنج‌پالسی بگیر.");
+    if(statusNode) statusNode.textContent=message||("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · تکرار "+((multiAngleRepeatResults[multiAngleIndex]||[]).length+1)+" از "+multiAngleRepeatCount+" · فاصله و ارتفاع گوشی را ثابت نگه دار.");
     if(resultsNode){
       const rawText=multiAngleResults.map((x,i)=>hasMeasuredValue(x)?"جهت "+(i+1)+" RMS: "+Number(x).toFixed(6):null).filter(Boolean);
       const delayedText=multiAngleDelayedResults.map((x,i)=>hasMeasuredValue(x)?"جهت "+(i+1)+" همبستگی تأخیری: "+Number(x).toFixed(5):null).filter(Boolean);
@@ -2444,6 +2451,8 @@
     multiAngleIndex=0;
     multiAngleResults.fill(null);
     multiAngleDelayedResults.fill(null);
+    multiAngleRepeatResults.forEach(values=>values.length=0);
+    multiAngleRepeatDelayedResults.forEach(values=>values.length=0);
     echoReference=null;
     echoAdvancedReference=null;
     // A fresh run starts with a genuinely empty result set; old scans remain only in backups if exported.
@@ -2480,7 +2489,7 @@
     if(multiAngleIndex>=multiAngleCount)return;
     multiAngleIndex++;
     if(multiAngleIndex>=multiAngleCount){finishPartialMultiAngleScan();return;}
-    updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · جهت قبلی رد شد؛ فقط در صورت دسترسی ثبت بگیر یا اسکن را با داده‌های فعلی پایان بده.");
+    updateMultiAngleUI("جهت قبلی رد شد؛ اکنون جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سه تکرار پنج‌پالسی در هر جهت لازم است.");
     $("echoStatus").textContent="جهت فعلی رد شد؛ داده‌ای برای آن ثبت نمی‌شود.";
   }
   $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);
@@ -2566,14 +2575,15 @@
     // survived basic recording-quality checks. This is still not subsurface imaging.
     const eligibleDelayed=multiAngleDelayedResults.map((value,index)=>{
       if(!hasMeasuredValue(value)||Number(value)<=0)return null;
-      const scan=[...(state.echoScans||[])].reverse().find(item=>Number(item.angle)===index+1);
-      if(!scan)return null;
-      const pulses=Array.isArray(scan.pulseDiagnostics)?scan.pulseDiagnostics:[];
-      const diagnostics=Array.isArray(scan.echoMetrics)?scan.echoMetrics:[];
+      const scans=(state.echoScans||[]).filter(item=>Number(item.angle)===index+1);
+      if(!scans.length)return null;
+      const pulses=scans.flatMap(scan=>Array.isArray(scan.pulseDiagnostics)?scan.pulseDiagnostics:[]);
+      const diagnostics=scans.flatMap(scan=>Array.isArray(scan.echoMetrics)?scan.echoMetrics:[]);
       const resolved=diagnostics.filter(item=>item&&item.resolved).length;
       const avgSnr=pulses.length?pulses.reduce((sum,item)=>sum+(Number(item.snrDb)||0),0)/pulses.length:0;
       const stable=pulses.filter(item=>item&&item.motionStable).length;
-      return resolved>=3&&avgSnr>=6&&stable>=3?Number(value):null;
+      const required=Math.max(3,Math.ceil(pulses.length*.6));
+      return resolved>=Math.max(3,Math.ceil(diagnostics.length*.6))&&avgSnr>=6&&stable>=required?Number(value):null;
     });
     const measuredAngles=eligibleDelayed.filter(value=>value!==null);
     const angleMean=measuredAngles.length?measuredAngles.reduce((sum,v)=>sum+v,0)/measuredAngles.length:0;
@@ -2679,10 +2689,10 @@
       const rawDataId="echo-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
       let rawDataSaved=false;
       try {
-        await saveEchoWaveforms(rawDataId,capture.rawWaveforms,{timestamp:scanTimestamp,angle:multiAngleIndex+1,sampleRate:capture.sampleRate,pulseCount:capture.rawWaveforms.length,audioSettings:capture.audioSettings});
+        await saveEchoWaveforms(rawDataId,capture.rawWaveforms,{timestamp:scanTimestamp,angle:multiAngleIndex+1,repeatIndex:multiAngleRepeatResults[multiAngleIndex].length+1,sampleRate:capture.sampleRate,pulseCount:capture.rawWaveforms.length,audioSettings:capture.audioSettings});
         rawDataSaved=true;
       } catch(storageError) { console.warn("ELI raw waveform storage:",storageError); }
-      state.echoScans.push({timestamp:scanTimestamp,angle:multiAngleIndex+1,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
+      state.echoScans.push({timestamp:scanTimestamp,angle:multiAngleIndex+1,repeatIndex:multiAngleRepeatResults[multiAngleIndex].length+1,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
       state.echoScans=state.echoScans.slice(-50);save();
       drawEchoProfile(capture.traces);
       const result=analyzeSingleEcho(capture);
@@ -2690,10 +2700,13 @@
       $("echoMeterFill").style.width=(result.stability===null?0:result.stability)+"%";
       const resolvedCount=(capture.echoMetrics||[]).filter(item=>item&&item.resolved).length;
       $("echoReadout").textContent="ثبت کامل شد: ۵ پالس · شدت خام RMS میانگین "+result.rawMean.toFixed(6)+" · "+stableCount+" پالس با ثبات حرکتی · "+resolvedCount+" بازگشت تأخیریِ کاندیدا. "+(rawDataSaved?"شکل موج خام هر ۵ پالس در حافظه جداگانه ذخیره شد؛":"هشدار: ذخیره شکل موج خام انجام نشد؛")+" ثبات سطح فقط از شدت خام محاسبه می‌شود؛ همبستگی تأخیری شاخصی جداست. هیچ عمق یا جسم داخلی از این اعداد نتیجه نمی‌شود.";
-      multiAngleResults[multiAngleIndex]=result.rawMean;
-      multiAngleDelayedResults[multiAngleIndex]=result.mean;
+      const activeAngle=multiAngleIndex;
+      multiAngleRepeatResults[activeAngle].push(result.rawMean);
+      multiAngleRepeatDelayedResults[activeAngle].push(result.mean);
+      multiAngleResults[activeAngle]=averageValues(multiAngleRepeatResults[activeAngle]);
+      multiAngleDelayedResults[activeAngle]=averageValues(multiAngleRepeatDelayedResults[activeAngle]);
       const savedScan=state.echoScans[state.echoScans.length-1];
-      if(savedScan&&savedScan.angle===multiAngleIndex+1){
+      if(savedScan&&savedScan.angle===activeAngle+1){
         savedScan.rawSignalMean=result.rawMean;
         savedScan.angleMean=result.mean;
         savedScan.stability=result.stability;
@@ -2705,18 +2718,26 @@
       }
       save();
       drawRockSection(result.normalized,result.stability);
-      if(multiAngleIndex<multiAngleCount-1){
-        multiAngleIndex++;
-        $("echoStatus").textContent="جهت ثبت شد؛ گوشی را به جهت بعدی دور سنگ بچرخان.";
-        updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را دست‌نخورده نگه دار؛ گوشی را به سمت بعدی دور سنگ ببر؛ فاصله، ارتفاع و جهت بلندگو/میکروفون را تا حد ممکن ثابت نگه دار.");
+      const repeatsDone=multiAngleRepeatResults[activeAngle].length;
+      if(repeatsDone<multiAngleRepeatCount){
+        const nextRepeat=repeatsDone+1;
+        const message="جهت "+(activeAngle+1)+" ثبت شد؛ تکرار "+repeatsDone+" از "+multiAngleRepeatCount+" کامل شد. همان جهت، فاصله و ارتفاع را حفظ کن و تکرار بعدی را بگیر.";
+        $("echoStatus").textContent=message;
+        updateMultiAngleUI(message);
+      }else if(activeAngle<multiAngleCount-1){
+        multiAngleIndex=activeAngle+1;
+        const message="سه تکرار جهت "+(activeAngle+1)+" کامل شد. اکنون گوشی را به جهت "+(multiAngleIndex+1)+" بچرخان؛ فاصله و ارتفاع را ثابت نگه دار.";
+        $("echoStatus").textContent=message;
+        updateMultiAngleUI(message);
       }else{
         const valid=multiAngleResults.filter(hasMeasuredValue);
         const avg=valid.reduce((x,y)=>x+y,0)/Math.max(1,valid.length);
         const min=valid.length?Math.min(...valid):0,max=valid.length?Math.max(...valid):0;
-        const complete=valid.length===multiAngleCount;
+        const complete=valid.length===multiAngleCount&&multiAngleRepeatResults.every(values=>values.length===multiAngleRepeatCount);
         const message=complete
-          ? "پنج جهت کامل شد. میانگین شدت خام RMS "+avg.toFixed(6)+"؛ دامنه جهت‌ها "+min.toFixed(6)+" تا "+max.toFixed(6)+". همبستگی تأخیری جداگانه نمایش داده می‌شود؛ این داده تصویر داخل سنگ نیست."
-          : "ثبت جهت‌ها پایان یافت: "+valid.length+" از ۵ جهت. نواحی بدون اندازه‌گیری در مدل نامشخص می‌مانند؛ داده‌ای برای آن‌ها حدس زده نمی‌شود.";
+          ? "کالیبراسیون مقایسه‌ای کامل شد: ۵ جهت × ۳ تکرار، هر تکرار شامل ۵ پالس. میانگین شدت خام RMS جهت‌ها "+avg.toFixed(6)+"؛ دامنه جهت‌ها "+min.toFixed(6)+" تا "+max.toFixed(6)+". این داده‌ها فقط تکرارپذیری و تفاوت پاسخ صوتی را می‌سنجند، نه تصویر داخل سنگ."
+          : "ثبت جهت‌ها پایان یافت: "+valid.length+" از ۵ جهت دارای داده. تکرارهای ناقص و جهت‌های ثبت‌نشده در مدل نامشخص می‌مانند.";
+        multiAngleIndex=multiAngleCount;
         $("echoStatus").textContent=message;
         updateMultiAngleUI(message);
       }
@@ -2732,9 +2753,9 @@
     if(latest&&Array.isArray(latest.traces))drawEchoProfile(latest.traces);
   }
   updateMultiAngleUI(multiAngleIndex>=multiAngleCount
-    ?"پنج جهت ثبت‌شده از حافظه بازیابی شد؛ برای آزمایش تازه، اسکن را بازنشانی کن."
+    ?"نتایج کالیبراسیون چندجهته از حافظه بازیابی شد؛ هر جهت با حداکثر سه تکرار مستقل ثبت شده است."
     :multiAngleResults.some(hasMeasuredValue)
-      ?"نتایج قبلی بازیابی شد؛ ادامه از جهت "+(multiAngleIndex+1)+" از ۵."
+      ?"نتایج قبلی بازیابی شد؛ ادامه از جهت "+(multiAngleIndex+1)+" از ۵، تکرار "+((multiAngleRepeatResults[multiAngleIndex]||[]).length+1)+" از ۳."
       :undefined);
   initRockControls();
   applyHiddenButtons();
