@@ -472,6 +472,7 @@
     setAvatarEmotion("الی آماده است");
   }
   function closeAvatar() {
+    document.documentElement.classList.remove("eli-mask-mode");
     $("eliAvatarPanel")?.classList.add("hidden");
     $("eliAvatarPanel")?.classList.remove("avatar-floating");
     state.avatarEnabled = false; save();
