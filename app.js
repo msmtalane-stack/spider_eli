@@ -1414,7 +1414,7 @@
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:آواتار|چهره الی|نمایش الی)$/i, id: "openAvatar", label: "آواتار الی" }
     ];
     if (/^(?:الی )?(?:راهنما|چه کارهایی بلدی|فرمان ها|فرمان های صوتی)$/i.test(q)) {
-      say("فرمان‌های فارسی از متن و گفتار با یک شیوه یکسان پردازش می‌شوند؛ حروف عربی و فارسی، نیم‌فاصله و ارقام فارسی/عربی همسان‌سازی می‌شوند. فرمان‌های مستقیم: نقشه محیط، ثبت نقطه محیطی، گزارش نقشه محیط، بررسی تهدید: شرح وضعیت، گزارش تهدیدها، بازکردن نگهبان امنیتی، مأموریت بساز، راستی‌آزمایی موفق یا ناموفق، گام بعدی مأموریت، تنظیمات، اتصالات، وای‌فای، بلوتوث، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، نقشه، موقعیت فعلی، ذخیره یا خواندن موقعیت، کوتاه‌ترین یا سریع‌ترین مسیر با تأیید ارسال مختصات به سرویس نقشه، نمایش مسیر خودرو روی نقشه، وضعیت و دقت GPS، جهت و سرعت حرکت، اشتراک‌گذاری موقعیت با تأیید، شروع یا توقف ردیابی، روشن یا خاموش‌کردن دوربین، تحلیل زنده و بازگشت. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
+      say("فرمان‌های فارسی از متن و گفتار با یک شیوه یکسان پردازش می‌شوند؛ حروف عربی و فارسی، نیم‌فاصله و ارقام فارسی/عربی همسان‌سازی می‌شوند. فرمان‌های مستقیم: نقشه محیط، ثبت نقطه محیطی، گزارش نقشه محیط، بررسی تهدید: شرح وضعیت، گزارش تهدیدها، بازکردن نگهبان امنیتی، مأموریت بساز، راستی‌آزمایی موفق یا ناموفق، گام بعدی مأموریت، تنظیمات، اتصالات، وای‌فای، بلوتوث، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، نقشه، موقعیت فعلی، ذخیره یا خواندن موقعیت، کوتاه‌ترین یا سریع‌ترین مسیر با تأیید ارسال مختصات به سرویس نقشه، نمایش مسیر خودرو روی نقشه، وضعیت و دقت GPS، جهت و سرعت حرکت، هشدار انحراف از مسیر و محاسبه دوباره مسیر با تأیید، اشتراک‌گذاری موقعیت با تأیید، شروع یا توقف ردیابی، روشن یا خاموش‌کردن دوربین، تحلیل زنده و بازگشت. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
       return true;
     }
     if (/^(?:الی )?(?:وای ?فای|وایرلس)(?: رو)? (?:باز کن|وصل کن|شبکه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به وای ?فای وصل شو$/i.test(q)) {
@@ -2352,6 +2352,7 @@
   }
   let eliMap = null, eliMapUserMarker = null, eliMapRouteLayers = [], eliMapPosition = null, leafletPromise = null;
   let eliGpsWatchId = null, eliGpsLastPosition = null;
+  let eliGpsActiveRoute = null, eliGpsOffRouteCount = 0, eliGpsLastDeviationNoticeAt = 0;
   let eliWorkflowRunning = false;
   function loadLeaflet() {
     if (window.L) return Promise.resolve(window.L);
@@ -2428,6 +2429,25 @@
       );
     });
   }
+  function monitorEliRouteDeviation(position) {
+    if (!eliGpsActiveRoute || !Array.isArray(eliGpsActiveRoute.coordinates)) return;
+    if (position.accuracy > 40 || !window.ELIGPSNavigation.isFresh(position, 15000)) return;
+    const assessment = window.ELIGPSNavigation.assessRouteDeviation(position, eliGpsActiveRoute.coordinates, 60);
+    if (!assessment.offRoute) {
+      eliGpsOffRouteCount = 0;
+      return;
+    }
+    eliGpsOffRouteCount++;
+    if (eliGpsOffRouteCount < 2 || Date.now() - eliGpsLastDeviationNoticeAt < 45000) return;
+    eliGpsLastDeviationNoticeAt = Date.now();
+    eliGpsOffRouteCount = 0;
+    window.ELICapabilities?.setState("location.gps", "off_route", {
+      available: true, deviationMeters: Math.round(assessment.distanceMeters),
+      thresholdMeters: Math.round(assessment.thresholdMeters)
+    });
+    say("به نظر می‌رسد از مسیر پیشنهادی فاصله گرفته‌ای؛ فاصله از خط مسیر حدود " +
+      Math.round(assessment.distanceMeters) + " متر است. اگر می‌خواهی مسیر تازه محاسبه شود، بگو «مسیر را دوباره محاسبه کن». برای حفظ حریم خصوصی، محاسبه دوباره فقط پس از تأیید تو انجام می‌شود.", false);
+  }
   function startEliGpsTracking() {
     if (!navigator.geolocation) throw new Error("مکان‌یابی در این دستگاه پشتیبانی نمی‌شود.");
     if (eliGpsWatchId !== null) return { tracking: true, alreadyActive: true };
@@ -2440,6 +2460,7 @@
         return;
       }
       eliMapPosition = { lat: eliGpsLastPosition.latitude, lon: eliGpsLastPosition.longitude };
+      monitorEliRouteDeviation(eliGpsLastPosition);
       if (eliMap && window.L) {
         if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
         eliMapUserMarker = window.L.marker([eliMapPosition.lat, eliMapPosition.lon]).addTo(eliMap).bindPopup("موقعیت فعلی گوشی");
@@ -2635,6 +2656,12 @@
       const fastest = routes.reduce((best, item) => item.duration < best.duration ? item : best, routes[0]);
       const selected = preference === "shortest" ? shortest : fastest;
       const other = preference === "shortest" ? fastest : shortest;
+      eliGpsActiveRoute = {
+        destination: place, preference,
+        coordinates: selected.geometry && Array.isArray(selected.geometry.coordinates) ? selected.geometry.coordinates : []
+      };
+      eliGpsOffRouteCount = 0;
+      eliGpsLastDeviationNoticeAt = 0;
       const km = (selected.distance / 1000).toFixed(1);
       const mins = Math.max(1, Math.round(selected.duration / 60));
       const otherKm = (other.distance / 1000).toFixed(1);
@@ -2660,7 +2687,8 @@
         " در جهت " + window.ELIGPSNavigation.compassDirection(directBearing) + "." +
         (eliGpsLastPosition.accuracy > 50 ? " هشدار: دقت GPS حدود " + Math.round(eliGpsLastPosition.accuracy) + " متر است." : "") +
         (instructions.length ? " راهنمای مسیر: " + instructions.join("؛ ") : "") +
-        " این مسیر برای خودرو محاسبه شده؛ برآورد بر اساس داده سرویس مسیریابی است و ترافیک زنده را تضمین نمی‌کند.";
+        " این مسیر برای خودرو محاسبه شده؛ برآورد بر اساس داده سرویس مسیریابی است و ترافیک زنده را تضمین نمی‌کند." +
+        " برای هشدار انحراف از مسیر، ردیابی موقعیت را در زمان بازبودن ELI روشن کن.";
       say(spoken);
       if (showMap) {
         const colors = ["#32c8ff","#f6b94a","#8c79ff"];
