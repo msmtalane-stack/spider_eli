@@ -7,6 +7,7 @@ on:
       - 'app.js'
       - 'eli-task-memory.js'
       - 'eli-environment-map.js'
+      - 'eli-guardian.js'
       - 'eli-network.js'
       - 'eli-intelligence.js'
       - 'eli-capabilities.js'
@@ -47,6 +48,7 @@ jobs:
           node --check app.js
           node --check eli-task-memory.js
           node --check eli-environment-map.js
+          node --check eli-guardian.js
           node --check eli-network.js
           node --check eli-intelligence.js
           node --check eli-capabilities.js
