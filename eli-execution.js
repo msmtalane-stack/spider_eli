@@ -8,7 +8,7 @@
   const pending=new Map(),TTL=60000;
   const METHODS={
     "camera.live":["start","stop","startAnalysis","stopAnalysis","capture"],
-    "location.gps":["getCurrentPosition","startTracking","stopTracking"],
+    "location.gps":["getCurrentPosition"],
     "echo.acoustic":["startCamera","stopCamera","runStage"],
     "connectivity.wifi":["getStatus","openSettings"],
     "connectivity.bluetooth":["getStatus","getPairedDevices","openSettings"],
