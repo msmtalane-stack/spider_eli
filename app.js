@@ -3508,7 +3508,7 @@
           +(delayedText.length?" || "+delayedText.join(" | "):"")
           +(qualityText.length?" || "+qualityText.join(" | "):"")
         : "هنوز اسکن چندجهته‌ای ثبت نشده است.";
-      const directionReport=window.ELIEEchoCalibration?.summarizeDirections(currentEchoScans());
+      const directionReport=window.ELIEEchoCalibration?.summarizeDirections(currentEchoScans().filter(scan=>scan.directionAccepted!==false));
       if(directionReport){
         resultsNode.textContent+="\n\nبررسی وضعیت نسبی گوشی (تخمینی):\n"+directionReport.lines.join("\n")
           +(directionReport.duplicates.length?"\nهشدار: جهت‌های "+directionReport.duplicates.join("، ")+" از نظر وضعیت گوشی به جهت مرجع نزدیک‌اند؛ چرخش فیزیکی را دوباره بررسی کن.":"")+"\n"+directionReport.note;
@@ -3520,7 +3520,7 @@
     const scans=(Array.isArray(state.echoScans)?state.echoScans:[]).filter(scan=>scan&&scan.sessionId===sessionId);
     if(!scans.length){host.textContent="هنوز جهتی در این آزمایش ثبت نشده است.";return;}
     const byAngle=new Map();
-    scans.forEach(scan=>{const angle=Number(scan.angle);if(Number.isInteger(angle)&&angle>=1&&angle<=5)byAngle.set(angle,scan);});
+    scans.forEach(scan=>{if(scan.directionAccepted===false)return;const angle=Number(scan.angle);if(Number.isInteger(angle)&&angle>=1&&angle<=5)byAngle.set(angle,scan);});
     let validDirections=0,redoDirections=0,warningPulses=0;
     const lines=[];
     for(let angle=1;angle<=5;angle++){
@@ -3886,14 +3886,15 @@
     return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings,pulseQuality,usable:qualityUsable};
   }
   function findDuplicateEchoDirection(orientation){
-    if(!orientation||!Number.isFinite(Number(orientation.alpha)))return null;
+    const valid=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value));
+    if(!orientation||!valid(orientation.alpha))return null;
     const wrap=value=>((value+180)%360+360)%360-180;
-    const prior=currentEchoScans().filter(scan=>scan&&scan.directionAccepted!==false&&scan.orientation&&Number.isFinite(Number(scan.orientation.alpha)));
+    const prior=currentEchoScans().filter(scan=>scan&&scan.directionAccepted!==false&&scan.orientation&&valid(scan.orientation.alpha));
     for(const scan of prior){
       const old=scan.orientation;
       const yaw=Math.abs(wrap(Number(orientation.alpha)-Number(old.alpha)));
-      const beta=Number.isFinite(Number(orientation.beta))&&Number.isFinite(Number(old.beta))?Math.abs(wrap(Number(orientation.beta)-Number(old.beta))):null;
-      const gamma=Number.isFinite(Number(orientation.gamma))&&Number.isFinite(Number(old.gamma))?Math.abs(wrap(Number(orientation.gamma)-Number(old.gamma))):null;
+      const beta=valid(orientation.beta)&&valid(old.beta)?Math.abs(wrap(Number(orientation.beta)-Number(old.beta))):null;
+      const gamma=valid(orientation.gamma)&&valid(old.gamma)?Math.abs(wrap(Number(orientation.gamma)-Number(old.gamma))):null;
       if(yaw<12&&(beta===null||beta<15)&&(gamma===null||gamma<15))return Number(scan.angle)||null;
     }
     return null;
