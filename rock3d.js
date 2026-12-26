@@ -23,21 +23,14 @@ const L={p:gl.getAttribLocation(program,"aPosition"),n:gl.getAttribLocation(prog
 let photoTexture=null,hasPhoto=false;
 function setPhoto(src){const img=new Image();img.onload=()=>{if(!photoTexture)photoTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,photoTexture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);hasPhoto=true;render(vals,stability,yaw,pitch,zoom);};img.onerror=()=>{const f=document.getElementById("rock3dFallback");if(f){f.hidden=false;f.textContent="خواندن عکس ناموفق بود؛ یک عکس JPG یا PNG انتخاب کن.";} };img.src=src;}
 function mesh(kind,phi0,phi1,lat=52,lon=84){
- const p=[],n=[],uv=[],sig=[],ix=[];
- for(let y=0;y<=lat;y++){const th=Math.PI*y/lat;for(let x=0;x<=lon;x++){
-  const ph=phi0+(phi1-phi0)*x/lon;
-  const wave=1+0.018*Math.sin(3*ph+0.7)*Math.sin(4*th)+0.010*Math.sin(7*ph-1.1)*Math.cos(5*th)+0.006*Math.sin(13*ph+2*th);
-  const r=wave*(1+0.004*Math.sin(21*ph+9*th));
-  const xx=Math.sin(th)*Math.cos(ph)*r, yy=Math.cos(th)*r, zz=Math.sin(th)*Math.sin(ph)*r;
-  p.push(xx,yy,zz);n.push(xx,yy,zz);uv.push(x/lon,1-y/lat);sig.push(0);
- }}
- for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){const a=y*(lon+1)+x,b=a+lon+1;ix.push(a,a+1,b,b,a+1,b+1);}
- const pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(p),gl.STATIC_DRAW);
- const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(n),gl.STATIC_DRAW);
- const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);
- const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv),gl.STATIC_DRAW);
- const sb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sig),gl.DYNAMIC_DRAW);
- return{pb,nb,ub,sb,ib,count:ix.length,lat,lon,phi0,phi1};
+  if(!window.ELIEchoGeometry)throw new Error("هندسه سه‌بعدی پژواک بارگیری نشده است.");
+  const data=window.ELIEchoGeometry.generate(kind,phi0,phi1,lat,lon);
+  const pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,data.positions,gl.STATIC_DRAW);
+  const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,data.normals,gl.STATIC_DRAW);
+  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data.indices,gl.STATIC_DRAW);
+  const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,data.uv,gl.STATIC_DRAW);
+  const sb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data.positions.length/3),gl.DYNAMIC_DRAW);
+  return{pb,nb,ub,sb,ib,count:data.indices.length,lat,lon,phi0,phi1,kind};
 }
 const start=0,end=Math.PI*2;
 const shell=mesh(0,start,end), halfShell=mesh(0,start,Math.PI), plainShell=mesh(0,start,end), cavityMesh=mesh(7,0,Math.PI*2,36,52), innerObjectMesh=mesh(8,0,Math.PI*2,36,52), strata=[mesh(1,start,end),mesh(2,start,end),mesh(3,start,end),mesh(4,start,end)];
