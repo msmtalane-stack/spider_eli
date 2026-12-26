@@ -51,6 +51,8 @@
           <section class="vision-controls" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
             <button id="voiceRecordStart" type="button" class="secondary-button">🎙 ضبط ویس</button>
             <button id="voiceRecordStop" type="button" class="secondary-button" hidden>■ توقف و ذخیره ویس</button>
+            <small id="voiceRecordingStatus" class="voice-recording-status" role="status" aria-live="polite" hidden></small>
+            <small class="voice-recording-privacy">ضبط فقط با فرمان صریح تو و پس از اجازه میکروفون شروع می‌شود؛ صدا برای سرور ارسال نمی‌شود.</small>
             <button id="targetSelectButton" type="button" class="secondary-button">انتخاب سوژه برای ردیابی</button>
             <button id="trackingStopButton" type="button" class="secondary-button">توقف ردیابی</button>
             <small>برای انتخاب سوژه، روی تصویر کادر بکش؛ سپس فرمان «دنبالش کن» را بگو.</small>
@@ -396,6 +398,6 @@
   <script src="./rock3d.js?v=20261225-three-stone-restore-v14"></script>
   <script src="./eli3d.js?v=20261217-3"></script>
   <script src="./eli-capabilities.js?v=20261226-1"></script>
-  <script src="./app.js?v=20261226-situation-map-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261226-voice-recorder-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
