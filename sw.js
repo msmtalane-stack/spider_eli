@@ -1,4 +1,4 @@
-const CACHE = "eli-audit-cache-20261227-guardian-map-v5";
+const CACHE = "eli-audit-cache-20261227-mission-memory-v6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -12,7 +12,7 @@ const ASSETS = [
   "./eli-environment-map.js?v=20261226-environment-map-v1",
   "./eli-guardian.js?v=20261226-guardian-v1",
   "./eli-execution.js?v=20261226-execution-v1",
-  "./eli-mission-orchestrator.js?v=20261227-mission-recovery-v2",
+  "./eli-mission-orchestrator.js?v=20261227-mission-memory-sync-v3",
   "./eli-mission-planner.js?v=20261226-planner-v1",
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
   "./app.js?v=20261227-guardian-map-v3",
