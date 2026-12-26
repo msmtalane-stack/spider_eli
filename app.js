@@ -3255,6 +3255,25 @@
       setTimeout(()=>finish(false),timeoutMs+100);
     });
   }
+  async function captureEchoOrientation(){
+    if(typeof DeviceOrientationEvent==="undefined")return null;
+    return new Promise(resolve=>{
+      let settled=false;
+      const finish=value=>{
+        if(settled)return;settled=true;
+        window.removeEventListener("deviceorientation",listener);
+        resolve(value);
+      };
+      const listener=event=>{
+        const finite=value=>Number.isFinite(Number(value))?Number(value):null;
+        const alpha=finite(event.alpha),beta=finite(event.beta),gamma=finite(event.gamma);
+        if(alpha===null&&beta===null&&gamma===null)return;
+        finish({alpha,beta,gamma,absolute:event.absolute===true,screenAngle:Number(screen.orientation?.angle)||0,capturedAt:new Date().toISOString()});
+      };
+      window.addEventListener("deviceorientation",listener,{once:false,passive:true});
+      setTimeout(()=>finish(null),450);
+    });
+  }
   async function captureEchoLevel(){
     if(!navigator.mediaDevices?.getUserMedia) throw new Error("دسترسی میکروفون پشتیبانی نمی‌شود.");
     if(!echoContext) echoContext=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
@@ -3417,7 +3436,9 @@
         if(!scan||!Array.isArray(scan.pulseDiagnostics))return null;
         const pulses=scan.pulseDiagnostics,needsReview=pulses.filter(item=>item.quality!=="دریافت قابل‌قبول؛ فقط کیفیت ضبط").length;
         const avgSnr=pulses.length?pulses.reduce((sum,item)=>sum+(Number(item.snrDb)||0),0)/pulses.length:0;
-        return "جهت "+(i+1)+" کیفیت ضبط: "+(needsReview?needsReview+" پالس نیازمند بررسی":"قابل‌قبول")+" · SNR "+avgSnr.toFixed(1)+" dB · اشباع "+(Number(scan.clipRate||0)*100).toFixed(2)+"٪";
+        const orient=scan.orientation;
+        const orientText=orient&&Number.isFinite(orient.alpha)?" · زاویه نسبی α/β/γ: "+[orient.alpha,orient.beta,orient.gamma].map(v=>v===null?"—":Number(v).toFixed(0)+"°").join("/")+(orient.absolute?" (absolute)":" (relative)"):" · حسگر جهت گزارش نشد";
+        return "جهت "+(i+1)+" کیفیت ضبط: "+(needsReview?needsReview+" پالس نیازمند بررسی":"قابل‌قبول")+" · SNR "+avgSnr.toFixed(1)+" dB · اشباع "+(Number(scan.clipRate||0)*100).toFixed(2)+"٪"+orientText;
       }).filter(Boolean);
       resultsNode.textContent=rawText.length||delayedText.length||qualityText.length
         ? (rawText.length?"شدت سیگنال دریافتی · "+rawText.join(" | "):"شدت خام برای این جهت‌ها ذخیره نشده است.")
@@ -3693,16 +3714,17 @@
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
       const motionReady=await prepareMotionSensor();
       if(motionReady)$("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
+      const orientation=await captureEchoOrientation();
       const capture=await captureEchoLevel();
       if(!Array.isArray(state.echoScans))state.echoScans=[];
       const scanTimestamp=new Date().toISOString();
       const rawDataId="echo-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
       let rawDataSaved=false;
       try {
-        await saveEchoWaveforms(rawDataId,capture.rawWaveforms,{timestamp:scanTimestamp,angle:multiAngleIndex+1,sampleRate:capture.sampleRate,pulseCount:capture.rawWaveforms.length,audioSettings:capture.audioSettings});
+        await saveEchoWaveforms(rawDataId,capture.rawWaveforms,{timestamp:scanTimestamp,angle:multiAngleIndex+1,sampleRate:capture.sampleRate,pulseCount:capture.rawWaveforms.length,audioSettings:capture.audioSettings,orientation});
         rawDataSaved=true;
       } catch(storageError) { console.warn("ELI raw waveform storage:",storageError); }
-      state.echoScans.push({timestamp:scanTimestamp,sessionId:activeEchoSessionId,angle:multiAngleIndex+1,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
+      state.echoScans.push({timestamp:scanTimestamp,sessionId:activeEchoSessionId,angle:multiAngleIndex+1,orientation,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
       state.echoScans=state.echoScans.slice(-50);save();
       drawEchoProfile(capture.traces);
       const result=analyzeSingleEcho(capture);
