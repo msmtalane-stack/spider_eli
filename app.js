@@ -853,6 +853,7 @@
     const unavailable = () => say("این فرمان به نسخه اندروید به‌روز ELI نیاز دارد؛ نسخه وب امکان کنترل مستقیم گوشی را ندارد.", false);
     if (/^(?:الی )?(?:شبکه های وای ?فای|شبکه های وایفای) رو (?:اسکن کن|پیدا کن)$/i.test(q)) { scanWifiNetworks(); return true; }
     if (/^(?:الی )?(?:دستگاه های بلوتوث اطراف|دستگاه های اطراف بلوتوث) رو (?:پیدا کن|جستجو کن|اسکن کن)$/i.test(q)) { discoverBluetoothDevices(); return true; }
+    if (/^(?:الی )?جستجوی بلوتوث رو (?:متوقف کن|قطع کن)$/i.test(q)) { stopBluetoothDiscovery(); return true; }
     if (/^(?:الی )?دستگاه های جفت شده رو (?:نشون بده|نمایش بده)$/i.test(q)) { loadPairedBluetooth(); return true; }
     if (/^(?:الی )?(?:بخش اتصالات|اتصالات گوشی) رو (?:باز کن|نشون بده)$/i.test(q)) {
       $("connectivityWorkspace")?.classList.remove("hidden");
@@ -1563,6 +1564,7 @@
       const result = await plugin.discoverBluetoothDevices();
       const devices = Array.isArray(result.devices) ? result.devices : [];
       renderConnectivityRows(output, devices, "bluetooth");
+      if (result.cancelled) { say("جست‌وجوی بلوتوث متوقف شد؛ " + devices.length + " دستگاه تا این لحظه پیدا شده بود."); return; }
       say(devices.length ? devices.length + " دستگاه بلوتوث اطراف پیدا شد. برای جفت‌سازی، تنظیمات رسمی اندروید را باز کن." : "دستگاه بلوتوث قابل کشفی پیدا نشد.", !!devices.length);
     } catch (error) {
       output.textContent = "جست‌وجو انجام نشد: " + (error.message || "مجوزها و روشن‌بودن بلوتوث را بررسی کن.");
@@ -1571,6 +1573,21 @@
   }
   $("scanWifiNetworks")?.addEventListener("click", scanWifiNetworks);
   $("discoverBluetoothDevices")?.addEventListener("click", discoverBluetoothDevices);
+  async function stopBluetoothDiscovery() {
+    const output = $("nearbyBluetoothList"), plugin = connectivityPlugin();
+    if (!plugin || typeof plugin.stopBluetoothDiscovery !== "function") {
+      say("توقف جست‌وجو به نسخه اندروید جدید ELI نیاز دارد.", false);
+      return;
+    }
+    try {
+      const result = await plugin.stopBluetoothDiscovery();
+      if (result.stopped && output) output.insertAdjacentText("afterbegin", "جست‌وجو متوقف شد. ");
+      say(result.stopped ? "جست‌وجوی بلوتوث متوقف شد." : "جست‌وجوی فعالی برای توقف وجود نداشت.");
+    } catch (error) {
+      say("توقف جست‌وجو ناموفق بود: " + (error.message || "خطای اندروید"), false);
+    }
+  }
+  $("stopBluetoothDiscovery")?.addEventListener("click", stopBluetoothDiscovery);
   function runDeviceTouch(method, args = {}, success = "فرمان به گوشی ارسال شد.") {
     const plugin = nativeDevicePlugin();
     if (!plugin || typeof plugin[method] !== "function") { say("برای کنترل مستقیم گوشی، نسخه اندروید جدید ELI لازم است.", false); return; }
