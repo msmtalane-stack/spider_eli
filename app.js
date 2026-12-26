@@ -702,9 +702,43 @@
     say("دکمه «" + name + "» را مخفی کردم. هر وقت خواستی می‌توانم برگردانمش.");
     return true;
   }
+  function nativeDevicePlugin() { return window.Capacitor?.Plugins?.EliDeviceControl || null; }
+  function runNativeDeviceCommand(q) {
+    const plugin = nativeDevicePlugin();
+    const digits = value => String(value).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+    const run = (promise, success) => Promise.resolve(promise).then(result => say(result?.message || success)).catch(error => say("اجرای فرمان ناموفق بود: " + (error?.message || "خطای اندروید"), false));
+    const unavailable = () => say("این فرمان به نسخه اندروید به‌روز ELI نیاز دارد؛ نسخه وب امکان کنترل مستقیم گوشی را ندارد.", false);
+    const media = q.match(/^(?:الی )?(?:آهنگ|موسیقی) (?:رو )?(پخش کن|ادامه بده|متوقف کن|مکث کن|بعدی|قبلی)$/i);
+    if (media) {
+      if (!plugin) { unavailable(); return true; }
+      const word=media[1], action=/بعدی/.test(word)?"next":/قبلی/.test(word)?"previous":/متوقف|مکث/.test(word)?"pause":"play";
+      run(plugin.media({action}), action==="play"?"فرمان پخش به برنامه موسیقی ارسال شد.":action==="pause"?"فرمان توقف پخش ارسال شد.":"فرمان تغییر آهنگ ارسال شد.");
+      return true;
+    }
+    if (/^(?:الی )?(?:آهنگ پخش کن|موسیقی رو باز کن|برنامه موسیقی رو باز کن)$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      run(plugin.openApp({name:"موسیقی"}), "برنامه موسیقی باز شد.");
+      return true;
+    }
+    const volume=q.match(/^(?:الی )?(?:صدای گوشی|صدا)(?: رو)? (کم کن|زیاد کن|بی صدا کن|از بی صدا دربیار)$/i);
+    if(volume){if(!plugin){unavailable();return true;}const dir=/زیاد/.test(volume[1])?"up":/بی صدا کن/.test(volume[1])?"mute":/در بی/.test(volume[1])?"unmute":"down";run(plugin.adjustVolume({direction:dir}),"صدای رسانه تنظیم شد.");return true;}
+    const setting=q.match(/^(?:الی )?(?:تنظیمات )?(نمایشگر|صفحه نمایش|صدا|وای ?فای|بلوتوث|برنامه ها|موقعیت مکانی|باتری|گوشی) (?:رو )?(?:باز کن|برو)$/i);
+    if(setting){if(!plugin){unavailable();return true;}const map={"نمایشگر":"display","صفحه نمایش":"display","صدا":"sound","وای فای":"wifi","وایفای":"wifi","بلوتوث":"bluetooth","برنامه ها":"apps","موقعیت مکانی":"location","باتری":"battery","گوشی":"general"};run(plugin.openSettings({section:map[setting[1]]||"general"}),"بخش تنظیمات گوشی باز شد.");return true;}
+    const brightness=q.match(/^(?:الی )?روشنایی(?: صفحه)? رو روی ([۰-۹0-9]{1,3}) درصد بذار$/i);
+    if(brightness){if(!plugin){unavailable();return true;}const percent=Number(digits(brightness[1]));if(percent<1||percent>100){say("درصد روشنایی باید بین ۱ تا ۱۰۰ باشد.");return true;}run(plugin.setBrightness({percent}),"درخواست تنظیم روشنایی ارسال شد؛ اگر مجوز ویژه خواسته شد آن را در تنظیمات اندروید فعال کن.");return true;}
+    const contact=q.match(/^(?:الی )?مخاطب جدید بساز اسم (.+?) شماره ([+۰-۹٠-٩0-9 -]{7,})$/i);
+    if(contact){if(!plugin){unavailable();return true;}const phone=digits(contact[2]).replace(/[ -]/g,"");run(plugin.createContact({name:contact[1].trim(),phone}),"فرم ساخت مخاطب باز شد؛ ذخیره نهایی را در صفحه مخاطبین تأیید کن.");return true;}
+    const reminder=q.match(/^(?:الی )?یادآور (.+?) ساعت ([۰-۹0-9]{1,2}):([۰-۹0-9]{2}) بساز$/i);
+    if(reminder){if(!plugin){unavailable();return true;}const hour=Number(digits(reminder[2])),minute=Number(digits(reminder[3]));if(hour>23||minute>59){say("زمان یادآور معتبر نیست.");return true;}run(plugin.createReminder({title:reminder[1].trim(),hour,minute}),"فرم تنظیم زنگ یا یادآور باز شد؛ ثبت نهایی را تأیید کن.");return true;}
+    if(/^(?:الی )?(?:تنظیمات دسترس پذیری|دسترسی کامل گوشی) رو باز کن$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.openAccessibilitySettings(),"تنظیمات دسترس‌پذیری باز شد؛ سرویس ELI را فقط در صورت تمایل فعال کن.");return true;}
+    const tap=q.match(/^(?:الی )?(?:روی متن|دکمه) (.+?) (?:بزن|کلیک کن)$/i);
+    if(tap){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"clickText",text:tap[1]}),"درخواست لمس متن به سرویس دسترس‌پذیری ارسال شد.");return true;}
+    if(/^(?:الی )?برگرد به صفحه قبل$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"back"}),"فرمان بازگشت ارسال شد.");return true;}
+    return false;
+  }
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
-    // Natural-language navigation across all ELI workspaces (not limited to ECHO).
+    if (runNativeDeviceCommand(q)) return true;\n    // Natural-language navigation across all ELI workspaces (not limited to ECHO).
     const navigation = [
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اتصالات|بخش اتصالات|اتصالات گوشی)$/i, id: "openConnectivityWorkspace", label: "اتصالات گوشی" },
