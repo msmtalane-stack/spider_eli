@@ -90,3 +90,13 @@ test("echo calibration rejects weak captures and accepts three usable pulses", (
   assert.equal(accepted.acceptedCount, 5);
   assert.equal(calibration.summarize({ pulseDiagnostics: good, angle: 1, sampleRate: 48000 })?.count, 5);
 });
+
+test("Android manifest patch declares modern and legacy Bluetooth permissions", () => {
+  const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
+  assert.match(patch, /android\.permission\.BLUETOOTH_CONNECT/);
+  assert.match(patch, /android\.permission\.BLUETOOTH'.*maxSdkVersion: 30/);
+  assert.match(patch, /android\.permission\.BLUETOOTH_ADMIN'.*maxSdkVersion: 30/);
+  assert.match(patch, /const declaration = .*\\\\n/);
+  const activity = fs.readFileSync("native/android/com/msm/eli/MainActivity.java", "utf8");
+  assert.match(activity, /registerPlugin\(EliConnectivityPlugin\.class\)/);
+});
