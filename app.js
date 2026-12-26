@@ -860,6 +860,54 @@
       });
       return true;
     }
+    const saveAndRouteMatch = q.match(/^(?:الی )?(?:موقعیتم|لوکیشنم|موقعیت فعلی) رو ذخیره کن و مسیر (?:به|تا) (.+?) رو (?:پیدا کن|نشون بده)$/i);
+    if (saveAndRouteMatch) {
+      const destination = saveAndRouteMatch[1].trim();
+      runEliWorkflow("ذخیره موقعیت و پیدا کردن مسیر", [
+        { label: "دریافت موقعیت فعلی", run: async () => {
+          const position = await getEliGpsPosition({ maximumAge: 0, timeout: 25000 });
+          return position;
+        }},
+        { label: "ذخیره موقعیت روی گوشی", run: async () => {
+          if (!eliGpsLastPosition) throw new Error("موقعیت دریافت نشده است.");
+          saveEliLocation(eliGpsLastPosition, "موقعیت فعلی");
+          eliMapPosition = { lat: eliGpsLastPosition.latitude, lon: eliGpsLastPosition.longitude };
+        }},
+        { label: "بازکردن نقشه و محاسبه مسیر", run: async () => {
+          const ready = await openMapWorkspace();
+          if (!ready) throw new Error("نقشه باز نشد؛ اتصال اینترنت را بررسی کن.");
+          if (!window.L) throw new Error("کتابخانه نقشه در دسترس نیست.");
+          if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
+          eliMapUserMarker = window.L.marker([eliMapPosition.lat, eliMapPosition.lon]).addTo(eliMap).bindPopup("موقعیت ذخیره‌شده");
+          eliMap.setView([eliMapPosition.lat, eliMapPosition.lon], 14);
+          const before = $("eliMapStatus")?.textContent || "";
+          await routeToDestination(destination);
+          const after = $("eliMapStatus")?.textContent || "";
+          if (!after || after === before || /ناموفق|پیدا نشد|در دسترس نیست|فعال کن/.test(after)) {
+            throw new Error(after || "محاسبه مسیر تأیید نشد.");
+          }
+        }}
+      ]);
+      return true;
+    }
+    if (/^(?:الی )?(?:موقعیتم|لوکیشنم|موقعیت فعلی) رو ذخیره کن و نقشه رو باز کن$/i.test(q)) {
+      runEliWorkflow("ذخیره موقعیت و نمایش روی نقشه", [
+        { label: "دریافت موقعیت فعلی", run: async () => getEliGpsPosition({ maximumAge: 0, timeout: 25000 }) },
+        { label: "ذخیره محلی", run: async () => {
+          if (!eliGpsLastPosition) throw new Error("موقعیت دریافت نشده است.");
+          saveEliLocation(eliGpsLastPosition, "موقعیت فعلی");
+          eliMapPosition = { lat: eliGpsLastPosition.latitude, lon: eliGpsLastPosition.longitude };
+        }},
+        { label: "نمایش موقعیت روی نقشه", run: async () => {
+          const ready = await openMapWorkspace();
+          if (!ready || !window.L) throw new Error("نقشه در دسترس نیست.");
+          if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
+          eliMapUserMarker = window.L.marker([eliMapPosition.lat, eliMapPosition.lon]).addTo(eliMap).bindPopup("موقعیت ذخیره‌شده").openPopup();
+          eliMap.setView([eliMapPosition.lat, eliMapPosition.lon], 16);
+        }}
+      ]);
+      return true;
+    }
     const mentionsLocation = /لوکیشن|موقعیت/i.test(q);
     const locationShareRequest = mentionsLocation && /بفرست|ارسال کن/i.test(q);
     const locationSaveRequest = mentionsLocation && /سیو کن|ذخیره کن/i.test(q);
@@ -1530,6 +1578,7 @@
   }
   let eliMap = null, eliMapUserMarker = null, eliMapRouteLayers = [], eliMapPosition = null, leafletPromise = null;
   let eliGpsWatchId = null, eliGpsLastPosition = null;
+  let eliWorkflowRunning = false;
   function loadLeaflet() {
     if (window.L) return Promise.resolve(window.L);
     if (leafletPromise) return leafletPromise;
@@ -1655,6 +1704,31 @@
     state.savedLocations = state.savedLocations.slice(0, 50);
     save();
     return item;
+  }
+  async function runEliWorkflow(label, steps) {
+    if (eliWorkflowRunning) { say("یک عملیات چندمرحله‌ای دیگر در حال اجراست؛ ابتدا صبر کن تمام شود.", false); return false; }
+    eliWorkflowRunning = true;
+    const completed = [];
+    try {
+      status("شروع عملیات: " + label);
+      for (let index = 0; index < steps.length; index++) {
+        const step = steps[index];
+        status("مرحله " + (index + 1) + " از " + steps.length + ": " + step.label);
+        const result = await step.run();
+        completed.push(step.label);
+      }
+      status("عملیات کامل شد: " + label);
+      say("همه " + completed.length + " مرحله با موفقیت انجام شد: " + completed.join("، ") + " 🌟");
+      return true;
+    } catch (error) {
+      status("عملیات متوقف شد: " + label);
+      say("عملیات در مرحله " + (completed.length + 1) + " متوقف شد. " +
+        completed.length + " مرحله قبلی انجام شد؛ علت: " +
+        String(error?.message || error || "خطای نامشخص").slice(0, 180), false);
+      return false;
+    } finally {
+      eliWorkflowRunning = false;
+    }
   }
   function speakLastSavedLocation() {
     const item = state.savedLocations[0];
