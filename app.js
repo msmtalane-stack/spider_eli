@@ -62,6 +62,7 @@
   let cameraDigitalZoom = 1;
   let nightVisionEnabled = false;
   let trackingMode = false;
+  let trackingTargetApproved = false;
   let trackingActive = false;
   let trackingTimer = null;
   let trackingTemplate = null;
@@ -2368,30 +2369,33 @@
     try {
       say(requested ? "سوژه «" + requested + "» را در تصویر پیدا می‌کنم." : "صحنه را می‌بینم و تارگت‌های قابل ردیابی را پیدا می‌کنم.");
       const image = await imageFromCamera(960, 0.72);
-      const instruction = "در تصویر دوربین سوژه‌های فیزیکی قابل ردیابی را پیدا کن. " +
-        (requested ? "سوژه مطابق این توصیف را پیدا کن: «" + requested + "». " : "تا ۶ سوژه متمایز را فهرست کن. ") +
-        "برای هر سوژه کادر tight در مختصات نرمال‌شده تصویر بده؛ x,y گوشه بالا-چپ و w,h اندازه، همه بین صفر و یک. " +
-        "فقط JSON معتبر بدون markdown با ساختار {\"targets\":[{\"label\":\"توصیف کوتاه فارسی\",\"x\":0.1,\"y\":0.1,\"w\":0.2,\"h\":0.2,\"confidence\":0.9}]}. " +
-        "اگر سوژه نیست یا مختصات قابل اعتماد نیست targets آرایه خالی باشد. مختصات حدس زده نشود؛ هویت افراد استنباط نشود.";
+      const instruction = "در تصویر فقط اشیای بی‌جان و غیرانسانیِ قابل ردیابی را پیدا کن؛ انسان‌ها، چهره‌ها و حیوانات را هرگز به‌عنوان تارگت برنگردان. " +
+        (requested ? "فقط اگر توصیف به یک شیء بی‌جان مربوط است آن را پیدا کن: «" + requested + "». " : "تا ۶ شیء بی‌جان متمایز را فهرست کن. ") +
+        "برای هر مورد kind باید دقیقاً inanimate_object باشد؛ label باید نام روشن شیء باشد. " +
+        "کادر tight در مختصات نرمال‌شده تصویر بده؛ x,y گوشه بالا-چپ و w,h اندازه، همه بین صفر و یک. " +
+        "فقط JSON معتبر بدون markdown با ساختار {\"targets\":[{\"kind\":\"inanimate_object\",\"label\":\"بطری آب\",\"x\":0.1,\"y\":0.1,\"w\":0.2,\"h\":0.2,\"confidence\":0.9}]}. " +
+        "اگر مورد بی‌جان مجاز نیست یا مختصات قابل اعتماد نیست targets آرایه خالی باشد. مختصات و نوع شیء حدس زده نشود؛ هویت افراد استنباط نشود.";
       const answer = await postVision(instruction, getConversationContext(), [image]);
       const match = answer.match(/\{[\s\S]*\}/);
       if (!match) { say("مختصات تارگت از پاسخ بینایی قابل استخراج نبود؛ دوباره تلاش کن.", false); return; }
       const parsed = JSON.parse(match[0]);
-      const targets = Array.isArray(parsed.targets) ? parsed.targets.filter(t =>
+      const policy = window.ELITrackingPolicy;
+      const targets = Array.isArray(parsed.targets) && policy ? parsed.targets.filter(t =>
         Number.isFinite(Number(t.x)) && Number.isFinite(Number(t.y)) &&
         Number.isFinite(Number(t.w)) && Number.isFinite(Number(t.h)) &&
         Number(t.w)>0 && Number(t.h)>0 && Number(t.x)>=0 && Number(t.y)>=0 &&
         Number(t.x)+Number(t.w)<=1.01 && Number(t.y)+Number(t.h)<=1.01 &&
-        Number(t.confidence ?? 0)>=0.45
+        Number(t.confidence ?? 0)>=0.45 && policy.isTrackableTarget(t)
       ).slice(0,6) : [];
       if (!targets.length) { pendingVisionTargets=[]; say(requested ? "این سوژه را با اطمینان کافی پیدا نکردم." : "تارگت قابل ردیابی با اطمینان کافی پیدا نکردم."); return; }
       pendingVisionTargets=targets;
       if (targets.length===1) {
         const t=targets[0];
+        trackingTargetApproved = true;
         if (selectTrackingRegion({x:Number(t.x)*320,y:Number(t.y)*180},{x:(Number(t.x)+Number(t.w))*320,y:(Number(t.y)+Number(t.h))*180})) {
           pendingVisionTargets=[]; startTracking();
           say("تارگت «"+(t.label||requested||"سوژه")+"» پیدا شد؛ ردیابی شروع شد.");
-        } else say("ساخت کادر ردیابی ناموفق بود.",false);
+        } else { trackingTargetApproved=false; say("ساخت کادر ردیابی ناموفق بود.",false); }
         return;
       }
       say("چند تارگت پیدا کردم: "+targets.map((t,i)=>(i+1)+"، "+(t.label||"سوژه")).join("؛ ")+". بگو کدام را دنبال کنم؛ مثلاً اولی یا نام سوژه.");
@@ -2404,17 +2408,17 @@
     let index=Object.prototype.hasOwnProperty.call(indexes,q)?indexes[q]:pendingVisionTargets.findIndex(t=>String(t.label||"").toLowerCase().includes(q)||q.includes(String(t.label||"").toLowerCase()));
     if(index<0||index>=pendingVisionTargets.length)return false;
     const t=pendingVisionTargets[index];
-    if(!selectTrackingRegion({x:Number(t.x)*320,y:Number(t.y)*180},{x:(Number(t.x)+Number(t.w))*320,y:(Number(t.y)+Number(t.h))*180})){say("انتخاب تارگت ناموفق بود.",false);return true;}
+    if(!window.ELITrackingPolicy?.isTrackableTarget?.(t)){say("این مورد طبق سیاست ایمنی ELI قابل ردیابی نیست؛ فقط اشیای بی‌جانِ مشخص مجازند.",false);return true;}
+    trackingTargetApproved=true;
+    if(!selectTrackingRegion({x:Number(t.x)*320,y:Number(t.y)*180},{x:(Number(t.x)+Number(t.w))*320,y:(Number(t.y)+Number(t.h))*180})){trackingTargetApproved=false;say("انتخاب تارگت ناموفق بود.",false);return true;}
     pendingVisionTargets=[];startTracking();say("تارگت «"+(t.label||"انتخاب‌شده")+"» انتخاب شد و ردیابی شروع شد.");return true;
   }
   function enableTargetSelection() {
-    if (!stream) { say("ابتدا دوربین را روشن کن."); return; }
+    trackingMode = false;
+    trackingTargetApproved = false;
     const canvas = trackingOverlay();
-    if (!canvas) { say("لایه انتخاب سوژه در این نسخه موجود نیست.", false); return; }
-    trackingMode = true; trackingActive = false; trackingBox = null; trackingTemplate = null;
-    canvas.style.pointerEvents = "auto";
-    canvas.style.cursor = "crosshair";
-    say("روی تصویر، دور سوژه موردنظر یک کادر بکش؛ سپس بگو «دنبالش کن».");
+    if (canvas) { canvas.style.pointerEvents = "none"; canvas.style.cursor = "default"; }
+    say("انتخاب دستی کادر غیرفعال است؛ برای جلوگیری از ردیابی افراد، فقط اشیای بی‌جانِ مشخص‌شده توسط تحلیل تصویر قابل انتخاب‌اند.", false);
   }
   function selectTrackingRegion(start, end) {
     const x = Math.max(0, Math.min(start.x, end.x)), y = Math.max(0, Math.min(start.y, end.y));
@@ -2452,9 +2456,10 @@
       }
     }
     if(best<62){trackingBox={x:bestX,y:bestY,w:box.w,h:box.h};drawTrackingBox();}
-    else { status("سوژه از دست رفت؛ دوباره در تصویر انتخابش کن"); }
+    else { stopTracking(); status("شیء از دست رفت؛ ردیابی متوقف شد. برای شروع دوباره، شیء را مجدداً تشخیص بده."); }
   }
   function startTracking() {
+    if (!trackingTargetApproved || !window.ELITrackingPolicy) { enableTargetSelection(); return; }
     if (!trackingTemplate || !trackingBox) { enableTargetSelection(); return; }
     trackingActive = true; trackingMode = false;
     if(trackingTimer) clearInterval(trackingTimer);
@@ -2463,7 +2468,7 @@
     say("ردیابی تصویری شروع شد. برای توقف بگو «ردیابی رو متوقف کن».");
   }
   function stopTracking() {
-    trackingActive=false; trackingMode=false;
+    trackingActive=false; trackingMode=false; trackingTargetApproved=false;
     if(trackingTimer) clearInterval(trackingTimer);
     trackingTimer=null; trackingTemplate=null; trackingBox=null;
     const canvas=trackingOverlay();
