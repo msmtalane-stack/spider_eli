@@ -95,8 +95,8 @@
     return {};
   }
   function save() {
-    try { localStorage.setItem(STORE, JSON.stringify(state)); }
-    catch (_) { setMessage("حافظه گوشی پر شده است؛ از گفتگو پشتیبان بگیر."); }
+    try { localStorage.setItem(STORE, JSON.stringify(state)); return true; }
+    catch (_) { setMessage("حافظه گوشی پر شده است؛ از داده‌های پژواک خروجی پشتیبان بگیر و پوشه‌های غیرضروری را حذف کن."); return false; }
   }
   // Raw ECHO waveforms live in IndexedDB, separate from localStorage.
   const ECHO_DB_NAME = "eli-echo-waveforms-v1";
@@ -3733,7 +3733,7 @@
         let offset=0;for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.length;}
         if(raw.length<refLength+Math.floor(sr*.01))throw new Error("نمونه موج میکروفون ناقص بود؛ پالس را دوباره ثبت کن.");
         rawWaveforms.push(new Float32Array(raw));
-        const metric=correlate(raw);echoMetrics.push(metric);values.push(metric.delayed);
+        const metric=correlate(raw);echoMetrics.push(metric);values.push(metric.resolved?metric.delayed:null);
         // Measure the received waveform independently from template correlation.
         let totalEnergy=0,activeEnergy=0,noiseEnergy=0,peak=0;
         for(let i=0;i<raw.length;i++){
@@ -3818,10 +3818,11 @@
   currentEchoScans().forEach(scan=>{
     const angle=Number(scan&&scan.angle),index=angle-1;
     if(!Number.isInteger(index)||index<0||index>=multiAngleCount)return;
-    const raw=Number(scan&&scan.rawSignalMean);
-    const delayed=Number(scan&&scan.angleMean);
-    if(Number.isFinite(raw)&&raw>=0)multiAngleResults[index]=raw;
-    if(Number.isFinite(delayed)&&delayed>=0)multiAngleDelayedResults[index]=delayed;
+    const rawValue=scan&&scan.rawSignalMean,delayedValue=scan&&scan.angleMean;
+    const raw=rawValue===null||rawValue===undefined||rawValue===""?NaN:Number(rawValue);
+    const delayed=delayedValue===null||delayedValue===undefined||delayedValue===""?NaN:Number(delayedValue);
+    if(scan.directionAccepted===true&&Number.isFinite(raw)&&raw>=0)multiAngleResults[index]=raw;
+    if(scan.directionAccepted===true&&Number.isFinite(delayed)&&delayed>=0)multiAngleDelayedResults[index]=delayed;
   });
   let multiAngleIndex=multiAngleResults.findIndex(value=>value===null);
   if(multiAngleIndex<0)multiAngleIndex=multiAngleCount;
@@ -3915,7 +3916,7 @@
       groups.get(key).push(scan);
     });
     const sessions=[...groups.entries()].map(([id,items])=>({id,items,latest:items[items.length-1]}))
-      .sort((a,b)=>String(b.latest?.timestamp||"").localeCompare(String(a.latest?.timestamp||""))).slice(0,20);
+      .sort((a,b)=>String(b.latest?.timestamp||"").localeCompare(String(a.latest?.timestamp||"")));
     host.textContent="";
     if(!sessions.length){host.textContent="هنوز پوشه یا ثبت ذخیره‌شده‌ای وجود ندارد.";return;}
     sessions.forEach(session=>{
@@ -4313,6 +4314,7 @@
   async function echoStage(){
     if(echoMicTestActive)stopEchoMicTest();
     if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";return;}
+    if((state.echoScans||[]).length>=300){$("echoStatus").textContent="ظرفیت ایمن تاریخچه به ۳۰۰ ثبت رسیده است. ابتدا از داده‌ها خروجی JSON/CSV بگیر و پوشه‌های غیرضروری را با تأیید خودت حذف کن؛ هیچ ثبت قدیمی خودکار پاک نمی‌شود.";return;}
     const a=$("echoBaseline"),b=$("echoTarget");if(a)a.disabled=true;if(b)b.disabled=true;
     try{
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
@@ -4333,9 +4335,7 @@
       const duplicateOf=pulseGateUsable?findDuplicateEchoDirection(orientation):null;
       const scanRecord={timestamp:scanTimestamp,sessionId:activeEchoSessionId,folderName:String($("echoFolderName")?.value||"آزمایش بدون نام").trim().slice(0,40)||"آزمایش بدون نام",pulseCount:capture.rawWaveforms.length,angle:multiAngleIndex+1,orientation,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,pulseQuality:capture.pulseQuality,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings,directionAccepted:!duplicateOf&&pulseGateUsable,directionDuplicateOf:duplicateOf};
       state.echoScans.push(scanRecord);
-      state.echoScans=state.echoScans.slice(-50);save();
-      try { await pruneEchoWaveforms(state.echoScans); }
-      catch(cleanupError) { console.warn("ELI old waveform cleanup:", cleanupError); }
+      const scanHistorySaved=save();
       drawEchoProfile(capture.traces);
       if(duplicateOf){
         $("echoReadout").textContent="ثبت خام ذخیره شد، اما جهت گوشی به جهت "+duplicateOf+" نزدیک است؛ این ثبت جهت مستقل محسوب نمی‌شود.";
@@ -4361,7 +4361,7 @@
       const unavailableCount=capture.motionFlags.filter(value=>value===null||value===undefined).length;
       $("echoMeterFill").style.width=(result.stability===null?0:result.stability)+"%";
       const resolvedCount=(capture.echoMetrics||[]).filter(item=>item&&item.resolved).length;
-      $("echoReadout").textContent="ثبت کامل شد: "+(result.pulseQuality?.acceptedCount||0)+" پالس معتبر از "+capture.pulseDiagnostics.length+" · شدت خام RMS میانگین "+(result.rawMean===null?"محاسبه نشد":result.rawMean.toFixed(6))+" · حرکت: "+movingCount+" پالس · ثبات تأییدشده: "+stableCount+" · حسگر ناموجود/نامشخص: "+unavailableCount+" · "+resolvedCount+" بازگشت تأخیریِ کاندیدا. "+(rawDataSaved?"شکل موج خام هر "+capture.rawWaveforms.length+" پالس در حافظه جداگانه ذخیره شد؛":"هشدار: ذخیره شکل موج خام انجام نشد؛")+" ثبات سطح فقط از شدت خام محاسبه می‌شود؛ همبستگی تأخیری شاخصی جداست. هیچ عمق یا جسم داخلی از این اعداد نتیجه نمی‌شود.";
+      $("echoReadout").textContent="ثبت کامل شد: "+(result.pulseQuality?.acceptedCount||0)+" پالس معتبر از "+capture.pulseDiagnostics.length+" · شدت خام RMS میانگین "+(result.rawMean===null?"محاسبه نشد":result.rawMean.toFixed(6))+" · حرکت: "+movingCount+" پالس · ثبات تأییدشده: "+stableCount+" · حسگر ناموجود/نامشخص: "+unavailableCount+" · "+resolvedCount+" قله ثانویه همبستگیِ کاندیدا. "+(rawDataSaved?"شکل موج خام هر "+capture.rawWaveforms.length+" پالس در حافظه جداگانه ذخیره شد؛":"هشدار: ذخیره شکل موج خام انجام نشد؛")+(scanHistorySaved?"":" هشدار: تاریخچه در حافظه محلی ذخیره نشد؛ فوراً خروجی پشتیبان بگیر.")+" همبستگی تأخیری اثبات بازتاب واقعی نیست؛ هیچ عمق یا جسم داخلی از این اعداد نتیجه نمی‌شود.";
       multiAngleResults[multiAngleIndex]=result.usable?result.rawMean:null;
       multiAngleDelayedResults[multiAngleIndex]=result.usable?result.mean:null;
       const savedScan=state.echoScans[state.echoScans.length-1];
@@ -4410,7 +4410,8 @@
   }
   renderEchoHistory();
   // One-time cleanup also removes raw waveform records left behind by older builds.
-  pruneEchoWaveforms(state.echoScans).catch(error => console.warn("ELI startup waveform cleanup:", error));
+  // Do not automatically delete orphaned raw captures at startup: a missing history entry
+  // can be caused by local-storage quota failure, so preserve raw data until user action.
   renderEchoQualitySummary();
   updateMultiAngleUI(multiAngleIndex>=multiAngleCount
     ?"پنج جهت ثبت‌شده از حافظه بازیابی شد؛ برای آزمایش تازه، اسکن را بازنشانی کن."
