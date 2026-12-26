@@ -146,6 +146,11 @@ public class EliWakeWordService extends Service {
                     long retryDelay = error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
                         ? 1400L
                         : Math.min(8000L, 500L * (1L << (consecutiveRecognitionErrors - 1)));
+                    if (consecutiveRecognitionErrors >= 3) {
+                        // Some Android speech providers leave a recognizer instance busy
+                        // after repeated network/audio errors. Recreate it before retrying.
+                        resetRecognizer();
+                    }
                     updateNotification("اتصال گفتار ناپایدار است · تلاش دوباره تا " + (retryDelay / 1000.0) + " ثانیه دیگر");
                     scheduleRestart(retryDelay);
                 }
@@ -164,6 +169,18 @@ public class EliWakeWordService extends Service {
         updateNotification(localRecognition
             ? "شنود محلی فعال است · بگو «الی»"
             : "شنود فعال است · تشخیص گفتار ممکن است به سرویس آنلاین گوشی وابسته باشد");
+    }
+
+    private void resetRecognizer() {
+        handler.removeCallbacks(restartTask);
+        SpeechRecognizer previous = recognizer;
+        recognizer = null;
+        listening = false;
+        if (previous != null) {
+            try { previous.cancel(); } catch (Exception ignored) {}
+            try { previous.destroy(); } catch (Exception ignored) {}
+        }
+        createRecognizer();
     }
 
     private void startRecognition() {
