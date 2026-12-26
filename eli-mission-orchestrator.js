@@ -46,7 +46,7 @@
     const step=m.steps[i];
     if(step.status!=="pending")throw new Error("گام قبلی هنوز به‌طور مستقل تأیید و راستی‌آزمایی نشده است.");
     if(!root.ELIExecution||typeof root.ELIExecution.prepare!=="function")throw new Error("درگاه اجرای امن بارگیری نشده است.");
-    const prepared=root.ELIExecution.prepare({capability:step.capability,operation:step.operation,args:step.args,summary:"مأموریت: "+m.title+" | گام "+(i+1)+": "+step.title});
+    const prepared=root.ELIExecution.prepare({capability:step.capability,method:step.operation,args:step.args,summary:"مأموریت: "+m.title+" | گام "+(i+1)+": "+step.title});
     if(!prepared||!prepared.token)throw new Error("درگاه اجرای امن توکن معتبر برنگرداند.");
     m.pendingToken=prepared.token;step.status="awaiting_approval";step.preparedAt=stamp();m.status="awaiting_approval";m.updatedAt=stamp();
     m.history.push({at:m.updatedAt,event:"step_prepared",detail:"گام "+(i+1)+" فقط برای تأیید آماده شد؛ هنوز اجرا نشده است."});
