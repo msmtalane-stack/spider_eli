@@ -37,7 +37,7 @@
     if(intents.some(x=>x.id==="communication")||sensitive.test(value)) steps.push("پیش از هر اقدام بیرونی یا حساس، متن/هدف و پیامد را نشان بده و تأیید روشن بگیر.");
     steps.push("راه‌حل‌ها را از نظر ایمنی، امکان اجرا، زمان و هزینه مقایسه کن؛ سپس یک قدم بعدی قابل سنجش پیشنهاد بده.");
     const relevant=intents.flatMap(x=>({
-      vision:["camera.live"],safety:["camera.live"],location:["location.gps"],echo:["echo.acoustic"],
+      vision:["camera.live"],location:["location.gps"],echo:["echo.acoustic"],
       connectivity:["connectivity.wifi","connectivity.bluetooth"],hardware:["hardware.center"]
     }[x.id]||[])).map(id=>({id,status:byId.get(id)?.state||"unavailable",available:Boolean(byId.get(id)?.available)}));
     return Object.freeze({
