@@ -43,9 +43,13 @@ if (fs.existsSync(manifestPath)) {
     'android.permission.FOREGROUND_SERVICE_MICROPHONE',
     'android.permission.POST_NOTIFICATIONS',
     'android.permission.ACCESS_WIFI_STATE',
+    'android.permission.CHANGE_WIFI_STATE',
     'android.permission.ACCESS_COARSE_LOCATION',
     'android.permission.ACCESS_FINE_LOCATION',
+    'android.permission.BLUETOOTH',
+    'android.permission.BLUETOOTH_ADMIN',
     'android.permission.BLUETOOTH_CONNECT',
+    'android.permission.BLUETOOTH_SCAN',
     'android.permission.VIBRATE'
   ];
   const additions = permissions
