@@ -48,6 +48,8 @@
   let nativeWakeListener = null;
   let nativeWakeHandling = false;
   let lastNativeWakeId = 0;
+  const nativeWakeQueue = [];
+  const nativeWakeQueuedIds = new Set();
   let nativeOneShotActive = false;
   let speechActive = false;
   let speechToken = 0;
@@ -1973,45 +1975,64 @@
   function nativeWakePlugin() {
     return nativeCapability("voice.wake", "EliWakeWord");
   }
-  async function handleNativeWake(event) {
-    if (!event) return;
-    const eventId = Number(event.id || 0);
-    // A wake event is delivered by broadcast and may also be recovered from
-    // SharedPreferences during WebView initialization. Process each ID once.
-    if (eventId > 0) {
-      if (eventId <= lastNativeWakeId) return;
-      lastNativeWakeId = eventId;
+  async function processNativeWake(event) {
+    const command = String(event.text || "").trim();
+    if (!event.hasCommand || !command) {
+      setMessage("الی بیدار شد؛ فرمانت را بگو.");
+      status("الی بیدار است و منتظر فرمان فارسی توست");
+      return;
     }
+    const normalized = command.replace(/[يى]/g, "ی").replace(/ك/g, "ک").trim();
+    if (/^(ساکت شو|صدا را قطع کن|صداتو قطع کن)$/.test(normalized)) {
+      stopSpeaking();
+      setMessage("صدای الی متوقف شد.");
+      return;
+    }
+    if (/^(شنود را خاموش کن|گوش دادن را خاموش کن|دیگر گوش نده)$/.test(normalized)) {
+      await stopNativeHandsFree();
+      setMessage("شنود پس‌زمینه خاموش شد.");
+      return;
+    }
+    stopSpeaking();
+    await ask(command);
+  }
+  async function drainNativeWakeQueue() {
     if (nativeWakeHandling) return;
     nativeWakeHandling = true;
     try {
-      const command = String(event.text || "").trim();
-      if (!event.hasCommand || !command) {
-        setMessage("الی بیدار شد؛ فرمانت را بگو.");
-        status("الی بیدار است و منتظر فرمان فارسی توست");
-        return;
+      while (nativeWakeQueue.length) {
+        const event = nativeWakeQueue.shift();
+        const eventId = Number(event.id || 0);
+        if (eventId > 0) nativeWakeQueuedIds.delete(eventId);
+        if (eventId > 0 && eventId <= lastNativeWakeId) continue;
+        if (eventId > 0) lastNativeWakeId = eventId;
+        try {
+          await processNativeWake(event);
+        } catch (error) {
+          status("پردازش فرمان صوتی ناموفق بود: " + (error?.message || "خطای نامشخص"));
+        } finally {
+          if (nativeOneShotActive) {
+            nativeOneShotActive = false;
+            listeningWanted = false;
+            updateMic();
+          }
+        }
       }
-      const normalized = command.replace(/[يى]/g, "ی").replace(/ك/g, "ک").trim();
-      if (/^(ساکت شو|صدا را قطع کن|صداتو قطع کن)$/.test(normalized)) {
-        stopSpeaking();
-        setMessage("صدای الی متوقف شد.");
-        return;
-      }
-      if (/^(شنود را خاموش کن|گوش دادن را خاموش کن|دیگر گوش نده)$/.test(normalized)) {
-        await stopNativeHandsFree();
-        setMessage("شنود پس‌زمینه خاموش شد.");
-        return;
-      }
-      stopSpeaking();
-      await ask(command);
     } finally {
       nativeWakeHandling = false;
-      if (nativeOneShotActive) {
-        nativeOneShotActive = false;
-        listeningWanted = false;
-        updateMic();
-      }
+      // A wake event can arrive between the final empty check and releasing the lock.
+      if (nativeWakeQueue.length) drainNativeWakeQueue();
     }
+  }
+  async function handleNativeWake(event) {
+    if (!event) return;
+    const eventId = Number(event.id || 0);
+    if (eventId > 0) {
+      if (eventId <= lastNativeWakeId || nativeWakeQueuedIds.has(eventId)) return;
+      nativeWakeQueuedIds.add(eventId);
+    }
+    nativeWakeQueue.push(event);
+    await drainNativeWakeQueue();
   }
   async function bindNativeWake(plugin) {
     if (!nativeWakeListener) nativeWakeListener = await plugin.addListener("wake", handleNativeWake);
