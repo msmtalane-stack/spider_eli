@@ -355,8 +355,10 @@ test("ECHO spatial evidence accepts only calibrated multi-sensor coordinates", (
   const insufficient = collect([{ ...base, pulseQuality: { usable: true, acceptedCount: 2 } }]);
   assert.equal(insufficient.available, false);
   const app = fs.readFileSync("app.js", "utf8");
-  assert.match(app, /ELIEEchoSpatial\?\.collect\(currentEchoScans\(\)\)/);
-  assert.match(app, /setSpatialEvidence\(spatialReport\?\.points\|\|\[\]\)/);
+  assert.match(app, /ELIEchoSpatial\?\.collect\(currentEchoScans\(\)\)/);
+  assert.match(app, /const spatialPoints=spatialReport\?\.points\|\|\[\]/);
+  assert.match(app, /setSpatialEvidence\(spatialPoints\)/);
+  assert.match(app, /uncertaintyText/);
   const renderer = fs.readFileSync("rock3d.js", "utf8");
   assert.match(renderer, /setSpatialEvidence\(points\)/);
   assert.match(renderer, /spatialEvidence\.forEach/);
