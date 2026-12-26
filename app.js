@@ -1075,10 +1075,10 @@
       return true;
     }
     if (/^(?:الی )?(?:دوربین زنده رو روشن کن|دوربین رو روشن کن و تحلیل زنده رو شروع کن|دید زنده رو فعال کن)$/i.test(q)) {
-      if (!window.ELICapabilities?.get?.("camera.live")) { say("ماژول دوربین در این نسخه در دسترس نیست.", false); return true; }
-      window.ELICapabilities.invoke("camera.live", "start", { analysis: true })
-        .then(() => say("دوربین و تحلیل زنده فعال شدند."))
-        .catch(error => say("دوربین فعال نشد: " + String(error?.message || error), false));
+      queueGatewayAction({
+        capability: "camera.live", method: "start",
+        args: { analysis: true }, summary: "روشن‌کردن دوربین و شروع تحلیل زنده"
+      }, () => say("دوربین و تحلیل زنده فعال شدند."));
       return true;
     }
     if (/^(?:الی )?(?:تحلیل زنده رو متوقف کن|تحلیل دوربین رو خاموش کن)$/i.test(q)) {
@@ -1096,10 +1096,11 @@
       return true;
     }
     if (/^(?:الی )?(?:موقعیت فعلی من رو بگیر|الان کجام|موقعیتم رو بررسی کن)$/i.test(q)) {
-      if (!window.ELICapabilities?.get?.("location.gps")) { say("موقعیت‌یاب در دسترس نیست.", false); return true; }
-      window.ELICapabilities.invoke("location.gps", "getCurrentPosition", { maximumAge: 0, timeout: 20000 })
-        .then(position => say("موقعیت دریافت شد. دقت تقریبی GPS: " + Math.round(position.accuracy) + " متر. مختصات فقط روی همین دستگاه در دسترس است."))
-        .catch(error => say("موقعیت دریافت نشد: " + String(error?.message || error), false));
+      queueGatewayAction({
+        capability: "location.gps", method: "getCurrentPosition",
+        args: { maximumAge: 0, timeout: 20000 },
+        summary: "دریافت موقعیت فعلی GPS"
+      }, position => say("موقعیت دریافت شد. دقت تقریبی GPS: " + Math.round(position.accuracy) + " متر. مختصات فقط روی همین دستگاه در دسترس است."));
       return true;
     }
     if (/^(?:الی )?(?:تصویرت رو بیار|تصویرتو بیار|آواتارت رو نشون بده|چهره ات رو نشون بده|خودت رو نشون بده|تصویر الی رو باز کن)$/i.test(q)) { openAvatar(); say("تصویرم را باز کردم."); return true; }
@@ -1497,6 +1498,32 @@
     panel.hidden = !pendingAction;
     if (title && pendingAction) title.textContent = "نیاز به تأیید: " + pendingAction.label;
   }
+  function queueGatewayAction(request, onSuccess) {
+    const gateway = window.ELIExecution;
+    if (!gateway) {
+      say("درگاه اجرای امن بارگیری نشده است؛ عملیات اجرا نشد.", false);
+      return false;
+    }
+    try {
+      if (pendingAction?.gatewayToken) gateway.cancel(pendingAction.gatewayToken);
+      const prepared = gateway.prepare(request);
+      pendingAction = {
+        label: request.summary,
+        gatewayToken: prepared.token,
+        run: async () => {
+          const result = await gateway.confirm(prepared.token);
+          if (typeof onSuccess === "function") onSuccess(result.result);
+          return result;
+        }
+      };
+      updatePendingConfirmation();
+      say("برای «" + request.summary + "» تأیید لازم است. اگر موافقی بگو «تأیید»؛ برای توقف بگو «لغو».", false);
+      return true;
+    } catch (error) {
+      say("آماده‌سازی عملیات ناموفق بود: " + String(error?.message || error), false);
+      return false;
+    }
+  }
   async function ask(input, destination = "main") {
     const question = String(input || "").trim();
     if (!question || sending) return;
@@ -1531,6 +1558,7 @@
         return;
       }
       if (/^(لغو|نه|خیر|بیخیال|بی خیال|انصراف)$/i.test(decision)) {
+        if (pendingAction.gatewayToken) window.ELIExecution?.cancel?.(pendingAction.gatewayToken);
         pendingAction = null; updatePendingConfirmation(); say("درخواست لغو شد."); return;
       }
       say("برای «" + pendingAction.label + "» بگو «تأیید» یا «لغو»، یا از دکمه‌های روی صفحه استفاده کن.");
