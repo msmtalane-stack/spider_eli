@@ -825,3 +825,7 @@ body::before{
 .situation-map-cell.you{background:#124a72;border-color:#43b7ff}.situation-map-cell.obstacle{background:#303943;border-color:#7f929f}.situation-map-cell.exit{background:#14533f;border-color:#48d6a0}.situation-map-cell.hazard{background:#62451b;border-color:#ffc15a}.situation-map-cell.unknown{background:#3e315d;border-color:#b9a2ff}.situation-map-cell.landmark{background:#174d58;border-color:#56d6df}
 .situation-map-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;font-size:10px;color:#b9d1e8}.situation-map-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.situation-map-actions button{font-size:11px;padding:10px}.situation-map-actions #situationMapAnalyze{grid-column:1/-1}
 @media(max-width:390px){.situation-map-tools{grid-template-columns:1fr}.situation-map-grid{gap:3px;padding:5px}}
+
+.voice-recording-status{color:#ff6969;font-weight:700;animation:eliRecordPulse 1.4s ease-in-out infinite}
+.voice-recording-privacy{color:var(--muted,#8da5b8);font-size:10px;line-height:1.6}
+@keyframes eliRecordPulse{50%{opacity:.55}}
