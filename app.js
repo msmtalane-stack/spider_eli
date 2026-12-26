@@ -3800,15 +3800,33 @@
   }
 
   function analyzeSingleEcho(capture){
-    const pulseQuality=window.ELIEEchoCalibration?.evaluatePulses(capture.pulseDiagnostics)||{pulses:[],acceptedIndices:[0,1,2,3,4],acceptedCount:5,rejectedCount:0,usable:true,summary:"ارزیابی کیفیت پالس در دسترس نیست؛ داده‌ها بدون پالایش تحلیل شدند."};
+    // Fail closed: if the calibration module is unavailable or returns malformed
+    // indices, do not silently treat all five pulses as valid.
+    const evaluatedQuality=window.ELIEEchoCalibration?.evaluatePulses(capture.pulseDiagnostics);
+    const sourceQuality=evaluatedQuality&&typeof evaluatedQuality==="object"?evaluatedQuality:null;
+    const validIndices=Array.isArray(sourceQuality?.acceptedIndices)
+      ?[...new Set(sourceQuality.acceptedIndices.filter(index=>Number.isInteger(index)&&index>=0&&index<5))].sort((a,b)=>a-b)
+      :[];
+    const pulseQuality={
+      ...(sourceQuality||{}),
+      pulses:Array.isArray(sourceQuality?.pulses)?sourceQuality.pulses:[],
+      acceptedIndices:validIndices,
+      acceptedCount:validIndices.length,
+      rejectedCount:Math.max(0,5-validIndices.length),
+      usable:sourceQuality?.usable===true&&validIndices.length>=3,
+      summary:sourceQuality?.summary||(sourceQuality
+        ?"خروجی ارزیابی کیفیت ناقص است؛ برای جلوگیری از نتیجه گمراه‌کننده، این ثبت قابل تحلیل نیست."
+        :"ماژول کالیبراسیون کیفیت در دسترس نیست؛ هیچ پالسی معتبر فرض نشد.")
+    };
     capture.pulseQuality=pulseQuality;
-    const keep=pulseQuality.acceptedIndices;
+    const keep=validIndices;
+    const qualityUsable=pulseQuality.usable;
     const pick=list=>keep.map(i=>list&&list[i]).filter(v=>v!==undefined&&v!==null&&Number.isFinite(Number(v))).map(Number);
     const traces=keep.map(i=>(capture.traces||[])[i]).filter(Boolean);
     const pulseLevels=pick(capture.values);
     const rawPulseLevels=pick(capture.rawLevels);
-    const mean=pulseQuality.usable&&pulseLevels.length>=3?pulseLevels.reduce((s,v)=>s+v,0)/pulseLevels.length:null;
-    const rawMean=pulseQuality.usable&&rawPulseLevels.length>=3?rawPulseLevels.reduce((s,v)=>s+v,0)/rawPulseLevels.length:null;
+    const mean=qualityUsable&&pulseLevels.length>=3?pulseLevels.reduce((s,v)=>s+v,0)/pulseLevels.length:null;
+    const rawMean=qualityUsable&&rawPulseLevels.length>=3?rawPulseLevels.reduce((s,v)=>s+v,0)/rawPulseLevels.length:null;
     const variance=rawMean!==null?rawPulseLevels.reduce((s,v)=>s+(v-rawMean)**2,0)/Math.max(1,rawPulseLevels.length):0;
     const rawCv=rawMean!==null&&rawMean>1e-5?Math.sqrt(variance)/rawMean:null;
     const stability=rawCv===null?null:Math.max(0,Math.min(100,Math.round(100*(1-Math.min(1,rawCv)))));
@@ -3865,7 +3883,7 @@
       return "پالس "+item.pulse+": "+(q.status||item.quality)+" | سیگنال "+Number(item.signalRms).toFixed(5)+" | نویز "+Number(item.noiseRms).toFixed(5)+" | SNR "+Number(item.snrDb).toFixed(1)+" dB | قله "+Number(item.peak).toFixed(3)+" | اشباع "+(Number(item.clipRate)*100).toFixed(2)+"٪"+(q.reasons?.length?" | علت رد: "+q.reasons.join("، "):"")+(q.warnings?.length?" | هشدار: "+q.warnings.join("، "):"");
     }).join("\n");
     const diag=$("eaDiagnostics");if(diag)diag.textContent="تنظیمات ورودی: "+trackSettings+"\n"+pulseQuality.summary+"\nتفسیر: SNR فقط نسبت سطح پنجره فعال به کف نویز است؛ معیار تشخیص جسم نیست. پالس‌های ردشده در میانگین این جهت وارد نمی‌شوند.\n"+(pulseLines||"جزئیات پالس در دسترس نیست.");
-    return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings,pulseQuality,usable:pulseQuality.usable};
+    return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings,pulseQuality,usable:qualityUsable};
   }
   async function echoStage(){
     if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";return;}
