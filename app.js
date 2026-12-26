@@ -3279,6 +3279,10 @@
       motionPermissionReady=typeof DeviceMotionEvent!=="undefined";
       return motionPermissionReady;
     }catch(_){return false;}
+    finally{
+      // A denied/failed permission request must not permanently lock out a later user-initiated retry.
+      if(!motionPermissionReady)motionPermissionAttempted=false;
+    }
   }
   function waitForStablePhone(){
     return new Promise(resolve=>{
@@ -3327,7 +3331,7 @@
         resolve(value);
       };
       const listener=event=>{
-        const finite=value=>Number.isFinite(Number(value))?Number(value):null;
+        const finite=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value))?Number(value):null;
         const alpha=finite(event.alpha),beta=finite(event.beta),gamma=finite(event.gamma);
         if(alpha===null&&beta===null&&gamma===null)return;
         finish({alpha,beta,gamma,absolute:event.absolute===true,screenAngle:Number(screen.orientation?.angle)||0,capturedAt:new Date().toISOString()});
