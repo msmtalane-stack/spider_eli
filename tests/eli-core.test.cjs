@@ -162,6 +162,26 @@ test("GPS route deviation uses an accuracy-aware corridor", () => {
   assert.match(app, /routeToDestination\(active.destination, \{ showMap: true, preference: active.preference \}\)/);
   assert.match(app, /pagehide.*stopEliGpsTracking/);
 });
+test("ECHO 3D geometry separates cavity and vessel from the rock shell", () => {
+  const { window } = load("eli-echo-geometry.js");
+  const geometry = window.ELIEchoGeometry;
+  const cavityOuter = geometry.vertex(7, 0, 0).position;
+  const cavityInner = geometry.vertex(7, 0.5, 0).position;
+  assert.ok(Math.hypot(...cavityOuter) > Math.hypot(...cavityInner));
+  const bodyRadius = geometry.profileRadius(0.5);
+  const neckRadius = geometry.profileRadius(0.86);
+  assert.ok(bodyRadius > neckRadius * 1.7);
+  const jar = geometry.generate(8, 0, Math.PI * 2, 24, 32);
+  const torus = geometry.generate(7, 0, Math.PI * 2, 24, 32);
+  assert.ok(jar.positions.length > 1000 && torus.positions.length > 1000);
+  assert.ok(jar.indices.length > 1000 && torus.indices.length > 1000);
+  for (const value of [...jar.positions, ...jar.normals, ...torus.positions, ...torus.normals]) assert.ok(Number.isFinite(value));
+  const renderer = fs.readFileSync("rock3d.js", "utf8");
+  assert.match(renderer, /ELIEchoGeometry\.generate\(kind,phi0,phi1,lat,lon\)/);
+  assert.match(renderer, /viewMode==="exploded"\?1\.52:0/);
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
+});
 test("Android GPS manifest declares foreground coarse and fine location only", () => {
   const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
   const lines = patch.split("\n");
