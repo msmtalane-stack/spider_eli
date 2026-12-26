@@ -1,8 +1,10 @@
-const CACHE = "eli-echo-motion-report-20261226-50";
+const CACHE = "eli-audit-cache-20261226-1";
 const ASSETS = [
-  "./", "./index.html",
-  "./style.css?v=20261226-angle-report-v1",
-  "./app.js?v=20261226-motion-report-v2",
+  "./",
+  "./index.html",
+  "./style.css?v=20261226-echo-controls-v1",
+  "./rock3d.js?v=20261226-echo-exploded-layout-v5",
+  "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
   "./eli-network.js?v=20261226-network-guardian-v1",
@@ -12,10 +14,11 @@ const ASSETS = [
   "./eli-execution.js?v=20261226-execution-v1",
   "./eli-mission-orchestrator.js?v=20261226-mission-v1",
   "./eli-mission-planner.js?v=20261226-planner-v1",
-  "./eli-echo-calibration.js?v=20261226-pulsequality-v2",
-  "./rock3d.js?v=20261225-three-stone-restore-v14",
-  "./eli3d.js?v=20261217-3",
-  "./manifest.webmanifest", "./icon.svg"
+  "./eli-echo-calibration.js?v=20261226-pairwise-null-safe-v2",
+  "./app.js?v=20261226-echo-sensor-retry-null-safe-v6",
+  "./manifest.webmanifest",
+  "./icon.svg",
+  "./eli_hologram_talking.gif"
 ];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
