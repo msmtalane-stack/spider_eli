@@ -437,6 +437,19 @@
     const names = {blue:"آبی",purple:"بنفش",emerald:"سبز",rose:"صورتی",amber:"کهربایی"};
     if (announce) say("رنگ برنامه به تم " + names[selected] + " تغییر کرد.");
   }
+  function setMaskMode(enabled) {
+    const root = document.documentElement;
+    if (enabled) {
+      openAvatar();
+      root.classList.add("eli-mask-mode");
+      $("eliAvatarPanel")?.classList.remove("avatar-floating");
+      say("حالت نمایش ماسک فعال شد. برای خروج بگو «الی، خروج از حالت ماسک».");
+    } else {
+      root.classList.remove("eli-mask-mode");
+      closeAvatar();
+      say("به حالت عادی برگشتم.");
+    }
+  }
   function setAvatarFloating(floating) {
     const panel = $("eliAvatarPanel");
     if (!panel) return;
@@ -767,13 +780,13 @@
     if (/^(?:الی )?(?:تصویرت رو ببند|تصویرتو ببند|آواتار رو ببند|چهره ات رو ببند|تصویر الی رو مخفی کن)$/i.test(q)) { closeAvatar(); say("تصویرم بسته شد؛ گفت‌وگو و صدای من فعال می‌ماند."); return true; }
     if (/^(?:الی )?(?:تصویرت رو بیار پس زمینه|تصویرتو شناور کن|آواتارت رو شناور کن|تصویرت رو گوشه صفحه بیار)$/i.test(q)) { setAvatarFloating(true); return true; }
     if (/^(?:الی )?(?:تصویرت رو بزرگ کن|تصویرتو تمام صفحه کن|آواتار رو بزرگ کن)$/i.test(q)) { setAvatarFloating(false); return true; }
-    const themeMatch = q.match(/^(?:الی )?(?:رنگ داخل اپ|رنگ برنامه|تم برنامه)(?: رو)? (?:به )?(آبی|بنفش|سبز|صورتی|کهربایی|طلایی) (?:تغییر بده|کن|بذار)$/i);
+    const themeMatch = q.match(/^(?:الی )?(?:رنگ داخل اپ|رنگ اپ|رنگ برنامه|تم برنامه)(?: رو)? (?:به )?(آبی|بنفش|سبز|صورتی|کهربایی|طلایی) (?:تغییر بده|کن|بذار)$/i);
     if (themeMatch) { const themes={"آبی":"blue","بنفش":"purple","سبز":"emerald","صورتی":"rose","کهربایی":"amber","طلایی":"amber"}; setEliTheme(themes[themeMatch[1]]); return true; }
-    const routeMatch = q.match(/^(?:الی )?(?:(?:سه|۳|3) مسیر|مسیرها|مسیر) (?:به |تا )(.+?) (?:نشون بده|نمایش بده|پیدا کن|رو نقشه بذار)$/i);
+    const routeMatch = q.match(/^(?:الی )?(?:(?:سه|چند|چندتا|۳|3) مسیر|مسیرها|مسیر) (?:به |تا )(.+?) (?:نشون بده|نمایش بده|پیدا کن|رو نقشه بذار)$/i);
     if (routeMatch) { routeToDestination(routeMatch[1]); return true; }
-    if (/^(?:الی )?(?:سه مسیر نشون بده|مسیرها رو نشون بده)$/i.test(q)) { openMapWorkspace(); say("مقصد را در کادر نقشه بنویس یا بگو؛ بعد مسیرهای موجود را روی نقشه می‌کشم."); return true; }
+    if (/^(?:الی )?(?:(?:سه|چند|چندتا) مسیر نشون بده|مسیرها رو نشون بده)$/i.test(q)) { openMapWorkspace(); say("مقصد را در کادر نقشه بنویس یا بگو؛ بعد مسیرهای موجود را روی نقشه می‌کشم."); return true; }
     if (/^(?:الی )?(?:نقشه رو باز کن|نقشه داخلی رو باز کن|موقعیت من رو روی نقشه نشون بده)$/i.test(q)) { openMapWorkspace(); if (eliMapPosition) { window.L?.marker([eliMapPosition.lat,eliMapPosition.lon]).addTo(eliMap); } else locateOnMap(true); return true; }
-    if (runNativeDeviceCommand(q)) return true;
+    if (/^(?:الی )?(?:نقشه رو ببند|بستن نقشه|از نقشه خارج شو)$/i.test(q)) { closeMapWorkspace(); say("نقشه بسته شد."); return true; }\n    if (/^(?:الی )?(?:حالت ماسک رو فعال کن|حالت ماسک|نمای ماسک رو باز کن)$/i.test(q)) { setMaskMode(true); return true; }\n    if (/^(?:الی )?(?:حالت ماسک رو ببند|خروج از حالت ماسک|حالت عادی رو فعال کن)$/i.test(q)) { setMaskMode(false); return true; }\n    if (runNativeDeviceCommand(q)) return true;
     // Natural-language navigation across all ELI workspaces (not limited to ECHO).
     const navigation = [
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },
@@ -1636,7 +1649,7 @@
   $("mapLocateButton")?.addEventListener("click", () => locateOnMap(true));
   $("mapRouteButton")?.addEventListener("click", () => routeToDestination($("eliMapDestination")?.value || ""));
   $("eliMapDestination")?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); $("mapRouteButton")?.click(); } });
-  $("avatarFloatButton")?.addEventListener("click", () => setAvatarFloating(true));
+  $("openEliMap")?.addEventListener("click", () => { showPanel(false); openMapWorkspace(); });\n  $("avatarMaskButton")?.addEventListener("click", () => setMaskMode(true));\n  $("avatarFloatButton")?.addEventListener("click", () => setAvatarFloating(true));
   $("avatarExpandButton")?.addEventListener("click", () => setAvatarFloating(false));
   $("stopSpeaking").addEventListener("click", stopSpeaking);
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
