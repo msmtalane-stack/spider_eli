@@ -3504,11 +3504,55 @@
       setTimeout(()=>finish(null),1200);
     });
   }
+  // ECHO external microphone module: Android exposes a compatible 3.5 mm TRRS headset mic as an audio input.
+  let echoInputDeviceId = state.echoInputDeviceId || "";
+  async function refreshEchoAudioInputs(requestPermission=false){
+    const select=$("echoMicSelect"),statusEl=$("echoMicStatus");
+    if(!navigator.mediaDevices?.enumerateDevices){if(statusEl)statusEl.textContent="فهرست ورودی‌های صوتی در این مرورگر پشتیبانی نمی‌شود.";return;}
+    let temporary=null;
+    try{
+      if(requestPermission){
+        temporary=await navigator.mediaDevices.getUserMedia({audio:true});
+      }
+      const devices=await navigator.mediaDevices.enumerateDevices();
+      const inputs=devices.filter(device=>device.kind==="audioinput");
+      if(select){
+        const previous=echoInputDeviceId;
+        select.innerHTML="";
+        const automatic=document.createElement("option");automatic.value="";automatic.textContent="ورودی پیش‌فرض گوشی";select.appendChild(automatic);
+        inputs.forEach((device,index)=>{
+          const option=document.createElement("option");option.value=device.deviceId;
+          option.textContent=device.label||("میکروفون ورودی "+(index+1));
+          select.appendChild(option);
+        });
+        if(previous&&inputs.some(device=>device.deviceId===previous))select.value=previous;
+        else {echoInputDeviceId="";select.value="";}
+      }
+      if(statusEl)statusEl.textContent=inputs.length
+        ? inputs.length+" ورودی صوتی شناسایی شد. پس از وصل‌کردن هندزفری، دوباره «شناسایی ورودی‌ها» را بزن."
+        : "هنوز ورودی صوتی شناسایی نشد؛ مجوز میکروفون و اتصال هندزفری را بررسی کن.";
+      return inputs;
+    }catch(error){
+      if(statusEl)statusEl.textContent="شناسایی میکروفون ناموفق بود: "+error.message;
+      return [];
+    }finally{if(temporary)temporary.getTracks().forEach(track=>track.stop());}
+  }
+  function selectEchoMicrophone(deviceId){
+    echoInputDeviceId=deviceId||"";
+    state.echoInputDeviceId=echoInputDeviceId;save();
+    if(echoStream){echoStream.getTracks().forEach(track=>track.stop());echoStream=null;}
+    const selected=$("echoMicSelect")?.selectedOptions?.[0]?.textContent||"ورودی پیش‌فرض گوشی";
+    const statusEl=$("echoMicStatus");
+    if(statusEl)statusEl.textContent="ورودی انتخاب‌شده: "+selected+"؛ در ثبت بعدی استفاده می‌شود.";
+  }
+  if(navigator.mediaDevices?.addEventListener){
+    navigator.mediaDevices.addEventListener("devicechange",()=>refreshEchoAudioInputs(false));
+  }
   async function captureEchoLevel(){
     if(!navigator.mediaDevices?.getUserMedia) throw new Error("دسترسی میکروفون پشتیبانی نمی‌شود.");
     if(!echoContext) echoContext=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
     await echoContext.resume();
-    if(!echoStream) echoStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+    if(!echoStream){const audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1};if(echoInputDeviceId)audio.deviceId={exact:echoInputDeviceId};echoStream=await navigator.mediaDevices.getUserMedia({audio});await refreshEchoAudioInputs(false);}
     if(!echoContext.createScriptProcessor) throw new Error("ضبط هم‌زمان شکل موج در این مرورگر پشتیبانی نمی‌شود؛ اندازه‌گیری سطح ساده به‌جای آن انجام نمی‌شود.");
     const source=echoContext.createMediaStreamSource(echoStream),processor=echoContext.createScriptProcessor(4096,1,1),mute=echoContext.createGain();
     mute.gain.value=0;
@@ -3856,6 +3900,8 @@
     $("echoStatus").textContent="جهت فعلی رد شد؛ داده‌ای برای آن ثبت نمی‌شود.";
     renderEchoQualitySummary();
   }
+  $("echoMicRefresh")?.addEventListener("click",()=>refreshEchoAudioInputs(true));
+  $("echoMicSelect")?.addEventListener("change",event=>selectEchoMicrophone(event.target.value));
   $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);
   $("echoExportRaw")?.addEventListener("click",exportEchoRawJson);
   $("echoExportCsv")?.addEventListener("click",exportEchoDiagnosticsCsv);
