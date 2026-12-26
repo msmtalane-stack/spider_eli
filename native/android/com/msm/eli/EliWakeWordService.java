@@ -268,8 +268,21 @@ public class EliWakeWordService extends Service {
                     "هیچ فرمانی روی گوشی اجرا نکن، پیام یا محتوایی ارسال نکن، چیزی را حذف یا تغییر نده، " +
                     "و هرگز ادعا نکن عملی انجام شده است. اگر کاربر اجرای عملی می‌خواهد، توضیح بده برای " +
                     "اجرای امن آن باید برنامه ELI باز شود و تأیید لازم انجام شود.\\n\\nپیام کاربر: " + command);
-                body.put("history", new org.json.JSONArray());
-                body.put("memories", new org.json.JSONArray());
+                SharedPreferences contextPrefs = getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
+                org.json.JSONArray savedHistory;
+                org.json.JSONArray savedMemories;
+                try {
+                    savedHistory = new org.json.JSONArray(contextPrefs.getString("conversation_history", "[]"));
+                } catch (Exception ignored) {
+                    savedHistory = new org.json.JSONArray();
+                }
+                try {
+                    savedMemories = new org.json.JSONArray(contextPrefs.getString("conversation_memories", "[]"));
+                } catch (Exception ignored) {
+                    savedMemories = new org.json.JSONArray();
+                }
+                body.put("history", savedHistory);
+                body.put("memories", savedMemories);
                 try (OutputStream output = connection.getOutputStream()) {
                     output.write(body.toString().getBytes(StandardCharsets.UTF_8));
                 }
