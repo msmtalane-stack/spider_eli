@@ -1671,7 +1671,9 @@
   $("mapLocateButton")?.addEventListener("click", () => locateOnMap(true));
   $("mapRouteButton")?.addEventListener("click", () => routeToDestination($("eliMapDestination")?.value || ""));
   $("eliMapDestination")?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); $("mapRouteButton")?.click(); } });
-  $("openEliMap")?.addEventListener("click", () => { showPanel(false); openMapWorkspace(); });\n  $("avatarMaskButton")?.addEventListener("click", () => setMaskMode(true));\n  $("avatarFloatButton")?.addEventListener("click", () => setAvatarFloating(true));
+  $("openEliMap")?.addEventListener("click", () => { showPanel(false); openMapWorkspace(); });
+  $("avatarMaskButton")?.addEventListener("click", () => setMaskMode(true));
+  $("avatarFloatButton")?.addEventListener("click", () => setAvatarFloating(true));
   $("avatarExpandButton")?.addEventListener("click", () => setAvatarFloating(false));
   $("stopSpeaking").addEventListener("click", stopSpeaking);
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
