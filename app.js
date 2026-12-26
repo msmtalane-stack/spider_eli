@@ -1244,6 +1244,13 @@
         .catch(error => say("وضعیت پژواک خوانده نشد: " + String(error?.message || error), false));
       return true;
     }
+    if (/^(?:الی )?(?:دستگاه(?:های| ها) بلوتوث جفت(?:شده| شده)(?: رو)? (?:نشون بده|نمایش بده)|فهرست دستگاه(?:های| ها) جفت(?:شده| شده) بلوتوث(?: رو)?(?: بگو| نشون بده)?)$/i.test(q)) {
+      $("connectivityWorkspace")?.classList.remove("hidden");
+      showPanel(false);
+      loadPairedBluetooth();
+      say("در حال خواندن فهرست دستگاه‌های بلوتوثی جفت‌شده هستم.");
+      return true;
+    }
     if (/^(?:الی )?(?:وضعیت وای.?فای و بلوتوث|وضعیت اتصالات رو بگو|اتصالات گوشی چه وضعیه)$/i.test(q)) {
       const registry = window.ELICapabilities;
       const wifi = registry?.get?.("connectivity.wifi");

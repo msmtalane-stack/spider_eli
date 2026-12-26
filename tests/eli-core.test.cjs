@@ -396,6 +396,13 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   assert.match(manifestPatch, /android\.permission\.FOREGROUND_SERVICE_MICROPHONE/);
   assert.match(manifestPatch, /android\.permission\.WAKE_LOCK/);
 });
+test("Persian voice command opens the paired Bluetooth device list", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /دستگاه\(\?:های\| ها\) بلوتوث جفت/);
+  assert.match(app, /loadPairedBluetooth\(\)/);
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliConnectivityPlugin.java", "utf8");
+  assert.match(plugin, /public void getPairedDevices\(PluginCall call\)/);
+});
 test("Android manifest patch declares modern and legacy Bluetooth permissions", () => {
   const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
   assert.match(patch, /android\.permission\.BLUETOOTH_CONNECT/);
