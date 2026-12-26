@@ -859,7 +859,55 @@
       say("فرمان‌های مستقیم: تنظیمات، اتصالات، وای‌فای، بلوتوث، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، بازگشت، صفحه اصلی، وضعیت اتصال، شروع گفتگوی جدید، جستجو در گوگل، روشن یا خاموش‌کردن دوربین، شروع یا توقف تحلیل زنده. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
       return true;
     }
-    // Voice-first controls for the connectivity workspace and its native discovery actions.
+    // Voice-first controls for connectivity: open, scan, cancel, and close.
+    if (/^(?:الی )?(?:بخش )?(?:اتصالات|اتصالات گوشی|شبکه ها و دستگاه ها) رو (?:باز کن|بیار|نمایش بده)$/i.test(q)) {
+      $("openConnectivityWorkspace")?.click();
+      say("بخش اتصالات باز شد.");
+      return true;
+    }
+    if (/^(?:الی )?(?:بخش )?(?:اتصالات|اتصالات گوشی|شبکه ها و دستگاه ها) رو (?:ببند|جمع کن|خارج شو)$/i.test(q)) {
+      $("connectivityWorkspace")?.classList.add("hidden");
+      say("بخش اتصالات بسته شد.");
+      return true;
+    }
+    if (/^(?:الی )?(?:اسکن وای ?فای|شبکه های وای ?فای|شبکه های اطراف) رو (?:شروع کن|اسکن کن|نمایش بده|باز کن)$/i.test(q) ||
+        /^(?:الی )?(?:مجوز وای ?فای|مجوز اسکن وای ?فای) رو درخواست کن$/i.test(q)) {
+      $("openConnectivityWorkspace")?.click();
+      scanWifiNetworks();
+      return true;
+    }
+    if (/^(?:الی )?(?:اسکن وای ?فای|جستجوی وای ?فای|شبکه های وای ?فای) رو (?:متوقف کن|ببند|لغو کن)$/i.test(q)) {
+      cancelConnectivityScan("wifi");
+      return true;
+    }
+    if (/^(?:الی )?(?:اسکن بلوتوث|دستگاه های بلوتوث اطراف|دستگاه های نزدیک) رو (?:شروع کن|اسکن کن|پیدا کن|نمایش بده|باز کن)$/i.test(q) ||
+        /^(?:الی )?(?:مجوز بلوتوث|مجوز دستگاه های نزدیک) رو درخواست کن$/i.test(q)) {
+      $("openConnectivityWorkspace")?.click();
+      scanBluetoothNearby();
+      return true;
+    }
+    if (/^(?:الی )?(?:اسکن بلوتوث|جستجوی بلوتوث|دستگاه های نزدیک) رو (?:متوقف کن|ببند|لغو کن)$/i.test(q)) {
+      cancelConnectivityScan("bluetooth");
+      return true;
+    }
+    if (/^(?:الی )?(?:دستگاه های جفت شده رو|فهرست دستگاه های جفت شده رو) (?:نشون بده|نمایش بده|بخون|باز کن)$/i.test(q)) {
+      $("openConnectivityWorkspace")?.click();
+      loadPairedBluetooth();
+      return true;
+    }
+    if (/^(?:الی )?(?:وضعیت اتصالات|وضعیت وای ?فای و بلوتوث|اتصالات رو تازه کن)$/i.test(q)) {
+      refreshConnectivityStatus();
+      say("وضعیت وای‌فای و بلوتوث را به‌روزرسانی می‌کنم.");
+      return true;
+    }
+    if (/^(?:الی )?(?:وای ?فای|وایرلس)(?: رو)? (?:تنظیماتش رو باز کن|تنظیمات رو باز کن|باز کن)$/i.test(q)) {
+      openNativeConnectivity("wifi");
+      return true;
+    }
+    if (/^(?:الی )?بلوتوث(?: رو)? (?:تنظیماتش رو باز کن|تنظیمات رو باز کن|باز کن)$/i.test(q)) {
+      openNativeConnectivity("bluetooth");
+      return true;
+    }
     if (/^(?:الی )?(?:اتصالات|بخش اتصالات|اتصالات گوشی) رو (?:باز کن|بیار|نمایش بده)$/i.test(q)) {
       $("openConnectivityWorkspace")?.click();
       say("بخش اتصالات گوشی باز شد.");
@@ -1303,6 +1351,10 @@
       const result = await plugin.scanBluetoothDevices();
       const devices = Array.isArray(result.devices) ? result.devices : [];
       output.replaceChildren();
+      if (result.cancelled) {
+        output.textContent = "جست‌وجوی بلوتوث با فرمان صوتی متوقف شد.";
+        return;
+      }
       if (!devices.length) {
         output.textContent = "دستگاهی در این جست‌وجو پیدا نشد. بلوتوث دستگاه مقابل باید روشن و قابل‌کشف باشد.";
         return;
@@ -1341,6 +1393,10 @@
       const result = await plugin.scanWifiNetworks();
       const networks = Array.isArray(result.networks) ? result.networks : [];
       output.replaceChildren();
+      if (result.cancelled) {
+        output.textContent = "اسکن وای‌فای با فرمان صوتی متوقف شد.";
+        return;
+      }
       if (!networks.length) {
         output.textContent = "شبکه‌ای دریافت نشد. روشن‌بودن موقعیت مکانی گوشی و محدودیت اسکن اندروید را بررسی کن.";
         return;
@@ -1366,6 +1422,23 @@
     }
   }
   $("scanWifiNetworks")?.addEventListener("click", scanWifiNetworks);
+  async function cancelConnectivityScan(kind) {
+    const plugin = connectivityPlugin();
+    const method = kind === "wifi" ? "cancelWifiScan" : "cancelBluetoothScan";
+    if (!plugin || typeof plugin[method] !== "function") {
+      say("توقف اسکن از راه دور به نسخه اندروید جدید ELI نیاز دارد.", false);
+      return false;
+    }
+    try {
+      await plugin[method]();
+      say(kind === "wifi" ? "اسکن وای‌فای متوقف شد." : "جست‌وجوی بلوتوث متوقف شد.");
+      return true;
+    } catch (error) {
+      say("توقف اسکن ناموفق بود: " + (error.message || "خطای اندروید"), false);
+      return false;
+    }
+  }
+
 
   function runDeviceTouch(method, args = {}, success = "فرمان به گوشی ارسال شد.") {
     const plugin = nativeDevicePlugin();
