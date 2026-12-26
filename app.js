@@ -3448,6 +3448,39 @@
       setTimeout(()=>finish(report.samples===0||report.maxLinearAcceleration===null?null:false),timeoutMs+100);
     });
   }
+  function echoOrientationQuaternion(orientation){
+    if(!orientation||!["alpha","beta","gamma"].every(key=>orientation[key]!==null&&orientation[key]!==undefined&&orientation[key]!==""&&Number.isFinite(Number(orientation[key]))))return null;
+    const rad=Math.PI/180;
+    const x=Number(orientation.beta)*rad/2;
+    const y=Number(orientation.alpha)*rad/2;
+    const z=-Number(orientation.gamma)*rad/2;
+    const c1=Math.cos(x),c2=Math.cos(y),c3=Math.cos(z);
+    const s1=Math.sin(x),s2=Math.sin(y),s3=Math.sin(z);
+    // DeviceOrientation Euler order Y-X'-Z'' (YXZ); preserve screen rotation.
+    let q={
+      x:s1*c2*c3+c1*s2*s3,
+      y:c1*s2*c3-s1*c2*s3,
+      z:c1*c2*s3-s1*s2*c3,
+      w:c1*c2*c3+s1*s2*s3
+    };
+    const screen=-Number(orientation.screenAngle||0)*rad/2;
+    const screenQ={x:0,y:0,z:Math.sin(screen),w:Math.cos(screen)};
+    q={
+      x:screenQ.w*q.x+screenQ.z*q.y,
+      y:screenQ.w*q.y-screenQ.z*q.x,
+      z:screenQ.w*q.z+screenQ.z*q.w,
+      w:screenQ.w*q.w-screenQ.z*q.z
+    };
+    const length=Math.hypot(q.x,q.y,q.z,q.w);
+    return length>0?{x:q.x/length,y:q.y/length,z:q.z/length,w:q.w/length}:null;
+  }
+  function echoOrientationDifferenceDegrees(a,b){
+    const qa=a?.quaternion||echoOrientationQuaternion(a);
+    const qb=b?.quaternion||echoOrientationQuaternion(b);
+    if(!qa||!qb)return null;
+    const dot=Math.min(1,Math.abs(qa.x*qb.x+qa.y*qb.y+qa.z*qb.z+qa.w*qb.w));
+    return 2*Math.acos(dot)*180/Math.PI;
+  }
   async function captureEchoOrientation(){
     if(typeof DeviceOrientationEvent==="undefined")return null;
     return new Promise(resolve=>{
@@ -3461,7 +3494,9 @@
         const finite=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value))?Number(value):null;
         const alpha=finite(event.alpha),beta=finite(event.beta),gamma=finite(event.gamma);
         if(alpha===null&&beta===null&&gamma===null)return;
-        finish({alpha,beta,gamma,absolute:event.absolute===true,screenAngle:Number(screen.orientation?.angle)||0,capturedAt:new Date().toISOString()});
+        const orientation={alpha,beta,gamma,absolute:event.absolute===true,screenAngle:Number(screen.orientation?.angle)||0,capturedAt:new Date().toISOString()};
+        orientation.quaternion=echoOrientationQuaternion(orientation);
+        finish(orientation);
       };
       window.addEventListener("deviceorientation",listener,{once:false,passive:true});
       // Mobile browsers may deliver the first orientation sample after a short delay.
@@ -3683,9 +3718,17 @@
         (scan.rawDataSaved?" · موج خام ذخیره است":" · هشدار: موج خام ذخیره نشده"));
     }
     const done=byAngle.size;
-    const orientationScans=[...byAngle.values()].filter(scan=>["alpha","beta","gamma"].every(key=>scan.orientation&&scan.orientation[key]!==null&&scan.orientation[key]!==undefined&&scan.orientation[key]!==""&&Number.isFinite(Number(scan.orientation[key]))));
+    const orientationScans=[...byAngle.values()].filter(scan=>echoOrientationQuaternion(scan.orientation));
     const absoluteCount=orientationScans.filter(scan=>scan.orientation.absolute===true).length;
-    const orientationSummary="کالیبراسیون جهت‌سنج: "+orientationScans.length+" از "+done+" ثبت، هر سه محور چرخش را دارند؛ "+absoluteCount+" ثبت مرجع مطلق را گزارش کرده‌اند. این داده‌ها وضعیت قرارگیری گوشی را توصیف می‌کنند، نه جهت جسم یا مختصات هدف.";
+    const angularPairs=[];
+    for(let i=0;i<orientationScans.length;i++)for(let j=i+1;j<orientationScans.length;j++){
+      const difference=echoOrientationDifferenceDegrees(orientationScans[i].orientation,orientationScans[j].orientation);
+      if(difference!==null)angularPairs.push(difference);
+    }
+    const minSeparation=angularPairs.length?Math.min(...angularPairs):null;
+    const orientationSummary="کالیبراسیون جهت‌سنج: "+orientationScans.length+" از "+done+" ثبت، وضعیت سه‌محوره قابل مقایسه دارند؛ "+absoluteCount+" ثبت مرجع مطلق را گزارش کرده‌اند."+
+      (minSeparation===null?"":" · کمترین اختلاف وضعیت گوشی بین جهت‌های ثبت‌شده: "+minSeparation.toFixed(1)+"°")+
+      ". اختلاف زاویه فقط چرخش گوشی را می‌سنجد؛ جهت انتشار/بازتاب صوت یا مختصات جسم را تعیین نمی‌کند.";
     const headline="خلاصه این آزمایش: "+validDirections+" جهت از ۵ جهت، حداقل سه پالس معتبر دارند؛ "+done+" جهت ثبت شده و "+(5-done)+" جهت هنوز ثبت نشده است.";
     const next=redoDirections?"گام پیشنهادی: ابتدا جهت‌هایی را که کمتر از سه پالس معتبر دارند دوباره ثبت کن.":"گام پیشنهادی: جهت‌های ثبت‌نشده را کامل کن؛ اگر پالس هشدار‌دار داری، برای دقت بیشتر تکرار همان جهت مفید است.";
     host.textContent=headline+"\n"+orientationSummary+"\n"+lines.join("\n")+"\n"+next+"\nاین گزارش فقط کیفیت ضبط و وضعیت حسگر جهت‌سنج را ارزیابی می‌کند؛ از آن مکان‌یابی، عمق یا وجود جسم داخل سنگ نتیجه نمی‌شود.";
@@ -4030,18 +4073,12 @@
     return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings,pulseQuality,usable:qualityUsable};
   }
   function findDuplicateEchoDirection(orientation){
-    const valid=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value));
-    // Compare all three Euler axes. One matching alpha value is not enough
-    // to reject a direction when the other orientation axes are unavailable.
-    if(!orientation||!["alpha","beta","gamma"].every(key=>valid(orientation[key])))return null;
-    const wrap=value=>((value+180)%360+360)%360-180;
-    const prior=currentEchoScans().filter(scan=>scan&&scan.directionAccepted!==false&&scan.orientation&&["alpha","beta","gamma"].every(key=>valid(scan.orientation[key])));
+    const current=echoOrientationQuaternion(orientation);
+    if(!current)return null;
+    const prior=currentEchoScans().filter(scan=>scan&&scan.directionAccepted!==false&&echoOrientationDifferenceDegrees(orientation,scan.orientation)!==null);
     for(const scan of prior){
-      const old=scan.orientation;
-      const yaw=Math.abs(wrap(Number(orientation.alpha)-Number(old.alpha)));
-      const beta=Math.abs(wrap(Number(orientation.beta)-Number(old.beta)));
-      const gamma=Math.abs(wrap(Number(orientation.gamma)-Number(old.gamma)));
-      if(yaw<12&&beta<15&&gamma<15)return Number(scan.angle)||null;
+      const difference=echoOrientationDifferenceDegrees(orientation,scan.orientation);
+      if(difference!==null&&difference<12)return Number(scan.angle)||null;
     }
     return null;
   }
