@@ -19,6 +19,7 @@
     const a=summarize(reference),b=summarize(current);
     if(!a||!b)return {valid:false,reason:"برای مقایسه معتبر، دست‌کم ۳ پالس دارای RMS و SNR در هر دو ثبت لازم است."};
     if(a.angle!==b.angle)return {valid:false,reason:"زاویه ثبت‌ها یکسان نیست؛ برای مقایسه، هر دو را از یک جهت بگیر."};
+    if(a.count!==b.count)return {valid:false,reason:"تعداد پالس‌های معتبر دو ثبت یکسان نیست؛ برای مقایسه منصفانه، هر دو را با تعداد پالس مشابه تکرار کن."};
     if(a.sampleRate===null||b.sampleRate===null||a.sampleRate!==b.sampleRate||settingsKey(a.settings)!==settingsKey(b.settings))return {valid:false,reason:"نرخ نمونه‌برداری یا تنظیمات میکروفون متفاوت یا نامشخص است؛ این دو ثبت مستقیماً قابل مقایسه نیستند."};
     const rmsDrift=(b.meanRms-a.meanRms)/Math.max(Math.abs(a.meanRms),1e-9)*100;
     const snrDrift=b.meanSnr-a.meanSnr;
@@ -46,9 +47,16 @@
       for(let i=0;i<a.length;i+=stride)x.push(Number(a[i]));
       for(let i=0;i<b.length;i+=stride)y.push(Number(b[i]));
       const n=Math.min(x.length,y.length);if(n<128)continue;
+      const offsetA=finite(reference.pulseDiagnostics[p]?.captureStartOffsetMs),offsetB=finite(current.pulseDiagnostics[p]?.captureStartOffsetMs);
+      if(offsetA===null||offsetB===null)continue;
+      const sampleRate=finite(reference.sampleRate),expectedLag=Math.round((offsetB-offsetA)*sampleRate/1000/stride);
+      const maxLag=Math.min(1000,Math.floor(n*.25),Math.ceil(sampleRate*.12/stride));
+      const tolerance=Math.max(2,Math.ceil(sampleRate*.02/stride));
+      const searchStart=Math.max(-maxLag,expectedLag-tolerance),searchEnd=Math.min(maxLag,expectedLag+tolerance);
+      if(searchStart>searchEnd)continue;
       let mx=0,my=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i];}mx/=n;my/=n;
-      let best=0,bestLag=0;const maxLag=Math.min(100,Math.floor(n*.02));
-      for(let lag=-maxLag;lag<=maxLag;lag++){
+      let best=0,bestLag=0;
+      for(let lag=searchStart;lag<=searchEnd;lag++){
         let dot=0,xx=0,yy=0;const start=Math.max(0,-lag),end=Math.min(n,n-lag);
         for(let i=start;i<end;i++){const u=x[i]-mx,v=y[i+lag]-my;dot+=u*v;xx+=u*u;yy+=v*v;}
         if(xx<=1e-12||yy<=1e-12)continue;
