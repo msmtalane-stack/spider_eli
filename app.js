@@ -745,7 +745,7 @@
     const raw = String(input || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
     const normalize = value => String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("fa");
     if (/^(?:الی[، ]*)?(?:حافظه(?:ات)?|خاطرات)(?: رو| را)? پاک کن$/.test(raw)) {
-      pendingAction = { requiresBiometric: true, label: "پاک‌کردن حافظه الی", run: () => { state.memories = []; save(); say("حافظه محلی پاک شد."); } };
+      pendingAction = { requiresBiometric: true, label: "پاک‌کردن حافظه الی", run: () => { state.memories = []; save(); syncNativeConversationContext(); say("حافظه محلی پاک شد."); } };
       updatePendingConfirmation();
       say("پاک‌کردن همه خاطرات ذخیره‌شده را تأیید می‌کنی؟ بگو «تأیید» یا «لغو»، یا دکمه‌های روی صفحه را لمس کن.");
       return true;
@@ -761,6 +761,7 @@
       const exists = state.memories.some(item => normalize(item) === normalize(fact));
       if (!exists) state.memories = [...state.memories, fact].slice(-40);
       save();
+      syncNativeConversationContext();
       say(exists ? "این مورد از قبل در حافظه‌ام بود." : "ذخیره شد؛ در گفتگوهای بعدی هم از آن استفاده می‌کنم.");
       return true;
     }
@@ -774,6 +775,7 @@
       const before = state.memories.length;
       state.memories = state.memories.filter(item => normalize(item) !== needle);
       save();
+      syncNativeConversationContext();
       say(state.memories.length < before ? "از حافظه پاک شد." : "مورد دقیقی با این عبارت در حافظه پیدا نکردم.");
       return true;
     }
@@ -2096,6 +2098,7 @@
         state.handsFreeEnabled = false;
       }
       save();
+      if (nativeWakeActive) syncNativeConversationContext();
       if ($("handsFreeEnabled")) $("handsFreeEnabled").checked = nativeWakeActive;
       updateMic();
     } catch (_) {}
@@ -3211,7 +3214,7 @@
   });
   $("clearChat").addEventListener("click", () => {
     if (confirm("گفتگو پاک شود؟ این کار قابل بازگشت نیست مگر پشتیبان داشته باشی.")) {
-      state.messages = []; save(); renderConversation(); say("گفتگو پاک شد.");
+      state.messages = []; save(); renderConversation(); syncNativeConversationContext(); say("گفتگو پاک شد.");
     }
   });
   $("approvePendingAction")?.addEventListener("click", () => ask("تأیید"));
