@@ -2077,8 +2077,14 @@
       return;
     }
     const normalized = command.replace(/[يى]/g, "ی").replace(/ك/g, "ک").trim();
+    const plugin = nativeWakePlugin();
     if (/^(ساکت شو|صدا را قطع کن|صداتو قطع کن)$/.test(normalized)) {
       stopSpeaking();
+      // The native recognizer pauses after handing a command to the app.
+      // Resume it even when the command only stops speech.
+      if (nativeWakeActive && plugin && typeof plugin.resumeAfterReply === "function") {
+        try { await plugin.resumeAfterReply(); } catch (_) {}
+      }
       setMessage("صدای الی متوقف شد.");
       return;
     }
@@ -2087,7 +2093,6 @@
       setMessage("شنود پس‌زمینه خاموش شد.");
       return;
     }
-    const plugin = nativeWakePlugin();
     let microphonePaused = false;
     try {
       if (plugin && nativeWakeActive && typeof plugin.pauseForReply === "function") {
