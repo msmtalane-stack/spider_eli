@@ -3207,7 +3207,7 @@
       state = { ...defaults, ...data, apiUrl: CORE_URL };
       if (!Array.isArray(state.echoScans)) state.echoScans = [];
       if (!Array.isArray(state.avatarMessages)) state.avatarMessages = [];
-      save(); renderConversation(); renderAvatarConversation();
+      save(); renderConversation(); renderAvatarConversation(); syncNativeConversationContext();
       say("پشتیبان بازیابی شد." + (payload.format === "ELI-BACKUP-v2" ? " تعداد " + importedCaptures + " ثبت موج خام پژواک هم بازیابی شد." : " این پشتیبان قدیمی بود و موج‌های خام جداگانه‌ای نداشت."));
     } catch (error) { say("بازیابی ناموفق بود: " + error.message, false); }
     event.target.value = "";
