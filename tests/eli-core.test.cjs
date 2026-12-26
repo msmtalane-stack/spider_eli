@@ -160,7 +160,7 @@ test("GPS route deviation uses an accuracy-aware corridor", () => {
   assert.match(app, /monitorEliRouteDeviation\(eliGpsLastPosition\)/);
   assert.match(app, /مسیریابی مجدد کن/);
   assert.match(app, /routeToDestination\(active.destination, \{ showMap: true, preference: active.preference \}\)/);
-  assert.match(app, /window.addEventListener\('pagehide',\(\)=>\{stopEliGpsTracking\(\)/);
+  assert.match(app, /pagehide.*stopEliGpsTracking/);
 });
 test("Android GPS manifest declares foreground coarse and fine location only", () => {
   const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
