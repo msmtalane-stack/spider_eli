@@ -162,6 +162,50 @@ public class EliWakeWordPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setConversationContext(PluginCall call) {
+        try {
+            org.json.JSONArray sourceHistory = call.getData().optJSONArray("history");
+            org.json.JSONArray sourceMemories = call.getData().optJSONArray("memories");
+            org.json.JSONArray safeHistory = new org.json.JSONArray();
+            org.json.JSONArray safeMemories = new org.json.JSONArray();
+
+            if (sourceHistory != null) {
+                int start = Math.max(0, sourceHistory.length() - 12);
+                for (int i = start; i < sourceHistory.length(); i++) {
+                    org.json.JSONObject item = sourceHistory.optJSONObject(i);
+                    if (item == null) continue;
+                    String role = item.optString("role", "");
+                    String content = item.optString("content", "").trim();
+                    if (!(role.equals("user") || role.equals("assistant")) || content.isEmpty()) continue;
+                    org.json.JSONObject safeItem = new org.json.JSONObject();
+                    safeItem.put("role", role);
+                    safeItem.put("content", content.substring(0, Math.min(content.length(), 1200)));
+                    safeHistory.put(safeItem);
+                }
+            }
+            if (sourceMemories != null) {
+                int start = Math.max(0, sourceMemories.length() - 12);
+                for (int i = start; i < sourceMemories.length(); i++) {
+                    String memory = sourceMemories.optString(i, "").trim();
+                    if (!memory.isEmpty()) safeMemories.put(memory.substring(0, Math.min(memory.length(), 500)));
+                }
+            }
+            SharedPreferences prefs = getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
+            prefs.edit()
+                .putString("conversation_history", safeHistory.toString())
+                .putString("conversation_memories", safeMemories.toString())
+                .apply();
+            JSObject result = new JSObject();
+            result.put("saved", true);
+            result.put("historyCount", safeHistory.length());
+            result.put("memoryCount", safeMemories.length());
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("ذخیره زمینه مکالمه صوتی ناموفق بود: " + error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
     public void getStatus(PluginCall call) {
         boolean active = false;
         try {
