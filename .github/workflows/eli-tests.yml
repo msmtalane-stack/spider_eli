@@ -41,3 +41,22 @@ jobs:
           node --input-type=module --check < worker.js
       - name: Run ELI automated tests
         run: npm test
+
+  android-native-compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install project dependencies
+        run: npm install
+      - name: Generate Capacitor Android project
+        run: npx cap add android
+      - name: Prepare ELI Android sources
+        run: npm run build:android
+      - name: Compile native Android Java without packaging an APK
+        working-directory: android
+        run: ./gradlew :app:compileDebugJavaWithJavac
