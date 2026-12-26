@@ -37,6 +37,7 @@ public class EliWakeWordPlugin extends Plugin {
                 JSObject data = new JSObject();
                 data.put("text", intent.getStringExtra("text") == null ? "" : intent.getStringExtra("text"));
                 data.put("hasCommand", intent.getBooleanExtra("hasCommand", false));
+                data.put("id", intent.getLongExtra("id", 0L));
                 notifyListeners("wake", data);
             }
         };
