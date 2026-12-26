@@ -2304,7 +2304,8 @@
       if(saveFile) mediaRecorder.stop();
       else {try{mediaRecorder.onstop=null;mediaRecorder.stop();}catch(_){} if(recordingStream)recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null;mediaRecorder=null;recordedChunks=[];}
     }
-    const stop=$("voiceRecordStop");if(stop)stop.hidden=true;\n    const indicator=$("voiceRecordingStatus");if(indicator&&!mediaRecorder){indicator.hidden=true;indicator.textContent="";}
+    const stop=$("voiceRecordStop");if(stop)stop.hidden=true;
+    const indicator=$("voiceRecordingStatus");if(indicator&&!mediaRecorder){indicator.hidden=true;indicator.textContent="";}
   }
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) { say("مرورگر این دستگاه از دوربین پشتیبانی نمی‌کند."); return; }
