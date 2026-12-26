@@ -51,9 +51,11 @@
       for(let lag=-maxLag;lag<=maxLag;lag++){
         let dot=0,xx=0,yy=0;const start=Math.max(0,-lag),end=Math.min(n,n-lag);
         for(let i=start;i<end;i++){const u=x[i]-mx,v=y[i+lag]-my;dot+=u*v;xx+=u*u;yy+=v*v;}
-        const corr=xx>0&&yy>0?dot/Math.sqrt(xx*yy):0;
+        if(xx<=1e-12||yy<=1e-12)continue;
+        const corr=dot/Math.sqrt(xx*yy);
         if(Math.abs(corr)>Math.abs(best)){best=corr;bestLag=lag;}
       }
+      if(best===0)continue;
       results.push({pulse:p+1,correlation:best,lagSamples:bestLag,stride});
     }
     if(results.length<3)return {valid:false,reason:"سه جفت موج قابل‌تحلیل پیدا نشد؛ ممکن است داده خام ناقص باشد."};
