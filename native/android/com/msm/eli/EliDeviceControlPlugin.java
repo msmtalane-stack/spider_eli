@@ -149,6 +149,15 @@ public class EliDeviceControlPlugin extends Plugin {
         launch(call, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
     }
 
+    @PluginMethod public void readVisibleText(PluginCall call) {
+        EliAccessibilityService service = EliAccessibilityService.getInstance();
+        if (service == null) { call.reject("ابتدا سرویس دسترس‌پذیری ELI را در تنظیمات اندروید فعال کن."); return; }
+        String visible = service.readVisibleText();
+        JSObject out = new JSObject();
+        out.put("text", visible);
+        call.resolve(out);
+    }
+
     @PluginMethod public void accessibilityCommand(PluginCall call) {
         EliAccessibilityService service = EliAccessibilityService.getInstance();
         if (service == null) { call.reject("ابتدا سرویس دسترس‌پذیری ELI را در تنظیمات اندروید فعال کن."); return; }
