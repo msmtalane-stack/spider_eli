@@ -964,6 +964,7 @@
       if ($("scannerWorkspace") && !$("scannerWorkspace").classList.contains("hidden")) $("scannerWorkspaceBack")?.click();
       if ($("remoteInputsWorkspace") && !$("remoteInputsWorkspace").classList.contains("hidden")) $("remoteWorkspaceBack")?.click();
       $("connectivityWorkspace")?.classList.add("hidden");
+      $("appControlWorkspace")?.classList.add("hidden");
       $("eliAvatarPanel")?.classList.add("hidden");
       showPanel(false);
       say("به صفحه اصلی برگشتم.");
