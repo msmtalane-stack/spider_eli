@@ -1145,8 +1145,18 @@
     }
     try {
       const result = await plugin.getStatus();
-      if (wifi) wifi.textContent = result.wifiEnabled ? "وای‌فای روشن است" : "وای‌فای خاموش است";
-      if (bluetooth) bluetooth.textContent = result.bluetoothEnabled ? "بلوتوث روشن است" : "بلوتوث خاموش است";
+      if (wifi) {
+        wifi.textContent = result.wifiStatusAvailable === false
+          ? "وضعیت وای‌فای در این دستگاه قابل خواندن نیست."
+          : (result.wifiEnabled ? "وای‌فای روشن است" : "وای‌فای خاموش است");
+      }
+      if (bluetooth) {
+        bluetooth.textContent = result.bluetoothPermissionRequired
+          ? "برای نمایش وضعیت بلوتوث، مجوز نزدیک‌دستگاه‌ها را تأیید کن."
+          : (result.bluetoothStatusAvailable === false
+            ? "وضعیت بلوتوث در این دستگاه قابل خواندن نیست."
+            : (result.bluetoothEnabled ? "بلوتوث روشن است" : "بلوتوث خاموش است"));
+      }
     } catch (error) {
       if (wifi) wifi.textContent = "وضعیت قابل خواندن نیست؛ تنظیمات را باز کن.";
       if (bluetooth) bluetooth.textContent = "وضعیت قابل خواندن نیست؛ تنظیمات را باز کن.";
