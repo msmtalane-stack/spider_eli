@@ -178,7 +178,7 @@ test("ECHO 3D geometry separates cavity and vessel from the rock shell", () => {
   for (const value of [...jar.positions, ...jar.normals, ...torus.positions, ...torus.normals]) assert.ok(Number.isFinite(value));
   const renderer = fs.readFileSync("rock3d.js", "utf8");
   assert.match(renderer, /ELIEchoGeometry\.generate\(kind,phi0,phi1,lat,lon\)/);
-  assert.match(renderer, /viewMode==="exploded"\?1\.52:0/);
+  assert.match(renderer, /viewMode==="exploded"\?1\.70:0/);
   const html = fs.readFileSync("index.html", "utf8");
   assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
 });
