@@ -1,8 +1,8 @@
-const CACHE = "eli-echo-repeatability-20261226-42";
+const CACHE = "eli-echo-rawwave-20261226-43";
 const ASSETS = [
   "./", "./index.html",
   "./style.css?v=20261226-echo-calibration-v1",
-  "./app.js?v=20261226-repeatability-v1",
+  "./app.js?v=20261226-rawwave-v1",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
   "./eli-network.js?v=20261226-network-guardian-v1",
