@@ -3693,12 +3693,22 @@
         if(echoContext.state!=="running")await echoContext.resume();
         const player=echoContext.createBufferSource(),gain=echoContext.createGain();
         player.buffer=refBuffer;gain.gain.value=.35;player.connect(gain);gain.connect(echoContext.destination);
-        let playbackCompleted=false;
-        player.onended=()=>{playbackCompleted=true;};
+        let playbackCompleted=false,playbackTimer=0;
         const pulseStartedAt=performance.now();
-        player.start(echoContext.currentTime+.04);
-        await new Promise(resolve=>setTimeout(resolve,420));
-        recording=false;try{player.stop();}catch(_){}player.disconnect();gain.disconnect();
+        try{
+          player.start(echoContext.currentTime+.04);
+          await new Promise((resolve,reject)=>{
+            playbackTimer=setTimeout(()=>reject(new Error("پخش پالس بلندگو در زمان مورد انتظار کامل نشد؛ این پالس قابل اعتماد نیست.")),1200);
+            player.onended=()=>{playbackCompleted=true;clearTimeout(playbackTimer);playbackTimer=0;resolve();};
+          });
+          // Keep the microphone recording briefly after playback to capture the room response.
+          await new Promise(resolve=>setTimeout(resolve,280));
+        }finally{
+          if(playbackTimer)clearTimeout(playbackTimer);
+          recording=false;
+          try{player.stop();}catch(_){}
+          try{player.disconnect();gain.disconnect();}catch(_){}
+        }
         const captureDurationMs=performance.now()-pulseStartedAt;
         const chunkCount=chunks.length;
         const trackState=activeMic.readyState;
