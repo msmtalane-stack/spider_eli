@@ -901,6 +901,45 @@
     return false;
   }
   function runLocalCommand(raw) {
+    // Voice-first controls for the modular capability registry.
+    if (/^(?:الی )?(?:وضعیت ماژول ها|وضعیت ماژول ها رو بگو|چه ماژول هایی فعاله|گزارش قابلیت ها)$/i.test(q)) {
+      const entries = window.ELICapabilities?.all?.() || [];
+      if (!entries.length) { say("فهرست ماژول‌ها هنوز بارگذاری نشده است."); return true; }
+      const labels = { "location.gps":"موقعیت‌یاب", "camera.live":"دوربین زنده", "echo.acoustic":"پژواک صوتی" };
+      const report = entries.map(item => (labels[item.id] || item.id) + ": " +
+        ({ready:"آماده",running:"در حال اجرا",paused:"متوقف",permission_required:"نیازمند مجوز",unavailable:"در دسترس نیست",error:"دارای خطا"}[item.state] || item.state)
+      ).join("؛ ");
+      say("گزارش ماژول‌ها: " + report);
+      return true;
+    }
+    if (/^(?:الی )?(?:دوربین زنده رو روشن کن|دوربین رو روشن کن و تحلیل زنده رو شروع کن|دید زنده رو فعال کن)$/i.test(q)) {
+      if (!window.ELICapabilities?.get?.("camera.live")) { say("ماژول دوربین در این نسخه در دسترس نیست.", false); return true; }
+      window.ELICapabilities.invoke("camera.live", "start", { analysis: true })
+        .then(() => say("دوربین و تحلیل زنده فعال شدند."))
+        .catch(error => say("دوربین فعال نشد: " + String(error?.message || error), false));
+      return true;
+    }
+    if (/^(?:الی )?(?:تحلیل زنده رو متوقف کن|تحلیل دوربین رو خاموش کن)$/i.test(q)) {
+      if (!window.ELICapabilities?.get?.("camera.live")) { say("ماژول دوربین در دسترس نیست.", false); return true; }
+      window.ELICapabilities.invoke("camera.live", "stopAnalysis")
+        .then(() => say("تحلیل زنده متوقف شد؛ دوربین برای استفاده بعدی باز می‌ماند."))
+        .catch(error => say("توقف تحلیل ناموفق بود: " + String(error?.message || error), false));
+      return true;
+    }
+    if (/^(?:الی )?(?:دوربین رو کامل خاموش کن|دوربین رو ببند)$/i.test(q)) {
+      if (!window.ELICapabilities?.get?.("camera.live")) { say("ماژول دوربین در دسترس نیست.", false); return true; }
+      window.ELICapabilities.invoke("camera.live", "stop")
+        .then(() => say("دوربین خاموش شد."))
+        .catch(error => say("خاموش‌کردن دوربین ناموفق بود: " + String(error?.message || error), false));
+      return true;
+    }
+    if (/^(?:الی )?(?:موقعیت فعلی من رو بگیر|الان کجام|موقعیتم رو بررسی کن)$/i.test(q)) {
+      if (!window.ELICapabilities?.get?.("location.gps")) { say("موقعیت‌یاب در دسترس نیست.", false); return true; }
+      window.ELICapabilities.invoke("location.gps", "getCurrentPosition", { maximumAge: 0, timeout: 20000 })
+        .then(position => say("موقعیت دریافت شد. دقت تقریبی GPS: " + Math.round(position.accuracy) + " متر. مختصات فقط روی همین دستگاه در دسترس است."))
+        .catch(error => say("موقعیت دریافت نشد: " + String(error?.message || error), false));
+      return true;
+    }
     const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     if (/^(?:الی )?(?:تصویرت رو بیار|تصویرتو بیار|آواتارت رو نشون بده|چهره ات رو نشون بده|خودت رو نشون بده|تصویر الی رو باز کن)$/i.test(q)) { openAvatar(); say("تصویرم را باز کردم."); return true; }
     if (/^(?:الی )?(?:تصویرت رو ببند|تصویرتو ببند|آواتار رو ببند|چهره ات رو ببند|تصویر الی رو مخفی کن)$/i.test(q)) { closeAvatar(); say("تصویرم بسته شد؛ گفت‌وگو و صدای من فعال می‌ماند."); return true; }
