@@ -227,11 +227,11 @@
     } catch (error) { $("echoStatus").textContent = "خروجی JSON ناموفق بود: " + error.message; }
   }
   function exportEchoDiagnosticsCsv() {
-    const rows = [["scan_timestamp","session_id","folder_name","pulse_count","archived_at","angle","orientation_alpha_deg","orientation_beta_deg","orientation_gamma_deg","orientation_absolute","pulse","sample_rate_hz","sample_count","signal_rms","noise_rms","active_rms","peak","snr_db","clip_rate","motion_stable","motion_sensor_available","motion_sample_count","motion_acceleration_source","motion_max_linear_acceleration","motion_max_rotation_rate","motion_stable_duration_ms","motion_reason","quality","gate_status","gate_reasons","gate_warnings","angle_usable","delayed_correlation","delay_ms"]];
+    const rows = [["scan_timestamp","session_id","folder_name","pulse_count","archived_at","angle","orientation_alpha_deg","orientation_beta_deg","orientation_gamma_deg","orientation_absolute","pulse","sample_rate_hz","sample_count","capture_start_offset_ms","timing_source","noise_window_start_ms","noise_window_end_ms","active_window_start_ms","active_window_end_ms","direct_correlation","secondary_correlation","secondary_candidate","secondary_delay_ms","signal_rms","noise_rms","active_rms","peak","snr_db","clip_rate","motion_stable","motion_sensor_available","motion_sample_count","motion_acceleration_source","motion_max_linear_acceleration","motion_max_rotation_rate","motion_stable_duration_ms","motion_reason","quality","gate_status","gate_reasons","gate_warnings","angle_usable","delayed_correlation","delay_ms"]];
     (state.echoScans || []).forEach(scan => (scan.pulseDiagnostics || []).forEach((pulse, index) => {
       const metric = (scan.echoMetrics || [])[index] || {};
       const orientation=scan.orientation||{};
-      const gate=scan.pulseQuality?.pulses?.[index]||{};rows.push([scan.timestamp||"",scan.sessionId||"",scan.folderName||"",scan.pulseCount??(scan.pulseDiagnostics||[]).length,scan.archivedAt||"",scan.angle??"",orientation.alpha??"",orientation.beta??"",orientation.gamma??"",orientation.absolute??"",pulse.pulse??index+1,scan.sampleRate||"",pulse.sampleCount??"",pulse.signalRms??"",pulse.noiseRms??"",pulse.activeRms??"",pulse.peak??"",pulse.snrDb??"",pulse.clipRate??"",pulse.motionStable??"",pulse.motionReport?.available??"",pulse.motionReport?.samples??"",pulse.motionReport?.accelerationSource||"",pulse.motionReport?.maxLinearAcceleration??"",pulse.motionReport?.maxRotationRate??"",pulse.motionReport?.stableDurationMs??"",pulse.motionReport?.reason||"",pulse.quality||"",gate.status||"",Array.isArray(gate.reasons)?gate.reasons.join(" | "):"",Array.isArray(gate.warnings)?gate.warnings.join(" | "):"",scan.pulseQuality?.usable??"",metric.delayed??"",metric.delayMs??""]);
+      const gate=scan.pulseQuality?.pulses?.[index]||{};rows.push([scan.timestamp||"",scan.sessionId||"",scan.folderName||"",scan.pulseCount??(scan.pulseDiagnostics||[]).length,scan.archivedAt||"",scan.angle??"",orientation.alpha??"",orientation.beta??"",orientation.gamma??"",orientation.absolute??"",pulse.pulse??index+1,scan.sampleRate||"",pulse.sampleCount??"",pulse.captureStartOffsetMs??"",pulse.timingSource||"",pulse.noiseWindowMs?.[0]??"",pulse.noiseWindowMs?.[1]??"",pulse.activeWindowMs?.[0]??"",pulse.activeWindowMs?.[1]??"",pulse.directCorrelation??metric.direct??"",pulse.secondaryCorrelation??metric.delayed??"",pulse.secondaryCandidate??metric.resolved??"",pulse.secondaryDelayMs??metric.delayMs??"",pulse.signalRms??"",pulse.noiseRms??"",pulse.activeRms??"",pulse.peak??"",pulse.snrDb??"",pulse.clipRate??"",pulse.motionStable??"",pulse.motionReport?.available??"",pulse.motionReport?.samples??"",pulse.motionReport?.accelerationSource||"",pulse.motionReport?.maxLinearAcceleration??"",pulse.motionReport?.maxRotationRate??"",pulse.motionReport?.stableDurationMs??"",pulse.motionReport?.reason||"",pulse.quality||"",gate.status||"",Array.isArray(gate.reasons)?gate.reasons.join(" | "):"",Array.isArray(gate.warnings)?gate.warnings.join(" | "):"",scan.pulseQuality?.usable??"",metric.delayed??"",metric.delayMs??""]);
     }));
     const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
     downloadEchoFile("eli-echo-diagnostics-" + new Date().toISOString().replace(/[:.]/g, "-") + ".csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
@@ -4034,6 +4034,11 @@
         if(refCapture&&curCapture){
           refCapture.pulseQuality=reference.pulseQuality||refCapture.metadata?.pulseQuality;
           curCapture.pulseQuality=latest.pulseQuality||curCapture.metadata?.pulseQuality;
+          refCapture.pulseDiagnostics=reference.pulseDiagnostics;
+          curCapture.pulseDiagnostics=latest.pulseDiagnostics;
+          refCapture.sampleRate=reference.sampleRate;curCapture.sampleRate=latest.sampleRate;
+          refCapture.angle=reference.angle;curCapture.angle=latest.angle;
+          refCapture.audioSettings=reference.audioSettings;curCapture.audioSettings=latest.audioSettings;
           const wave=window.ELIEEchoCalibration.compareWaveforms(refCapture,curCapture);
           report+="\n"+(wave.valid?"شباهت الگوی شکل موج خام: "+wave.score+"٪ ("+wave.pulses.length+" جفت پالس)":"مقایسه موج خام انجام نشد: "+wave.reason);
           if(wave.valid)report+="\n"+wave.note;
@@ -4299,7 +4304,7 @@
       bands.push(bandNames[k]+": "+(vals.reduce((s,v)=>s+v,0)/Math.max(1,vals.length)).toFixed(0)+"٪ نسبی");
     }
     const clipRate=Number(capture.clipRate)||0;
-    $("eaMulti").textContent=traces.length+" از "+(capture.pulseDiagnostics||[]).length+" پالس · میانگین همبستگی بازگشت تأخیری "+(mean===null?"نامشخص":mean.toFixed(5));
+    $("eaMulti").textContent=traces.length+" از "+(capture.pulseDiagnostics||[]).length+" پالس · میانگین قله ثانویه همبستگی "+(mean===null?"نامشخص":mean.toFixed(5));
     $("eaChange").textContent=rawCv===null
       ?"ثبات سطح خام نامشخص · سیگنال نزدیک کف نویز است"
       : "پراکندگی سطح خام "+(capture.pulseDiagnostics||[]).length+" پالس "+(rawCv*100).toFixed(1)+"٪";
@@ -4317,7 +4322,7 @@
     const pulseDiagnostics=Array.isArray(capture.pulseDiagnostics)?capture.pulseDiagnostics:[];
     const noiseMean=noiseLevels.length?noiseLevels.reduce((sum,v)=>sum+v,0)/noiseLevels.length:0;
     const peakMean=peakLevels.length?peakLevels.reduce((sum,v)=>sum+v,0)/peakLevels.length:0;
-    $("eaNotice").textContent="نرخ نمونه‌برداری: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش کلی میکروفون: "+(clipRate*100).toFixed(2)+"٪ · RMS سیگنال فعال: "+(rawMean===null?"نامشخص":rawMean.toFixed(6))+" · RMS کف نویز: "+noiseMean.toFixed(6)+" · میانگین قله: "+peakMean.toFixed(5)+" · همبستگی مسیر مستقیم: "+avgDirect.toFixed(3)+" · بازگشت تأخیریِ کاندیدا: "+resolved.length+" از "+metrics.length+" پالس"+(avgDelay===null?"":" · تأخیر نسبی "+avgDelay.toFixed(2)+" ms")+". این‌ها شاخص کیفیت ضبط‌اند؛ بازتاب واقعی یا عمق سنگ را اثبات نمی‌کنند.";
+    $("eaNotice").textContent="نرخ نمونه‌برداری: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش کلی میکروفون: "+(clipRate*100).toFixed(2)+"٪ · RMS سیگنال فعال: "+(rawMean===null?"نامشخص":rawMean.toFixed(6))+" · RMS کف نویز: "+noiseMean.toFixed(6)+" · میانگین قله: "+peakMean.toFixed(5)+" · همبستگی مسیر مستقیم: "+avgDirect.toFixed(3)+" · قله ثانویه همبستگیِ کاندیدا: "+resolved.length+" از "+metrics.length+" پالس"+(avgDelay===null?"":" · تأخیر نسبی "+avgDelay.toFixed(2)+" ms")+". این‌ها شاخص کیفیت ضبط‌اند؛ بازتاب واقعی یا عمق سنگ را اثبات نمی‌کنند.";
     const trackSettings=audioSettings&&Object.keys(audioSettings).length?Object.entries(audioSettings).filter(([key])=>["sampleRate","channelCount","echoCancellation","noiseSuppression","autoGainControl"].includes(key)).map(([key,value])=>key+"="+value).join(" · "):"تنظیمات سخت‌افزاری میکروفون گزارش نشد";
     const pulseLines=pulseDiagnostics.map((item,index)=>{
       const q=pulseQuality.pulses[index]||{};
