@@ -3693,9 +3693,16 @@
         if(echoContext.state!=="running")await echoContext.resume();
         const player=echoContext.createBufferSource(),gain=echoContext.createGain();
         player.buffer=refBuffer;gain.gain.value=.35;player.connect(gain);gain.connect(echoContext.destination);
+        let playbackCompleted=false;
+        player.onended=()=>{playbackCompleted=true;};
+        const pulseStartedAt=performance.now();
         player.start(echoContext.currentTime+.04);
         await new Promise(resolve=>setTimeout(resolve,420));
         recording=false;try{player.stop();}catch(_){}player.disconnect();gain.disconnect();
+        const captureDurationMs=performance.now()-pulseStartedAt;
+        const chunkCount=chunks.length;
+        const trackState=activeMic.readyState;
+        if(trackState!=="live"||activeMic.muted||!echoStream?.active)throw new Error("ورودی میکروفون هنگام ثبت پالس "+(n+1)+" قطع یا بی‌صدا شد؛ اتصال هندزفری و مجوز میکروفون را بررسی کن.");
         const length=chunks.reduce((sum,c)=>sum+c.length,0),raw=new Float32Array(length);
         let offset=0;for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.length;}
         if(raw.length<refLength+Math.floor(sr*.01))throw new Error("نمونه موج میکروفون ناقص بود؛ پالس را دوباره ثبت کن.");
@@ -3728,7 +3735,7 @@
         }
         const pulseClipRate=pulseTotalSamples?pulseClippedSamples/pulseTotalSamples:0;
         const quality=pulseClipRate>=.01?"اشباع میکروفون":signalRms<=1e-5?"سیگنال نزدیک کف نویز":snrDb<6?"تفکیک ضعیف از نویز":stable===false?"گوشی هنگام پالس حرکت داشت":stable===null?"حسگر حرکت در دسترس نبود":"دریافت قابل‌قبول؛ فقط کیفیت ضبط";
-        pulseDiagnostics.push({pulse:n+1,signalRms,noiseRms,activeRms,peak,snrDb,clipRate:pulseClipRate,motionStable:stable,motionReport,quality,sampleCount:raw.length});
+        pulseDiagnostics.push({pulse:n+1,signalRms,noiseRms,activeRms,peak,snrDb,clipRate:pulseClipRate,motionStable:stable,motionReport,quality,sampleCount:raw.length,chunkCount,captureDurationMs,playbackCompleted});
         traces.push(trace);await new Promise(resolve=>setTimeout(resolve,180));
       }
     }finally{recording=false;try{source.disconnect();processor.disconnect();mute.disconnect();}catch(_){}}
