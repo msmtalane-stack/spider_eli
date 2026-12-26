@@ -7,7 +7,7 @@ let xml = fs.readFileSync(manifest, 'utf8');
 const permissions = [
   { name: 'android.permission.RECORD_AUDIO' },
   { name: 'android.permission.CAMERA' },
-  { name: 'android.permission.POST_NOTIFICATIONS' },
+  // Foreground GPS access for the map and navigation workspace; no background tracking permission.\n  { name: 'android.permission.ACCESS_COARSE_LOCATION' },\n  { name: 'android.permission.ACCESS_FINE_LOCATION' },\n  { name: 'android.permission.POST_NOTIFICATIONS' },
   { name: 'android.permission.FOREGROUND_SERVICE' },
   { name: 'android.permission.FOREGROUND_SERVICE_MICROPHONE' },
   { name: 'android.permission.WRITE_SETTINGS' },
