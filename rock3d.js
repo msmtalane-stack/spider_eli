@@ -129,7 +129,7 @@ function render(v,s,y,p,z,angles){
  const shellModel=mul(base,mul(tr(0,.12,0),sc(1.08,.78,.91)));
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  if(viewMode==="cutaway")gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
- draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],false,viewMode==="cutaway"?.30:.20);
+ draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],true,viewMode==="cutaway"?.30:.20);
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
