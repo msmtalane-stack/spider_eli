@@ -4004,8 +4004,10 @@
     const savedCount=Math.max(3,Math.min(10,Number(state.echoPulseCount)||5));
     pulseCountControl.value=String(savedCount);state.echoPulseCount=savedCount;
     pulseCountControl.addEventListener("change",()=>{
+      const previous=Math.max(3,Math.min(10,Number(state.echoPulseCount)||5));
       state.echoPulseCount=Math.max(3,Math.min(10,Number(pulseCountControl.value)||5));
-      save();$("echoStatus").textContent="تعداد پالس برای ثبت‌های بعدی روی "+state.echoPulseCount+" تنظیم شد.";
+      if(!save()){state.echoPulseCount=previous;pulseCountControl.value=String(previous);$("echoStatus").textContent="تنظیم تعداد پالس ذخیره نشد؛ مقدار قبلی حفظ شد.";return;}
+      $("echoStatus").textContent="تعداد پالس برای ثبت‌های بعدی روی "+state.echoPulseCount+" تنظیم شد.";
     });
   }
   const folderInput=$("echoFolderName");
