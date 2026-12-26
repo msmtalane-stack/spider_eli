@@ -860,6 +860,14 @@
       return true;
     }
     // Voice-first controls for connectivity: open, scan, cancel, and close.
+    if (/^(?:الی )?(?:تنظیمات مجوزها|مجوزهای الی|دسترسی های الی|مجوزهای برنامه) رو (?:باز کن|بیار|نمایش بده)$/i.test(q)) {
+      openConnectivityAppSettings();
+      return true;
+    }
+    if (/^(?:الی )?(?:دسترسی صوتی اندروید|تنظیمات دسترس پذیری|ویس اکسس) رو (?:باز کن|فعال کن|بیار)$/i.test(q)) {
+      runDeviceTouch("openAccessibilitySettings", {}, "تنظیمات دسترس‌پذیری اندروید باز شد. برای کنترل کاملاً صوتی ماسک، قابلیت Voice Access اندروید را یک‌بار فعال و راه‌اندازی کن.");
+      return true;
+    }
     if (/^(?:الی )?(?:بخش )?(?:اتصالات|اتصالات گوشی|شبکه ها و دستگاه ها) رو (?:باز کن|بیار|نمایش بده)$/i.test(q)) {
       $("openConnectivityWorkspace")?.click();
       say("بخش اتصالات باز شد.");
@@ -1403,6 +1411,22 @@
       return true;
     } catch (error) {
       say("توقف اسکن ناموفق بود: " + (error.message || "خطای اندروید"), false);
+      return false;
+    }
+  }
+
+  async function openConnectivityAppSettings() {
+    const plugin = connectivityPlugin();
+    if (!plugin || typeof plugin.openAppSettings !== "function") {
+      say("بازکردن تنظیمات مجوزهای ELI به نسخه اندروید جدید نیاز دارد.", false);
+      return false;
+    }
+    try {
+      await plugin.openAppSettings();
+      say("تنظیمات مجوزهای ELI باز شد. می‌توانی با فرمان صوتی اندروید به بخش مجوزها بروی.");
+      return true;
+    } catch (error) {
+      say("بازکردن تنظیمات مجوزها ناموفق بود: " + (error.message || "خطای اندروید"), false);
       return false;
     }
   }
