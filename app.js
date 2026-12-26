@@ -38,6 +38,8 @@
   let analyzing = false;
   let lastObservation = "";
   let recognition = null;
+  let recognitionRetryTimer = null;
+  let recognitionRetryAttempt = 0;
   let avatarRecognition = null;
   let listeningWanted = false;
   let nativeWakeActive = false;
@@ -383,7 +385,7 @@
       speechActive = false;
       $("eliAvatarScene")?.classList.remove("is-speaking");
       if ($("avatarStatus")) $("avatarStatus").textContent = "الی آماده گفت‌وگو است.";
-      if (listeningWanted && !nativeWakeActive) startRecognition();
+      if (listeningWanted && !nativeWakeActive && !recognition && !recognitionRetryTimer) startRecognition();
     }
   }
   function say(value, speak = true, display = true) {
@@ -1640,7 +1642,7 @@
     } finally {
       sending = false;
       $("sendButton").disabled = false;
-      if (listeningWanted && !speechActive) startRecognition();
+      if (listeningWanted && !speechActive && !recognition && !recognitionRetryTimer) startRecognition();
     }
   }
   async function runNetworkGuardian(announce = false) {
@@ -1877,7 +1879,12 @@
       current.interimResults = false;
       current.continuous = true;
       current.maxAlternatives = 1;
-      current.onstart = () => { status("الی گوش می‌دهد..."); updateMic(); };
+      current.onstart = () => {
+        if (recognitionRetryTimer) { clearTimeout(recognitionRetryTimer); recognitionRetryTimer = null; }
+        recognitionRetryAttempt = 0;
+        status("گفتگوی پیوسته فعال است · الی گوش می‌دهد");
+        updateMic();
+      };
       current.onresult = event => {
         for (let i = event.resultIndex; i < event.results.length; i++) {
           if (event.results[i].isFinal) {
@@ -1905,21 +1912,47 @@
         }
       };
       current.onerror = event => {
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
           listeningWanted = false;
-          say("اجازه میکروفون داده نشده است. مجوز میکروفون مرورگر را فعال کن.", false);
+          if (recognitionRetryTimer) { clearTimeout(recognitionRetryTimer); recognitionRetryTimer = null; }
+          say("دسترسی میکروفون یا سرویس گفتار قطع شده است. مجوز میکروفون و سرویس گفتار گوشی را بررسی کن.", false);
+        } else if (event.error === "network") {
+          status("اتصال تشخیص گفتار ناپایدار است · تلاش برای وصل مجدد");
         } else if (event.error !== "no-speech" && event.error !== "aborted") {
-          say("خطای تشخیص صدا: " + event.error, false);
+          status("خطای موقت دریافت صدا · تلاش برای بازیابی");
         }
       };
       current.onend = () => {
         if (recognition === current) recognition = null;
         updateMic();
-        // Resume hands-free listening after a recognition session ends.
-        if (listeningWanted && !sending) startRecognition();
+        if (listeningWanted && !sending && !nativeWakeActive) {
+          if (recognitionRetryTimer) clearTimeout(recognitionRetryTimer);
+          const delay = Math.min(8000, 650 * Math.pow(2, Math.min(recognitionRetryAttempt, 4)));
+          recognitionRetryAttempt = Math.min(recognitionRetryAttempt + 1, 5);
+          status("گفتگوی پیوسته · اتصال مجدد صدا...");
+          recognitionRetryTimer = setTimeout(() => {
+            recognitionRetryTimer = null;
+            if (listeningWanted && !sending && !recognition && !nativeWakeActive) startRecognition();
+          }, delay);
+        }
       };
       current.start();
-    } catch (error) { recognition = null; listeningWanted = false; updateMic(); say("شروع میکروفون ناموفق بود: " + error.message, false); }
+    } catch (error) {
+      recognition = null;
+      const message = String(error?.message || error);
+      if (/not.?allowed|permission|denied/i.test(message)) {
+        listeningWanted = false;
+        updateMic();
+        say("مجوز میکروفون داده نشده است. مجوز میکروفون مرورگر را فعال کن.", false);
+      } else {
+        status("دریافت صدا متوقف شد · تلاش برای اتصال مجدد");
+        if (listeningWanted && !recognitionRetryTimer) {
+          const delay = Math.min(8000, 650 * Math.pow(2, Math.min(recognitionRetryAttempt, 4)));
+          recognitionRetryAttempt = Math.min(recognitionRetryAttempt + 1, 5);
+          recognitionRetryTimer = setTimeout(() => { recognitionRetryTimer = null; if (listeningWanted && !sending) startRecognition(); }, delay);
+        }
+      }
+    }
   }
   function updateMic() {
     $("voiceButton").classList.toggle("listening", listeningWanted);
@@ -2249,6 +2282,8 @@
       save();
     }
     listeningWanted = false;
+    recognitionRetryAttempt = 0;
+    if (recognitionRetryTimer) { clearTimeout(recognitionRetryTimer); recognitionRetryTimer = null; }
     const old = recognition; recognition = null;
     if (old) { try { old.onend = null; old.stop(); } catch (_) {} }
     updateMic();
