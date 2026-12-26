@@ -223,7 +223,7 @@
   function splitSpeechText(value, max = 800) {
     const clean = persianSpeechText(value);
     if (!clean) return [];
-    const sentences = clean.match(/[^.!؟?\\n]+[.!؟?]?|\\n+/g) || [clean];
+    const sentences = clean.match(/[^.!؟?\n]+[.!؟?]?|\n+/g) || [clean];
     const chunks = []; let part = "";
     for (const sentence of sentences) {
       const next = (part + " " + sentence).trim();
@@ -282,7 +282,7 @@
     let audioBlob;
     if (mime.includes("l16") || mime.includes("audio/pcm")) {
       // Gemini TTS returns raw 16-bit mono PCM; wrap it in a WAV container for mobile browsers.
-      const rateMatch = mime.match(/rate=(\\d+)/);
+      const rateMatch = mime.match(/rate=(\d+)/);
       const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
       const wav = new ArrayBuffer(44 + bytes.length);
       const view = new DataView(wav);
