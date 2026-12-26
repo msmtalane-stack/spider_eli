@@ -44,6 +44,7 @@ if (fs.existsSync(manifestPath)) {
     'android.permission.ACCESS_WIFI_STATE',
     'android.permission.ACCESS_COARSE_LOCATION',
     'android.permission.ACCESS_FINE_LOCATION',
+    'android.permission.BLUETOOTH_CONNECT',
     'android.permission.VIBRATE'
   ];
   const additions = permissions
