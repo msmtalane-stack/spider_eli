@@ -948,14 +948,14 @@
       else { try { const task=taskMemory.addStep(tasks[tasks.length-1].id,match[1]); say("گام به مأموریت «"+task.title+"» اضافه شد: "+match[1]+". این گام هنوز اجرا نشده است."); } catch(error){say("افزودن گام ناموفق بود: "+error.message,false);} }
       return true;
     }
-    const stepResultMatch=q.match(/^(?:الی )?(?:نتیجه گام|نتیجه مرحله)\\s*(\\d+)\\s*[:：-]\\s*(.+)$/i);
+    const stepResultMatch=q.match(/^(?:الی )?(?:نتیجه گام|نتیجه مرحله)\s*(\d+)\s*[:：-]\s*(.+)$/i);
     if(taskMemory&&stepResultMatch){
       const tasks=taskMemory.list().filter(t=>!["completed","cancelled"].includes(t.status));
       if(!tasks.length) say("مأموریت بازی برای ثبت نتیجه وجود ندارد.");
       else { try { const task=tasks[tasks.length-1],updated=taskMemory.recordStepResult(task.id,Number(stepResultMatch[1])-1,stepResultMatch[2]); say("نتیجه گزارش‌شده برای گام "+stepResultMatch[1]+" در مأموریت «"+updated.title+"» ذخیره شد؛ هنوز تکمیل نشده است."); } catch(error){say("ثبت نتیجه ناموفق بود: "+error.message,false);} }
       return true;
     }
-    const completedStepMatch=q.match(/^(?:الی )?(?:گام )?(\\d+) (?:انجام شد|تکمیل شد)$/i);
+    const completedStepMatch=q.match(/^(?:الی )?(?:گام )?(\d+) (?:انجام شد|تکمیل شد)$/i);
     if(taskMemory&&completedStepMatch){
       const tasks=taskMemory.list().filter(t=>!["completed","cancelled"].includes(t.status));
       if(!tasks.length) say("مأموریت بازی برای ثبت پیشرفت وجود ندارد.");
