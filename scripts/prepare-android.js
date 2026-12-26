@@ -30,7 +30,8 @@ for (const name of ['MainActivity.java', 'EliWakeWordPlugin.java', 'EliBiometric
   if (!fs.existsSync(source)) throw new Error('Missing native Android source: ' + name);
   fs.copyFileSync(source, path.join(nativeTarget, name));
 }
-\nconst nativeResXml = path.join(root, 'native', 'android', 'res', 'xml');
+
+const nativeResXml = path.join(root, 'native', 'android', 'res', 'xml');
 const androidResXml = path.join(root, 'android', 'app', 'src', 'main', 'res', 'xml');
 fs.mkdirSync(androidResXml, { recursive: true });
 const accessibilityConfig = path.join(nativeResXml, 'eli_accessibility_service.xml');
