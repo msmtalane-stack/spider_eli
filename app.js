@@ -56,6 +56,7 @@
   let trackingTemplate = null;
   let trackingBox = null;
   let trackingFrameCanvas = null;
+  let pendingVisionTargets = [];
   const buttonNames = {
     "ارسال": "sendButton", "میکروفون": "voiceButton", "صدا": "stopSpeaking",
     "تنظیمات": "settingsButton", "دوربین": "cameraStart", "خاموش کردن دوربین": "cameraStop",
@@ -975,22 +976,21 @@
       analyzeFrame(true, "motion");
       return true;
     }
-    // Target tracking is a voice-first capability; no separate workspace is required.
+    // Voice-only target discovery and selection for mask/headset use.
+    if (/^(?:الی )?(?:تارگت|هدف|سوژه) (?:رو |را )?(?:پیدا کن|تشخیص بده|شناسایی کن)$/i.test(q)
+      || /^(?:الی )?(?:تارگت رو پیدا کن|سوژه ها رو پیدا کن|چه چیزهایی می بینی|چه چیزایی می بینی)$/i.test(q)) { findTargetByVision(); return true; }
+    const namedTarget=q.match(/^(?:الی )?(?:این )?(?:تارگت|هدف|سوژه)?\s*(.+?)\s+(?:رو |را )?(?:دنبال کن|ردیابی کن|تعقیب کن)$/i);
+    if(namedTarget && namedTarget[1] && !/^(تارگت|هدف|سوژه)$/i.test(namedTarget[1].trim())) { findTargetByVision(namedTarget[1].trim()); return true; }
     if (/^(?:الی )?(?:تارگت|هدف|سوژه) (?:رو |را )?(?:دنبال کن|ردیابی کن|تعقیب کن)$/i.test(q)
       || /^(?:الی )?(?:دنبالش کن|ردیابی رو شروع کن|ردیابی هدف رو شروع کن)$/i.test(q)) {
       if (!stream) { say("برای دنبال‌کردن تارگت، ابتدا دوربین را روشن کن."); return true; }
-      if (!trackingTemplate || !trackingBox) {
-        enableTargetSelection();
-      } else {
-        startTracking();
-      }
+      if (trackingTemplate && trackingBox) startTracking(); else findTargetByVision();
       return true;
     }
+    const chooseTarget=q.match(/^(?:الی )?(?:تارگت|هدف|سوژه)?\s*(اولی|اول|دومی|دوم|سومی|سوم|چهارمی|چهار|پنجمی|پنج|ششمی|شش|۱|۲|۳|۴|۵|۶|1|2|3|4|5|6|.+?)\s+(?:رو |را )?(?:انتخاب کن|دنبال کن)$/i);
+    if(chooseTarget && selectPendingVisionTarget(chooseTarget[1])) return true;
     if (/^(?:الی )?(?:تارگت|هدف|سوژه) (?:رو |را )?(?:انتخاب کن|مشخص کن)$/i.test(q)
-      || /^(?:الی )?(?:انتخاب تارگت|انتخاب هدف|سوژه جدید)$/i.test(q)) {
-      enableTargetSelection();
-      return true;
-    }
+      || /^(?:الی )?(?:انتخاب تارگت|انتخاب هدف|سوژه جدید)$/i.test(q)) { findTargetByVision(); return true; }
     if (/^(?:الی )?(?:ردیابی|دنبال کردن تارگت|تعقیب سوژه) (?:رو )?(?:متوقف کن|خاموش کن)$/i.test(q)
       || /^(?:الی )?(?:دیگه دنبالش نکن|تارگت رو رها کن)$/i.test(q)) {
       stopTracking();
@@ -1530,6 +1530,51 @@
     ctx.fillStyle = ctx.strokeStyle;
     ctx.font = (12*dpr)+"px sans-serif";
     ctx.fillText(trackingActive ? "ELI TRACK" : "TARGET", trackingBox.x*sx, Math.max(14*dpr, trackingBox.y*sy-5*dpr));
+  }
+  async function findTargetByVision(requested = "") {
+    if (!stream) { say("برای پیدا کردن تارگت، ابتدا دوربین را روشن کن."); return; }
+    if (analyzing || sending) { say("یک درخواست دیگر در حال اجراست؛ چند لحظه صبر کن."); return; }
+    try {
+      say(requested ? "سوژه «" + requested + "» را در تصویر پیدا می‌کنم." : "صحنه را می‌بینم و تارگت‌های قابل ردیابی را پیدا می‌کنم.");
+      const image = await imageFromCamera(960, 0.72);
+      const instruction = "در تصویر دوربین سوژه‌های فیزیکی قابل ردیابی را پیدا کن. " +
+        (requested ? "سوژه مطابق این توصیف را پیدا کن: «" + requested + "». " : "تا ۶ سوژه متمایز را فهرست کن. ") +
+        "برای هر سوژه کادر tight در مختصات نرمال‌شده تصویر بده؛ x,y گوشه بالا-چپ و w,h اندازه، همه بین صفر و یک. " +
+        "فقط JSON معتبر بدون markdown با ساختار {\"targets\":[{\"label\":\"توصیف کوتاه فارسی\",\"x\":0.1,\"y\":0.1,\"w\":0.2,\"h\":0.2,\"confidence\":0.9}]}. " +
+        "اگر سوژه نیست یا مختصات قابل اعتماد نیست targets آرایه خالی باشد. مختصات حدس زده نشود؛ هویت افراد استنباط نشود.";
+      const answer = await postVision(instruction, getConversationContext(), [image]);
+      const match = answer.match(/\{[\s\S]*\}/);
+      if (!match) { say("مختصات تارگت از پاسخ بینایی قابل استخراج نبود؛ دوباره تلاش کن.", false); return; }
+      const parsed = JSON.parse(match[0]);
+      const targets = Array.isArray(parsed.targets) ? parsed.targets.filter(t =>
+        Number.isFinite(Number(t.x)) && Number.isFinite(Number(t.y)) &&
+        Number.isFinite(Number(t.w)) && Number.isFinite(Number(t.h)) &&
+        Number(t.w)>0 && Number(t.h)>0 && Number(t.x)>=0 && Number(t.y)>=0 &&
+        Number(t.x)+Number(t.w)<=1.01 && Number(t.y)+Number(t.h)<=1.01 &&
+        Number(t.confidence ?? 0)>=0.45
+      ).slice(0,6) : [];
+      if (!targets.length) { pendingVisionTargets=[]; say(requested ? "این سوژه را با اطمینان کافی پیدا نکردم." : "تارگت قابل ردیابی با اطمینان کافی پیدا نکردم."); return; }
+      pendingVisionTargets=targets;
+      if (targets.length===1) {
+        const t=targets[0];
+        if (selectTrackingRegion({x:Number(t.x)*320,y:Number(t.y)*180},{x:(Number(t.x)+Number(t.w))*320,y:(Number(t.y)+Number(t.h))*180})) {
+          pendingVisionTargets=[]; startTracking();
+          say("تارگت «"+(t.label||requested||"سوژه")+"» پیدا شد؛ ردیابی شروع شد.");
+        } else say("ساخت کادر ردیابی ناموفق بود.",false);
+        return;
+      }
+      say("چند تارگت پیدا کردم: "+targets.map((t,i)=>(i+1)+"، "+(t.label||"سوژه")).join("؛ ")+". بگو کدام را دنبال کنم؛ مثلاً اولی یا نام سوژه.");
+    } catch(error) { say("پیدا کردن تارگت ناموفق بود: "+String(error.message||error),false); }
+  }
+  function selectPendingVisionTarget(query) {
+    if (!pendingVisionTargets.length) return false;
+    const q=String(query||"").trim().toLowerCase();
+    const indexes={"اولی":0,"اول":0,"یک":0,"۱":0,"1":0,"دومی":1,"دوم":1,"دو":1,"۲":1,"2":1,"سومی":2,"سوم":2,"سه":2,"۳":2,"3":2,"چهارمی":3,"چهار":3,"۴":3,"4":3,"پنجمی":4,"پنج":4,"۵":4,"5":4,"ششمی":5,"شش":5,"۶":5,"6":5};
+    let index=Object.prototype.hasOwnProperty.call(indexes,q)?indexes[q]:pendingVisionTargets.findIndex(t=>String(t.label||"").toLowerCase().includes(q)||q.includes(String(t.label||"").toLowerCase()));
+    if(index<0||index>=pendingVisionTargets.length)return false;
+    const t=pendingVisionTargets[index];
+    if(!selectTrackingRegion({x:Number(t.x)*320,y:Number(t.y)*180},{x:(Number(t.x)+Number(t.w))*320,y:(Number(t.y)+Number(t.h))*180})){say("انتخاب تارگت ناموفق بود.",false);return true;}
+    pendingVisionTargets=[];startTracking();say("تارگت «"+(t.label||"انتخاب‌شده")+"» انتخاب شد و ردیابی شروع شد.");return true;
   }
   function enableTargetSelection() {
     if (!stream) { say("ابتدا دوربین را روشن کن."); return; }
