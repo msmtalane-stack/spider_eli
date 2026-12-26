@@ -164,10 +164,11 @@ test("GPS route deviation uses an accuracy-aware corridor", () => {
 });
 test("Android GPS manifest declares foreground coarse and fine location only", () => {
   const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
-  assert.match(patch, /^  \\{ name: 'android\\.permission\\.ACCESS_COARSE_LOCATION' \\},$/m);
-  assert.match(patch, /^  \\{ name: 'android\\.permission\\.ACCESS_FINE_LOCATION' \\},$/m);
-  assert.doesNotMatch(patch, /android\\.permission\\.ACCESS_BACKGROUND_LOCATION/);
-  assert.doesNotMatch(patch, /\\\\n  \\{ name: 'android\\.permission\\.ACCESS_COARSE_LOCATION'/);
+  const lines = patch.split("\\n");
+  assert.ok(lines.includes("  { name: 'android.permission.ACCESS_COARSE_LOCATION' },"));
+  assert.ok(lines.includes("  { name: 'android.permission.ACCESS_FINE_LOCATION' },"));
+  assert.equal(patch.includes("\\\\n  { name: 'android.permission.ACCESS_COARSE_LOCATION'"), false);
+  assert.doesNotMatch(patch, /ACCESS_BACKGROUND_LOCATION/);
 });
 test("Android voice session supports Persian wake, one-shot input, reply handoff and recovery", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
