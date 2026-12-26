@@ -103,36 +103,44 @@
       summary:acceptedIndices.length>=3?acceptedIndices.length+" پالس از "+pulses.length+" پالس برای محاسبه پذیرفته شد.": "کمتر از سه پالس معتبر است؛ نتیجه این جهت نباید در میانگین چندجهته وارد شود."};
   }
   function summarizeDirections(scans){
-    const list=Array.isArray(scans)?scans.slice().filter(scan=>scan&&scan.directionAccepted!==false).sort((a,b)=>Number(a.angle)-Number(b.angle)):[ ];
+    const list=Array.isArray(scans)?scans.slice().filter(scan=>scan&&scan.directionAccepted!==false).sort((a,b)=>Number(a.angle)-Number(b.angle)):[];
     const valid=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value));
-    const baseline=list.find(x=>x.orientation&&valid(x.orientation.alpha));
-    if(!baseline)return {available:false,lines:["حسگر جهت برای هیچ‌کدام از جهت‌ها داده قابل استفاده نداده است؛ ترتیب پنج جهت فقط دستی است."],duplicates:[],note:"بدون داده حسگر، استقلال فیزیکی جهت‌ها قابل تأیید نیست."};
-    const lines=[],duplicates=[],accepted=[];
-    const wrap=value=>((value+180)%360+360)%360-180;
-    const compareOrientation=(a,b)=>{
-      const x=a&&a.orientation,y=b&&b.orientation;
-      if(!x||!y||!valid(x.alpha)||!valid(y.alpha))return null;
-      const yaw=Math.abs(wrap(Number(x.alpha)-Number(y.alpha)));
-      const tilt=valid(x.beta)&&valid(y.beta)?Math.abs(wrap(Number(x.beta)-Number(y.beta))):null;
-      const roll=valid(x.gamma)&&valid(y.gamma)?Math.abs(wrap(Number(x.gamma)-Number(y.gamma))):null;
-      return {same:yaw<12&&(tilt===null||tilt<15)&&(roll===null||roll<15),yaw,tilt,roll};
+    const quaternion=orientation=>{
+      if(!orientation||!["alpha","beta","gamma"].every(key=>valid(orientation[key])))return null;
+      const rad=Math.PI/180,x=Number(orientation.beta)*rad/2,y=Number(orientation.alpha)*rad/2,z=-Number(orientation.gamma)*rad/2;
+      const c1=Math.cos(x),c2=Math.cos(y),c3=Math.cos(z),s1=Math.sin(x),s2=Math.sin(y),s3=Math.sin(z);
+      let q={x:s1*c2*c3+c1*s2*s3,y:c1*s2*c3-s1*c2*s3,z:c1*c2*s3-s1*s2*c3,w:c1*c2*c3+s1*s2*s3};
+      const screen=-Number(orientation.screenAngle||0)*rad/2,sz=Math.sin(screen),cw=Math.cos(screen);
+      q={x:cw*q.x+sz*q.y,y:cw*q.y-sz*q.x,z:cw*q.z+sz*q.w,w:cw*q.w-sz*q.z};
+      const length=Math.hypot(q.x,q.y,q.z,q.w);
+      return length>0?{x:q.x/length,y:q.y/length,z:q.z/length,w:q.w/length}:null;
     };
+    const difference=(a,b)=>{
+      const x=quaternion(a),y=quaternion(b);if(!x||!y)return null;
+      const dot=Math.min(1,Math.abs(x.x*y.x+x.y*y.y+x.z*y.z+x.w*y.w));
+      return 2*Math.acos(dot)*180/Math.PI;
+    };
+    const baseline=list.find(scan=>quaternion(scan.orientation));
+    if(!baseline)return {available:false,lines:["داده کامل سه‌محوره برای هیچ‌کدام از جهت‌ها موجود نیست؛ استقلال جهت‌ها تأیید نشده است."],duplicates:[],note:"بدون سه محور معتبر و وضعیت صفحه، مقایسه فضایی گوشی قابل اتکا نیست."};
+    const lines=[],duplicates=[],accepted=[];
     for(const scan of list){
-      const angle=Number(scan.angle),o=scan.orientation;
-      if(!o||!valid(o.alpha)){lines.push("جهت "+angle+": داده جهت‌سنج موجود نیست؛ استقلال این جهت تأیید نشده است.");continue;}
-      let duplicateOf=null,comparison=null;
+      const angle=Number(scan.angle),o=scan.orientation,rotation=difference(o,baseline.orientation);
+      if(rotation===null){lines.push("جهت "+angle+": داده کامل سه‌محوره موجود نیست؛ استقلال این جهت تأیید نشده است.");continue;}
+      let duplicateOf=null,duplicateDegrees=null;
       for(const prior of accepted){
-        const result=compareOrientation(scan,prior);
-        if(result&&result.same){duplicateOf=Number(prior.angle)||null;comparison=result;break;}
+        const degrees=difference(o,prior.orientation);
+        if(degrees!==null&&degrees<12){duplicateOf=Number(prior.angle)||null;duplicateDegrees=degrees;break;}
       }
-      const yaw=Math.abs(wrap(Number(o.alpha)-Number(baseline.orientation.alpha)));
-      const tilt=valid(o.beta)&&valid(baseline.orientation.beta)?Math.abs(wrap(Number(o.beta)-Number(baseline.orientation.beta))):null;
-      const roll=valid(o.gamma)&&valid(baseline.orientation.gamma)?Math.abs(wrap(Number(o.gamma)-Number(baseline.orientation.gamma))):null;
-      if(duplicateOf!==null){duplicates.push(angle);lines.push("جهت "+angle+": تکراری/نزدیک به جهت "+duplicateOf+"؛ اختلاف افقی "+comparison.yaw.toFixed(0)+"°"+(comparison.tilt===null?"":" · شیب "+comparison.tilt.toFixed(0)+"°")+(comparison.roll===null?"":" · رول "+comparison.roll.toFixed(0)+"°")+".");}
-      else {accepted.push(scan);lines.push("جهت "+angle+": چرخش نسبی نسبت به مرجع "+yaw.toFixed(0)+"°"+(tilt===null?"":" · شیب "+tilt.toFixed(0)+"°")+(roll===null?"":" · رول "+roll.toFixed(0)+"°")+(o.absolute?" · مرجع حسگر مطلق":" · مرجع نسبی گوشی"));}
+      if(duplicateOf!==null){
+        duplicates.push(angle);
+        lines.push("جهت "+angle+": از نظر وضعیت سه‌بعدی گوشی به جهت "+duplicateOf+" نزدیک است؛ اختلاف کواترنیونی "+duplicateDegrees.toFixed(1)+"°.");
+      }else{
+        accepted.push(scan);
+        lines.push("جهت "+angle+": اختلاف وضعیت سه‌بعدی گوشی با مرجع "+rotation.toFixed(1)+"°"+(o.absolute===true?" · حسگر مرجع مطلق گزارش کرد":" · فقط تغییر وضعیت نسبی گوشی؛ شمال واقعی تأیید نشده"));
+      }
     }
     return {available:true,baselineAngle:Number(baseline.angle),lines,duplicates,
-      note:"مقایسه فقط وضعیت گوشی را تخمین می‌زند؛ جهت سطح سنگ، فاصله و ارتفاع را اندازه نمی‌گیرد و جای فیکسچر مکانیکی را نمی‌گیرد."};
+      note:"مقایسه کواترنیونی فقط وضعیت گوشی را با درنظرگرفتن چرخش صفحه می‌سنجد؛ جهت سطح سنگ، فاصله، ارتفاع یا مسیر صوت را اندازه نمی‌گیرد و جای فیکسچر مکانیکی را نمی‌گیرد."};
   }
   global.ELIEEchoCalibration={summarize,compare,compareWaveforms,evaluatePulses,summarizeDirections};
 })(window);
