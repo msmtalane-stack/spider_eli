@@ -29,6 +29,7 @@
   let stream = null;
   let facing = "environment";
   let visionTimer = null;
+  let visionEpoch = 0;
   let analyzing = false;
   let lastObservation = "";
   let recognition = null;
@@ -869,6 +870,13 @@
       say("صفحه گوگل را باز کردم.");
       return true;
     }
+    if (/^(?:الی )?(?:تحلیل نکن|دیگه تحلیل نکن|فعلا تحلیل نکن|فعلاً تحلیل نکن|فقط وقتی گفتم تحلیل کن|فقط با فرمان من تحلیل کن|تحلیل خودکار رو خاموش کن)$/i.test(q)) {
+      state.cameraAnalysisEnabled = false; save();
+      if ($("analysisToggle")) $("analysisToggle").checked = false;
+      stopVisionLoop(); stopAvatarVision();
+      say("چشم. تحلیل خودکار متوقف شد؛ فقط با فرمان «تحلیل کن» بررسی می‌کنم.");
+      return true;
+    }
     if (/^(?:الی )?(?:دوربین|محیط دوربین|دوربین رو باز کن)$/i.test(q)) {
       say("برای امنیت مرورگر، شروع دوربین باید با لمس دکمه «روشن‌کردن دوربین» انجام شود. بخش دوربین را باز کردم.");
       $("cameraWorkspace")?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -955,6 +963,10 @@
       else { pendingAction = { label: "روشن‌کردن دوربین", run: () => startCamera() }; updatePendingConfirmation(); say("اجازه می‌دهی دوربین روشن شود؟ بگو «تأیید» یا «لغو»، یا دکمه‌های روی صفحه را لمس کن."); }
       return true;
     }
+    if (/^(?:الی )?(?:عکس بگیر|یه عکس بگیر|یک عکس بگیر|تصویر بگیر|از این عکس بگیر|همین الان عکس بگیر|ثبت عکس کن)$/.test(q)) {
+      if (!stream) { say("برای عکس گرفتن اول دوربین را با دکمه روشن‌کردن دوربین فعال کن."); return true; }
+      takePhoto(); return true;
+    }
     if (/^(الی )?(دوربین رو ببند|دوربین رو خاموش کن|تصویر رو قطع کن)$/.test(q)) { stopCamera(); say("دوربین خاموش شد."); return true; }
     if (/^(?:الی )?(?:حرکت رو تحلیل کن|حرکت افراد رو بررسی کن|پنج ثانیه بعد چه حرکتی می کنه|حرکت پنج ثانیه بعد رو تخمین بزن)$/i.test(q)) {
       if (!stream) { say("اول دوربین را روشن کن."); return true; }
@@ -993,7 +1005,7 @@
       else { $("analysisToggle").checked=true; startVisionLoop(); }
       return true;
     }
-    if (/^(الی )?(تحلیل زنده رو متوقف کن|تحلیل دوربین رو متوقف کن|دیگه نگاه نکن|دیگه از دوربین استفاده نکن|نگاه کردن رو متوقف کن)$/.test(q)) {
+    if (/^(الی )?(تحلیل زنده رو متوقف کن|تحلیل دوربین رو متوقف کن|دیگه نگاه نکن|دیگه از دوربین استفاده نکن|نگاه کردن رو متوقف کن|تحلیل نکن|دیگه تحلیل نکن|فقط وقتی گفتم تحلیل کن)$/.test(q)) {
       state.cameraAnalysisEnabled = false; save();
       $("analysisToggle").checked=false; stopVisionLoop(); stopAvatarVision();
       say("تحلیل دوربین متوقف شد و تا فرمان شروع دوباره، خودکار فعال نمی‌شود."); return true;
@@ -1014,12 +1026,12 @@
     const question = String(input || "").trim();
     if (!question || sending) return;
     syncChatMessage("user", question, destination === "avatar" ? "avatar" : "chat");
-    if (/^(الی[، ]*)?(ساکت شو|دیگه با ویس حرف نزن|پاسخ صوتی رو خاموش کن|صداتو قطع کن|قطع صدا|بس کن|خاموش شو)$/i.test(question)) {
+    if (/^(الی[، ]*)?(ساکت شو|دیگه با ویس حرف نزن|پاسخ صوتی رو خاموش کن|صداتو (?:قطع کن|ببند|خاموش کن)|قطع صدا|بس کن|خاموش شو)$/i.test(question)) {
       setVoiceEnabled(false);
       setMessage("باشه. از این به بعد فقط متنی جواب می‌دهم تا وقتی خودت بگویی «با صدا جواب بده».");
       return;
     }
-    if (/^(الی[، ]*)?(با صدا جواب بده|صداتو روشن کن|دوباره با ویس حرف بزن|پاسخ صوتی رو فعال کن|حالت صوتی رو روشن کن)$/i.test(question)) {
+    if (/^(الی[، ]*)?(با صدا جواب بده|صداتو (?:روشن کن|باز کن)|دوباره با ویس حرف بزن|پاسخ صوتی رو فعال کن|حالت صوتی رو روشن کن|صدا رو وصل کن)$/i.test(question)) {
       setVoiceEnabled(true);
       say("حالت پاسخ صوتی فعال شد.");
       return;
@@ -1663,6 +1675,7 @@
   }
   async function analyzeFrame(manual = false, task = "general") {
     if ((!manual && !state.cameraAnalysisEnabled) || !stream || analyzing || sending) return;
+    const epoch = visionEpoch;
     analyzing = true;
     $("analysisStatus").textContent = task === "motion" ? "ثبت توالی حرکت..." : "در حال تحلیل...";
     try {
@@ -1681,6 +1694,7 @@
         : null;
       const prompt = taskPrompts[task] + " مشاهده قبلی: " + (lastObservation || "ندارد") + ". پاسخ کوتاه، فارسی و همراه با میزان اطمینان باشد.";
       const answer = await postVision(prompt, getConversationContext(), images);
+      if (epoch !== visionEpoch || (!manual && !state.cameraAnalysisEnabled)) return;
       if (answer.trim() !== "[NO_CHANGE]") {
         lastObservation = answer.slice(0, 700);
         addMessage("assistant", answer);
@@ -1689,6 +1703,7 @@
       $("analysisStatus").textContent = manual ? "تحلیل یک‌باره تمام شد" : "تحلیل زنده فعال";
       if (manual && answer.trim() === "[NO_CHANGE]") say("در تصاویر ثبت‌شده مورد تازه و قابل اتکایی پیدا نکردم.");
     } catch (error) {
+      if (epoch !== visionEpoch) return;
       $("analysisStatus").textContent = "خطا در تحلیل";
       status("خطا در بینایی");
       say("تحلیل دوربین ناموفق بود: " + String(error.message || error), false);
@@ -1704,9 +1719,11 @@
     visionTimer = setInterval(analyzeFrame, interval);
   }
   function stopVisionLoop() {
+    visionEpoch++;
     if (visionTimer) clearInterval(visionTimer);
     visionTimer = null;
-    if ($("analysisStatus")) $("analysisStatus").textContent = "تحلیل خاموش";
+    if ($("analysisToggle")) $("analysisToggle").checked = false;
+    if ($("analysisStatus")) $("analysisStatus").textContent = "تحلیل خاموش · فقط با فرمان دستی";
   }
 
   $("sendButton").addEventListener("click", () => ask($("commandInput").value));
