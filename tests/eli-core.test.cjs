@@ -317,7 +317,8 @@ test("ECHO starts with a clear workspace and increases rotation speed", () => {
   assert.match(app, /rockPitch\+[^;]*\*\.027/);
   assert.match(app, /Math\.max\(-1\.55,Math\.min\(1\.55/);
   const html = fs.readFileSync("index.html", "utf8");
-  assert.ok(html.includes("rock3d.js?v=20261227-single-stone-v12"));
+  assert.ok(html.includes("rock3d.js?v=20261227-clear-workspace-v13"));
+  assert.ok(html.includes("eli-echo-geometry.js?v=20261227-parametric-v2"));
   assert.ok(html.includes("app.js?v=20261227-fast-rotation-v18"));
   assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
   assert.ok(html.indexOf('class="echo-camera-card"') < html.indexOf('class="echo-control-card"'));
