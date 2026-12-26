@@ -1295,7 +1295,7 @@
     try {
       const L = await loadLeaflet();
       if (!eliMap) {
-        eliMap = L.map("eliMapCanvas", { zoomControl: true }).setView([35.7, 51.4], 5);
+        eliMap = L.map("eliMapCanvas", { zoomControl: true }).setView([20, 0], 2);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(eliMap);
       }
       setTimeout(() => eliMap && eliMap.invalidateSize(), 120);
