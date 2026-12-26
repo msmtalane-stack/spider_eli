@@ -81,10 +81,13 @@
     if (typeof method !== "string" || typeof entry.adapter[method] !== "function") {
       throw new Error("عملیات در این واسط پشتیبانی نمی‌شود: " + method);
     }
+    const starts = new Set(["start", "startAnalysis", "startTracking", "startCamera"]);
+    const stops = new Set(["stop", "stopAnalysis", "stopTracking", "stopCamera"]);
+    const transient = method === "runStage";
     try {
+      if (starts.has(method) || transient) setState(id, "running");
       const result = await entry.adapter[method](args || {});
-      if (method === "start") setState(id, "running");
-      else if (method === "stop") setState(id, "ready");
+      if (stops.has(method) || transient) setState(id, "ready");
       return result;
     } catch (error) {
       setState(id, "error", { error: error && error.message ? error.message : "خطای نامشخص" });
