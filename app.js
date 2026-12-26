@@ -3337,7 +3337,9 @@
         finish({alpha,beta,gamma,absolute:event.absolute===true,screenAngle:Number(screen.orientation?.angle)||0,capturedAt:new Date().toISOString()});
       };
       window.addEventListener("deviceorientation",listener,{once:false,passive:true});
-      setTimeout(()=>finish(null),450);
+      // Mobile browsers may deliver the first orientation sample after a short delay.
+      // A missing sample remains null; manual direction order is never promoted to a measured bearing.
+      setTimeout(()=>finish(null),1200);
     });
   }
   async function captureEchoLevel(){
