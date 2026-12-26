@@ -799,7 +799,7 @@
     return false;
   }
   function runLocalCommand(raw) {
-    const q = String(raw || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
+    const q = String(raw || "").trim().replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     if (/^(?:الی )?(?:تصویرت رو بیار|تصویرتو بیار|آواتارت رو نشون بده|چهره ات رو نشون بده|خودت رو نشون بده|تصویر الی رو باز کن)$/i.test(q)) { openAvatar(); say("تصویرم را باز کردم."); return true; }
     if (/^(?:الی )?(?:تصویرت رو ببند|تصویرتو ببند|آواتار رو ببند|چهره ات رو ببند|تصویر الی رو مخفی کن)$/i.test(q)) { closeAvatar(); say("تصویرم بسته شد؛ گفت‌وگو و صدای من فعال می‌ماند."); return true; }
     if (/^(?:الی )?(?:تصویرت رو بیار پس زمینه|تصویرتو شناور کن|آواتارت رو شناور کن|تصویرت رو گوشه صفحه بیار)$/i.test(q)) { setAvatarFloating(true); return true; }
@@ -1644,7 +1644,8 @@
         addMessage("assistant", answer);
         say(answer, true, false);
       }
-      $("analysisStatus").textContent = "تحلیل زنده فعال";
+      $("analysisStatus").textContent = manual ? "تحلیل یک‌باره تمام شد" : "تحلیل زنده فعال";
+      if (manual && answer.trim() === "[NO_CHANGE]") say("در فریم فعلی مورد تازه و قابل اتکایی پیدا نکردم.");
     } catch (error) {
       $("analysisStatus").textContent = "خطا در تحلیل";
       status("خطا در بینایی");
