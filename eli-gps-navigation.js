@@ -45,6 +45,35 @@
     const directions = ["شمال", "شمال شرق", "شرق", "جنوب شرق", "جنوب", "جنوب غرب", "غرب", "شمال غرب"];
     return directions[Math.round((((Number(degrees) % 360) + 360) % 360) / 45) % 8];
   }
+  function distanceToPolylineMeters(position, coordinates) {
+    if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
+    const lat0 = Number(position.latitude) * Math.PI / 180;
+    const scaleX = 6371000 * Math.cos(lat0) * Math.PI / 180;
+    const scaleY = 6371000 * Math.PI / 180;
+    const px = Number(position.longitude) * scaleX;
+    const py = Number(position.latitude) * scaleY;
+    let minimum = Infinity;
+    for (let i = 1; i < coordinates.length; i++) {
+      const a = coordinates[i - 1], b = coordinates[i];
+      if (!Array.isArray(a) || !Array.isArray(b)) continue;
+      const ax = Number(a[0]) * scaleX, ay = Number(a[1]) * scaleY;
+      const bx = Number(b[0]) * scaleX, by = Number(b[1]) * scaleY;
+      if (![ax, ay, bx, by].every(Number.isFinite)) continue;
+      const dx = bx - ax, dy = by - ay;
+      const lengthSquared = dx * dx + dy * dy;
+      const t = lengthSquared ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared)) : 0;
+      const distance = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      minimum = Math.min(minimum, distance);
+    }
+    return Number.isFinite(minimum) ? minimum : null;
+  }
+  function assessRouteDeviation(position, coordinates, minimumThresholdMeters) {
+    const distanceMeters = distanceToPolylineMeters(position, coordinates);
+    if (distanceMeters == null) return { distanceMeters: null, offRoute: false, thresholdMeters: null };
+    const accuracy = Number(position.accuracy || 0);
+    const thresholdMeters = Math.max(Number(minimumThresholdMeters) || 60, accuracy * 2.5);
+    return { distanceMeters, offRoute: distanceMeters > thresholdMeters, thresholdMeters };
+  }
   function describePosition(position) {
     const parts = ["دقت تقریبی " + Math.round(position.accuracy) + " متر"];
     if (position.heading != null) parts.push("جهت حرکت " + compassDirection(position.heading));
@@ -53,5 +82,5 @@
     if (position.altitude != null) parts.push("ارتفاع حدود " + Math.round(position.altitude) + " متر");
     return parts.join("، ");
   }
-  root.ELIGPSNavigation = Object.freeze({ normalizePosition, isFresh, distanceMeters, bearingDegrees, compassDirection, describePosition });
+  root.ELIGPSNavigation = Object.freeze({ normalizePosition, isFresh, distanceMeters, bearingDegrees, compassDirection, distanceToPolylineMeters, assessRouteDeviation, describePosition });
 })(typeof window !== "undefined" ? window : globalThis);
