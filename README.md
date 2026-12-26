@@ -17,3 +17,14 @@ The Worker source in this folder is aligned with the currently deployed `eli-cor
 - `POST /api/chat` sends Persian conversation history to Gemini `generateContent`.
 - CORS allows the GitHub Pages origin `https://msmtalane-stack.github.io`.
 - The API key is read only from `env.GEMINI_API_KEY` on the server.
+
+
+## ELI audit fixes — 2026-12-26
+
+- Browser GET health checks retry once on transient network/server failures; POST requests are not automatically replayed to avoid duplicate actions.
+- Foreground connection heartbeat runs every 45 seconds while the app is visible and the device is online.
+- Persian browser TTS no longer falls back to an arbitrary English system voice when no Persian voice is installed.
+- Worker upstream attempts are bounded to two 20-second attempts to avoid long hidden retry chains.
+- Health response labels key presence as `readiness: key-presence-only`; it does not claim that Gemini itself was probed.
+- Service worker caches versioned assets and only falls back to the app shell for navigation requests.
+- PWA uses a bundled SVG icon. Android 11 background wake-word behavior still requires device testing and may depend on the installed speech service/network.

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#07111f">
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="stylesheet" href="./style.css?v=20261226-eli-command-center-v1">
   <title>ELI | دستیار هوشمند</title>
 </head>
@@ -25,7 +25,8 @@
         <div class="workspace-brand"><b>ELI VISION</b><small>دوربین و تحلیل زنده</small></div>
       </div>
           <section class="vision-stage" aria-label="نمای دوربین الی">
-            <video id="cameraVideo" autoplay playsinline muted></video>\n            <canvas id="visionTrackOverlay" aria-label="انتخاب و نمایش سوژه در حال ردیابی" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4"></canvas>
+            <video id="cameraVideo" autoplay playsinline muted></video>
+            <canvas id="visionTrackOverlay" aria-label="انتخاب و نمایش سوژه در حال ردیابی" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4"></canvas>
             <div id="cameraPlaceholder" class="camera-placeholder">
               <div class="core-orb"><i></i><i></i><i></i></div>
               <h1>ELI</h1>
@@ -247,7 +248,7 @@
       </div>
       <label class="check-row"><input id="voiceEnabled" type="checkbox" checked><span>پاسخ صوتی الی فعال باشد</span></label>
       <label class="check-row"><input id="handsFreeEnabled" type="checkbox"><span>بیدارباش صوتی با گفتن «الی» (نسخه اندروید)</span></label>
-      <p class="settings-hint">برای شنود پس‌زمینه، سرویس اندروید و اعلان دائمی فعال می‌شود. در نسخه وب، شنود فقط تا وقتی صفحه باز است کار می‌کند. میکروفون فقط برای تشخیص فرمان بیدارباش استفاده می‌شود؛ برای خاموش‌کردن بگو «الی، شنود را خاموش کن» یا تیک را بردار.</p>
+      <p class="settings-hint">برای شنود پس‌زمینه، سرویس اندروید و اعلان دائمی فعال می‌شود. روی Android 11 تشخیص بیدارباش ممکن است به سرویس گفتار سیستم و اینترنت وابسته باشد و کارکرد هنگام خاموشی صفحه باید روی خود گوشی آزمایش شود. در نسخه وب، شنود فقط تا وقتی صفحه باز است کار می‌کند. میکروفون فقط برای تشخیص فرمان بیدارباش استفاده می‌شود؛ برای خاموش‌کردن بگو «الی، شنود را خاموش کن» یا تیک را بردار.</p>
       <label class="check-row"><input id="conciseReplies" type="checkbox" checked><span>پاسخ‌های کوتاه و مستقیم</span></label>
       <label class="check-row"><input id="proactiveStart" type="checkbox" checked><span>شروع خودجوش گفتگو توسط الی</span></label>
       <label class="check-row"><input id="appLaunchEnabled" type="checkbox" checked><span>اجازه بازکردن برنامه‌ها با فرمان من</span></label>
@@ -357,6 +358,6 @@
   </script>
   <script src="./rock3d.js?v=20261225-three-stone-restore-v14"></script>
   <script src="./eli3d.js?v=20261217-3"></script>
-  <script src="./app.js?v=20261226-echo-pulse-fix-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261226-audit-fixes-v2" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>

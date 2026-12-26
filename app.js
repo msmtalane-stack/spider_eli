@@ -243,10 +243,9 @@
         utterance.lang = "fa-IR"; utterance.rate = 0.94; utterance.pitch = 1.03; utterance.volume = 1;
         const voices = synth.getVoices();
         const faVoice = voices.find(v => /^fa([-_]|$)/i.test(v.lang)) || voices.find(v => /persian|farsi|فارسی/i.test(v.name));
-        // Prefer a Persian voice, but do not fail silently when the phone has no Persian voice pack.
-        // Android may still render Persian text with its configured default TTS engine.
-        if (faVoice) utterance.voice = faVoice;
-        else if (voices.length) utterance.voice = voices.find(v => v.default) || voices[0];
+        // Never fall back to an arbitrary system voice: that can read Persian as English.
+        if (!faVoice) return resolve(false);
+        utterance.voice = faVoice;
         let settled = false, timer = null;
         const finish = ok => {
           if (settled) return;
@@ -586,28 +585,36 @@
     }, 10000).catch(() => {});
   }
   async function coreRequest(path, options = {}, timeoutMs = 30000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetch(coreUrl(path), {
-        ...options,
-        cache: "no-store",
-        mode: "cors",
-        signal: controller.signal
-      });
-      const raw = await response.text();
-      let data = {};
-      try { data = raw ? JSON.parse(raw) : {}; }
-      catch (_) { throw new Error("پاسخ هسته JSON معتبر نیست؛ نشانی هسته یا سرویس اشتباه است."); }
-      if (!response.ok) throw new Error(data.error || data.message || ("HTTP " + response.status));
-      return data;
-    } catch (error) {
-      if (error?.name === "AbortError") throw new Error("پاسخ هسته در زمان تعیین‌شده نرسید.");
-      if (error instanceof TypeError) throw new Error("ارتباط شبکه یا مجوز CORS برقرار نشد؛ اینترنت و نشانی هسته را بررسی کن.");
-      throw error;
-    } finally {
-      clearTimeout(timer);
+    const method = String(options.method || "GET").toUpperCase();
+    const maxAttempts = method === "GET" ? 2 : 1;
+    let lastError;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(coreUrl(path), { ...options, cache: "no-store", mode: "cors", signal: controller.signal });
+        const raw = await response.text();
+        let data = {};
+        try { data = raw ? JSON.parse(raw) : {}; }
+        catch (_) { throw new Error("پاسخ هسته JSON معتبر نیست؛ نشانی هسته یا سرویس اشتباه است."); }
+        if (!response.ok) {
+          const error = new Error(data.error || data.message || ("HTTP " + response.status));
+          error.status = response.status;
+          if (!(maxAttempts > 1 && attempt + 1 < maxAttempts && [502, 503, 504].includes(response.status))) throw error;
+          lastError = error;
+        } else return data;
+      } catch (error) {
+        lastError = error;
+        const retryable = error instanceof TypeError || [502, 503, 504].includes(error.status);
+        if (!retryable || attempt + 1 >= maxAttempts) {
+          if (error?.name === "AbortError") throw new Error("پاسخ هسته در زمان تعیین‌شده نرسید.");
+          if (error instanceof TypeError) throw new Error("ارتباط شبکه یا مجوز CORS برقرار نشد؛ اینترنت و نشانی هسته را بررسی کن.");
+          throw error;
+        }
+      } finally { clearTimeout(timer); }
+      if (attempt + 1 < maxAttempts) await new Promise(resolve => setTimeout(resolve, 450 * (attempt + 1)));
     }
+    throw lastError || new Error("ارتباط با هسته برقرار نشد.");
   }
   async function checkConnection(announce = false) {
     status("در حال بررسی هسته...");
@@ -617,7 +624,7 @@
         headers: { "Accept": "application/json" }
       }, 10000);
       if (!data || data.ok !== true) throw new Error(data?.error || "پاسخ سلامت هسته معتبر نیست.");
-      status(data.configured ? "هسته آماده · Gemini" : "هسته آنلاین · کلید تنظیم نیست");
+      status(data.configured ? "هسته آنلاین · کلید ثبت است" : "هسته آنلاین · کلید تنظیم نیست");
       if (announce) say(data.configured ? "هسته الی آنلاین است." : "هسته آنلاین است، اما کلید Gemini تنظیم نشده است.");
       return Boolean(data.configured);
     } catch (error) {
@@ -717,7 +724,7 @@
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify(payload)
-    }, 60000);
+    }, 45000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
   async function postChat(message, history = getConversationContext()) {
@@ -725,7 +732,7 @@
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies, useGoogleSearch: /جستجو|سرچ|تحقیق|اینترنت|گوگل|وب ?سایت|سایت ها|پیدا کن|بررسی کن|مقایسه کن|منبع|لینک|آخرین|جدیدترین|قیمت|آب ?و ?هوا|هوا چطوره|هوا چجوره|چند درجه|پیش ?بینی هوا|بارندگی|دمای هوا|وضعیت فعلی|امروز چه خبر|الان چند|امروز چند/i.test(message) })
-    }, 35000);
+    }, 45000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
   function setBlankMode(enabled) {
@@ -2093,8 +2100,15 @@
   updatePendingConfirmation();
   initializeNativeWake();
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.warn("ELI service worker:", error)));
-  window.addEventListener("online", () => checkConnection(false));
+  window.addEventListener("online", () => {
+    status("اینترنت برگشت؛ در حال بررسی هسته...");
+    setTimeout(() => checkConnection(false), 700);
+  });
   window.addEventListener("offline", () => status("بدون اینترنت"));
+  // A lightweight foreground heartbeat catches dropped core connectivity.
+  setInterval(() => {
+    if (!document.hidden && navigator.onLine) checkConnection(false);
+  }, 45000);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { stopVisionLoop(); } else if (state.cameraAnalysisEnabled && $("analysisToggle").checked && stream) startVisionLoop(); });
 
   // ECHO EYE: experimental room-acoustic comparison, not subsurface imaging.
