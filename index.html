@@ -161,15 +161,10 @@
       <div class="multi-angle-actions"><button id="multiAngleSkip" type="button" class="secondary-button">رد کردن جهت فعلی</button><button id="multiAngleFinish" type="button" class="primary-button">پایان با جهت‌های موجود</button><button id="multiAngleReset" type="button" class="secondary-button">شروع دوباره اسکن چندجهته</button></div>
     </section>
 
-    <section class="echo-section-view" aria-label="مدل سه‌بعدی سنگ مورد آزمایش">
-      <div class="echo-advanced-head"><b>نمایش داده‌های پژواک · سه‌بعدی</b><small>نمایه سیگنال‌های ثبت‌شده؛ بدون شکل پیش‌فرض یا جسم حدسی</small></div>
+    <section class="echo-section-view" aria-label="نمایشگر سه‌بعدی داده‌های معتبر">
+      <div class="echo-advanced-head"><b>نمایش داده‌های پژواک · سه‌بعدی</b><small>نمایشگر داده معتبر؛ بدون سنگ، لایه یا حفره شماتیک</small></div>
       
       <div class="rock-scene-hint"><small>با یک انگشت در همه جهت‌ها بچرخان؛ با دو انگشت زوم کن. چرخش عمودی تا نمای بالا و پایین باز است.</small></div>
-      <div class="rock-view-modes" role="group" aria-label="حالت نمایش پوسته">
-        <button id="rockViewTransparent" type="button" class="secondary-button">پوسته شفاف</button>
-        <button id="rockViewCutaway" type="button" class="secondary-button">نصف‌کردن پوسته</button>
-        <button id="rockViewExploded" type="button" class="secondary-button" disabled title="تا فراهم‌شدن داده‌ی سه‌بعدی معتبر غیرفعال است">نمای جداسازی غیرفعال</button>
-      </div>
       <div class="rock-toolbar" aria-label="کنترل مدل سه‌بعدی">
         <button id="rockZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
         <button id="rockReset" type="button">بازنشانی نما</button>
@@ -180,7 +175,7 @@
     <b>لایه‌یابی واقعی غیرفعال است</b>
     <small>چهار لایه‌ی ثابت قبلی یافته‌ی اسکن نبودند و کنترل‌های ساختگی حذف شده‌اند. تا زمانی که داده‌ی عمق‌سنجی و مختصات سه‌بعدی معتبر از سخت‌افزار مناسب فراهم نشود، هیچ لایه‌ای ساخته یا نمایش داده نمی‌شود.</small>
   </div>
-</div><details id="rockInteriorControls" class="echo-compact-details rock-interior-details"><summary><span>تنظیمات فضای داخلی</span><small>کنترل حفره شماتیک</small></summary><div class="rock-layer-details-body"><div class="rock-layer-controls-head"><b>کنترل حفره نمایشی</b><button id="rockInteriorReset" type="button" class="secondary-button">بازنشانی داخل</button></div><small>این حفره فقط مدل شماتیک رابط است و یافته واقعی اسکن یا محل جسم داخل سنگ نیست.</small><div class="rock-layer-control" data-interior="cavity"><label><input type="checkbox" data-visible> نمایش فضای داخلی فرضی</label><label>X <input type="range" data-axis="x" min="-100" max="100" value="0"></label><label>Y <input type="range" data-axis="y" min="-100" max="100" value="0"></label><label>Z <input type="range" data-axis="z" min="-100" max="100" value="0"></label><label>چرخش X <input type="range" data-axis="rx" min="-180" max="180" value="0"></label><label>چرخش Y <input type="range" data-axis="ry" min="-180" max="180" value="0"></label><label>چرخش Z <input type="range" data-axis="rz" min="-180" max="180" value="0"></label><label>اندازه <input type="range" data-axis="scale" min="30" max="200" value="100"></label></div></div></details><canvas id="eaRockSection" width="640" height="360" role="img" aria-label="نمای سه‌بعدی داده پژواک؛ با یک انگشت بچرخان و با دو انگشت زوم کن"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">نمای شماتیک سنگ؛ هیچ نشانگر مکانی از داده‌های فعلی ساخته نمی‌شود.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">نشانگر صوتی فقط وقتی نمایش داده می‌شود که چند پاسخ تأخیریِ کاندیدا از کنترل کیفیت عبور کنند؛ این نشانگر محل جسم یا حفره را مشخص نمی‌کند. هندسه این صحنه ثابت و شماتیک است؛ عکس فقط بافت نمایشی است. هیچ شکل سه‌بعدی واقعی، عمق، ترک، لایه یا حفره داخلی از تصویر یا صدا بازسازی نمی‌شود.</small>
+</div><canvas id="eaRockSection" width="640" height="360" role="img" aria-label="نمای سه‌بعدی داده پژواک؛ با یک انگشت بچرخان و با دو انگشت زوم کن"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">سنگ و لایه‌های نمایشی حذف شده‌اند؛ فقط داده مکانی کالیبره‌شده قابل نمایش است.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">نشانگر صوتی فقط وقتی نمایش داده می‌شود که چند پاسخ تأخیریِ کاندیدا از کنترل کیفیت عبور کنند؛ این نشانگر محل جسم یا حفره را مشخص نمی‌کند. هندسه این صحنه ثابت و شماتیک است؛ عکس فقط بافت نمایشی است. هیچ شکل سه‌بعدی واقعی، عمق، ترک، لایه یا حفره داخلی از تصویر یا صدا بازسازی نمی‌شود.</small>
       <p>ستون‌ها شدت سیگنال را در ۱۲ بازه زمانی نشان می‌دهند. این نمایش، عمق یا شکل داخلی سنگ را حدس نمی‌زند.</p>
     </section>
 
