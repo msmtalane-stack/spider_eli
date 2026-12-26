@@ -2,6 +2,20 @@ name: Build Eli Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'app.js'
+      - 'worker.js'
+      - 'index.html'
+      - 'style.css'
+      - 'rock3d.js'
+      - 'eli3d.js'
+      - 'eli_hologram_talking.gif'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - 'scripts/**'
+      - 'native/**'
+      - '.github/workflows/android-apk.yml'
   push:
     paths:
       - 'app.js'
@@ -34,6 +48,9 @@ jobs:
         run: |
           node --check app.js
           node --input-type=module --check < worker.js
+          node --check scripts/ensure-android.js
+          node --check scripts/prepare-android.js
+          node --check scripts/patch-android-manifest.js
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -41,9 +58,7 @@ jobs:
           java-version: 21
       - name: Install dependencies
         run: npm install
-      - name: Generate Android project
-        run: npx cap add android
-      - name: Copy Eli app and sync Capacitor
+      - name: Prepare Android project and native plugins
         run: npm run build:android
       - name: Build debug APK
         working-directory: android
