@@ -36,6 +36,7 @@
   let listeningWanted = false;
   let nativeWakeActive = false;
   let nativeWakeListener = null;
+  let nativeWakeHandling = false;
   let speechActive = false;
   let speechToken = 0;
   let currentSpeechText = "";
@@ -1199,6 +1200,29 @@
   $("sendButton").addEventListener("click", () => ask($("commandInput").value));
   $("commandInput").addEventListener("keydown", event => { if (event.key === "Enter") ask($("commandInput").value); });
   $("voiceButton").addEventListener("click", listenToggle);
+  const handsFreeControl = $("handsFreeEnabled");
+  if (handsFreeControl) {
+    handsFreeControl.checked = Boolean(state.handsFreeEnabled);
+    handsFreeControl.addEventListener("change", async () => {
+      if (handsFreeControl.checked) {
+        state.handsFreeEnabled = true; save();
+        listeningWanted = true;
+        const started = await startNativeHandsFree();
+        if (!started) {
+          if (nativeWakePlugin()) {
+            state.handsFreeEnabled = false; listeningWanted = false;
+            handsFreeControl.checked = false; save(); updateMic();
+            say("فعال‌سازی شنود پس‌زمینه ناموفق بود؛ مجوز میکروفون و اعلان را بررسی کن.", false);
+          } else {
+            startRecognition();
+            status("شنود فعال است؛ در نسخه وب فقط هنگام بازبودن صفحه کار می‌کند.");
+          }
+        }
+      } else {
+        await stopNativeHandsFree();
+      }
+    });
+  }
   $("locationButton").addEventListener("click", () => {
     let mapWindow = null;
     try { mapWindow = window.open("https://www.google.com/maps/", "_blank"); } catch (_) {}
@@ -1451,6 +1475,7 @@
       state.messages = []; save(); renderConversation(); say("گفتگو پاک شد.");
     }
   });
+  initializeNativeWake();
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.warn("ELI service worker:", error)));
   window.addEventListener("online", () => checkConnection(false));
   window.addEventListener("offline", () => status("بدون اینترنت"));
