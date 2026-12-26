@@ -844,6 +844,22 @@
     if (/^(?:الی )?(?:تصویرت رو بزرگ کن|تصویرتو تمام صفحه کن|آواتار رو بزرگ کن)$/i.test(q)) { setAvatarFloating(false); return true; }
     const themeMatch = q.match(/^(?:الی )?(?:رنگ داخل اپ|رنگ اپ|رنگ برنامه|تم برنامه)(?: رو)? (?:به )?(آبی|بنفش|سبز|صورتی|کهربایی|طلایی) (?:تغییر بده|کن|بذار)$/i);
     if (themeMatch) { const themes={"آبی":"blue","بنفش":"purple","سبز":"emerald","صورتی":"rose","کهربایی":"amber","طلایی":"amber"}; setEliTheme(themes[themeMatch[1]]); return true; }
+    if (/^(?:الی )?(?:موقعیت فعلی رو بگو|مکان من کجاست|الان کجا هستم)$/i.test(q)) {
+      say("درخواست موقعیت فعلی را می‌گیرم؛ اگر اولین بار باشد، اجازه مکان‌یابی گوشی پرسیده می‌شود.");
+      getEliGpsPosition().then(position => {
+        say("موقعیت فعلی دریافت شد. عرض جغرافیایی "+position.latitude.toFixed(6)+" و طول جغرافیایی "+position.longitude.toFixed(6)+" است؛ دقت تقریبی "+Math.round(position.accuracy)+" متر. این مختصات فقط روی همین دستگاه در این مرحله استفاده می‌شود.");
+      }).catch(error => say(error.message, false));
+      return true;
+    }
+    if (/^(?:الی )?(?:ردیابی موقعیت رو شروع کن|مکان‌یابی پیوسته رو روشن کن)$/i.test(q)) {
+      try { startEliGpsTracking(); say("ردیابی موقعیت فعال شد. تا وقتی فرمان توقف ندهی، موقعیت در همین دستگاه به‌روزرسانی می‌شود."); }
+      catch (error) { say(error.message, false); }
+      return true;
+    }
+    if (/^(?:الی )?(?:ردیابی موقعیت رو متوقف کن|مکان‌یابی پیوسته رو خاموش کن|دیگه موقعیتم رو دنبال نکن)$/i.test(q)) {
+      stopEliGpsTracking(); say("ردیابی پیوسته موقعیت متوقف شد.");
+      return true;
+    }
     const routeMatch = q.match(/^(?:الی )?(?:(?:سه|چند|چندتا|۳|3) مسیر|مسیرها|مسیر) (?:به |تا )(.+?) (?:نشون بده|نمایش بده|پیدا کن|رو نقشه بذار|روی نقشه قرار بده|روی نقشه بکش)$/i);
     if (routeMatch) { routeToDestination(routeMatch[1]); return true; }
     if (/^(?:الی )?(?:(?:سه|چند|چندتا) مسیر نشون بده|مسیرها رو نشون بده)$/i.test(q)) { openMapWorkspace(); say("مقصد را در کادر نقشه بنویس یا بگو؛ بعد مسیرهای موجود را روی نقشه می‌کشم."); return true; }
@@ -1462,6 +1478,7 @@
     }
   }
   let eliMap = null, eliMapUserMarker = null, eliMapRouteLayers = [], eliMapPosition = null, leafletPromise = null;
+  let eliGpsWatchId = null, eliGpsLastPosition = null;
   function loadLeaflet() {
     if (window.L) return Promise.resolve(window.L);
     if (leafletPromise) return leafletPromise;
@@ -1499,6 +1516,75 @@
     eliMapRouteLayers.forEach(layer => { try { eliMap.removeLayer(layer); } catch (_) {} });
     eliMapRouteLayers = [];
     $("eliMapRoutes").replaceChildren();
+  }
+  function getEliGpsPosition(options) {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error("مکان‌یابی در این مرورگر یا WebView پشتیبانی نمی‌شود."));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          const coords = position.coords || {};
+          const result = {
+            latitude: Number(coords.latitude),
+            longitude: Number(coords.longitude),
+            accuracy: Number(coords.accuracy || 0),
+            altitude: coords.altitude == null ? null : Number(coords.altitude),
+            heading: coords.heading == null ? null : Number(coords.heading),
+            speed: coords.speed == null ? null : Number(coords.speed),
+            timestamp: Number(position.timestamp || Date.now())
+          };
+          eliGpsLastPosition = result;
+          eliMapPosition = { lat: result.latitude, lon: result.longitude };
+          window.ELICapabilities?.setState("location.gps", "ready", { available: true });
+          resolve(result);
+        },
+        error => {
+          const messages = {
+            1: "اجازه مکان‌یابی داده نشد؛ مجوز موقعیت مکانی گوشی را بررسی کن.",
+            2: "موقعیت فعلی در دسترس نیست؛ GPS یا خدمات مکان‌یابی گوشی را بررسی کن.",
+            3: "زمان دریافت موقعیت تمام شد؛ دوباره تلاش کن."
+          };
+          const message = messages[error.code] || "دریافت موقعیت ناموفق بود.";
+          window.ELICapabilities?.setState("location.gps", error.code === 1 ? "permission_required" : "error", { error: message });
+          reject(new Error(message));
+        },
+        Object.assign({ enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 }, options || {})
+      );
+    });
+  }
+  function startEliGpsTracking() {
+    if (!navigator.geolocation) throw new Error("مکان‌یابی در این دستگاه پشتیبانی نمی‌شود.");
+    if (eliGpsWatchId !== null) return { tracking: true, alreadyActive: true };
+    eliGpsWatchId = navigator.geolocation.watchPosition(position => {
+      const coords = position.coords || {};
+      eliGpsLastPosition = {
+        latitude: Number(coords.latitude), longitude: Number(coords.longitude),
+        accuracy: Number(coords.accuracy || 0),
+        altitude: coords.altitude == null ? null : Number(coords.altitude),
+        heading: coords.heading == null ? null : Number(coords.heading),
+        speed: coords.speed == null ? null : Number(coords.speed),
+        timestamp: Number(position.timestamp || Date.now())
+      };
+      eliMapPosition = { lat: eliGpsLastPosition.latitude, lon: eliGpsLastPosition.longitude };
+      if (eliMap && window.L) {
+        if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
+        eliMapUserMarker = window.L.marker([eliMapPosition.lat, eliMapPosition.lon]).addTo(eliMap).bindPopup("موقعیت فعلی گوشی");
+      }
+      window.ELICapabilities?.setState("location.gps", "running", { available: true });
+    }, error => {
+      const message = error.code === 1 ? "اجازه مکان‌یابی داده نشد." : error.code === 2 ? "موقعیت فعلی در دسترس نیست." : "مهلت دریافت موقعیت تمام شد.";
+      window.ELICapabilities?.setState("location.gps", error.code === 1 ? "permission_required" : "error", { error: message });
+    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    window.ELICapabilities?.setState("location.gps", "running", { available: true });
+    return { tracking: true };
+  }
+  function stopEliGpsTracking() {
+    if (eliGpsWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(eliGpsWatchId);
+    eliGpsWatchId = null;
+    window.ELICapabilities?.setState("location.gps", "ready", { available: true });
+    return { tracking: false };
   }
   async function locateOnMap(announce = true) {
     const ready = await openMapWorkspace();
@@ -2780,6 +2866,21 @@
     :multiAngleResults.some(hasMeasuredValue)
       ?"نتایج قبلی بازیابی شد؛ ادامه از جهت "+(multiAngleIndex+1)+" از ۵."
       :undefined);
+  // GPS adapter: coordinates stay local unless a separate user-approved feature uses them.
+  if (window.ELICapabilities) {
+    window.ELICapabilities.register("location.gps", {
+      getStatus: () => ({
+        supported: Boolean(navigator.geolocation),
+        tracking: eliGpsWatchId !== null,
+        hasRecentFix: Boolean(eliGpsLastPosition),
+        accuracy: eliGpsLastPosition ? eliGpsLastPosition.accuracy : null
+      }),
+      getCurrentPosition: options => getEliGpsPosition(options),
+      startTracking: () => startEliGpsTracking(),
+      stopTracking: () => stopEliGpsTracking()
+    }, { transport: "device-location", state: navigator.geolocation ? "ready" : "unavailable", available: Boolean(navigator.geolocation) });
+  }
+
   // Register existing camera and ECHO functions behind the shared capability API.
   // Existing UI/voice flows remain the source of permission prompts and user consent.
   if (window.ELICapabilities) {
