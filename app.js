@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], voiceEnabled: true, handsFreeEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], voiceEnabled: true, handsFreeEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -11,6 +11,7 @@
   if (!Array.isArray(state.avatarMessages)) state.avatarMessages = [];
   if (!Array.isArray(state.memories)) state.memories = [];
   if (!Array.isArray(state.echoScans)) state.echoScans = [];
+  if (!Array.isArray(state.savedLocations)) state.savedLocations = [];
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
   if (typeof state.handsFreeEnabled !== "boolean") state.handsFreeEnabled = false;
   if (typeof state.cameraAnalysisEnabled !== "boolean") state.cameraAnalysisEnabled = false;
@@ -844,6 +845,52 @@
     if (/^(?:الی )?(?:تصویرت رو بزرگ کن|تصویرتو تمام صفحه کن|آواتار رو بزرگ کن)$/i.test(q)) { setAvatarFloating(false); return true; }
     const themeMatch = q.match(/^(?:الی )?(?:رنگ داخل اپ|رنگ اپ|رنگ برنامه|تم برنامه)(?: رو)? (?:به )?(آبی|بنفش|سبز|صورتی|کهربایی|طلایی) (?:تغییر بده|کن|بذار)$/i);
     if (themeMatch) { const themes={"آبی":"blue","بنفش":"purple","سبز":"emerald","صورتی":"rose","کهربایی":"amber","طلایی":"amber"}; setEliTheme(themes[themeMatch[1]]); return true; }
+    if (/^(?:الی )?(?:آخرین موقعیت ذخیره ?شده رو بگو|موقعیت ذخیره ?شده رو بگو|لوکیشن ذخیره ?شده رو بگو)$/i.test(q)) {
+      speakLastSavedLocation();
+      return true;
+    }
+    if (/^(?:الی )?(?:آخرین موقعیت ذخیره ?شده رو باز کن|موقعیت ذخیره ?شده رو روی نقشه نشون بده)$/i.test(q)) {
+      const item = state.savedLocations[0];
+      if (!item) { say("هنوز هیچ موقعیتی ذخیره نکرده‌ای."); return true; }
+      openMapWorkspace().then(ready => {
+        if (!ready || !window.L) return;
+        eliMap.setView([item.latitude, item.longitude], 16);
+        if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
+        eliMapUserMarker = window.L.marker([item.latitude, item.longitude]).addTo(eliMap).bindPopup(item.label).openPopup();
+      });
+      return true;
+    }
+    const locationShareRequest = /^(?:الی )?.*(?:لوکیشن|موقعیت).*(?:بفرست|ارسال کن).*(?:سیو کن|ذخیره کن)?$/i.test(q);
+    const locationSaveRequest = /^(?:الی )?.*(?:لوکیشن|موقعیت).*(?:سیو کن|ذخیره کن).*(?:بفرست|ارسال کن)?$/i.test(q);
+    if (locationShareRequest || locationSaveRequest) {
+      const alsoSave = /سیو کن|ذخیره کن/i.test(q);
+      say("موقعیت دقیق را دریافت می‌کنم؛ اگر مجوز لازم باشد گوشی از تو اجازه می‌خواهد.");
+      captureAndSaveLocation("موقعیت ذخیره‌شده").then(({position,item}) => {
+        if (alsoSave) say("موقعیت روی همین گوشی ذخیره شد. دقت تقریبی " + Math.round(position.accuracy) + " متر.");
+        if (locationShareRequest) {
+          const shareText = "موقعیت من: " + item.mapUrl + "\nمختصات: " +
+            position.latitude.toFixed(6) + ", " + position.longitude.toFixed(6) +
+            "\nدقت تقریبی GPS: " + Math.round(position.accuracy) + " متر";
+          pendingAction = {
+            requiresBiometric: false,
+            label: "بازکردن پنجره اشتراک‌گذاری موقعیت؛ انتخاب مخاطب و ارسال نهایی با خودت",
+            run: async () => {
+              const plugin = nativeDevicePlugin();
+              if (!plugin || typeof plugin.shareText !== "function") {
+                throw new Error("اشتراک‌گذاری مستقیم در نسخه اندروید به‌روز ELI در دسترس نیست.");
+              }
+              await plugin.shareText({ title: "اشتراک‌گذاری موقعیت ELI", text: shareText });
+              say("پنجره اشتراک‌گذاری باز شد. مخاطب و برنامه را خودت انتخاب کن و ارسال نهایی را همان‌جا انجام بده.");
+            }
+          };
+          updatePendingConfirmation();
+          say("موقعیت آماده اشتراک‌گذاری است. برای بازکردن پنجره ارسال، بگو «تأیید»؛ بعد مخاطب را خودت انتخاب کن. بدون تأیید چیزی ارسال نمی‌شود.");
+        } else {
+          say("موقعیت فعلی با موفقیت در حافظه محلی ELI ذخیره شد.");
+        }
+      }).catch(error => say(error.message, false));
+      return true;
+    }
     if (/^(?:الی )?(?:موقعیت فعلی رو بگو|مکان من کجاست|الان کجا هستم)$/i.test(q)) {
       say("درخواست موقعیت فعلی را می‌گیرم؛ اگر اولین بار باشد، اجازه مکان‌یابی گوشی پرسیده می‌شود.");
       getEliGpsPosition().then(position => {
@@ -878,7 +925,7 @@
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:آواتار|چهره الی|نمایش الی)$/i, id: "openAvatar", label: "آواتار الی" }
     ];
     if (/^(?:الی )?(?:راهنما|چه کارهایی بلدی|فرمان ها|فرمان های صوتی)$/i.test(q)) {
-      say("فرمان‌های مستقیم: تنظیمات، اتصالات، وای‌فای، بلوتوث، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، نقشه، گفتن موقعیت فعلی، شروع یا توقف ردیابی موقعیت، روشن یا خاموش‌کردن دوربین، شروع یا توقف تحلیل زنده و بازگشت. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
+      say("فرمان‌های مستقیم: تنظیمات، اتصالات، وای‌فای، بلوتوث، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، نقشه، گفتن موقعیت فعلی، ذخیره یا خواندن موقعیت ذخیره‌شده، اشتراک‌گذاری موقعیت با تأیید، شروع یا توقف ردیابی موقعیت، روشن یا خاموش‌کردن دوربین، شروع یا توقف تحلیل زنده و بازگشت. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
       return true;
     }
     if (/^(?:الی )?(?:وای ?فای|وایرلس)(?: رو)? (?:باز کن|وصل کن|شبکه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به وای ?فای وصل شو$/i.test(q)) { openNativeConnectivity("wifi"); return true; }
@@ -1585,6 +1632,38 @@
     eliGpsWatchId = null;
     window.ELICapabilities?.setState("location.gps", "ready", { available: true });
     return { tracking: false };
+  }
+
+  function saveEliLocation(position, label) {
+    if (!position || !Number.isFinite(position.latitude) || !Number.isFinite(position.longitude)) {
+      throw new Error("مختصات معتبر برای ذخیره وجود ندارد.");
+    }
+    const item = {
+      id: "loc-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
+      label: String(label || "موقعیت ذخیره‌شده").slice(0, 60),
+      latitude: position.latitude,
+      longitude: position.longitude,
+      accuracy: Number(position.accuracy || 0),
+      savedAt: new Date().toISOString(),
+      mapUrl: "https://maps.google.com/?q=" + encodeURIComponent(position.latitude + "," + position.longitude)
+    };
+    state.savedLocations.unshift(item);
+    state.savedLocations = state.savedLocations.slice(0, 50);
+    save();
+    return item;
+  }
+  function speakLastSavedLocation() {
+    const item = state.savedLocations[0];
+    if (!item) { say("هنوز هیچ موقعیتی ذخیره نکرده‌ای."); return; }
+    const date = new Date(item.savedAt);
+    say("آخرین موقعیت ذخیره‌شده: " + item.label + ". عرض " + item.latitude.toFixed(6) +
+      " و طول " + item.longitude.toFixed(6) + ". دقت ثبت حدود " + Math.round(item.accuracy) +
+      " متر. برای دیدن آن روی نقشه بگو آخرین موقعیت ذخیره‌شده را باز کن.");
+  }
+  async function captureAndSaveLocation(label) {
+    const position = await getEliGpsPosition({ maximumAge: 0, timeout: 25000 });
+    const item = saveEliLocation(position, label);
+    return { position, item };
   }
   async function locateOnMap(announce = true) {
     const ready = await openMapWorkspace();
