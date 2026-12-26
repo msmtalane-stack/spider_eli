@@ -1845,6 +1845,23 @@
   $("closeAvatar")?.addEventListener("click", () => { if (avatarRecognition) { const current = avatarRecognition; avatarRecognition = null; try { current.onend = null; current.stop(); } catch (_) {} } closeAvatar(); });
   renderAvatarConversation();
   $("avatarVisionButton")?.addEventListener("click", startAvatarVision);
+  $("avatarCameraSwitch")?.addEventListener("click", async () => {
+    const wasActive = Boolean(stream);
+    facing = facing === "environment" ? "user" : "environment";
+    if (!wasActive) {
+      if ($("avatarStatus")) $("avatarStatus").textContent = facing === "user"
+        ? "دوربین جلو انتخاب شد؛ برای روشن‌کردن دیدن، دکمه فعال‌سازی را بزن."
+        : "دوربین عقب انتخاب شد؛ برای روشن‌کردن دیدن، دکمه فعال‌سازی را بزن.";
+      return;
+    }
+    await startCamera();
+    if (stream && $("avatarSelfPreview")) {
+      $("avatarSelfPreview").srcObject = stream;
+      await $("avatarSelfPreview").play().catch(() => {});
+      if ($("avatarStatus")) $("avatarStatus").textContent =
+        facing === "user" ? "دوربین جلو فعال شد." : "دوربین عقب فعال شد.";
+    }
+  });
   $("avatarMuteButton")?.addEventListener("click", stopSpeaking);
   // Natural eye tracking: the pupils follow touch/mouse movement within the hologram.
   const avatarScene = $("eliAvatarScene");
