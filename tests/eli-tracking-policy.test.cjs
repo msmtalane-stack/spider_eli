@@ -43,7 +43,8 @@ test("app integrates the policy and disables unclassified manual box tracking",(
   assert.match(app,/ELITrackingPolicy/);
   assert.match(app,/trackingTargetApproved/);
   assert.match(app,/انتخاب دستی کادر غیرفعال است/);
-  assert.match(app,/kind:\s*"inanimate_object"/);
+  assert.match(app,/inanimate_object/);
+  assert.match(app,/policy\.isTrackableTarget\(t\)/);
 });
 
 test("stopTracking clears the timer, template, box, and approval state",()=>{
