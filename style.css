@@ -803,3 +803,9 @@ body::before{
 :root.eli-mask-mode .eli-avatar-scene{height:76dvh;max-height:none;min-height:0;flex:1;margin:5px 0}
 :root.eli-mask-mode .eli-avatar-panel .avatar-chat-box{max-height:24dvh;overflow:auto}
 :root.eli-mask-mode .eli-avatar-panel .avatar-privacy{display:none}
+
+.eli-module-center{border:1px solid #2c5272;border-radius:14px;padding:12px;background:linear-gradient(145deg,#10263b,#0b1929)}
+.eli-module-status-list{display:grid;gap:7px;margin:12px 0}
+.eli-module-status-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border:1px solid #ffffff12;border-radius:10px;background:#071523;color:var(--text);font-size:12px}
+.eli-module-status-row small{color:var(--cyan);font-size:10px;text-align:left}
+.eli-module-status-row[data-state="error"] small,.eli-module-status-row[data-state="unavailable"] small,.eli-module-status-row[data-state="permission_required"] small{color:#ffb36b}
