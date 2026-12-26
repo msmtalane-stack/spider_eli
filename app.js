@@ -904,6 +904,24 @@
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     const taskMemory = window.ELITaskMemory;
+    const environmentMap = window.ELIEnvironmentMap;
+    const envAdd=q.match(/^(?:الی )?(?:نقطه محیطی|ثبت نقطه محیط|نقطه نقشه)\s*[:：-]?\s*(.+)$/i);
+    if(environmentMap&&envAdd){
+      const label=envAdd[1].trim();
+      const directionMatch=label.match(/^(شمال شرق|شمال غرب|جنوب شرق|جنوب غرب|شمال|جنوب|شرق|غرب)\s+(.+)$/);
+      const directions={"شمال":"north","جنوب":"south","شرق":"east","غرب":"west","شمال شرق":"northeast","شمال غرب":"northwest","جنوب شرق":"southeast","جنوب غرب":"southwest"};
+      const direction=directionMatch?directions[directionMatch[1]]:"center";
+      const pointLabel=directionMatch?directionMatch[2]:label;
+      try{const point=environmentMap.add(pointLabel,{direction,kind:/پله|سیم|شیشه|گودال|خطر/.test(pointLabel)?"hazard":/مانع|میز|صندلی|دیوار/.test(pointLabel)?"obstacle":/در|ورودی/.test(pointLabel)?"entrance":"landmark",confidence:"low"});say("نقطه «"+point.label+"» در "+(directionMatch?directionMatch[1]:"مرکز")+" نقشه محیط ثبت شد. این یادداشت هنوز اندازه‌گیری خودکار نیست.");renderEnvironmentMap();}catch(error){say("ثبت نقطه ناموفق بود: "+error.message,false);}
+      return true;
+    }
+    if(environmentMap&&/^(?:الی )?(?:گزارش نقشه محیط|نقشه محیط من|نقاط محیط)$/i.test(q)){
+      const report=environmentMap.summary();say("در نقشه محیط "+report.count+" نقطه ثبت شده؛ "+report.obstacles+" مانع یا خطر و "+report.entrances+" ورودی یا خروجی. برای دیدن نقشه بگو «الی نقشه محیط را باز کن».");return true;
+    }
+    if(environmentMap&&/^(?:الی )?(?:پاک کن|پاک کردن) نقشه محیط$/i.test(q)){
+      pendingAction={label:"پاک‌کردن همه نقاط نقشه محیط",run:()=>{environmentMap.clear(true);renderEnvironmentMap();say("نقاط نقشه محیط پاک شدند.");}};
+      updatePendingConfirmation();say("آیا همه نقاط نقشه محیط پاک شوند؟ بگو تأیید یا لغو.",false);return true;
+    }
     const blockerMatch=q.match(/^(?:الی )?(?:مانع مأموریت|مانع ماموریت|ثبت مانع)\s*[:：-]?\s*(.+)$/i);
     if(taskMemory&&blockerMatch){
       const tasks=taskMemory.list().filter(t=>!["completed","cancelled"].includes(t.status));
@@ -1196,6 +1214,7 @@
     // Natural-language navigation across all ELI workspaces (not limited to ECHO).
     const navigation = [
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:نقشه محیط|حافظه محیط)$/i, id: "openEnvironmentMap", label: "نقشه محیط" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اتصالات|بخش اتصالات|اتصالات گوشی)$/i, id: "openConnectivityWorkspace", label: "اتصالات گوشی" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:پژواک|بخش پژواک|ابزار پژواک)$/i, id: "openEchoWorkspace", label: "پژواک" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اسکنر|اسکنر سخت افزاری|بخش اسکنر)$/i, id: "openScannerWorkspace", label: "اسکنر" },
@@ -1203,7 +1222,7 @@
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:آواتار|چهره الی|نمایش الی)$/i, id: "openAvatar", label: "آواتار الی" }
     ];
     if (/^(?:الی )?(?:راهنما|چه کارهایی بلدی|فرمان ها|فرمان های صوتی)$/i.test(q)) {
-      say("فرمان‌های مستقیم: تنظیمات، اتصالات، وای‌فای، بلوتوث، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، نقشه، گفتن موقعیت فعلی، ذخیره یا خواندن موقعیت ذخیره‌شده، پرسیدن کوتاه‌ترین یا سریع‌ترین مسیر با راهنمای صوتی، نمایش مسیر روی نقشه، ذخیره موقعیت و پیدا کردن مسیر در یک فرمان، اشتراک‌گذاری موقعیت با تأیید، شروع یا توقف ردیابی موقعیت، روشن یا خاموش‌کردن دوربین، شروع یا توقف تحلیل زنده، روشن یا خاموش‌کردن مربی دفاعی تمرین و بازگشت. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
+      say("فرمان‌های مستقیم: نقشه محیط، ثبت نقطه محیطی، گزارش نقشه محیط، تنظیمات، اتصالات، وای‌فای، بلوتوث، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، نقشه، گفتن موقعیت فعلی، ذخیره یا خواندن موقعیت ذخیره‌شده، پرسیدن کوتاه‌ترین یا سریع‌ترین مسیر با راهنمای صوتی، نمایش مسیر روی نقشه، ذخیره موقعیت و پیدا کردن مسیر در یک فرمان، اشتراک‌گذاری موقعیت با تأیید، شروع یا توقف ردیابی موقعیت، روشن یا خاموش‌کردن دوربین، شروع یا توقف تحلیل زنده، روشن یا خاموش‌کردن مربی دفاعی تمرین و بازگشت. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
       return true;
     }
     if (/^(?:الی )?(?:وای ?فای|وایرلس)(?: رو)? (?:باز کن|وصل کن|شبکه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به وای ?فای وصل شو$/i.test(q)) { openNativeConnectivity("wifi"); return true; }
@@ -1270,7 +1289,8 @@
       return true;
     }
     if (/^(?:الی )?(?:بازگشت|برگرد|برگرد به تنظیمات|خروج از ابزار)$/i.test(q)) {
-      const back = $("connectivityWorkspace") && !$("connectivityWorkspace").classList.contains("hidden") ? $("connectivityBack")
+      const back = $("eliEnvironmentMapWorkspace") && !$("eliEnvironmentMapWorkspace").classList.contains("hidden") ? $("environmentMapBack")
+        : $("connectivityWorkspace") && !$("connectivityWorkspace").classList.contains("hidden") ? $("connectivityBack")
         : $("echoWorkspaceBack") && !$("echoWorkspace")?.classList.contains("hidden") ? $("echoWorkspaceBack")
         : $("scannerWorkspaceBack") && !$("scannerWorkspace")?.classList.contains("hidden") ? $("scannerWorkspaceBack")
         : $("closeAvatar") && !$("eliAvatarPanel")?.classList.contains("hidden") ? $("closeAvatar")
@@ -3590,6 +3610,23 @@
     renderEliModuleCenter();
   }
 
+  function renderEnvironmentMap(){
+    const api=window.ELIEnvironmentMap;if(!api)return;
+    const points=api.list(),grid=$("environmentMapGrid"),list=$("environmentMapList"),stats=$("environmentMapStats");
+    if(stats){const obstacles=points.filter(p=>p.kind==="obstacle"||p.kind==="hazard").length;stats.textContent=points.length+" نقطه ثبت‌شده · "+obstacles+" مانع/خطر · فقط نقشه نسبی";}
+    if(grid){
+      grid.querySelectorAll(".env-point").forEach(node=>node.remove());
+      const positions={north:[50,18],south:[50,82],east:[82,50],west:[18,50],center:[50,50],northeast:[80,20],northwest:[20,20],southeast:[80,80],southwest:[20,80]};
+      points.forEach(point=>{const pos=positions[point.direction]||positions.center,node=document.createElement("span");node.className="env-point env-"+point.kind;node.style.left=pos[0]+"%";node.style.top=pos[1]+"%";node.textContent=point.kind==="obstacle"||point.kind==="hazard"?"!":point.kind==="entrance"?"↪":point.kind==="exit"?"↗":"•";node.title=point.label+" · "+point.direction;grid.append(node);});
+    }
+    if(list){list.replaceChildren();if(!points.length){const empty=document.createElement("div");empty.className="remote-empty";empty.textContent="هنوز نقطه‌ای ثبت نشده است.";list.append(empty);}else points.slice().reverse().forEach(point=>{const row=document.createElement("div");row.className="env-point-row";const info=document.createElement("div"),title=document.createElement("b"),meta=document.createElement("small"),remove=document.createElement("button");title.textContent=point.label;meta.textContent=({north:"شمال",south:"جنوب",east:"شرق",west:"غرب",center:"مرکز",northeast:"شمال‌شرق",northwest:"شمال‌غرب",southeast:"جنوب‌شرق",southwest:"جنوب‌غرب"}[point.direction]||"مرکز")+" · "+({landmark:"نقطه مهم",obstacle:"مانع",entrance:"ورودی",exit:"خروجی",hazard:"خطر",route:"مسیر عبور",unknown:"نامشخص"}[point.kind]||"نامشخص")+" · اطمینان پایین";remove.type="button";remove.textContent="حذف";remove.addEventListener("click",()=>{if(confirm("این نقطه از نقشه حذف شود؟")){api.remove(point.id);renderEnvironmentMap();}});info.append(title,meta);row.append(info,remove);list.append(row);});}
+  }
+  function openEnvironmentMap(){showPanel(false);$("eliEnvironmentMapWorkspace")?.classList.remove("hidden");renderEnvironmentMap();}
+  $("openEnvironmentMap")?.addEventListener("click",openEnvironmentMap);
+  $("environmentMapBack")?.addEventListener("click",()=>$("eliEnvironmentMapWorkspace")?.classList.add("hidden"));
+  $("environmentMapAdd")?.addEventListener("click",()=>{const label=$("environmentMapLabel")?.value||"";try{window.ELIEnvironmentMap.add(label,{direction:$("environmentMapDirection")?.value,kind:$("environmentMapKind")?.value,confidence:"low"});$("environmentMapLabel").value="";renderEnvironmentMap();}catch(error){say("ثبت نقطه ناموفق بود: "+error.message,false);}});
+  $("environmentMapLabel")?.addEventListener("keydown",event=>{if(event.key==="Enter")$("environmentMapAdd")?.click();});
+  $("environmentMapClear")?.addEventListener("click",()=>{if(confirm("همه نقاط نقشه محیط پاک شوند؟ این کار قابل بازگشت نیست.")){window.ELIEnvironmentMap.clear(true);renderEnvironmentMap();}});
   initRockControls();
   applyHiddenButtons();
   renderConversation();
