@@ -23,7 +23,7 @@ import java.util.Locale;
 
 public class EliWakeWordService extends Service {
     public static final String ACTION_WAKE = "com.msm.eli.WAKE_WORD";
-    private static final String CHANNEL_ID = "eli_wake_listener_quiet_v2";
+    private static final String CHANNEL_ID = "eli_wake_listener";
     private static final int NOTIFICATION_ID = 7104;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SpeechRecognizer recognizer;
@@ -221,8 +221,6 @@ public class EliWakeWordService extends Service {
             .setContentText(message)
             .setContentIntent(pending)
             .setOngoing(true)
-            .setSilent(true)
-            .setShowWhen(false)
             .setOnlyAlertOnce(true)
             .build();
     }
@@ -234,12 +232,8 @@ public class EliWakeWordService extends Service {
 
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "ELI voice wake-up", NotificationManager.IMPORTANCE_MIN);
-            channel.setDescription("اعلان کم‌مزاحمت سرویس فعال بیدارباش صوتی ELI");
-            channel.setShowBadge(false);
-            channel.setSound(null, null);
-            channel.enableVibration(false);
-            channel.enableLights(false);
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "ELI voice wake-up", NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("اعلان دائمی هنگام فعال‌بودن شنود فرمان بیدارباش الی");
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.createNotificationChannel(channel);
         }
