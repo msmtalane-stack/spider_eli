@@ -16,10 +16,16 @@
     t=Math.max(0,Math.min(1,finite(t)));
     phi=finite(phi);
     if(kind===7){
-      const v=TAU*t,R=.48,r=.19;
-      const ring=R+r*Math.cos(v);
-      return {position:[ring*Math.cos(phi),r*Math.sin(v),ring*Math.sin(phi)],
-        normal:[Math.cos(v)*Math.cos(phi),Math.sin(v),Math.cos(v)*Math.sin(phi)]};
+      // Neutral, irregular cavity-volume illustration. This is deliberately NOT a torus/ring
+      // and must never be interpreted as an object detected by the acoustic scan.
+      const theta=Math.PI*t;
+      const wave=1+.035*Math.sin(3*phi+.4)*Math.sin(2*theta)+.018*Math.sin(5*phi-1.2)*Math.cos(3*theta);
+      const x=.78*Math.sin(theta)*Math.cos(phi)*wave;
+      const y=.62*Math.cos(theta)*wave;
+      const z=.70*Math.sin(theta)*Math.sin(phi)*wave;
+      const nx=x/(.78*.78),ny=y/(.62*.62),nz=z/(.70*.70);
+      const length=Math.hypot(nx,ny,nz)||1;
+      return {position:[x,y,z],normal:[nx/length,ny/length,nz/length]};
     }
     if(kind===8){
       const radius=profileRadius(t),delta=.0005;
