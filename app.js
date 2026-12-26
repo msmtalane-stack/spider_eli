@@ -1813,8 +1813,9 @@
       $("cameraVideo").style.filter = nightVisionEnabled ? "brightness(1.7) contrast(1.25) saturate(1.1)" : "";
       $("cameraPlaceholder").style.opacity = ".0";
       drawTrackingBox();
+      window.ELICapabilities?.setState("camera.live", "ready", { available: true });
       say("دوربین فعال شد؛ تحلیل خودکار خاموش است. هر وقت گفتی «تحلیل کن»، تصویر را بررسی می‌کنم.");
-    } catch (error) { say("دسترسی دوربین داده نشد: " + error.message, false); }
+    } catch (error) { window.ELICapabilities?.setState("camera.live", "error", { error: error.message }); say("دسترسی دوربین داده نشد: " + error.message, false); }
   }
   function stopCamera() {
     state.cameraAnalysisEnabled = false; save();
@@ -1822,6 +1823,7 @@
     stopTracking();
     if (stream) stream.getTracks().forEach(track => track.stop());
     stream = null;
+    window.ELICapabilities?.setState("camera.live", "paused", { available: true });
     if ($("cameraVideo")) $("cameraVideo").srcObject = null;
     if ($("cameraVideo")) { $("cameraVideo").style.opacity = "0"; $("cameraVideo").style.filter = ""; }
     if ($("cameraPlaceholder")) $("cameraPlaceholder").style.opacity = "1";
@@ -2225,11 +2227,13 @@
       await video.play().catch(()=>{});
       $("echoVisionPlaceholder").hidden=true;
       $("echoVisionStatus").textContent="دوربین پژواک فعال است؛ تصویر فقط با لمس «تحلیل تصویر با الی» ارسال می‌شود.";
-    }catch(error){$("echoVisionStatus").textContent="فعال‌سازی دوربین ناموفق بود: "+error.message;}
+      window.ELICapabilities?.setState("echo.acoustic", "ready", { available: true });
+    }catch(error){window.ELICapabilities?.setState("echo.acoustic", "error", { error: error.message });$("echoVisionStatus").textContent="فعال‌سازی دوربین ناموفق بود: "+error.message;}
   }
   function stopEchoCamera(){
     if(echoCameraStream)echoCameraStream.getTracks().forEach(track=>track.stop());
     echoCameraStream=null;
+    window.ELICapabilities?.setState("echo.acoustic", "paused", { available: true });
     const video=$("echoVisionVideo");if(video)video.srcObject=null;
     if($("echoVisionPlaceholder"))$("echoVisionPlaceholder").hidden=false;
   }
