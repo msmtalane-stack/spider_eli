@@ -787,7 +787,8 @@
     if (routeMatch) { routeToDestination(routeMatch[1]); return true; }
     if (/^(?:الی )?(?:(?:سه|چند|چندتا) مسیر نشون بده|مسیرها رو نشون بده)$/i.test(q)) { openMapWorkspace(); say("مقصد را در کادر نقشه بنویس یا بگو؛ بعد مسیرهای موجود را روی نقشه می‌کشم."); return true; }
     if (/^(?:الی )?(?:نقشه رو باز کن|نقشه داخلی رو باز کن|موقعیت من رو روی نقشه نشون بده)$/i.test(q)) { openMapWorkspace(); if (eliMapPosition) { window.L?.marker([eliMapPosition.lat,eliMapPosition.lon]).addTo(eliMap); } else locateOnMap(true); return true; }
-    if (/^(?:الی )?(?:نقشه رو ببند|بستن نقشه|از نقشه خارج شو)$/i.test(q)) { closeMapWorkspace(); say("نقشه بسته شد."); return true; }\n    if (/^(?:الی )?(?:حالت ماسک رو فعال کن|حالت ماسک|نمای ماسک رو باز کن)$/i.test(q)) { setMaskMode(true); return true; }\n    if (/^(?:الی )?(?:حالت ماسک رو ببند|خروج از حالت ماسک|حالت عادی رو فعال کن)$/i.test(q)) { setMaskMode(false); return true; }\n    if (runNativeDeviceCommand(q)) return true;
+    if (/^(?:الی )?(?:نقشه رو ببند|بستن نقشه|از نقشه خارج شو)$/i.test(q)) { closeMapWorkspace(); say("نقشه بسته شد."); return true; }
+    if (/^(?:الی )?(?:حالت ماسک رو فعال کن|حالت ماسک|نمای ماسک رو باز کن)$/i.test(q)) { setMaskMode(true); return true; }\n    if (/^(?:الی )?(?:حالت ماسک رو ببند|خروج از حالت ماسک|حالت عادی رو فعال کن)$/i.test(q)) { setMaskMode(false); return true; }\n    if (runNativeDeviceCommand(q)) return true;
     // Natural-language navigation across all ELI workspaces (not limited to ECHO).
     const navigation = [
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },
