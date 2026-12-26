@@ -3216,9 +3216,11 @@
   $("echoCameraStart")?.addEventListener("click",startEchoCamera);
   $("echoCameraStop")?.addEventListener("click",stopEchoCamera);
   $("echoAnalyzeImage")?.addEventListener("click",analyzeEchoImage);
-  let motionPermissionReady=false, motionSamples=[], motionListener=null;
+  let motionPermissionReady=false, motionPermissionAttempted=false, motionSamples=[], motionListener=null;
   async function prepareMotionSensor(){
     if(motionPermissionReady)return true;
+    if(motionPermissionAttempted)return false;
+    motionPermissionAttempted=true;
     try{
       if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function"){
         const permission=await DeviceMotionEvent.requestPermission();
