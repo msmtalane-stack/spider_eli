@@ -4249,8 +4249,9 @@
         await saveEchoWaveforms(rawDataId,capture.rawWaveforms,{timestamp:scanTimestamp,angle:multiAngleIndex+1,sampleRate:capture.sampleRate,pulseCount:capture.rawWaveforms.length,audioSettings:capture.audioSettings,orientation,pulseQuality:capture.pulseQuality});
         rawDataSaved=true;
       } catch(storageError) { console.warn("ELI raw waveform storage:",storageError); }
-      const duplicateOf=findDuplicateEchoDirection(orientation);
-      const scanRecord={timestamp:scanTimestamp,sessionId:activeEchoSessionId,angle:multiAngleIndex+1,orientation,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,pulseQuality:capture.pulseQuality,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings,directionAccepted:!duplicateOf,directionDuplicateOf:duplicateOf};
+      const pulseGateUsable=capture.pulseQuality?.usable===true&&Number(capture.pulseQuality?.acceptedCount)>=3;
+      const duplicateOf=pulseGateUsable?findDuplicateEchoDirection(orientation):null;
+      const scanRecord={timestamp:scanTimestamp,sessionId:activeEchoSessionId,angle:multiAngleIndex+1,orientation,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,pulseQuality:capture.pulseQuality,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings,directionAccepted:!duplicateOf&&pulseGateUsable,directionDuplicateOf:duplicateOf};
       state.echoScans.push(scanRecord);
       state.echoScans=state.echoScans.slice(-50);save();
       try { await pruneEchoWaveforms(state.echoScans); }
@@ -4262,6 +4263,16 @@
         renderEchoHistory();
         renderEchoQualitySummary();
         updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" هنوز تکمیل نشده است؛ ثبت قبلی به علت شباهت وضعیت گوشی پذیرفته نشد.");
+        return;
+      }
+      if(!pulseGateUsable){
+        multiAngleResults[multiAngleIndex]=null;
+        multiAngleDelayedResults[multiAngleIndex]=null;
+        $("echoReadout").textContent="این ثبت برای تحلیل پذیرفته نشد: "+(capture.pulseQuality?.summary||"ارزیابی کیفیت پالس در دسترس نیست.")+" شکل موج خام برای بررسی در تاریخچه نگه داشته شد؛ جهت "+(multiAngleIndex+1)+" هنوز تکمیل نشده است.";
+        $("echoStatus").textContent="کیفیت ضبط کافی نبود؛ میکروفون، صدای محیط و اتصال هندزفری را بررسی کن و همین جهت را دوباره ثبت کن.";
+        renderEchoHistory();
+        renderEchoQualitySummary();
+        updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" تکمیل نشده است؛ حداقل ۳ پالس معتبر لازم است. جهت گوشی را تغییر نده و دوباره ثبت کن.");
         return;
       }
       const result=analyzeSingleEcho(capture);
