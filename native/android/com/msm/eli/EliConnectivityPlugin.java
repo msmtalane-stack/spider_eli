@@ -215,7 +215,9 @@ public class EliConnectivityPlugin extends Plugin {
             filter.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
             ContextCompat.registerReceiver(getContext(), bluetoothReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
             if (!adapter.startDiscovery()) {
-                finishBluetoothDiscovery(true);
+                try { if (bluetoothReceiver != null) getContext().unregisterReceiver(bluetoothReceiver); } catch (Exception ignored) {}
+                bluetoothReceiver = null;
+                bluetoothScanCall = null;
                 call.reject("شروع جست‌وجوی بلوتوث توسط اندروید پذیرفته نشد.");
                 return;
             }
