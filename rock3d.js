@@ -108,7 +108,7 @@ function render(v,s,y,p,z,angles){
  stone(-1.22,-.20,.04,.57,.48,.66,[.43,.42,.37],1);
  stone(1.22,-.18,.02,.59,.46,.64,[.39,.42,.39],1);
  // The cavity and inner object are separate illustrative meshes, never inferred discoveries.
- const innerShift=viewMode==="exploded"?.66:0;
+ const innerShift=viewMode==="exploded"?1.02:0;
  // Four schematic strata remain controllable in every view mode.
  // In exploded mode they separate clearly; otherwise they sit nested within the shell.
  // They are interface illustrations, never inferred from acoustic measurements.
@@ -122,8 +122,8 @@ function render(v,s,y,p,z,angles){
  layerSpecs.forEach((layer,index)=>{
   const state=layerState[index]||layerDefaults[index];if(!state.visible)return;
   const separated=viewMode==="exploded";
-  const x=separated?-.34+index*.22:0;
-  const y=separated?state.y:.12+state.y*.035;
+  const x=0;
+  const y=separated?state.y*1.32:.12+state.y*.035;
   const scale=separated?layer.scale:layer.scale.map(value=>value*(.78+index*.045));
   const model=mul(base,mul(tr(x,y,0),mul(rz(state.rot),sc(scale[0],scale[1],scale[2]))));
   draw(strata[index],model,mul(projection,model),layer.color,false,separated?.34:.13);
