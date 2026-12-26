@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, handsFreeEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, handsFreeEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -12,6 +12,7 @@
   if (!Array.isArray(state.memories)) state.memories = [];
   if (!Array.isArray(state.echoScans)) state.echoScans = [];
   if (!Array.isArray(state.savedLocations)) state.savedLocations = [];
+  if (!Array.isArray(state.offlineQueue)) state.offlineQueue = [];
   if (state.trainingCoach && (typeof state.trainingCoach !== "object" || typeof state.trainingCoach.discipline !== "string")) state.trainingCoach = null;
   if (state.liveWorkshop && typeof state.liveWorkshop !== "object") state.liveWorkshop = null;
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
@@ -902,6 +903,15 @@
   }
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
+    if (/^(?:الی )?(?:عیب یابی شبکه|شبکه رو عیب یابی کن|اینترنت رو بررسی کن|سلامت شبکه رو بررسی کن|وضعیت اینترنت رو کامل بررسی کن)$/i.test(q)) {
+      runNetworkGuardian(true);
+      return true;
+    }
+    if (/^(?:الی )?(?:گزارش آفلاین|چه چیزهایی آفلاین کار می کنه|حالت آفلاین رو توضیح بده)$/i.test(q)) {
+      const queued = Array.isArray(state.offlineQueue) ? state.offlineQueue.length : 0;
+      say("حالت آفلاین فعال است. فرمان‌های محلی و حافظه ذخیره‌شده قابل استفاده‌اند؛ پاسخ هوش ابری و اطلاعات زنده تا برگشت اینترنت در دسترس نیستند. " + (queued ? queued + " درخواست برای پیگیری بعد از اتصال ذخیره شده است." : "درخواستی در صف پیگیری نیست."));
+      return true;
+    }
     if (/^(?:الی )?(?:وضعیت ماژول ها|وضعیت ماژول ها رو بگو|چه ماژول هایی فعاله|گزارش قابلیت ها)$/i.test(q)) {
       const entries = window.ELICapabilities?.all?.() || [];
       if (!entries.length) { say("فهرست ماژول‌ها هنوز بارگذاری نشده است."); return true; }
@@ -1470,15 +1480,52 @@
       status(stream ? "متصل · بینایی فعال" : "متصل · Gemini");
     } catch (error) {
       status("خطا در تحلیل");
-      const errorText = "الی نتوانست پاسخ بدهد: " + error.message;
-      if (destination === "avatar") { addAvatarMessage("assistant", errorText); if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "ارسال ناموفق بود."; }
-      else say(errorText, false);
+      const offline = window.ELINetworkGuardian && (!navigator.onLine || error instanceof TypeError || /ارتباط شبکه|CORS|پاسخ هسته|زمان تعیین شده/i.test(String(error?.message||"")));
+      if (offline && destination === "main") {
+        const answer = window.ELINetworkGuardian.offlineReply(question, state);
+        state.offlineQueue.push({ id: "offline-" + Date.now(), question, createdAt: Date.now(), status: "waiting_for_connection" });
+        state.offlineQueue = state.offlineQueue.slice(-30);
+        save();
+        addMessage("assistant", answer);
+        say(answer, true, false);
+        status("حالت آفلاین · درخواست ذخیره شد");
+      } else {
+        const errorText = "الی نتوانست پاسخ بدهد: " + error.message;
+        if (destination === "avatar") { addAvatarMessage("assistant", errorText); if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "ارسال ناموفق بود."; }
+        else say(errorText, false);
+      }
     } finally {
       sending = false;
       $("sendButton").disabled = false;
       if (listeningWanted && !speechActive) startRecognition();
     }
   }
+  async function runNetworkGuardian(announce = false) {
+    if (!window.ELINetworkGuardian) { say("ماژول عیب‌یابی شبکه هنوز بارگذاری نشده است.", false); return; }
+    status("در حال عیب‌یابی شبکه و هسته");
+    try {
+      let report = await window.ELINetworkGuardian.inspect();
+      let repair = null;
+      if (!report.coreOnline && report.online) {
+        repair = await window.ELINetworkGuardian.safeRepair();
+        report = await window.ELINetworkGuardian.inspect();
+      }
+      const failed = report.checks.filter(item => !item.ok);
+      const lines = report.checks.map(item => (item.ok ? "✓ " : "✗ ") + item.label + ": " + item.detail);
+      if (repair?.actions?.length) lines.push("بازیابی امن: " + repair.actions.map(item => (item.ok ? "✓ " : "✗ ") + item.detail).join("؛ "));
+      const summary = report.coreOnline ? "هسته الی پاسخ می‌دهد. " : (!report.online ? "اینترنت دستگاه قطع است. " : "هسته هنوز پاسخ سالم نمی‌دهد. ");
+      const result = summary + (failed.length ? "موارد نیازمند توجه: " + failed.map(item => item.label).join("، ") + ". " : "آزمون‌های اصلی موفق بودند. ") + lines.join("\n");
+      status(report.coreOnline ? "عیب‌یابی کامل · هسته آنلاین" : "عیب‌یابی کامل · محدودیت شبکه");
+      const output = $("networkDiagnosticsResult");
+      if (output) output.textContent = result;
+      if (announce) say(result, !report.coreOnline);
+      return report;
+    } catch (error) {
+      status("عیب‌یابی شبکه ناموفق بود");
+      if (announce) say("عیب‌یابی شبکه کامل نشد: " + String(error?.message || error), false);
+    }
+  }
+  $("runNetworkDiagnostics")?.addEventListener("click", () => runNetworkGuardian(true));
   function connectivityPlugin() {
     return nativeCapability("connectivity", "EliConnectivity");
   }
@@ -2701,7 +2748,10 @@
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.warn("ELI service worker:", error)));
   window.addEventListener("online", () => {
     status("اینترنت برگشت؛ در حال بررسی هسته...");
-    setTimeout(() => checkConnection(false), 700);
+    setTimeout(async () => {
+      const healthy = await checkConnection(false);
+      if (healthy && state.offlineQueue?.length) say("اینترنت برگشت. " + state.offlineQueue.length + " درخواست آفلاین ذخیره شده؛ برای ادامه، بگو «درخواست‌های آفلاین رو ادامه بده» تا پیگیری کنیم.");
+    }, 700);
   });
   window.addEventListener("offline", () => status("بدون اینترنت"));
   // A lightweight foreground heartbeat catches dropped core connectivity.
