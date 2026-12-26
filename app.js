@@ -2457,6 +2457,10 @@
   $("mapRouteButton")?.addEventListener("click", () => routeToDestination($("eliMapDestination")?.value || ""));
   $("eliMapDestination")?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); $("mapRouteButton")?.click(); } });
   $("openEliMap")?.addEventListener("click", () => { showPanel(false); openMapWorkspace(); });
+  $("analyzeSituationNow")?.addEventListener("click", () => {
+    showPanel(false);
+    ask("الی، موقعیت و شرایط فعلی من را تحلیل کن. اگر تصویر زنده دوربین در دسترس است فقط شواهد قابل مشاهده را بررسی کن؛ اگر نیست، صریح بگو و برای ارزیابی دقیق از من اطلاعات لازم را بپرس. چند راهکار امن بده و اگر گزینه اول جواب نداد، برنامه جایگزین ارائه کن.");
+  });
   $("avatarMaskButton")?.addEventListener("click", () => setMaskMode(true));
   $("avatarFloatButton")?.addEventListener("click", () => setAvatarFloating(true));
   $("avatarExpandButton")?.addEventListener("click", () => setAvatarFloating(false));
