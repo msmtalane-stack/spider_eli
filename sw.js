@@ -1,8 +1,8 @@
-const CACHE = "eli-echo-calibration-20261226-41";
+const CACHE = "eli-echo-repeatability-20261226-42";
 const ASSETS = [
   "./", "./index.html",
   "./style.css?v=20261226-echo-calibration-v1",
-  "./app.js?v=20261226-echo-calibration-v1",
+  "./app.js?v=20261226-repeatability-v1",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
   "./eli-network.js?v=20261226-network-guardian-v1",
@@ -11,6 +11,7 @@ const ASSETS = [
   "./eli-guardian.js?v=20261226-guardian-v1",
   "./eli-execution.js?v=20261226-execution-v1",
   "./eli-mission-orchestrator.js?v=20261226-mission-v1",
+  "./eli-echo-calibration.js?v=20261226-repeatability-v1",
   "./rock3d.js?v=20261225-three-stone-restore-v14",
   "./eli3d.js?v=20261217-3",
   "./manifest.webmanifest", "./icon.svg"
