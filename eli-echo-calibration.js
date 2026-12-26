@@ -30,9 +30,11 @@
     const left=Array.isArray(reference&&reference.waveforms)?reference.waveforms:[];
     const right=Array.isArray(current&&current.waveforms)?current.waveforms:[];
     const count=Math.min(left.length,right.length,5);
-    if(count<3)return {valid:false,reason:"برای مقایسه موج خام، دست‌کم سه جفت پالس ذخیره‌شده لازم است."};
+    const accepted=(scan,index)=>!Array.isArray(scan&&scan.pulseQuality?.pulses)||scan.pulseQuality.pulses[index]?.accepted!==false;
+    const indices=Array.from({length:count},(_,i)=>i).filter(i=>accepted(reference,i)&&accepted(current,i));
+    if(indices.length<3)return {valid:false,reason:"پس از کنارگذاشتن پالس‌های نامعتبر، کمتر از سه جفت موج معتبر برای مقایسه باقی مانده است."};
     const results=[];
-    for(let p=0;p<count;p++){
+    for(const p of indices){
       const a=left[p],b=right[p];if(!a||!b||a.length<256||b.length<256)continue;
       const stride=Math.max(1,Math.ceil(Math.max(a.length,b.length)/4096)),x=[],y=[];
       for(let i=0;i<a.length;i+=stride)x.push(Number(a[i]));
