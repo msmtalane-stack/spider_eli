@@ -153,7 +153,7 @@ public class EliWakeWordPlugin extends Plugin {
         String text = prefs.getString("pending_text", "");
         boolean hasCommand = prefs.getBoolean("pending_has_command", false);
         long id = prefs.getLong("pending_id", 0L);
-        prefs.edit().remove("pending_text").remove("pending_has_command").apply();
+        prefs.edit().remove("pending_text").remove("pending_has_command").remove("pending_id").apply();
         JSObject result = new JSObject();
         result.put("text", text);
         result.put("hasCommand", hasCommand);
