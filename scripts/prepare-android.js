@@ -58,9 +58,9 @@ if (fs.existsSync(manifestPath)) {
     '            android:exported="false"',
     '            android:stopWithTask="false"',
     '            android:foregroundServiceType="microphone" />'
-  ].join('\\n');
+  ].join('\n');
   if (!xml.includes('android:name=".EliWakeWordService"')) {
-    xml = xml.replace('</application>', serviceDeclaration + '\\n    </application>');
+    xml = xml.replace('</application>', serviceDeclaration + '\n    </application>');
   }
   fs.writeFileSync(manifestPath, xml);
 }
