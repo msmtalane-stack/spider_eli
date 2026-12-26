@@ -3518,6 +3518,7 @@
     state.activeEchoSessionId=activeEchoSessionId;
     save();
     renderEchoHistory();
+    renderEchoCalibration();
     rockLastValues=Array(12).fill(0);
     rockLastStability=0;
     const profile=$("echoProfile");
