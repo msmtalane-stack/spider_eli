@@ -908,7 +908,83 @@
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     const taskMemory = window.ELITaskMemory;
+    const missionAPI = window.ELIMissionOrchestrator;
     const environmentMap = window.ELIEnvironmentMap;
+    // Voice/text mission commands. Each step gets its own one-shot gateway approval.
+    const missionCreate = q.match(/^(?:الی )?(?:مأموریت بساز|مأموریت جدید)\s*[:：]\s*(.+)$/i);
+    if (missionCreate) {
+      if (!missionAPI) { say("مدیریت مأموریت بارگیری نشده است؛ صفحه را یک‌بار تازه‌سازی کن.", false); return true; }
+      try {
+        const parts = missionCreate[1].split("|").map(part => part.trim()).filter(Boolean);
+        const title = parts.shift();
+        const capabilities = ["connectivity.bluetooth","connectivity.wifi","echo.acoustic","camera.live","location.gps"];
+        const steps = parts.map((part,index) => {
+          const match = capabilities.find(id => part.startsWith(id + "."));
+          if (!match) throw new Error("قابلیت گام " + (index+1) + " معتبر نیست. شناسه‌های مجاز: camera.live، location.gps، echo.acoustic، connectivity.wifi، connectivity.bluetooth");
+          const rest = part.slice(match.length+1);
+          const split = rest.indexOf(":");
+          if (split < 1) throw new Error("ساختار گام " + (index+1) + " درست نیست؛ بنویس capability.operation: شرح گام");
+          return { capability:match, operation:rest.slice(0,split).trim(), title:rest.slice(split+1).trim(), args:{} };
+        });
+        if (!steps.length) throw new Error("حداقل یک گام لازم است. نمونه: مأموریت بساز: بررسی دوربین | camera.live.startAnalysis: شروع تحلیل زنده");
+        const mission = missionAPI.create(title,steps);
+        const prepared = missionAPI.prepareNext(mission.id);
+        pendingAction = {
+          label: "مأموریت «"+mission.title+"»؛ گام ۱ از "+steps.length+": "+steps[0].title,
+          run: async () => {
+            const result = await missionAPI.confirmStep(mission.id);
+            say("گام اول اجرا شد، اما هنوز راستی‌آزمایی نشده است. نتیجه را بررسی کن و بگو «راستی‌آزمایی موفق: توضیح نتیجه» یا «راستی‌آزمایی ناموفق: علت». گام بعدی تا آن زمان قفل است.", false);
+            return result;
+          },
+          cancel: () => missionAPI.cancel(mission.id)
+        };
+        updatePendingConfirmation();
+        say("مأموریت ثبت شد و "+steps.length+" گام دارد. فقط گام اول آماده اجراست؛ "+prepared.summary+" . برای اجرا بگو «تأیید» و برای توقف «لغو».", false);
+      } catch(error) { say("ساخت مأموریت انجام نشد: "+String(error?.message||error),false); }
+      return true;
+    }
+    const missionVerify = q.match(/^(?:الی )?(?:راستی.?آزمایی|بررسی نتیجه مأموریت)\s*(موفق|ناموفق)\s*[:：-]\s*(.+)$/i);
+    if (missionVerify) {
+      if (!missionAPI) { say("مدیریت مأموریت در دسترس نیست.",false); return true; }
+      try {
+        const active = missionAPI.list().filter(item => item.status === "awaiting_verification").sort((a,b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+        if (!active) throw new Error("مأموریتی در انتظار راستی‌آزمایی پیدا نشد.");
+        const passed = missionVerify[1] === "موفق";
+        const updated = missionAPI.verifyStep(active.id,active.currentStep,passed,missionVerify[2]);
+        if (!passed) say("راستی‌آزمایی ناموفق ثبت شد؛ مأموریت متوقف شد و هیچ گام بعدی اجرا نمی‌شود.",false);
+        else if (updated.status === "completed") say("همه گام‌های مأموریت با شواهد ثبت‌شده راستی‌آزمایی شدند. مأموریت تکمیل شد.");
+        else say("نتیجه این گام ثبت و تأیید شد. برای آماده‌سازی گام بعدی بگو «گام بعدی مأموریت». اجرای آن دوباره به تأیید جداگانه نیاز دارد.");
+      } catch(error) { say("ثبت راستی‌آزمایی انجام نشد: "+String(error?.message||error),false); }
+      return true;
+    }
+    if (/^(?:الی )?گام بعدی مأموریت$/i.test(q)) {
+      if (!missionAPI) { say("مدیریت مأموریت در دسترس نیست.",false); return true; }
+      try {
+        const active = missionAPI.list().filter(item => item.status === "ready").sort((a,b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+        if (!active) throw new Error("مأموریت آماده ادامه پیدا نشد؛ ابتدا گام قبلی را راستی‌آزمایی کن.");
+        const prepared = missionAPI.prepareNext(active.id);
+        if (prepared.complete) { say("این مأموریت قبلاً تکمیل شده است."); return true; }
+        pendingAction = {
+          label:"مأموریت «"+active.title+"»؛ گام "+(prepared.stepIndex+1)+" از "+active.steps.length+": "+active.steps[prepared.stepIndex].title,
+          run: async () => {
+            const result = await missionAPI.confirmStep(active.id);
+            say("این گام اجرا شد اما هنوز راستی‌آزمایی نشده است. پس از بررسی، نتیجه را با فرمان «راستی‌آزمایی موفق: توضیح نتیجه» یا «راستی‌آزمایی ناموفق: علت» ثبت کن.",false);
+            return result;
+          },
+          cancel: () => missionAPI.cancel(active.id)
+        };
+        updatePendingConfirmation();
+        say("گام بعدی آماده است: "+prepared.summary+" . برای اجرای همین گام بگو «تأیید»؛ برای لغو مأموریت بگو «لغو».",false);
+      } catch(error) { say("آماده‌سازی گام بعدی ناموفق بود: "+String(error?.message||error),false); }
+      return true;
+    }
+    if (/^(?:الی )?(?:فهرست مأموریت‌ها|وضعیت مأموریت‌ها)$/i.test(q)) {
+      if (!missionAPI) { say("مدیریت مأموریت در دسترس نیست.",false); return true; }
+      const items=missionAPI.list();
+      if (!items.length) say("هنوز مأموریتی ثبت نشده است.");
+      else say("مأموریت‌ها: "+items.slice(-5).map(item => item.title+"؛ وضعیت: "+item.status+"؛ گام "+Math.min(item.currentStep+1,item.steps.length)+" از "+item.steps.length).join(" | "));
+      return true;
+    }
     const cameraSafetyCommand=/^(?:الی )?(?:خطرهای دوربین را بررسی کن|صحنه دوربین را برای خطر بررسی کن|محیط دوربین را از نظر ایمنی بررسی کن)$/i.test(q);
     if(cameraSafetyCommand){
       if(!stream){$("cameraWorkspace")?.scrollIntoView({behavior:"smooth",block:"center"});say("برای بررسی ایمنی، ابتدا دوربین را با دکمه روشن کن و مجوزش را بده؛ سپس همین فرمان را تکرار کن.",false);}
@@ -1574,6 +1650,7 @@
       }
       if (/^(لغو|نه|خیر|بیخیال|بی خیال|انصراف)$/i.test(decision)) {
         if (pendingAction.gatewayToken) window.ELIExecution?.cancel?.(pendingAction.gatewayToken);
+        if (typeof pendingAction.cancel === "function") { try { pendingAction.cancel(); } catch (_) {} }
         pendingAction = null; updatePendingConfirmation(); say("درخواست لغو شد."); return;
       }
       say("برای «" + pendingAction.label + "» بگو «تأیید» یا «لغو»، یا از دکمه‌های روی صفحه استفاده کن.");
