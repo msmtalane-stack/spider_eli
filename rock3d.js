@@ -33,7 +33,7 @@ function mesh(kind,phi0,phi1,lat=52,lon=84){
   return{pb,nb,ub,sb,ib,count:data.indices.length,lat,lon,phi0,phi1,kind};
 }
 const start=0,end=Math.PI*2;
-const shell=mesh(0,start,end), halfShell=mesh(0,start,Math.PI), plainShell=mesh(0,start,end), cavityMesh=mesh(7,0,Math.PI*2,36,52), strata=[mesh(1,start,end),mesh(2,start,end),mesh(3,start,end),mesh(4,start,end)];
+const shell=mesh(0,start,end), halfShell=mesh(0,start,Math.PI), plainShell=mesh(0,start,end), cavityMesh=mesh(7,0,Math.PI*2,36,52);
 let viewMode="transparent";
 const layerDefaults=[{y:.72,rot:0,visible:false},{y:.27,rot:0,visible:false},{y:-.20,rot:0,visible:false},{y:-.63,rot:0,visible:false}];
 let layerState=layerDefaults.map(v=>({...v}));
@@ -102,29 +102,8 @@ function render(v,s,y,p,z,angles){
  // Four schematic strata remain controllable in every view mode.
  // In exploded mode they separate clearly; otherwise they sit nested within the shell.
  // They are interface illustrations, never inferred from acoustic measurements.
- const layerSpecs=[
-  {scale:[.43,.30,.39],color:[.035,.34,.43]},
-  {scale:[.48,.29,.43],color:[.055,.39,.20]},
-  {scale:[.42,.27,.38],color:[.54,.32,.035]},
-  {scale:[.34,.23,.31],color:[.48,.075,.11]}
- ];
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
- layerSpecs.forEach((layer,index)=>{
-  const state=layerState[index]||layerDefaults[index];
-  // Safety gate: phone-acoustic scans currently provide no validated layer segmentation or 3D coordinates.
-  // Never render preset strata as findings, even if a UI control or voice command requests visibility.
-  if(!state.visible)return;
-  return;
-  const separated=viewMode==="exploded";
-  const x=0;
-  // Keep the four schematic strata visibly separated in the normal shell view.
-  // Slider movement remains relative to each layer's calibrated UI default.
-  const normalOffsets=[.48,.16,-.16,-.48];
-  const y=separated?state.y*1.32:.12+normalOffsets[index]+(state.y-layerDefaults[index].y)*.06;
-  const scale=separated?layer.scale:layer.scale.map((value,axis)=>value*(axis===1?.68:(.78+index*.045)));
-  const model=mul(base,mul(tr(x,y,0),mul(rz(state.rot),sc(scale[0],scale[1],scale[2]))));
-  draw(strata[index],model,mul(projection,model),layer.color,false,separated?.99:.96);
- });
+ // No layer geometry is generated or rendered: the current phone-acoustic pipeline
+ // has no validated depth-resolved measurements or layer segmentation.
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const cavity=interiorState.cavity;
  const cavityModel=mul(base,mul(tr(innerShift+cavity.x,.12+cavity.y,.035+cavity.z),mul(rx(cavity.rx),mul(ry(cavity.ry),mul(rz(cavity.rz),sc(.48*cavity.scale,.27*cavity.scale,.39*cavity.scale))))));
@@ -146,7 +125,7 @@ function render(v,s,y,p,z,angles){
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
- if(label)label.textContent="نمای اصلی فقط هندسه نمایشی سنگ است؛ در حالت جداسازی، اجزای داخلی شماتیک به بیرون پوسته منتقل می‌شوند. لایه‌ها، حفره و جسم داخلی به‌صورت پیش‌فرض پنهان‌اند؛ در صورت فعال‌کردن دستی، صرفاً اجزای شماتیک برای ابزارهای برش و چرخش هستند و یافته اسکن نیستند. "+(count?count+" ثبت دارای شاخص عددی است، اما سمت‌نما و مختصات فضایی کالیبره‌شده در دسترس نیست؛ بنابراین هیچ نقطه یا ناحیه‌ای روی سنگ مکان‌یابی نمی‌شود.":"هنوز داده ثبت‌شده‌ای برای نمایش وجود ندارد.")+" بازسازی عمق و شکل داخلی انجام نشده است.";
+ if(label)label.textContent="لایه‌یابی و بازسازی عمق واقعی در این نسخه فعال نیست. هیچ لایه، حفره یا جسم داخلی از روی شاخص‌های صوتی گوشی نتیجه‌گیری نمی‌شود. "+(count?count+" ثبت دارای شاخص عددی است؛ این شاخص‌ها فقط کیفیت و تکرارپذیری ضبط را توصیف می‌کنند و مکان یا عمق را مشخص نمی‌کنند.":"هنوز داده ثبت‌شده‌ای برای نمایش وجود ندارد.")+" نشانگر مکانی نیز فقط با مختصات کالیبره‌شده‌ی معتبر قابل نمایش است.";
  // No directional markers are drawn from array positions alone.
  if(fallback)fallback.hidden=true;
 }
@@ -174,10 +153,10 @@ window.ELIRock3D={
  render,setPhoto,
  setSpatialEvidence(points){spatialEvidence=Array.isArray(points)?points.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)):[];render(vals,stability,yaw,pitch,zoom,angleValues);return spatialEvidence.length;},
  setMode(mode){if(["transparent","cutaway","exploded"].includes(mode)){viewMode=mode;render(vals,stability,yaw,pitch,zoom,angleValues);}},
- setLayer(index,patch){if(index<0||index>=layerState.length)return false;layerState[index]={...layerState[index],...patch};syncLayerRow(index);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
+ setLayer(){return false;},
  setInterior(key,patch){if(!interiorState[key])return false;interiorState[key]={...interiorState[key],...patch};syncInteriorRow(key);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
  rotateInterior(key,axis,delta){if(!interiorState[key]||!["rx","ry","rz"].includes(axis))return false;interiorState[key][axis]+=delta;syncInteriorRow(key);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
- resetLayers(){layerState=layerDefaults.map(v=>({...v}));layerState.forEach((_,i)=>syncLayerRow(i));render(vals,stability,yaw,pitch,zoom,angleValues);},
+ resetLayers(){return false;},
  resetInterior(){interiorState=JSON.parse(JSON.stringify(interiorDefaults));Object.keys(interiorState).forEach(syncInteriorRow);render(vals,stability,yaw,pitch,zoom,angleValues);}
 };
 ["rockViewTransparent","rockViewCutaway","rockViewExploded"].forEach((id,index)=>{const button=document.getElementById(id);if(button)button.addEventListener("click",()=>window.ELIRock3D.setMode(["transparent","cutaway","exploded"][index]));});
