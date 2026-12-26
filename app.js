@@ -911,6 +911,22 @@
     const taskMemory = window.ELITaskMemory;
     const missionAPI = window.ELIMissionOrchestrator;
     const environmentMap = window.ELIEnvironmentMap;
+    // Natural-language planning is deliberately separate from executable missions.
+    const naturalPlan = q.match(/^(?:الی )?(?:برنامه.?ریزی کن|طرح مأموریت|برای من برنامه بساز)\\s*[:：-]\\s*(.+)$/i);
+    if (naturalPlan) {
+      const planner = window.ELIMissionPlanner;
+      if (!planner) { say("برنامه‌ریز مأموریت بارگیری نشده است؛ صفحه را تازه‌سازی کن.", false); return true; }
+      try {
+        const plan = planner.build(naturalPlan[1]);
+        let saved = null;
+        if (taskMemory) {
+          saved = taskMemory.create(plan.objective, {requiresConfirmation:true});
+          plan.steps.forEach(step => taskMemory.addStep(saved.id, step.title, {requiresConfirmation:true}));
+        }
+        say(planner.format(plan) + (saved ? " طرح در حافظه همین گوشی ذخیره شد. برای دیدن وضعیت بگو «مأموریت‌های من». این طرح هنوز هیچ اقدامی اجرا نمی‌کند." : " حافظه مأموریت در دسترس نیست؛ طرح فقط نمایش داده شد."), false);
+      } catch(error) { say("ساخت طرح مأموریت ناموفق بود: " + String(error?.message || error), false); }
+      return true;
+    }
     // Voice/text mission commands. Each step gets its own one-shot gateway approval.
     const missionCreate = q.match(/^(?:الی )?(?:مأموریت بساز|مأموریت جدید)\s*[:：]\s*(.+)$/i);
     if (missionCreate) {
