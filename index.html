@@ -220,7 +220,7 @@
     <div class="eli-map-actions"><button id="mapLocateButton" class="primary-button" type="button">موقعیت من</button><input id="eliMapDestination" type="text" maxlength="180" placeholder="مقصد را بنویس؛ مثلاً برج میلاد"><button id="mapRouteButton" class="secondary-button" type="button">نمایش مسیرها</button></div>
     <div id="eliMapCanvas" class="eli-map-canvas" role="application" aria-label="نقشه تعاملی"></div>
     <div id="eliMapRoutes" class="eli-map-routes" aria-live="polite"></div>
-    <small class="eli-map-attribution">نقشه © OpenStreetMap · مسیرها با سرویس OSRM محاسبه می‌شوند. دسترسی به اینترنت لازم است.</small>
+    <small class="eli-map-attribution">نقشه © OpenStreetMap · برای محاسبه مسیر، مختصات مبدأ و مقصد پس از تأیید تو به سرویس‌های نقشه Nominatim و OSRM ارسال می‌شوند؛ ترافیک زنده تضمین نمی‌شود.</small>
   </section>
 \n  <aside id="settingsPanel" class="settings-panel hidden">
     <div class="settings-card">
@@ -445,6 +445,7 @@
   <script src="./eli-mission-planner.js?v=20261226-planner-v1"></script>
   <script src="./eli-echo-calibration.js?v=20261227-echo-audit-v4"></script>
   <script src="./eli-command-normalizer.js?v=20261227-persian-commands-v1"></script>
-  <script src="./app.js?v=20261227-persian-commands-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./eli-gps-navigation.js?v=20261227-gps-v1"></script>
+  <script src="./app.js?v=20261227-gps-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
