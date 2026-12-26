@@ -2005,8 +2005,31 @@
       setMessage("شنود پس‌زمینه خاموش شد.");
       return;
     }
-    stopSpeaking();
-    await ask(command);
+    const plugin = nativeWakePlugin();
+    let microphonePaused = false;
+    try {
+      if (plugin && nativeWakeActive && typeof plugin.pauseForReply === "function") {
+        await plugin.pauseForReply();
+        microphonePaused = true;
+      }
+      stopSpeaking();
+      await ask(command);
+      // The app's speech engine is asynchronous; wait until the complete reply
+      // finishes before allowing the native recognizer to listen to the speaker.
+      const speechDeadline = Date.now() + 90000;
+      while (speechActive && Date.now() < speechDeadline) {
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
+      if (speechActive) {
+        stopSpeaking();
+        status("پخش پاسخ بیش از حد طول کشید؛ شنود دوباره فعال می‌شود");
+      }
+    } finally {
+      if (microphonePaused && nativeWakeActive && plugin && typeof plugin.resumeAfterReply === "function") {
+        try { await plugin.resumeAfterReply(); }
+        catch (error) { status("پاسخ تمام شد، اما فعال‌سازی دوباره میکروفون ناموفق بود: " + (error?.message || "خطا")); }
+      }
+    }
   }
   async function drainNativeWakeQueue() {
     if (nativeWakeHandling) return;
