@@ -909,7 +909,7 @@
     const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     const taskMemory = window.ELITaskMemory;
     const environmentMap = window.ELIEnvironmentMap;
-    const guardianMatch=q.match(/^(?:الی )?(?:بررسی تهدید|ثبت تهدید|خطر را بررسی کن)\s*[:：-]\s*(.+)$/i);
+    const guardianMatch=q.match(/^(?:الی )?(?:بررسی تهدید|ثبت تهدید|خطر را بررسی کن)\s*[:：-]?\s*(.+)$/i);
     if(window.ELIGuardian&&guardianMatch){
       try{const report=window.ELIGuardian.analyze(guardianMatch[1]);renderGuardianReport(report);say(report.severity==="urgent"?"احتمال خطر فوری گزارش شده است. ابتدا به محل امن برو و با خدمات اضطراری محل تماس بگیر. من هیچ اقدام تهاجمی یا تماس خودکاری انجام نمی‌دهم.":"گزارش دریافت شد و راهنمای ایمنی نمایش داده شد. این گزارش هنوز راستی‌آزمایی نشده است.");}
       catch(error){say("بررسی گزارش ناموفق بود: "+error.message,false);}
