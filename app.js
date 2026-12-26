@@ -136,6 +136,31 @@
       });
     } finally { db.close(); }
   }
+  // Keep raw ECHO data aligned with the 50 scans retained in local history.
+  // Delete only orphaned waveform records; never touch scans still referenced by history.
+  async function pruneEchoWaveforms(retainedScans) {
+    const keep = new Set((Array.isArray(retainedScans) ? retainedScans : [])
+      .map(scan => scan && scan.rawDataSaved && scan.rawDataId)
+      .filter(id => typeof id === "string" && id));
+    const db = await openEchoDatabase();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(ECHO_DB_STORE, "readwrite");
+        const store = tx.objectStore(ECHO_DB_STORE);
+        const request = store.openCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return;
+          if (!keep.has(cursor.value && cursor.value.id)) cursor.delete();
+          cursor.continue();
+        };
+        request.onerror = () => reject(request.error || new Error("خواندن فهرست موج‌های قدیمی ناموفق بود."));
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("پاک‌سازی موج‌های قدیمی ناموفق بود."));
+        tx.onabort = () => reject(tx.error || new Error("پاک‌سازی موج‌های قدیمی لغو شد."));
+      });
+    } finally { db.close(); }
+  }
   async function importEchoWaveforms(captures) {
     if (!Array.isArray(captures)) throw new Error("ساختار موج‌های خام پشتیبان معتبر نیست.");
     if (!captures.length) return 0;
@@ -4029,6 +4054,8 @@
       const scanRecord={timestamp:scanTimestamp,sessionId:activeEchoSessionId,angle:multiAngleIndex+1,orientation,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,pulseQuality:capture.pulseQuality,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings,directionAccepted:!duplicateOf,directionDuplicateOf:duplicateOf};
       state.echoScans.push(scanRecord);
       state.echoScans=state.echoScans.slice(-50);save();
+      try { await pruneEchoWaveforms(state.echoScans); }
+      catch(cleanupError) { console.warn("ELI old waveform cleanup:", cleanupError); }
       drawEchoProfile(capture.traces);
       if(duplicateOf){
         $("echoReadout").textContent="ثبت خام ذخیره شد، اما جهت گوشی به جهت "+duplicateOf+" نزدیک است؛ این ثبت جهت مستقل محسوب نمی‌شود.";
@@ -4092,6 +4119,8 @@
     if(latest&&Array.isArray(latest.traces))drawEchoProfile(latest.traces);
   }
   renderEchoHistory();
+  // One-time cleanup also removes raw waveform records left behind by older builds.
+  pruneEchoWaveforms(state.echoScans).catch(error => console.warn("ELI startup waveform cleanup:", error));
   renderEchoQualitySummary();
   updateMultiAngleUI(multiAngleIndex>=multiAngleCount
     ?"پنج جهت ثبت‌شده از حافظه بازیابی شد؛ برای آزمایش تازه، اسکن را بازنشانی کن."
