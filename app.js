@@ -1377,7 +1377,7 @@
     if (/^(?:الی )?(?:فهرست دوربین ها|فهرست دوربین‌ها|دوربین های در دسترس|دوربین‌های در دسترس|دوربین ها رو پیدا کن|دوربین‌ها را پیدا کن)$/.test(q)) {
       refreshCameraDevices(true); return true;
     }
-    const cameraChoice = q.match(/^(?:الی )?دوربین شماره (\\d+) رو وصل کن$/);
+    const cameraChoice = q.match(/^(?:الی )?دوربین شماره (\d+) رو وصل کن$/);
     if (cameraChoice) { requestCameraDevice(cameraChoice[1]); return true; }
     if (/^(?:الی )?(?:عکس بگیر|یه عکس بگیر|یک عکس بگیر|تصویر بگیر|از این عکس بگیر|همین الان عکس بگیر|ثبت عکس کن)$/.test(q)) {
       if (!stream) { say("برای عکس گرفتن اول دوربین را با دکمه روشن‌کردن دوربین فعال کن."); return true; }
