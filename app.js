@@ -2127,6 +2127,68 @@
     remoteInputStatus("اتصال قطع شد.");
   });
 
+  async function collectSelfDiagnostics() {
+    const cap = window.Capacitor;
+    const plugins = cap?.Plugins || {};
+    const checks = [];
+    const add = (name, ok, detail) => checks.push({name, ok:!!ok, detail:String(detail || "")});
+    add("اتصال اینترنت", navigator.onLine, navigator.onLine ? "مرورگر آنلاین گزارش می‌دهد" : "دستگاه آفلاین است");
+    add("ذخیره‌سازی محلی", (()=>{try{const k="eli-self-check";localStorage.setItem(k,"1");localStorage.removeItem(k);return true;}catch(_){return false;}})(), "آزمون نوشتن و خواندن localStorage");
+    add("حافظه موج پژواک", "indexedDB" in window, "IndexedDB برای داده‌های خام");
+    add("دوربین", !!navigator.mediaDevices?.getUserMedia, "API دوربین در دسترس مرورگر");
+    add("موقعیت‌یاب GPS", "geolocation" in navigator, "API موقعیت‌یابی گوشی");
+    add("گفتار ورودی وب", !!(window.SpeechRecognition || window.webkitSpeechRecognition), "تشخیص گفتار مرورگر");
+    add("پخش گفتار", !!window.speechSynthesis, "موتور گفتار مرورگر");
+    add("هسته ELI", !!state.apiUrl, state.apiUrl || "نشانی هسته تنظیم نشده");
+    add("حافظه گفتگو", Array.isArray(state.messages), (state.messages?.length || 0) + " پیام ذخیره‌شده");
+    add("حافظه بلندمدت", Array.isArray(state.memories), (state.memories?.length || 0) + " یادداشت ذخیره‌شده");
+    add("تاریخچه پژواک", Array.isArray(state.echoScans), (state.echoScans?.length || 0) + " اسکن ثبت‌شده");
+    add("افزونه بیدارباش اندروید", !!plugins.EliWakeWord, plugins.EliWakeWord ? "افزونه بومی شناسایی شد" : "فقط در نسخه اندروید دارای افزونه");
+    add("افزونه کنترل گوشی", !!plugins.EliDeviceControl, plugins.EliDeviceControl ? "افزونه بومی شناسایی شد" : "در این محیط موجود نیست");
+    add("دسترسی‌پذیری", !!plugins.EliDeviceControl?.readVisibleText, "خواندن صفحه به فعال‌بودن سرویس Accessibility نیاز دارد");
+    let storageText = "";
+    try { const estimate = await navigator.storage?.estimate?.(); if (estimate) storageText = Math.round((estimate.usage||0)/1024/1024)+" مگابایت استفاده از "+Math.round((estimate.quota||0)/1024/1024)+" مگابایت"; } catch (_) {}
+    if (storageText) add("ظرفیت ذخیره‌سازی", true, storageText);
+    let permissionText = "";
+    try {
+      if (navigator.permissions?.query) {
+        const p = await navigator.permissions.query({name:"microphone"});
+        permissionText = "میکروفون: " + p.state;
+      }
+    } catch (_) { permissionText = "وضعیت مجوز میکروفون از این مرورگر قابل خواندن نیست"; }
+    if (permissionText) add("مجوز میکروفون", !permissionText.includes("denied"), permissionText);
+    const good = checks.filter(x=>x.ok).length;
+    const report = {at:new Date().toISOString(), good, total:checks.length, checks};
+    state.selfMonitorReport = report;
+    save();
+    const lines = checks.map(x=>(x.ok?"✓ ":"! ")+x.name+" — "+x.detail);
+    const output = "گزارش خودارزیابی ELI\n"+new Date(report.at).toLocaleString("fa-IR")+"\nموارد آماده: "+good+" از "+checks.length+"\n\n"+lines.join("\n");
+    const box = $("selfAwarenessReport");
+    if (box) box.textContent = output;
+    return report;
+  }
+  $("selfAuditButton")?.addEventListener("click", async () => {
+    const button=$("selfAuditButton");
+    if(button) {button.disabled=true;button.textContent="در حال ارزیابی...";}
+    try { await collectSelfDiagnostics(); }
+    catch(error) { const box=$("selfAwarenessReport"); if(box) box.textContent="ارزیابی کامل نشد: "+(error?.message||"خطای نامشخص"); }
+    finally { if(button){button.disabled=false;button.textContent="ارزیابی وضعیت خودم";} }
+  });
+  $("selfUpgradeProposalButton")?.addEventListener("click", async () => {
+    const button=$("selfUpgradeProposalButton");
+    if(button){button.disabled=true;button.textContent="در حال تحلیل...";}
+    try {
+      const report=await collectSelfDiagnostics();
+      const summary=report.checks.map(x=>({capability:x.name,available:x.ok,detail:x.detail}));
+      await ask("تو هسته هوشمند ELI هستی. بر اساس گزارش واقعی خودارزیابی زیر، یک برنامه ارتقای فنی مرحله‌ای ارائه کن. فقط قابلیت‌های واقعاً موجود را موجود اعلام کن؛ موارد ناموجود را کمبود بنویس. اولویت با پایداری مکالمه صوتی، تنظیمات، کنترل مجاز گوشی، Bluetooth و Wi-Fi، حافظه، یادآورها، دوربین، GPS و پژواک است. برای هر پیشنهاد معیار آزمون و ریسک را بنویس. هیچ ادعای آگاهی انسانی نکن و هیچ تغییری را خودسرانه منتشر یا فعال نکن؛ برای کد، مجوز، هزینه و انتشار تأیید مالک لازم است. گزارش: "+JSON.stringify(summary),"main");
+    } catch(error) { say("تحلیل ارتقا انجام نشد: "+(error?.message||"خطای نامشخص"),false); }
+    finally { if(button){button.disabled=false;button.textContent="تحلیل و پیشنهاد ارتقا";} }
+  });
+  if (state.selfMonitorReport?.checks?.length && $("selfAwarenessReport")) {
+    const r=state.selfMonitorReport;
+    $("selfAwarenessReport").textContent="آخرین خودارزیابی ذخیره‌شده · "+new Date(r.at).toLocaleString("fa-IR")+"\nموارد آماده: "+r.good+" از "+r.total+"\n"+r.checks.map(x=>(x.ok?"✓ ":"! ")+x.name+" — "+x.detail).join("\n");
+  }
+
   $("closeSettings").addEventListener("click", () => showPanel(false));
   $("checkConnection").addEventListener("click", () => checkConnection(true));
   $("saveSettings").addEventListener("click", () => {
