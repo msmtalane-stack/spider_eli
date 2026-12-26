@@ -940,7 +940,7 @@
         };
         updatePendingConfirmation();
         say("مأموریت ثبت شد و "+steps.length+" گام دارد. فقط گام اول آماده اجراست؛ "+prepared.summary+" . برای اجرا بگو «تأیید» و برای توقف «لغو».", false);
-      } catch(error) { say("ساخت مأموریت انجام نشد: "+String(error?.message||error),false); }
+      } catch(error) { say("ساخت یا آماده‌سازی مأموریت کامل نشد؛ اگر مأموریت ثبت شده باشد در فهرست باقی می‌ماند: "+String(error?.message||error),false); }
       return true;
     }
     const missionVerify = q.match(/^(?:الی )?(?:راستی.?آزمایی|بررسی نتیجه مأموریت)\s*(موفق|ناموفق)\s*[:：-]\s*(.+)$/i);
