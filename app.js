@@ -3537,7 +3537,58 @@
       return [];
     }finally{if(temporary)temporary.getTracks().forEach(track=>track.stop());}
   }
+  let echoMicTestFrame=0,echoMicTestActive=false,echoMicTestAnalyser=null,echoMicTestSource=null;
+  function stopEchoMicTest(){
+    echoMicTestActive=false;
+    if(echoMicTestFrame)cancelAnimationFrame(echoMicTestFrame);
+    echoMicTestFrame=0;
+    try{echoMicTestSource?.disconnect();echoMicTestAnalyser?.disconnect();}catch(_){}
+    echoMicTestSource=null;echoMicTestAnalyser=null;
+    const button=$("echoMicTest"),meter=$("echoMicMeter"),fill=$("echoMicMeterFill");
+    if(button)button.textContent="آزمایش میکروفون";
+    if(meter)meter.hidden=true;
+    if(fill)fill.style.width="0%";
+  }
+  async function startEchoMicTest(){
+    const statusEl=$("echoMicStatus");
+    try{
+      if(!navigator.mediaDevices?.getUserMedia)throw new Error("مرورگر اجازه دسترسی به ورودی میکروفون را نمی‌دهد.");
+      if(!echoContext)echoContext=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
+      await echoContext.resume();
+      if(echoStream){echoStream.getTracks().forEach(track=>track.stop());echoStream=null;}
+      const audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1};
+      if(echoInputDeviceId)audio.deviceId={exact:echoInputDeviceId};
+      echoStream=await navigator.mediaDevices.getUserMedia({audio});
+      const track=echoStream.getAudioTracks()[0];
+      if(!track)throw new Error("هیچ ورودی میکروفونی فعال نشد.");
+      const settings=track.getSettings?.()||{};
+      if(statusEl)statusEl.textContent="آزمایش فعال: "+(track.label||"میکروفون انتخاب‌شده")+(settings.sampleRate?" · "+settings.sampleRate+" Hz":"")+". چند کلمه صحبت کن یا آرام ضربه بزن.";
+      echoMicTestSource=echoContext.createMediaStreamSource(echoStream);
+      echoMicTestAnalyser=echoContext.createAnalyser();
+      echoMicTestAnalyser.fftSize=1024;
+      echoMicTestSource.connect(echoMicTestAnalyser);
+      const data=new Uint8Array(echoMicTestAnalyser.fftSize);
+      const meter=$("echoMicMeter"),fill=$("echoMicMeterFill"),button=$("echoMicTest");
+      if(meter)meter.hidden=false;
+      if(button)button.textContent="پایان آزمایش";
+      echoMicTestActive=true;
+      const draw=()=>{
+        if(!echoMicTestActive||!echoMicTestAnalyser)return;
+        echoMicTestAnalyser.getByteTimeDomainData(data);
+        let sum=0;for(let i=0;i<data.length;i++){const v=(data[i]-128)/128;sum+=v*v;}
+        const rms=Math.sqrt(sum/data.length);
+        if(fill)fill.style.width=Math.min(100,Math.max(1,rms*350))+"%";
+        echoMicTestFrame=requestAnimationFrame(draw);
+      };
+      draw();
+    }catch(error){
+      stopEchoMicTest();
+      if(statusEl)statusEl.textContent="آزمایش میکروفون انجام نشد: "+error.message;
+    }
+  }
+  function toggleEchoMicTest(){if(echoMicTestActive)stopEchoMicTest();else startEchoMicTest();}
   function selectEchoMicrophone(deviceId){
+    stopEchoMicTest();
     echoInputDeviceId=deviceId||"";
     state.echoInputDeviceId=echoInputDeviceId;save();
     if(echoStream){echoStream.getTracks().forEach(track=>track.stop());echoStream=null;}
@@ -3546,7 +3597,7 @@
     if(statusEl)statusEl.textContent="ورودی انتخاب‌شده: "+selected+"؛ در ثبت بعدی استفاده می‌شود.";
   }
   if(navigator.mediaDevices?.addEventListener){
-    navigator.mediaDevices.addEventListener("devicechange",()=>refreshEchoAudioInputs(false));
+    navigator.mediaDevices.addEventListener("devicechange",()=>{stopEchoMicTest();if(echoStream){echoStream.getTracks().forEach(track=>track.stop());echoStream=null;}refreshEchoAudioInputs(false);});
   }
   async function captureEchoLevel(){
     if(!navigator.mediaDevices?.getUserMedia) throw new Error("دسترسی میکروفون پشتیبانی نمی‌شود.");
@@ -3924,6 +3975,7 @@
     renderEchoQualitySummary();
   }
   $("echoMicRefresh")?.addEventListener("click",()=>refreshEchoAudioInputs(true));
+  $("echoMicTest")?.addEventListener("click",toggleEchoMicTest);
   $("echoMicSelect")?.addEventListener("change",event=>selectEchoMicrophone(event.target.value));
   $("multiAngleReset")?.addEventListener("click",resetMultiAngleScan);
   $("echoExportRaw")?.addEventListener("click",exportEchoRawJson);
