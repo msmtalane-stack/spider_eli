@@ -166,7 +166,8 @@ test("Android GPS manifest declares foreground coarse and fine location only", (
   const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
   assert.match(patch, /^  \\{ name: 'android\\.permission\\.ACCESS_COARSE_LOCATION' \\},$/m);
   assert.match(patch, /^  \\{ name: 'android\\.permission\\.ACCESS_FINE_LOCATION' \\},$/m);
-  assert.doesNotMatch(patch, /android\\.permission\\.ACCESS_BACKGROUND_LOCATION/);\n  assert.doesNotMatch(patch, /\\\\n  \\{ name: 'android\\.permission\\.ACCESS_COARSE_LOCATION'/);
+  assert.doesNotMatch(patch, /android\\.permission\\.ACCESS_BACKGROUND_LOCATION/);
+  assert.doesNotMatch(patch, /\\\\n  \\{ name: 'android\\.permission\\.ACCESS_COARSE_LOCATION'/);
 });
 test("Android voice session supports Persian wake, one-shot input, reply handoff and recovery", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
