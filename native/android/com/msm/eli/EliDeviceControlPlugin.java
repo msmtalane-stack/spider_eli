@@ -47,6 +47,35 @@ public class EliDeviceControlPlugin extends Plugin {
         launch(call, i);
     }
 
+    @PluginMethod public void listLaunchableApps(PluginCall call) {
+        try {
+            Intent query = new Intent(Intent.ACTION_MAIN);
+            query.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<android.content.pm.ResolveInfo> matches = getContext().getPackageManager()
+                .queryIntentActivities(query, 0);
+            java.util.Map<String, String> unique = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            for (android.content.pm.ResolveInfo info : matches) {
+                if (info.activityInfo == null) continue;
+                String pkg = info.activityInfo.packageName;
+                CharSequence label = info.loadLabel(getContext().getPackageManager());
+                if (pkg != null && label != null) unique.put(label.toString(), pkg);
+            }
+            com.getcapacitor.JSArray apps = new com.getcapacitor.JSArray();
+            for (java.util.Map.Entry<String, String> entry : unique.entrySet()) {
+                JSObject item = new JSObject();
+                item.put("name", entry.getKey());
+                item.put("packageName", entry.getValue());
+                apps.put(item);
+            }
+            JSObject result = new JSObject();
+            result.put("apps", apps);
+            result.put("count", apps.length());
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("فهرست برنامه‌های قابل اجرا دریافت نشد: " + e.getMessage(), e);
+        }
+    }
+
     @PluginMethod public void openApp(PluginCall call) {
         String name = call.getString("name", "").toLowerCase();
         String pkg = name;
