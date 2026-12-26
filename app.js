@@ -1383,6 +1383,12 @@
       stopEliGpsTracking(); say("ردیابی پیوسته موقعیت متوقف شد.");
       return true;
     }
+    if (/^(?:الی )?(?:مسیر (?:را|رو) دوباره محاسبه کن|مسیریابی مجدد کن|مسیر جدید پیدا کن)$/i.test(q)) {
+      if (!eliGpsActiveRoute) { say("هنوز مسیر فعالی نداریم؛ اول مقصد را مشخص کن."); return true; }
+      const active = eliGpsActiveRoute;
+      routeToDestination(active.destination, { showMap: true, preference: active.preference });
+      return true;
+    }
     const routeChoiceMatch = q.match(/^(?:الی )?(کوتاه ترین|سریع ترین|بهترین) مسیر (?:به |تا )(.+?)(?: رو)?(?: بگو| چیه| چیست| پیدا کن| حساب کن)?$/i);
     if (routeChoiceMatch) {
       const preference = routeChoiceMatch[1].includes("کوتاه") ? "shortest" : "fastest";
