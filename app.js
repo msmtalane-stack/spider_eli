@@ -3528,6 +3528,8 @@
         const captures=await readEchoWaveforms();
         const refCapture=captures.find(item=>item.id===reference.rawDataId),curCapture=captures.find(item=>item.id===latest.rawDataId);
         if(refCapture&&curCapture){
+          refCapture.pulseQuality=reference.pulseQuality||refCapture.metadata?.pulseQuality;
+          curCapture.pulseQuality=latest.pulseQuality||curCapture.metadata?.pulseQuality;
           const wave=window.ELIEEchoCalibration.compareWaveforms(refCapture,curCapture);
           report+="\n"+(wave.valid?"شباهت الگوی شکل موج خام: "+wave.score+"٪ ("+wave.pulses.length+" جفت پالس)":"مقایسه موج خام انجام نشد: "+wave.reason);
           if(wave.valid)report+="\n"+wave.note;
@@ -3802,12 +3804,13 @@
       if(motionReady)$("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
       const orientation=await captureEchoOrientation();
       const capture=await captureEchoLevel();
+      capture.pulseQuality=window.ELIEEchoCalibration?.evaluatePulses(capture.pulseDiagnostics)||null;
       if(!Array.isArray(state.echoScans))state.echoScans=[];
       const scanTimestamp=new Date().toISOString();
       const rawDataId="echo-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
       let rawDataSaved=false;
       try {
-        await saveEchoWaveforms(rawDataId,capture.rawWaveforms,{timestamp:scanTimestamp,angle:multiAngleIndex+1,sampleRate:capture.sampleRate,pulseCount:capture.rawWaveforms.length,audioSettings:capture.audioSettings,orientation});
+        await saveEchoWaveforms(rawDataId,capture.rawWaveforms,{timestamp:scanTimestamp,angle:multiAngleIndex+1,sampleRate:capture.sampleRate,pulseCount:capture.rawWaveforms.length,audioSettings:capture.audioSettings,orientation,pulseQuality:capture.pulseQuality});
         rawDataSaved=true;
       } catch(storageError) { console.warn("ELI raw waveform storage:",storageError); }
       state.echoScans.push({timestamp:scanTimestamp,sessionId:activeEchoSessionId,angle:multiAngleIndex+1,orientation,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,pulseQuality:capture.pulseQuality,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
