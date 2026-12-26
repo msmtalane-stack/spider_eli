@@ -23,6 +23,7 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'scripts/**'
+      - 'tests/**'
       - 'native/**'
       - '.github/workflows/android-apk.yml'
 
@@ -49,6 +50,7 @@ jobs:
           node --check eli-task-memory.js
           node --check eli-environment-map.js
           node --check eli-guardian.js
+          node --test tests/eli-guardian.test.cjs
           node --check eli-network.js
           node --check eli-intelligence.js
           node --check eli-capabilities.js
