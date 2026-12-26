@@ -188,8 +188,12 @@ public class EliWakeWordService extends Service {
 
         if (awaitingCommand && now <= commandDeadline) {
             awaitingCommand = false;
-            sendWake(text, true);
-            updateNotification("فرمان دریافت شد · دوباره بگو «الی»");
+            if (isUiVisible()) {
+                sendWake(text, true);
+                updateNotification("فرمان دریافت شد · دوباره بگو «الی»");
+            } else {
+                answerInBackground(text);
+            }
             return;
         }
         awaitingCommand = false;
