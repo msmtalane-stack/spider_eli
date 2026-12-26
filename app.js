@@ -1745,21 +1745,10 @@
   function handleEchoVoiceCommand(input) {
     const raw=normalizeEliCommand(input);
     const api=window.ELIRock3D;if(!api)return false;
-    const layerMatch=raw.match(/لایه\s*(اول|یک|۱|دوم|دو|۲|سوم|سه|۳|چهارم|چهار|۴)/);
-    const layerNames={"اول":0,"یک":0,"۱":0,"دوم":1,"دو":1,"۲":1,"سوم":2,"سه":2,"۳":2,"چهارم":3,"چهار":3,"۴":3};
-    if(/لایه ها? .*?(بازنشانی|به حالت اول|ریست)/.test(raw)||/بازنشانی .*لایه/.test(raw)){
-      api.resetLayers();say("جایگاه و چرخش چهار لایه به حالت اولیه برگشت.");return true;
+    if(/لایه|لایه ها|همه لایه|نمای جداسازی|حالت انفجاری/.test(raw)){
+      say("تشخیص و بازسازی واقعی لایه‌ها هنوز در دسترس نیست. کنترل لایه‌های شماتیک غیرفعال شده‌اند تا چیزی به‌اشتباه به‌عنوان یافته اسکن نمایش داده نشود.",false);
+      return true;
     }
-    if(layerMatch){
-      const index=layerNames[layerMatch[1]];
-      if(/مخفی|پنهان|خاموش/.test(raw)){api.setLayer(index,{visible:false});say("لایه "+(index+1)+" مخفی شد.");return true;}
-      if(/نمایش|نشون|روشن|ظاهر/.test(raw)){api.setLayer(index,{visible:true});say("لایه "+(index+1)+" نمایش داده شد.");return true;}
-      if(/بچرخ|چرخش/.test(raw)){api.setLayer(index,{rot:(index+1)*Math.PI/12});say("چرخش نمایشی لایه "+(index+1)+" تغییر کرد.");return true;}
-      if(/بالا/.test(raw)){api.setLayer(index,{y:Math.min(1.1,(index===0?.72:[.72,.27,-.20,-.63][index])+.12)});say("لایه "+(index+1)+" کمی بالاتر رفت.");return true;}
-      if(/پایین/.test(raw)){api.setLayer(index,{y:[.72,.27,-.20,-.63][index]-.12});say("لایه "+(index+1)+" کمی پایین‌تر رفت.");return true;}
-    }
-    if(/لایه ها|همه لایه/.test(raw)&&/نمایش|روشن/.test(raw)){for(let i=0;i<4;i++)api.setLayer(i,{visible:true});say("هر چهار لایه شماتیک نمایش داده شدند.");return true;}
-    if(/لایه ها|همه لایه/.test(raw)&&/مخفی|پنهان|خاموش/.test(raw)){for(let i=0;i<4;i++)api.setLayer(i,{visible:false});say("هر چهار لایه شماتیک مخفی شدند.");return true;}
     const key=/فضای داخلی|حفره|فضای خالی/.test(raw)?"cavity":/جسم نارنجی|جسم داخلی|شیء نارنجی/.test(raw)?"object":null;
     if(key&&/بازنشانی|ریست/.test(raw)){api.resetInterior();say("تنظیمات فضای داخلی و جسم نمایشی بازنشانی شد.");return true;}
     if(key&&/مخفی|پنهان|خاموش/.test(raw)){api.setInterior(key,{visible:false});say(key==="object"?"جسم نارنجی مخفی شد.":"فضای داخلی شماتیک مخفی شد.");return true;}
