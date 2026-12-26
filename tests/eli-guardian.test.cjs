@@ -54,3 +54,17 @@ test("empty reports are rejected", () => {
   const guardian = loadGuardian();
   assert.throws(() => guardian.analyze("   "), /خالی/);
 });
+
+
+test("incident reports support an explicit follow-up lifecycle", () => {
+  const guardian = loadGuardian();
+  const report = guardian.analyze("یک مانع خطرناک در مسیر دیده‌ام");
+  assert.equal(report.status, "open");
+  const reviewing = guardian.updateStatus(report.id, "in_review");
+  assert.equal(reviewing.status, "in_review");
+  const resolved = guardian.updateLatestStatus("resolved");
+  assert.equal(resolved.status, "resolved");
+  assert.equal(guardian.summary().resolved, 1);
+  assert.equal(guardian.summary().open, 0);
+  assert.throws(() => guardian.updateStatus(report.id, "closed"), /معتبر/);
+});
