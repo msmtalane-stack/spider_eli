@@ -9,7 +9,8 @@ const permissions = [
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_MICROPHONE',
-  'android.permission.WRITE_SETTINGS'
+  'android.permission.WRITE_SETTINGS',
+  'android.permission.WAKE_LOCK'
 ];
 for (const p of permissions) if (!xml.includes('android:name="' + p + '"')) xml = xml.replace('<application', '    <uses-permission android:name="' + p + '" />\n    <application');
 const queryVisibility = '    <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent></queries>\n';
