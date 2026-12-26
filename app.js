@@ -3731,7 +3731,7 @@
       bands.push(bandNames[k]+": "+(vals.reduce((s,v)=>s+v,0)/Math.max(1,vals.length)).toFixed(0)+"٪ نسبی");
     }
     const clipRate=Number(capture.clipRate)||0;
-    $("eaMulti").textContent=traces.length+" از ۵ پالس · میانگین همبستگی بازگشت تأخیری "+mean.toFixed(5);
+    $("eaMulti").textContent=traces.length+" از ۵ پالس · میانگین همبستگی بازگشت تأخیری "+(mean===null?"نامشخص":mean.toFixed(5));
     $("eaChange").textContent=rawCv===null
       ?"ثبات سطح خام نامشخص · سیگنال نزدیک کف نویز است"
       :"پراکندگی سطح خام پنج پالس "+(rawCv*100).toFixed(1)+"٪";
@@ -3751,7 +3751,10 @@
     const peakMean=peakLevels.length?peakLevels.reduce((sum,v)=>sum+v,0)/peakLevels.length:0;
     $("eaNotice").textContent="نرخ نمونه‌برداری: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش کلی میکروفون: "+(clipRate*100).toFixed(2)+"٪ · RMS سیگنال فعال: "+rawMean.toFixed(6)+" · RMS کف نویز: "+noiseMean.toFixed(6)+" · میانگین قله: "+peakMean.toFixed(5)+" · همبستگی مسیر مستقیم: "+avgDirect.toFixed(3)+" · بازگشت تأخیریِ کاندیدا: "+resolved.length+" از "+metrics.length+" پالس"+(avgDelay===null?"":" · تأخیر نسبی "+avgDelay.toFixed(2)+" ms")+". این‌ها شاخص کیفیت ضبط‌اند؛ بازتاب واقعی یا عمق سنگ را اثبات نمی‌کنند.";
     const trackSettings=audioSettings&&Object.keys(audioSettings).length?Object.entries(audioSettings).filter(([key])=>["sampleRate","channelCount","echoCancellation","noiseSuppression","autoGainControl"].includes(key)).map(([key,value])=>key+"="+value).join(" · "):"تنظیمات سخت‌افزاری میکروفون گزارش نشد";
-    const pulseLines=pulseDiagnostics.map(item=>"پالس "+item.pulse+": "+item.quality+" | سیگنال "+Number(item.signalRms).toFixed(5)+" | نویز "+Number(item.noiseRms).toFixed(5)+" | SNR "+Number(item.snrDb).toFixed(1)+" dB | قله "+Number(item.peak).toFixed(3)+" | اشباع "+(Number(item.clipRate)*100).toFixed(2)+"٪ | "+(item.motionStable?"ثابت":"حرکت‌دار")).join("\n");
+    const pulseLines=pulseDiagnostics.map((item,index)=>{
+      const q=pulseQuality.pulses[index]||{};
+      return "پالس "+item.pulse+": "+(q.status||item.quality)+" | سیگنال "+Number(item.signalRms).toFixed(5)+" | نویز "+Number(item.noiseRms).toFixed(5)+" | SNR "+Number(item.snrDb).toFixed(1)+" dB | قله "+Number(item.peak).toFixed(3)+" | اشباع "+(Number(item.clipRate)*100).toFixed(2)+"٪"+(q.reasons?.length?" | علت رد: "+q.reasons.join("، "):"")+(q.warnings?.length?" | هشدار: "+q.warnings.join("، "):"");
+    }).join("\n");
     const diag=$("eaDiagnostics");if(diag)diag.textContent="تنظیمات ورودی: "+trackSettings+"\nتفسیر: SNR فقط نسبت سطح پنجره فعال به کف نویز است؛ معیار تشخیص جسم نیست.\n"+(pulseLines||"جزئیات پالس در دسترس نیست.");
     return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings,pulseQuality,usable:pulseQuality.usable};
   }
