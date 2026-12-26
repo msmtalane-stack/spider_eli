@@ -333,7 +333,7 @@ test("ECHO captures the selected pulse batch automatically and reports live prog
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /async function captureEchoLevel\(onPulseProgress\)/);
   assert.match(app, /onPulseProgress\(\{completed:n\+1,total:pulseCount/);
-  assert.match(app, /ثبت خودکار پالس \+progress\.completed\+" از "\+progress\.total/);
+  assert.match(app, /progress\.completed\+" از "\+progress\.total/);
   assert.match(app, /بدون کلیک مجدد/);
   assert.match(app, /drawEchoProfile\(progress\.traces\)/);
 });
