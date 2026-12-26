@@ -1214,7 +1214,7 @@
     // Natural-language navigation across all ELI workspaces (not limited to ECHO).
     const navigation = [
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },
-      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:نقشه محیط|حافظه محیط)$/i, id: "openEnvironmentMap", label: "نقشه محیط" },
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:نقشه محیط|حافظه محیط)(?: را)?(?: باز کن)?$/i, id: "openEnvironmentMap", label: "نقشه محیط" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اتصالات|بخش اتصالات|اتصالات گوشی)$/i, id: "openConnectivityWorkspace", label: "اتصالات گوشی" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:پژواک|بخش پژواک|ابزار پژواک)$/i, id: "openEchoWorkspace", label: "پژواک" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اسکنر|اسکنر سخت افزاری|بخش اسکنر)$/i, id: "openScannerWorkspace", label: "اسکنر" },
@@ -1239,6 +1239,7 @@
       return true;
     }
     if (/^(?:الی )?(?:صفحه اصلی|خانه|برگرد صفحه اصلی)$/i.test(q)) {
+      $("eliEnvironmentMapWorkspace")?.classList.add("hidden");
       if ($("echoWorkspace") && !$("echoWorkspace").classList.contains("hidden")) $("echoWorkspaceBack")?.click();
       if ($("scannerWorkspace") && !$("scannerWorkspace").classList.contains("hidden")) $("scannerWorkspaceBack")?.click();
       if ($("remoteInputsWorkspace") && !$("remoteInputsWorkspace").classList.contains("hidden")) $("remoteWorkspaceBack")?.click();
