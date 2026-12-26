@@ -602,7 +602,8 @@
     const normalize = value => String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("fa");
     if (/^(?:الی[، ]*)?(?:حافظه(?:ات)?|خاطرات)(?: رو| را)? پاک کن$/.test(raw)) {
       pendingAction = { label: "پاک‌کردن حافظه الی", run: () => { state.memories = []; save(); say("حافظه محلی پاک شد."); } };
-      say("پاک‌کردن همه خاطرات ذخیره‌شده را تأیید می‌کنی؟ بگو «تأیید» یا «لغو».");
+      updatePendingConfirmation();
+      say("پاک‌کردن همه خاطرات ذخیره‌شده را تأیید می‌کنی؟ بگو «تأیید» یا «لغو»، یا دکمه‌های روی صفحه را لمس کن.");
       return true;
     }
     const remember = raw.match(/^(?:الی[، ]*)?(?:یادت باشه|یادت بمونه|به خاطر بسپار|فراموش نکن|این رو یادت نگه دار|این را یادت نگه دار)\s*[:،-]?\s*(.+)$/i);
@@ -799,7 +800,8 @@
         say("شماره‌گیر گوشی را باز می‌کنم. برای شروع تماس، دکمه تماس را خودت بزن.", false);
         window.location.href = "tel:" + number;
       }};
-      say("شماره " + number + " را در شماره‌گیر باز کنم؟ بگو «تأیید» یا «لغو».");
+      updatePendingConfirmation();
+      say("شماره " + number + " را در شماره‌گیر باز کنم؟ بگو «تأیید» یا «لغو»، یا دکمه‌های روی صفحه را لمس کن.");
       return true;
     }
     const namedCall = q.match(/^(?:الی )?(?:به )?(.{2,40}) زنگ بزن$/i);
@@ -813,7 +815,8 @@
       const apps = { "واتساپ":"whatsapp://", "تلگرام":"tg://", "اینستاگرام":"instagram://", "یوتیوب":"https://www.youtube.com", "نقشه":"https://www.google.com/maps", "گوگل مپس":"https://www.google.com/maps", "مرورگر":"https://www.google.com", "کروم":"https://www.google.com" };
       const appName = launchMatch[1];
       pendingAction = { label: "بازکردن " + appName, run: () => { try { window.location.href = apps[appName]; say("درخواست بازکردن " + appName + " ارسال شد."); } catch (_) { say("بازکردن این برنامه از مرورگر ممکن نشد.", false); } } };
-      say("می‌خواهی " + appName + " را باز کنم؟ برای اجرا بگو «تأیید» و برای لغو بگو «لغو».");
+      updatePendingConfirmation();
+      say("می‌خواهی " + appName + " را باز کنم؟ برای اجرا بگو «تأیید» و برای لغو بگو «لغو»، یا دکمه‌های روی صفحه را لمس کن.");
       return true;
     }
     if (/^(الی )?(صفحه رو )?(خالی کن|صفحه خالی|صفحه رو سیاه کن|نمایش رو خاموش کن)$/.test(q)) { setBlankMode(true); return true; }
@@ -828,7 +831,7 @@
     }
     if (/^(الی )?(دوربین رو )?(باز کن|دوربین رو روشن کن|دوربین رو باز کن)$/.test(q)) {
       if (stream) say("دوربین همین حالا روشنه.");
-      else { pendingAction = { label: "روشن‌کردن دوربین", run: () => startCamera() }; say("اجازه می‌دهی دوربین روشن شود؟ بگو «تأیید» یا «لغو»."); }
+      else { pendingAction = { label: "روشن‌کردن دوربین", run: () => startCamera() }; updatePendingConfirmation(); say("اجازه می‌دهی دوربین روشن شود؟ بگو «تأیید» یا «لغو»، یا دکمه‌های روی صفحه را لمس کن."); }
       return true;
     }
     if (/^(الی )?(دوربین رو ببند|دوربین رو خاموش کن|تصویر رو قطع کن)$/.test(q)) { stopCamera(); say("دوربین خاموش شد."); return true; }
@@ -848,6 +851,13 @@
     return false;
   }
 
+  function updatePendingConfirmation() {
+    const panel = $("pendingConfirmation");
+    const title = $("pendingConfirmationTitle");
+    if (!panel) return;
+    panel.hidden = !pendingAction;
+    if (title && pendingAction) title.textContent = "نیاز به تأیید: " + pendingAction.label;
+  }
   async function ask(input, destination = "main") {
     const question = String(input || "").trim();
     if (!question || sending) return;
@@ -867,6 +877,7 @@
       if (/^(تأیید|تایید|آره|اره|بله|اجرا کن|انجام بده)$/i.test(decision)) {
         const action = pendingAction;
         pendingAction = null;
+        updatePendingConfirmation();
         status("در حال اجرای درخواست: " + action.label);
         try {
           const result = action.run();
@@ -880,9 +891,9 @@
         return;
       }
       if (/^(لغو|نه|خیر|بیخیال|بی خیال|انصراف)$/i.test(decision)) {
-        pendingAction = null; say("درخواست لغو شد."); return;
+        pendingAction = null; updatePendingConfirmation(); say("درخواست لغو شد."); return;
       }
-      say("برای «" + pendingAction.label + "» فقط بگو «تأیید» یا «لغو».");
+      say("برای «" + pendingAction.label + "» بگو «تأیید» یا «لغو»، یا از دکمه‌های روی صفحه استفاده کن.");
       return;
     }
     if (handleMemoryCommand(question)) return;
@@ -1194,6 +1205,7 @@
 
   function shutdownELI() {
     pendingAction = null;
+    updatePendingConfirmation();
     state.handsFreeEnabled = false;
     state.cameraAnalysisEnabled = false;
     save();
@@ -1719,6 +1731,9 @@
       state.messages = []; save(); renderConversation(); say("گفتگو پاک شد.");
     }
   });
+  $("approvePendingAction")?.addEventListener("click", () => ask("تأیید"));
+  $("cancelPendingAction")?.addEventListener("click", () => ask("لغو"));
+  updatePendingConfirmation();
   initializeNativeWake();
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.warn("ELI service worker:", error)));
   window.addEventListener("online", () => checkConnection(false));
