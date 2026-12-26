@@ -1,8 +1,8 @@
-const CACHE = "eli-audit-cache-20261227-echo-analysis-v11";
+const CACHE = "eli-audit-cache-20261227-echo-pulse-folders-v12";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=20261227-echo-mic-test-v3",
+  "./style.css?v=20261227-echo-pulse-folders-v1",
   "./rock3d.js?v=20261226-echo-exploded-layout-v6",
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
@@ -14,8 +14,8 @@ const ASSETS = [
   "./eli-execution.js?v=20261226-execution-v1",
   "./eli-mission-orchestrator.js?v=20261226-mission-v1",
   "./eli-mission-planner.js?v=20261226-planner-v1",
-  "./eli-echo-calibration.js?v=20261227-failclosed-analysis-v4",
-  "./app.js?v=20261227-echo-playback-confirm-v9",
+  "./eli-echo-calibration.js?v=20261227-variable-pulses-v1",
+  "./app.js?v=20261227-echo-pulse-folders-v1",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"
