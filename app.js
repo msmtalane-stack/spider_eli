@@ -1384,7 +1384,7 @@
       status("الی گوش می‌دهد؛ جمله‌ات را بگو");
     }
   }
-  let eliMap = null, eliMapUserMarker = null, eliMapRouteLayers = [], eliMapPosition = null, leafletPromise = null;
+  let eliMap = null, eliMapUserMarker = null, eliMapAccuracyCircle = null, eliMapHeadingMarker = null, eliMapRouteLayers = [], eliMapPosition = null, eliMapWatchId = null, leafletPromise = null;
   function loadLeaflet() {
     if (window.L) return Promise.resolve(window.L);
     if (leafletPromise) return leafletPromise;
@@ -1416,7 +1416,50 @@
       return false;
     }
   }
-  function closeMapWorkspace() { $("locationMapWorkspace")?.classList.add("hidden"); }
+  function closeMapWorkspace() { stopMapTracking(); $("locationMapWorkspace")?.classList.add("hidden"); }
+  function updateMapPosition(position, follow = false) {
+    const { latitude, longitude, accuracy, heading, speed } = position.coords;
+    eliMapPosition = { lat: latitude, lon: longitude };
+    const L = window.L;
+    if (eliMapUserMarker) eliMapUserMarker.setLatLng([latitude, longitude]);
+    else eliMapUserMarker = L.marker([latitude, longitude]).addTo(eliMap);
+    eliMapUserMarker.bindPopup("موقعیت فعلی گوشی");
+    if (Number.isFinite(accuracy) && accuracy > 0) {
+      if (eliMapAccuracyCircle) eliMapAccuracyCircle.setLatLng([latitude, longitude]).setRadius(accuracy);
+      else eliMapAccuracyCircle = L.circle([latitude, longitude], { radius: accuracy, color: "#39b8ff", weight: 1, fillColor: "#39b8ff", fillOpacity: .10 }).addTo(eliMap);
+    }
+    if (Number.isFinite(heading) && heading >= 0) {
+      if (!eliMapHeadingMarker) eliMapHeadingMarker = L.marker([latitude, longitude], { icon: L.divIcon({ className: "eli-map-heading-icon", html: "<span>➤</span>", iconSize: [28, 28], iconAnchor: [14, 14] }) }).addTo(eliMap);
+      else eliMapHeadingMarker.setLatLng([latitude, longitude]);
+      const arrow = eliMapHeadingMarker.getElement()?.querySelector("span");
+      if (arrow) arrow.style.transform = "rotate(" + heading + "deg)";
+    }
+    const headingText = Number.isFinite(heading) && heading >= 0 ? " · جهت حرکت " + Math.round(heading) + "°" : " · جهت حرکت پس از حرکت مشخص می‌شود";
+    const statusNode = $("eliMapStatus");
+    if (statusNode) statusNode.textContent = (eliMapWatchId !== null ? "ردیابی زنده فعال" : "موقعیت پیدا شد") + " · دقت حدود " + Math.round(accuracy || 0) + " متر" + headingText;
+    const accuracyNode = $("eliMapAccuracy");
+    if (accuracyNode) accuracyNode.textContent = "دقت GPS: ±" + Math.round(accuracy || 0) + " متر" + (Number.isFinite(speed) && speed >= 0 ? " · سرعت " + (speed * 3.6).toFixed(1) + " km/h" : "");
+    if (follow) eliMap.setView([latitude, longitude], Math.max(eliMap.getZoom(), 16));
+  }
+  function startMapTracking() {
+    if (!navigator.geolocation) { $("eliMapStatus").textContent = "مکان‌یابی در این مرورگر پشتیبانی نمی‌شود."; return; }
+    if (eliMapWatchId !== null) return;
+    $("eliMapStatus").textContent = "در حال شروع ردیابی زنده GPS...";
+    eliMapWatchId = navigator.geolocation.watchPosition(position => updateMapPosition(position, true), error => {
+      const messages = { 1: "اجازه مکان‌یابی داده نشد؛ مجوز Location را فعال کن.", 2: "موقعیت فعلی در دسترس نیست؛ GPS گوشی را بررسی کن.", 3: "دریافت موقعیت زمان‌بر شد؛ دوباره تلاش کن." };
+      const node = $("eliMapStatus"); if (node) node.textContent = messages[error.code] || "خطا در ردیابی GPS.";
+      stopMapTracking();
+    }, { enableHighAccuracy: true, timeout: 25000, maximumAge: 2000 });
+    const start = $("mapTrackButton"), stop = $("mapStopTrackButton");
+    if (start) start.disabled = true; if (stop) stop.disabled = false;
+  }
+  function stopMapTracking() {
+    if (eliMapWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(eliMapWatchId);
+    eliMapWatchId = null;
+    const start = $("mapTrackButton"), stop = $("mapStopTrackButton");
+    if (start) start.disabled = false; if (stop) stop.disabled = true;
+    if ($("eliMapStatus") && !$("locationMapWorkspace")?.classList.contains("hidden")) $("eliMapStatus").textContent = eliMapPosition ? "ردیابی زنده متوقف شد؛ آخرین موقعیت حفظ شده است." : "ردیابی زنده متوقف شد.";
+  }
   function clearMapRoutes() {
     if (!eliMap) return;
     eliMapRouteLayers.forEach(layer => { try { eliMap.removeLayer(layer); } catch (_) {} });
@@ -1429,14 +1472,9 @@
     if (!navigator.geolocation) { $("eliMapStatus").textContent = "مکان‌یابی در این مرورگر پشتیبانی نمی‌شود."; return; }
     $("eliMapStatus").textContent = "در حال دریافت موقعیت GPS...";
     navigator.geolocation.getCurrentPosition(position => {
-      const { latitude, longitude, accuracy } = position.coords;
-      eliMapPosition = { lat: latitude, lon: longitude };
-      const L = window.L;
-      if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
-      eliMapUserMarker = L.marker([latitude, longitude]).addTo(eliMap).bindPopup("موقعیت فعلی گوشی").openPopup();
-      eliMap.setView([latitude, longitude], 16);
-      $("eliMapStatus").textContent = "موقعیت پیدا شد · دقت تقریبی " + Math.round(accuracy || 0) + " متر";
-      if (announce) say("موقعیتت روی نقشه داخلی ELI نمایش داده شد. دقت تقریبی " + Math.round(accuracy || 0) + " متر است.");
+      updateMapPosition(position, true);
+      eliMapUserMarker?.openPopup();
+      if (announce) say("موقعیتت روی نقشه داخلی ELI نمایش داده شد. دقت تقریبی " + Math.round(position.coords.accuracy || 0) + " متر است.");
     }, error => {
       const messages = {1:"اجازه مکان‌یابی داده نشد؛ مجوز Location را فعال کن.",2:"موقعیت فعلی در دسترس نیست؛ GPS گوشی را بررسی کن.",3:"زمان دریافت GPS تمام شد؛ دوباره تلاش کن."};
       $("eliMapStatus").textContent = messages[error.code] || "خطا در دریافت موقعیت.";
@@ -1453,10 +1491,7 @@
       const gotPosition = await new Promise(resolve => {
         if (!navigator.geolocation) { resolve(false); return; }
         navigator.geolocation.getCurrentPosition(position => {
-          eliMapPosition = {lat:position.coords.latitude,lon:position.coords.longitude};
-          if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
-          eliMapUserMarker = window.L.marker([eliMapPosition.lat,eliMapPosition.lon]).addTo(eliMap).bindPopup("موقعیت فعلی گوشی");
-          eliMap.setView([eliMapPosition.lat,eliMapPosition.lon], 14);
+          updateMapPosition(position, true);
           resolve(true);
         }, () => resolve(false), {enableHighAccuracy:true,timeout:20000,maximumAge:10000});
       });
@@ -1856,6 +1891,8 @@
   $("locationButton").addEventListener("click", () => getCurrentLocation());
   $("mapWorkspaceBack")?.addEventListener("click", closeMapWorkspace);
   $("mapLocateButton")?.addEventListener("click", () => locateOnMap(true));
+  $("mapTrackButton")?.addEventListener("click", startMapTracking);
+  $("mapStopTrackButton")?.addEventListener("click", stopMapTracking);
   $("mapRouteButton")?.addEventListener("click", () => routeToDestination($("eliMapDestination")?.value || ""));
   $("eliMapDestination")?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); $("mapRouteButton")?.click(); } });
   $("openEliMap")?.addEventListener("click", () => { showPanel(false); openMapWorkspace(); });
@@ -2536,7 +2573,7 @@
       const resolved=diagnostics.filter(item=>item&&item.resolved).length;
       const avgSnr=pulses.length?pulses.reduce((sum,item)=>sum+(Number(item.snrDb)||0),0)/pulses.length:0;
       const stable=pulses.filter(item=>item&&item.motionStable).length;
-      return resolved>=3&&avgSnr>=6&&stable>=8?Number(value):null;
+      return resolved>=3&&avgSnr>=6&&stable>=3?Number(value):null;
     });
     const measuredAngles=eligibleDelayed.filter(value=>value!==null);
     const angleMean=measuredAngles.length?measuredAngles.reduce((sum,v)=>sum+v,0)/measuredAngles.length:0;
@@ -2688,7 +2725,7 @@
   }
   $("echoBaseline")?.addEventListener("click",echoStage);
   $("echoTarget")?.addEventListener("click",()=>{ $("echoStatus").textContent="این مرحله حذف شده است؛ برای هر جهت فقط یک ثبت پنج‌پالسی لازم است.";});
-  window.addEventListener("pagehide",()=>{stopEchoCamera();if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
+  window.addEventListener("pagehide",()=>{stopMapTracking();stopEchoCamera();if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
 
   if(state.echoScans.length){
     const latest=state.echoScans[state.echoScans.length-1];
