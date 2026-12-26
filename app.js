@@ -4212,7 +4212,7 @@
     // survived basic recording-quality checks. This is still not subsurface imaging.
     const eligibleDelayed=multiAngleDelayedResults.map((value,index)=>{
       if(!hasMeasuredValue(value)||Number(value)<=0)return null;
-      const scan=currentEchoScans().slice().reverse().find(item=>Number(item.angle)===index+1);
+      const scan=currentEchoScans().slice().reverse().find(item=>item.directionAccepted===true&&Number(item.angle)===index+1);
       if(!scan)return null;
       const pulses=Array.isArray(scan.pulseDiagnostics)?scan.pulseDiagnostics:[];
       const diagnostics=Array.isArray(scan.echoMetrics)?scan.echoMetrics:[];
@@ -4222,9 +4222,9 @@
       const resolved=accepted.filter(index=>diagnostics[index]?.resolved===true).length;
       const avgSnr=acceptedPulses.length?acceptedPulses.reduce((sum,item)=>sum+(Number(item.snrDb)||0),0)/acceptedPulses.length:0;
       const stable=acceptedPulses.filter(item=>item.motionStable===true).length;
-      // Five pulses are captured per direction: requiring eight stable pulses
-      // made every marker impossible. Require at least three accepted, stable,
-      // delayed-correlation pulses instead.
+      // Pulse count is user-selectable. Only directions with at least three
+      // accepted, stable, delayed-correlation candidates remain eligible; this
+      // is still a temporal indicator, not a spatially localized rock finding.
       return accepted.length>=3&&resolved>=3&&avgSnr>=6&&stable>=3?Number(value):null;
     });
     const measuredAngles=eligibleDelayed.filter(value=>value!==null);
@@ -4260,7 +4260,7 @@
 
   function analyzeSingleEcho(capture){
     // Fail closed: if the calibration module is unavailable or returns malformed
-    // indices, do not silently treat all five pulses as valid.
+    // indices, do not silently treat all captured pulses as valid.
     const evaluatedQuality=window.ELIEEchoCalibration?.evaluatePulses(capture.pulseDiagnostics);
     const sourceQuality=evaluatedQuality&&typeof evaluatedQuality==="object"?evaluatedQuality:null;
     const validIndices=Array.isArray(sourceQuality?.acceptedIndices)
@@ -4335,7 +4335,7 @@
     const pulseDiagnostics=Array.isArray(capture.pulseDiagnostics)?capture.pulseDiagnostics:[];
     const noiseMean=noiseLevels.length?noiseLevels.reduce((sum,v)=>sum+v,0)/noiseLevels.length:0;
     const peakMean=peakLevels.length?peakLevels.reduce((sum,v)=>sum+v,0)/peakLevels.length:0;
-    $("eaNotice").textContent="نرخ نمونه‌برداری: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش کلی میکروفون: "+(clipRate*100).toFixed(2)+"٪ · RMS سیگنال فعال: "+(rawMean===null?"نامشخص":rawMean.toFixed(6))+" · RMS کف نویز: "+noiseMean.toFixed(6)+" · میانگین قله: "+peakMean.toFixed(5)+" · همبستگی مسیر مستقیم: "+avgDirect.toFixed(3)+" · قله ثانویه همبستگیِ کاندیدا: "+resolved.length+" از "+metrics.length+" پالس"+(avgDelay===null?"":" · تأخیر نسبی "+avgDelay.toFixed(2)+" ms")+". این‌ها شاخص کیفیت ضبط‌اند؛ بازتاب واقعی یا عمق سنگ را اثبات نمی‌کنند.";
+    $("eaNotice").textContent="نرخ نمونه‌برداری: "+(sampleRate?sampleRate+" Hz":"نامشخص")+" · برش کلی میکروفون: "+(clipRate*100).toFixed(2)+"٪ · RMS سیگنال پس از کسر کف نویز: "+(rawMean===null?"نامشخص":rawMean.toFixed(6))+" · RMS کف نویز: "+noiseMean.toFixed(6)+" · میانگین قله: "+peakMean.toFixed(5)+" · همبستگی مسیر مستقیم: "+avgDirect.toFixed(3)+" · قله ثانویه همبستگیِ کاندیدا: "+resolved.length+" از "+metrics.length+" پالس"+(avgDelay===null?"":" · تأخیر نسبی "+avgDelay.toFixed(2)+" ms")+". این‌ها شاخص کیفیت ضبط‌اند؛ بازتاب واقعی یا عمق سنگ را اثبات نمی‌کنند.";
     const trackSettings=audioSettings&&Object.keys(audioSettings).length?Object.entries(audioSettings).filter(([key])=>["sampleRate","channelCount","echoCancellation","noiseSuppression","autoGainControl"].includes(key)).map(([key,value])=>key+"="+value).join(" · "):"تنظیمات سخت‌افزاری میکروفون گزارش نشد";
     const pulseLines=pulseDiagnostics.map((item,index)=>{
       const q=pulseQuality.pulses[index]||{};
