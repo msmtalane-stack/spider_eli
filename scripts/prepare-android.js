@@ -51,6 +51,15 @@ if (fs.existsSync(manifestPath)) {
     'android.permission.BLUETOOTH_ADMIN',
     'android.permission.VIBRATE'
   ];
+  const launcherQueries = [
+    '    <queries>',
+    '        <intent>',
+    '            <action android:name="android.intent.action.MAIN" />',
+    '            <category android:name="android.intent.category.LAUNCHER" />',
+    '        </intent>',
+    '    </queries>'
+  ].join('\\n');
+  if (!xml.includes('<queries>')) xml = xml.replace('<application', launcherQueries + '\\n    <application');
   const additions = permissions
     .filter(permission => !xml.includes('name="' + permission + '"'))
     .map(permission => '    <uses-permission android:name="' + permission + '" />')
