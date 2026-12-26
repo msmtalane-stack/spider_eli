@@ -34,6 +34,8 @@
   let recognition = null;
   let avatarRecognition = null;
   let listeningWanted = false;
+  let nativeWakeActive = false;
+  let nativeWakeListener = null;
   let speechActive = false;
   let speechToken = 0;
   let currentSpeechText = "";
@@ -180,7 +182,7 @@
     try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (_) {}
     $("eliAvatarScene")?.classList.remove("is-speaking");
     if ($("avatarStatus")) $("avatarStatus").textContent = "الی آماده گفت‌وگو است.";
-    if (listeningWanted) startRecognition();
+    if (listeningWanted && !nativeWakeActive) startRecognition();
   }
   function setVoiceEnabled(enabled) {
     state.voiceEnabled = Boolean(enabled);
@@ -321,7 +323,7 @@
     const token = ++speechToken;
     speechActive = true;
     // Keep the microphone active during TTS so the user can interrupt Eli.
-    if (listeningWanted && !recognition) startRecognition();
+    if (listeningWanted && !recognition && !nativeWakeActive) startRecognition();
     for (const chunk of splitSpeechText(spokenText)) {
       if (token !== speechToken) return;
       currentSpeechText = chunk;
@@ -349,7 +351,7 @@
       speechActive = false;
       $("eliAvatarScene")?.classList.remove("is-speaking");
       if ($("avatarStatus")) $("avatarStatus").textContent = "الی آماده گفت‌وگو است.";
-      if (listeningWanted) startRecognition();
+      if (listeningWanted && !nativeWakeActive) startRecognition();
     }
   }
   function say(value, speak = true, display = true) {
@@ -908,8 +910,91 @@
       if (listeningWanted && !speechActive) startRecognition();
     }
   }
+  function nativeWakePlugin() {
+    return window.Capacitor?.Plugins?.EliWakeWord || null;
+  }
+  async function handleNativeWake(event) {
+    if (nativeWakeHandling || !event) return;
+    nativeWakeHandling = true;
+    try {
+      const command = String(event.text || "").trim();
+      if (!event.hasCommand || !command) {
+        setMessage("الی بیدار شد؛ فرمانت را بگو.");
+        status("الی بیدار است و منتظر فرمان فارسی توست");
+        return;
+      }
+      const normalized = command.replace(/[يى]/g, "ی").replace(/ك/g, "ک").trim();
+      if (/^(ساکت شو|صدا را قطع کن|صداتو قطع کن)$/.test(normalized)) {
+        stopSpeaking();
+        setMessage("صدای الی متوقف شد.");
+        return;
+      }
+      if (/^(شنود را خاموش کن|گوش دادن را خاموش کن|دیگر گوش نده)$/.test(normalized)) {
+        await stopNativeHandsFree();
+        setMessage("شنود پس‌زمینه خاموش شد.");
+        return;
+      }
+      stopSpeaking();
+      await ask(command);
+    } finally {
+      nativeWakeHandling = false;
+    }
+  }
+  async function bindNativeWake(plugin) {
+    if (!nativeWakeListener) nativeWakeListener = await plugin.addListener("wake", handleNativeWake);
+    try {
+      const pending = await plugin.consumePendingWake();
+      if (pending && Number(pending.id) > 0) await handleNativeWake(pending);
+    } catch (_) {}
+  }
+  async function startNativeHandsFree() {
+    const plugin = nativeWakePlugin();
+    if (!plugin) return false;
+    try {
+      await bindNativeWake(plugin);
+      await plugin.start();
+      nativeWakeActive = true;
+      listeningWanted = true;
+      updateMic();
+      status("بیدارباش اندرویدی فعال است؛ با گفتن «الی» صدایت را می‌شنوم");
+      return true;
+    } catch (error) {
+      nativeWakeActive = false;
+      status("فعال‌سازی بیدارباش ناموفق بود: " + (error.message || "مجوز لازم است"));
+      return false;
+    }
+  }
+  async function stopNativeHandsFree() {
+    const plugin = nativeWakePlugin();
+    try { if (plugin) await plugin.stop(); } catch (_) {}
+    nativeWakeActive = false;
+    listeningWanted = false;
+    state.handsFreeEnabled = false;
+    save();
+    if ($("handsFreeEnabled")) $("handsFreeEnabled").checked = false;
+    updateMic();
+    status("شنود پس‌زمینه خاموش شد");
+  }
+  async function initializeNativeWake() {
+    const plugin = nativeWakePlugin();
+    if (!plugin) return;
+    try {
+      await bindNativeWake(plugin);
+      const result = await plugin.getStatus();
+      nativeWakeActive = Boolean(result?.active);
+      if (nativeWakeActive) {
+        listeningWanted = true;
+        state.handsFreeEnabled = true;
+      } else if (state.handsFreeEnabled) {
+        state.handsFreeEnabled = false;
+      }
+      save();
+      if ($("handsFreeEnabled")) $("handsFreeEnabled").checked = nativeWakeActive;
+      updateMic();
+    } catch (_) {}
+  }
   function startRecognition() {
-    if (!listeningWanted || recognition || sending) return;
+    if (!listeningWanted || recognition || sending || nativeWakeActive) return;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) { say("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. از Chrome اندروید استفاده کن یا پیام را تایپ کن.", false); listeningWanted = false; updateMic(); return; }
     try {
@@ -968,14 +1053,29 @@
     $("voiceButton").setAttribute("aria-label", listeningWanted ? "توقف گوش‌دادن" : "شروع گوش‌دادن");
     $("voiceButton").textContent = listeningWanted ? "■" : "🎙";
   }
-  function listenToggle() {
+  async function listenToggle() {
     if (listeningWanted) {
-      state.handsFreeEnabled = false; save();
-      stopListening(); status("گوش‌دادن بدون دکمه خاموش شد");
+      if (nativeWakeActive) await stopNativeHandsFree();
+      else {
+        state.handsFreeEnabled = false; save();
+        stopListening(); status("گوش‌دادن بدون دکمه خاموش شد");
+      }
     } else {
       state.handsFreeEnabled = true; save();
-      listeningWanted = true; startRecognition(); updateMic();
-      status("حالت بدون دخالت دست فعال شد؛ برای فرمان، اول بگو «الی»");
+      listeningWanted = true;
+      const nativeStarted = await startNativeHandsFree();
+      if (!nativeStarted) {
+        if (nativeWakePlugin()) {
+          state.handsFreeEnabled = false; save();
+          listeningWanted = false;
+          updateMic();
+          say("بیدارباش اندرویدی فعال نشد. مجوز میکروفون و اعلان را بررسی کن.", false);
+          return;
+        }
+        startRecognition();
+        status("حالت بدون دخالت دست فعال است؛ فقط تا وقتی صفحه الی باز بماند");
+      }
+      updateMic();
     }
   }
   function getCurrentLocation(mapWindow = null) {
@@ -1016,6 +1116,13 @@
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 });
   }
   function stopListening() {
+    if (nativeWakeActive) {
+      const plugin = nativeWakePlugin();
+      try { plugin?.stop(); } catch (_) {}
+      nativeWakeActive = false;
+      state.handsFreeEnabled = false;
+      save();
+    }
     listeningWanted = false;
     const old = recognition; recognition = null;
     if (old) { try { old.onend = null; old.stop(); } catch (_) {} }
