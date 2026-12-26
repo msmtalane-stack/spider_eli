@@ -77,5 +77,24 @@
       usable:acceptedIndices.length>=3,
       summary:acceptedIndices.length>=3?acceptedIndices.length+" پالس از "+pulses.length+" پالس برای محاسبه پذیرفته شد.": "کمتر از سه پالس معتبر است؛ نتیجه این جهت نباید در میانگین چندجهته وارد شود."};
   }
-global.ELIEEchoCalibration={summarize,compare,compareWaveforms,evaluatePulses};
+  function summarizeDirections(scans){
+    const list=Array.isArray(scans)?scans.slice().sort((a,b)=>Number(a.angle)-Number(b.angle)):[];
+    const baseline=list.find(x=>x&&x.orientation&&finite(x.orientation.alpha)!==null);
+    if(!baseline)return {available:false,lines:["حسگر جهت برای هیچ‌کدام از جهت‌ها داده قابل استفاده نداده است؛ ترتیب پنج جهت فقط دستی است."],duplicates:[]};
+    const base=baseline.orientation,lines=[],duplicates=[];
+    const wrap=value=>((value+180)%360+360)%360-180;
+    for(const scan of list){
+      const angle=Number(scan&&scan.angle),o=scan&&scan.orientation;
+      if(!o||finite(o.alpha)===null){lines.push("جهت "+angle+": داده جهت‌سنج موجود نیست.");continue;}
+      const yaw=wrap(Number(o.alpha)-Number(base.alpha));
+      const tilt=finite(o.beta)!==null&&finite(base.beta)!==null?wrap(Number(o.beta)-Number(base.beta)):null;
+      const roll=finite(o.gamma)!==null&&finite(base.gamma)!==null?wrap(Number(o.gamma)-Number(base.gamma)):null;
+      const same=Math.abs(yaw)<12&&(tilt===null||Math.abs(tilt)<15)&&(roll===null||Math.abs(roll)<15);
+      if(scan!==baseline&&same)duplicates.push(angle);
+      lines.push("جهت "+angle+": چرخش نسبی تقریبی "+yaw.toFixed(0)+"°"+(tilt===null?"":" · شیب "+tilt.toFixed(0)+"°")+(roll===null?"":" · رول "+roll.toFixed(0)+"°")+(o.absolute?" · مرجع حسگر مطلق":" · مرجع نسبی گوشی"));
+    }
+    return {available:true,baselineAngle:Number(baseline.angle),lines,duplicates,
+      note:"این اختلاف‌ها فقط وضعیت گوشی را توصیف می‌کنند؛ جهت سطح سنگ را اندازه نمی‌گیرند و جای فیکسچر یا کالیبراسیون مکانیکی را نمی‌گیرند."};
+  }
+  global.ELIEEchoCalibration={summarize,compare,compareWaveforms,evaluatePulses,summarizeDirections};
 })(window);
