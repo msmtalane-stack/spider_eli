@@ -194,6 +194,33 @@
 \n  <aside id="settingsPanel" class="settings-panel hidden">
     <div class="settings-card">
       <header><div><b>تنظیمات ELI</b><small>اتصال، صدا و داده‌ها</small></div><button id="closeSettings" class="icon-button">✕</button></header>
+      <nav class="settings-tabs" aria-label="بخش‌های تنظیمات">
+        <button id="settingsGeneralTab" class="secondary-button active" type="button" aria-selected="true">عمومی</button>
+        <button id="settingsMaskTab" class="secondary-button" type="button" aria-selected="false">تنظیمات ماسک</button>
+      </nav>
+      <section id="maskSettingsPane" class="mask-settings-pane" hidden aria-label="تنظیمات ماسک ELI">
+        <div class="settings-tool-group">
+          <b>آماده‌سازی ELI برای ماسک</b>
+          <small>این بخش از همین حالا آماده می‌شود؛ اتصال واقعی ماسک، میکروفون و خروجی صدای آن پس از آماده‌شدن سخت‌افزار و آزمون اتصال فعال خواهد شد.</small>
+          <div class="mask-status-card"><b>وضعیت سخت‌افزار ماسک</b><span>هنوز متصل نشده · در انتظار آماده‌شدن ماسک</span></div>
+          <div class="settings-actions">
+            <button id="maskDisplayActivate" class="primary-button" type="button">فعال‌کردن نمای ماسک</button>
+            <button id="maskDisplayExit" class="secondary-button" type="button">خروج از نمای ماسک</button>
+            <button id="maskAccessibilitySetup" class="secondary-button" type="button">آماده‌سازی کنترل صوتی</button>
+            <button id="maskVoiceGuide" class="secondary-button" type="button">راهنمای فرمان‌های صوتی</button>
+          </div>
+        </div>
+        <div class="settings-tool-group">
+          <b>کنترل صوتی ماسک · از همین حالا</b>
+          <small>فرمان‌های ELI روی خود گوشی هم کار می‌کنند؛ اتصال ماسک شرط استفاده از مرکز کنترل برنامه‌ها نیست.</small>
+          <ul class="mask-command-list">
+            <li>«الی، تلگرام را باز کن»</li><li>«الی، متن قابل‌مشاهده صفحه را بخوان»</li>
+            <li>«الی، روی دکمه جست‌وجو بزن»</li><li>«الی، داخل کادر پیام بنویس ...»</li>
+            <li>«الی، برگرد» یا «الی، برو صفحه اصلی»</li><li>«الی، حالت ماسک را فعال کن»</li>
+          </ul>
+        </div>
+        <p class="settings-hint">برای کنترل عناصر برنامه‌های دیگر، سرویس دسترس‌پذیری ELI و در صورت نیاز Voice Access اندروید باید یک‌بار توسط خودت فعال شوند. اندروید اجازه تأیید مخفیانه مجوزها را نمی‌دهد. ارسال پیام و کارهای حساس همچنان با تأیید تو انجام می‌شوند.</p>
+      </section>
       <div class="settings-tool-group">
         <b>رنگ و ظاهر ELI</b><small>انتخاب پوسته ذخیره می‌شود و با بازشدن دوباره برنامه باقی می‌ماند.</small>
         <div class="eli-theme-picker">
