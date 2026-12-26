@@ -3537,28 +3537,33 @@
       return [];
     }finally{if(temporary)temporary.getTracks().forEach(track=>track.stop());}
   }
-  let echoMicTestFrame=0,echoMicTestActive=false,echoMicTestAnalyser=null,echoMicTestSource=null;
+  let echoMicTestFrame=0,echoMicTestActive=false,echoMicTestAnalyser=null,echoMicTestSource=null,echoMicTestToken=0;
   function stopEchoMicTest(){
+    echoMicTestToken++;
     echoMicTestActive=false;
     if(echoMicTestFrame)cancelAnimationFrame(echoMicTestFrame);
     echoMicTestFrame=0;
     try{echoMicTestSource?.disconnect();echoMicTestAnalyser?.disconnect();}catch(_){}
     echoMicTestSource=null;echoMicTestAnalyser=null;
+    if(echoStream){echoStream.getTracks().forEach(track=>track.stop());echoStream=null;}
     const button=$("echoMicTest"),meter=$("echoMicMeter"),fill=$("echoMicMeterFill");
     if(button)button.textContent="آزمایش میکروفون";
     if(meter)meter.hidden=true;
     if(fill)fill.style.width="0%";
   }
   async function startEchoMicTest(){
-    const statusEl=$("echoMicStatus");
+    const statusEl=$("echoMicStatus"),token=++echoMicTestToken;
     try{
+      if($("echoBaseline")?.disabled||$("echoTarget")?.disabled)throw new Error("هنگام ثبت اسکن، آزمایش جداگانه میکروفون اجرا نمی‌شود.");
       if(!navigator.mediaDevices?.getUserMedia)throw new Error("مرورگر اجازه دسترسی به ورودی میکروفون را نمی‌دهد.");
       if(!echoContext)echoContext=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
       await echoContext.resume();
       if(echoStream){echoStream.getTracks().forEach(track=>track.stop());echoStream=null;}
       const audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1};
       if(echoInputDeviceId)audio.deviceId={exact:echoInputDeviceId};
-      echoStream=await navigator.mediaDevices.getUserMedia({audio});
+      const acquired=await navigator.mediaDevices.getUserMedia({audio});
+      if(token!==echoMicTestToken){acquired.getTracks().forEach(track=>track.stop());return;}
+      echoStream=acquired;
       const track=echoStream.getAudioTracks()[0];
       if(!track)throw new Error("هیچ ورودی میکروفونی فعال نشد.");
       const settings=track.getSettings?.()||{};
@@ -4204,6 +4209,7 @@
     return null;
   }
   async function echoStage(){
+    if(echoMicTestActive)stopEchoMicTest();
     if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";return;}
     const a=$("echoBaseline"),b=$("echoTarget");if(a)a.disabled=true;if(b)b.disabled=true;
     try{
