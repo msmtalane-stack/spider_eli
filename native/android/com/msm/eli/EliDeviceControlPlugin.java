@@ -133,6 +133,24 @@ public class EliDeviceControlPlugin extends Plugin {
         launch(call, i);
     }
 
+    @PluginMethod public void shareText(PluginCall call) {
+        String title = call.getString("title", "اشتراک‌گذاری موقعیت");
+        String text = call.getString("text", "");
+        if (text.trim().isEmpty()) { call.reject("متن اشتراک‌گذاری خالی است."); return; }
+        try {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_SUBJECT, title);
+            send.putExtra(Intent.EXTRA_TEXT, text);
+            Intent chooser = Intent.createChooser(send, title);
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(chooser);
+            JSObject out = new JSObject(); out.put("opened", true); call.resolve(out);
+        } catch (Exception e) {
+            call.reject("بازکردن پنجره امن اشتراک‌گذاری ناموفق بود: " + e.getMessage(), e);
+        }
+    }
+
     @PluginMethod public void openUrl(PluginCall call) {
         String raw = call.getString("url", "");
         try {
