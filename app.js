@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], voiceEnabled: true, handsFreeEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], trainingCoach: null, voiceEnabled: true, handsFreeEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -12,6 +12,7 @@
   if (!Array.isArray(state.memories)) state.memories = [];
   if (!Array.isArray(state.echoScans)) state.echoScans = [];
   if (!Array.isArray(state.savedLocations)) state.savedLocations = [];
+  if (state.trainingCoach && (typeof state.trainingCoach !== "object" || typeof state.trainingCoach.discipline !== "string")) state.trainingCoach = null;
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
   if (typeof state.handsFreeEnabled !== "boolean") state.handsFreeEnabled = false;
   if (typeof state.cameraAnalysisEnabled !== "boolean") state.cameraAnalysisEnabled = false;
@@ -661,6 +662,37 @@
       .slice(-24)
       .map(({ role, content }) => ({ role, content }));
   }
+  function handleTrainingIntent(input) {
+    const raw = String(input || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
+    const start = raw.match(/^(?:الی[، ]*)?(?:به من )?(.{2,48}?)\s+(?:یاد بده|آموزش بده|رو یاد بده|را یاد بده|رو آموزش بده|را آموزش بده)$/i)
+      || raw.match(/^(?:الی[، ]*)?(?:آموزش|دوره)\s+(.{2,48}?)\s+(?:رو|را)?\s*(?:شروع کن|آغاز کن)$/i);
+    if (start) {
+      const discipline = start[1].trim().replace(/^(?:ورزش|هنر رزمی)\s+/, "");
+      if (discipline.length < 2) return null;
+      state.trainingCoach = {
+        discipline,
+        level: "مبتدی",
+        lesson: 1,
+        startedAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      save();
+      return { started: true, profile: state.trainingCoach };
+    }
+    if (state.trainingCoach && /^(?:الی[، ]*)?(?:جلسه بعد|درس بعد|ادامه آموزش|ادامه بده|بریم جلسه بعد)$/i.test(raw)) {
+      state.trainingCoach.lesson = Math.min(100, (Number(state.trainingCoach.lesson) || 1) + 1);
+      state.trainingCoach.updatedAt = Date.now();
+      save();
+      return { next: true, profile: state.trainingCoach };
+    }
+    if (state.trainingCoach && /^(?:الی[، ]*)?(?:پایان آموزش|مربی رو متوقف کن|آموزش رو متوقف کن|دوره رو ببند)$/i.test(raw)) {
+      const previous = state.trainingCoach;
+      state.trainingCoach = null;
+      save();
+      return { stopped: true, previous };
+    }
+    return state.trainingCoach ? { active: true, profile: state.trainingCoach } : null;
+  }
   function handleMemoryCommand(input) {
     const raw = String(input || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
     const normalize = value => String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("fa");
@@ -1267,7 +1299,19 @@
     }
     if (handleMemoryCommand(question)) return;
     if (destination === "main" && runLocalCommand(question)) return;
+    const trainingIntent = destination === "main" ? handleTrainingIntent(question) : null;
+    if (trainingIntent?.stopped) {
+      say("دوره «" + trainingIntent.previous.discipline + "» متوقف شد. هر زمان خواستی می‌توانی دوباره شروع کنی.");
+      return;
+    }
     let enrichedQuestion = question;
+    if (trainingIntent?.started) enrichedQuestion += "\\n\\nدرخواست شروع دوره آموزشی ثبت شد.";
+    if (trainingIntent?.next) enrichedQuestion += "\\n\\nکاربر جلسه بعد را درخواست کرده است؛ آموزش را از جلسه " + trainingIntent.profile.lesson + " ادامه بده.";
+    if (trainingIntent?.profile) {
+      const p = trainingIntent.profile;
+      enrichedQuestion += "\\n\\nوضعیت مربی آموزشی پایدار ELI: رشته=" + p.discipline + "؛ سطح=" + p.level + "؛ شماره جلسه=" + p.lesson +
+        ". نقش تو مربی آموزشی مرحله‌ای هستی. ابتدا سطح و هدف را در صورت نیاز با حداقل سؤال ضروری روشن کن؛ درس را با گرم‌کردن، مهارت پایه، تمرین ساده، تعداد/مدت امن، خطاهای رایج، سردکردن و تکلیف جلسه بعد ساختاربندی کن. برای هنرهای رزمی فقط تکنیک‌های پایه، فرم، تعادل، حرکت پا، گارد دفاعی، کنترل، تمرین انفرادی یا تمرین دونفره با رضایت و نظارت مربی ارائه کن؛ روش آسیب‌زدن، ضربه مؤثر به نقاط حساس، خفه‌کردن، قفل مفصل، خلع‌سلاح یا غلبه در نزاع واقعی آموزش نده. برای حرکات پرخطر، پرتاب، سلاح، مبارزه آزاد یا حرکات آکروباتیک، مربی حضوری، تجهیزات محافظ و محیط تخصصی لازم است و آموزش عملی را به آن‌ها ارجاع بده. آسیب، درد تیز، سرگیجه یا تنگی نفس غیرعادی یعنی توقف تمرین. ادعا نکن حرکت کاربر را دیده‌ای مگر ویدئوی واقعی دریافت شده باشد. هر درس متناسب با مبتدی و با پیشرفت تدریجی باشد.";
+    }
     if (/پژواک|اکو|بازتاب صوتی/i.test(question)) {
       const readout = $("echoReadout")?.textContent || "";
       const notice = $("eaNotice")?.textContent || "";
