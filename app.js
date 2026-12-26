@@ -669,7 +669,7 @@
     const data = await coreRequest("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies, useGoogleSearch: /جستجو|سرچ|تحقیق|اینترنت|گوگل|وب ?سایت|سایت ها|پیدا کن|بررسی کن|مقایسه کن|منبع|لینک|آخرین|جدیدترین|قیمت امروز|وضعیت فعلی|امروز چه خبر|الان چند|امروز چند/i.test(message) })
+      body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies, useGoogleSearch: /جستجو|سرچ|تحقیق|اینترنت|گوگل|وب ?سایت|سایت ها|پیدا کن|بررسی کن|مقایسه کن|منبع|لینک|آخرین|جدیدترین|قیمت|آب ?و ?هوا|هوا چطوره|هوا چجوره|چند درجه|پیش ?بینی هوا|بارندگی|دمای هوا|وضعیت فعلی|امروز چه خبر|الان چند|امروز چند/i.test(message) })
     }, 35000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
