@@ -3828,7 +3828,7 @@
   const hasMeasuredValue=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value));
   function updateMultiAngleUI(message){
     const statusNode=$("multiAngleStatus"),resultsNode=$("multiAngleResults");
-    if(statusNode) statusNode.textContent=message||("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را در جای خود نگه دار و یک ثبت پنج‌پالسی بگیر.");
+    if(statusNode) statusNode.textContent=message||("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" · سنگ را ثابت نگه دار و با تعداد پالس انتخاب‌شده ثبت کن.");
     if(resultsNode){
       const rawText=multiAngleResults.map((x,i)=>hasMeasuredValue(x)?"جهت "+(i+1)+" RMS: "+Number(x).toFixed(6):null).filter(Boolean);
       const delayedText=multiAngleDelayedResults.map((x,i)=>hasMeasuredValue(x)?"جهت "+(i+1)+" همبستگی تأخیری: "+Number(x).toFixed(5):null).filter(Boolean);
@@ -3840,7 +3840,7 @@
         const status=gate?(gate.usable?(gate.rejectedCount?"معتبر با پالس نیازمند بررسی":"معتبر"):"نیازمند ثبت دوباره"):"گزارش کیفیت در دسترس نیست";
         const orient=scan.orientation;
         const orientText=orient&&Number.isFinite(orient.alpha)?" · زاویه نسبی α/β/γ: "+[orient.alpha,orient.beta,orient.gamma].map(v=>v===null?"—":Number(v).toFixed(0)+"°").join("/")+(orient.absolute?" (absolute)":" (relative)"):" · حسگر جهت گزارش نشد";
-        return "جهت "+(i+1)+" کیفیت: "+accepted+"/۵ پالس معتبر · "+status+orientText;
+        return "جهت "+(i+1)+" کیفیت: "+accepted+"/"+(gate?.pulses?.length||5)+" پالس معتبر · "+status+orientText;
       }).filter(Boolean);
       resultsNode.textContent=rawText.length||delayedText.length||qualityText.length
         ? (rawText.length?"شدت سیگنال دریافتی · "+rawText.join(" | "):"شدت خام برای این جهت‌ها ذخیره نشده است.")
@@ -3882,7 +3882,7 @@
       const reasons=[...new Set(rejected.flatMap(p=>p.reasons||[]))];
       const cautions=[...new Set(warnings.flatMap(p=>p.warnings||[]))];
       let action=!quality.usable?"نیازمند ثبت دوباره":rejected.length?"قابل استفاده؛ تکرار برای بهبود پیشنهاد می‌شود":warnings.length?"قابل استفاده با هشدار":"قابل قبول";
-      lines.push("جهت "+angle+" از ۵: "+quality.acceptedCount+"/۵ پالس معتبر · "+action+
+      lines.push("جهت "+angle+" از ۵: "+quality.acceptedCount+"/"+quality.pulses.length+" پالس معتبر · "+action+
         (reasons.length?" · علت‌ها: "+reasons.join("، "):"")+
         (cautions.length?" · هشدارها: "+cautions.join("، "):"")+
         orientationText+
@@ -3992,7 +3992,7 @@
     const reference=state.echoCalibrationReference;
     const scans=Array.isArray(state.echoScans)?state.echoScans:[];
     const latest=scans.filter(scan=>scan&&!scan.archivedAt).slice(-1)[0];
-    if(!reference){host.textContent="هنوز ثبت مرجع انتخاب نشده است. ابتدا یک ثبت پنج‌پالسی با گوشی ثابت بگیر و سپس آن را به‌عنوان مرجع ذخیره کن.";return;}
+    if(!reference){host.textContent="هنوز ثبت مرجع انتخاب نشده است. ابتدا یک ثبت با تعداد پالس انتخاب‌شده و گوشی ثابت بگیر و سپس آن را به‌عنوان مرجع ذخیره کن.";return;}
     const refSummary=window.ELIEEchoCalibration?.summarize(reference);
     if(!refSummary){host.textContent="ثبت مرجع اطلاعات کافی ندارد؛ حداقل سه پالس معتبر لازم است. یک ثبت تازه بگیر و مرجع را دوباره تعیین کن.";return;}
     const refLine="مرجع: جهت "+refSummary.angle+" · میانگین RMS "+refSummary.meanRms.toFixed(6)+" · SNR "+refSummary.meanSnr.toFixed(1)+" dB";
@@ -4018,7 +4018,7 @@
   }
   $("echoSetReference")?.addEventListener("click",()=>{
     const latest=(state.echoScans||[]).filter(scan=>scan&&!scan.archivedAt).slice(-1)[0];
-    if(!latest){$("echoCalibrationReport").textContent="ابتدا یک ثبت پنج‌پالسی انجام بده.";return;}
+    if(!latest){$("echoCalibrationReport").textContent="ابتدا یک ثبت با تعداد پالس انتخاب‌شده انجام بده.";return;}
     if(!window.ELIEEchoCalibration?.summarize(latest)){$("echoCalibrationReport").textContent="این ثبت حداقل سه پالس معتبر برای مرجع ندارد.";return;}
     state.echoCalibrationReference={timestamp:latest.timestamp,rawDataId:latest.rawDataId,angle:latest.angle,sampleRate:latest.sampleRate,audioSettings:latest.audioSettings,pulseDiagnostics:latest.pulseDiagnostics,pulseQuality:latest.pulseQuality,echoMetrics:latest.echoMetrics};
     save();renderEchoCalibration();
@@ -4057,7 +4057,7 @@
     const meter=$("echoMeterFill");if(meter)meter.style.width="0%";
     const bins=$("rockTimeBins");if(bins)bins.innerHTML="";
     drawRockSection(rockLastValues,rockLastStability);
-    updateMultiAngleUI("جهت ۱ از ۵ · گوشی را روبه‌روی سنگ ثابت کن و ثبت پنج‌پالسی را آغاز کن.");
+    updateMultiAngleUI("جهت ۱ از ۵ · گوشی را روبه‌روی سنگ ثابت کن و ثبت با تعداد پالس انتخاب‌شده را آغاز کن.");
     $("echoReadout").textContent="آزمایش تازه آماده است؛ هیچ داده‌ای از اسکن قبلی استفاده نمی‌شود.";
     $("echoStatus").textContent="آماده ثبت جهت اول.";
   }
@@ -4401,7 +4401,7 @@
     finally{if(a)a.disabled=false;if(b)b.disabled=false;}
   }
   $("echoBaseline")?.addEventListener("click",echoStage);
-  $("echoTarget")?.addEventListener("click",()=>{ $("echoStatus").textContent="این مرحله حذف شده است؛ برای هر جهت فقط یک ثبت پنج‌پالسی لازم است.";});
+  $("echoTarget")?.addEventListener("click",()=>{ $("echoStatus").textContent="این مرحله حذف شده است؛ برای هر جهت فقط یک ثبت با تعداد پالس انتخاب‌شده لازم است.";});
   window.addEventListener("pagehide",()=>{stopEliGpsTracking();stopEchoCamera();if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
 
   if(state.echoScans.length){
