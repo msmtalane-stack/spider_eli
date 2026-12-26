@@ -12,6 +12,7 @@ const assets = [
   'style.css',
   'rock3d.js',
   'eli3d.js',
+  'eli-capabilities.js',
   'manifest.webmanifest',
   'sw.js',
   'eli_hologram_talking.gif'
