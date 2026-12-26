@@ -11,6 +11,7 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.net.wifi.ScanResult;
 import android.net.wifi.WifiManager;
+import android.location.LocationManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -115,6 +116,13 @@ public class EliConnectivityPlugin extends Plugin {
 
     private void resolvePairedDevices(PluginCall call) {
         try {
+            if (Build.VERSION.SDK_INT >= 28 && Build.VERSION.SDK_INT < 31) {
+                LocationManager location = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+                if (location != null && !location.isLocationEnabled()) {
+                    call.reject("برای جست‌وجوی بلوتوث در Android 11، موقعیت مکانی گوشی را روشن کن.");
+                    return;
+                }
+            }
             BluetoothManager manager = (BluetoothManager) getContext().getSystemService(Context.BLUETOOTH_SERVICE);
             BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
             JSArray devices = new JSArray();
