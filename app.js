@@ -715,7 +715,7 @@
       run(plugin.media({action}), action==="play"?"فرمان پخش به برنامه موسیقی ارسال شد.":action==="pause"?"فرمان توقف پخش ارسال شد.":"فرمان تغییر آهنگ ارسال شد.");
       return true;
     }
-    if (/^(?:الی )?(?:آهنگ پخش کن|موسیقی رو باز کن|برنامه موسیقی رو باز کن)$/i.test(q)) {
+    if (/^(?:الی )?(?:آهنگ پخش کن|یه آهنگ باز کن|موسیقی رو باز کن|برنامه موسیقی رو باز کن)$/i.test(q)) {
       if (!plugin) { unavailable(); return true; }
       run(plugin.openApp({name:"موسیقی"}), "برنامه موسیقی باز شد.");
       return true;
@@ -738,7 +738,8 @@
   }
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
-    if (runNativeDeviceCommand(q)) return true;\n    // Natural-language navigation across all ELI workspaces (not limited to ECHO).
+    if (runNativeDeviceCommand(q)) return true;
+    // Natural-language navigation across all ELI workspaces (not limited to ECHO).
     const navigation = [
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اتصالات|بخش اتصالات|اتصالات گوشی)$/i, id: "openConnectivityWorkspace", label: "اتصالات گوشی" },
@@ -1018,6 +1019,18 @@
   $("openWifiSettings")?.addEventListener("click", () => openNativeConnectivity("wifi"));
   $("openBluetoothSettings")?.addEventListener("click", () => openNativeConnectivity("bluetooth"));
   $("refreshConnectivity")?.addEventListener("click", refreshConnectivityStatus);
+  function runDeviceTouch(method, args = {}, success = "فرمان به گوشی ارسال شد.") {
+    const plugin = nativeDevicePlugin();
+    if (!plugin || typeof plugin[method] !== "function") { say("برای کنترل مستقیم گوشی، نسخه اندروید جدید ELI لازم است.", false); return; }
+    Promise.resolve(plugin[method](args)).then(() => say(success)).catch(error => say("عملیات انجام نشد: " + (error?.message || "خطای اندروید"), false));
+  }
+  $("devicePlay")?.addEventListener("click", () => runDeviceTouch("media", {action:"play"}, "فرمان پخش موسیقی ارسال شد."));
+  $("devicePause")?.addEventListener("click", () => runDeviceTouch("media", {action:"pause"}, "فرمان توقف پخش ارسال شد."));
+  $("deviceVolumeDown")?.addEventListener("click", () => runDeviceTouch("adjustVolume", {direction:"down"}, "صدای رسانه کم شد."));
+  $("deviceVolumeUp")?.addEventListener("click", () => runDeviceTouch("adjustVolume", {direction:"up"}, "صدای رسانه زیاد شد."));
+  $("deviceDisplaySettings")?.addEventListener("click", () => runDeviceTouch("openSettings", {section:"display"}, "تنظیمات نمایشگر باز شد."));
+  $("deviceAccessibilitySettings")?.addEventListener("click", () => runDeviceTouch("openAccessibilitySettings", {}, "تنظیمات دسترس‌پذیری باز شد."));
+
   function nativeWakePlugin() {
     return window.Capacitor?.Plugins?.EliWakeWord || null;
   }
