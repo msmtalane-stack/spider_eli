@@ -705,7 +705,7 @@
     const q = String(raw || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
     // Natural-language navigation across all ELI workspaces (not limited to ECHO).
     const navigation = [
-      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },\n      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اتصالات|بخش اتصالات|اتصالات گوشی)$/i, id: "openConnectivityWorkspace", label: "اتصالات گوشی" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:پژواک|بخش پژواک|ابزار پژواک)$/i, id: "openEchoWorkspace", label: "پژواک" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اسکنر|اسکنر سخت افزاری|بخش اسکنر)$/i, id: "openScannerWorkspace", label: "اسکنر" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:مدیریت از راه دور|مدیریت دستگاه|دستگاه های متصل)$/i, id: "openRemoteManager", label: "مدیریت دستگاه‌ها" },
@@ -715,6 +715,8 @@
       say("فرمان‌های مستقیم: تنظیمات، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، بازگشت، صفحه اصلی، وضعیت اتصال، شروع گفتگوی جدید، جستجو در گوگل، روشن یا خاموش‌کردن دوربین، شروع یا توقف تحلیل زنده. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
       return true;
     }
+    if (/^(?:الی )?(?:وای ?فای|وایرلس)(?: رو)? (?:باز کن|وصل کن|شبکه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به وای ?فای وصل شو$/i.test(q)) { openNativeConnectivity("wifi"); return true; }
+    if (/^(?:الی )?بلوتوث(?: رو)? (?:باز کن|روشن کن|وصل کن|دستگاه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به بلوتوث وصل شو$/i.test(q)) { openNativeConnectivity("bluetooth"); return true; }
     if (/^(?:الی )?(?:وضعیت اتصال|اتصال هسته|هسته وصله|سلامت اتصال)$/i.test(q)) {
       say("وضعیت اتصال را بررسی می‌کنم.", false);
       checkConnection(true);
@@ -729,7 +731,7 @@
     if (/^(?:الی )?(?:صفحه اصلی|خانه|برگرد صفحه اصلی)$/i.test(q)) {
       if ($("echoWorkspace") && !$("echoWorkspace").classList.contains("hidden")) $("echoWorkspaceBack")?.click();
       if ($("scannerWorkspace") && !$("scannerWorkspace").classList.contains("hidden")) $("scannerWorkspaceBack")?.click();
-      if ($("remoteInputsWorkspace") && !$("remoteInputsWorkspace").classList.contains("hidden")) $("remoteWorkspaceBack")?.click();
+      if ($("remoteInputsWorkspace") && !$("remoteInputsWorkspace").classList.contains("hidden")) $("remoteWorkspaceBack")?.click();\n      $("connectivityWorkspace")?.classList.add("hidden");
       $("eliAvatarPanel")?.classList.add("hidden");
       showPanel(false);
       say("به صفحه اصلی برگشتم.");
@@ -758,7 +760,7 @@
       return true;
     }
     if (/^(?:الی )?(?:بازگشت|برگرد|برگرد به تنظیمات|خروج از ابزار)$/i.test(q)) {
-      const back = $("echoWorkspaceBack") && !$("echoWorkspace")?.classList.contains("hidden") ? $("echoWorkspaceBack")
+      const back = $("connectivityWorkspace") && !$("connectivityWorkspace").classList.contains("hidden") ? $("connectivityBack")\n        : $("echoWorkspaceBack") && !$("echoWorkspace")?.classList.contains("hidden") ? $("echoWorkspaceBack")
         : $("scannerWorkspaceBack") && !$("scannerWorkspace")?.classList.contains("hidden") ? $("scannerWorkspaceBack")
         : $("closeAvatar") && !$("eliAvatarPanel")?.classList.contains("hidden") ? $("closeAvatar")
         : $("closeSettings");
@@ -922,6 +924,53 @@
       if (listeningWanted && !speechActive) startRecognition();
     }
   }
+  function connectivityPlugin() {
+    return window.Capacitor?.Plugins?.EliConnectivity || null;
+  }
+  async function refreshConnectivityStatus() {
+    const plugin = connectivityPlugin();
+    const wifi = $("wifiConnectionStatus"), bluetooth = $("bluetoothConnectionStatus");
+    if (!plugin) {
+      if (wifi) wifi.textContent = "برای کنترل کامل، نسخه اندروید به‌روز لازم است.";
+      if (bluetooth) bluetooth.textContent = "در نسخه وب فقط می‌توان تنظیمات گوشی را باز کرد.";
+      return;
+    }
+    try {
+      const result = await plugin.getStatus();
+      if (wifi) wifi.textContent = result.wifiEnabled ? "وای‌فای روشن است" : "وای‌فای خاموش است";
+      if (bluetooth) bluetooth.textContent = result.bluetoothEnabled ? "بلوتوث روشن است" : "بلوتوث خاموش است";
+    } catch (error) {
+      if (wifi) wifi.textContent = "وضعیت قابل خواندن نیست؛ تنظیمات را باز کن.";
+      if (bluetooth) bluetooth.textContent = "وضعیت قابل خواندن نیست؛ تنظیمات را باز کن.";
+    }
+  }
+  async function openNativeConnectivity(kind) {
+    const plugin = connectivityPlugin();
+    const workspace = $("connectivityWorkspace");
+    if (workspace) workspace.classList.remove("hidden");
+    showPanel(false);
+    await refreshConnectivityStatus();
+    if (!plugin) {
+      say("این بخش باز شد؛ برای بازکردن مستقیم تنظیمات گوشی باید نسخه اندروید جدید ELI نصب شود.", false);
+      return;
+    }
+    try {
+      if (kind === "wifi") await plugin.openWifiSettings();
+      else if (kind === "bluetooth") await plugin.openBluetoothSettings();
+      say(kind === "wifi" ? "تنظیمات وای‌فای گوشی باز شد؛ شبکه را انتخاب کن." : "تنظیمات بلوتوث گوشی باز شد؛ دستگاه را انتخاب و جفت‌سازی کن.");
+    } catch (error) {
+      say("بازکردن تنظیمات اتصال ناموفق بود: " + (error.message || "خطای نامشخص"), false);
+    }
+  }
+  $("openConnectivityWorkspace")?.addEventListener("click", async () => {
+    $("connectivityWorkspace")?.classList.remove("hidden");
+    showPanel(false);
+    await refreshConnectivityStatus();
+  });
+  $("connectivityBack")?.addEventListener("click", () => $("connectivityWorkspace")?.classList.add("hidden"));
+  $("openWifiSettings")?.addEventListener("click", () => openNativeConnectivity("wifi"));
+  $("openBluetoothSettings")?.addEventListener("click", () => openNativeConnectivity("bluetooth"));
+  $("refreshConnectivity")?.addEventListener("click", refreshConnectivityStatus);
   function nativeWakePlugin() {
     return window.Capacitor?.Plugins?.EliWakeWord || null;
   }
