@@ -81,7 +81,7 @@ public class EliAccessibilityService extends AccessibilityService {
         if (label != null && label.length() > 0) {
             String value = label.toString().trim();
             if (!value.isEmpty() && seen.add(value)) {
-                if (out.length() > 0) out.append("\\n");
+                if (out.length() > 0) out.append("\n");
                 out.append(value);
             }
         }
