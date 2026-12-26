@@ -33,12 +33,6 @@ function mesh(kind,phi0,phi1,lat=52,lon=84){
   return{pb,nb,ub,sb,ib,count:data.indices.length,lat,lon,phi0,phi1,kind};
 }
 const start=0,end=Math.PI*2;
-const shell=mesh(0,start,end), halfShell=mesh(0,start,Math.PI), plainShell=mesh(0,start,end), cavityMesh=mesh(7,0,Math.PI*2,36,52);
-let viewMode="transparent";
-const layerDefaults=[{y:.72,rot:0,visible:false},{y:.27,rot:0,visible:false},{y:-.20,rot:0,visible:false},{y:-.63,rot:0,visible:false}];
-let layerState=layerDefaults.map(v=>({...v}));
-const interiorDefaults={cavity:{visible:false,x:0,y:0,z:0,rx:0,ry:0,rz:0,scale:1}};
-let interiorState=JSON.parse(JSON.stringify(interiorDefaults));
 const directionMarker=mesh(0,0,Math.PI*2,18,24);
 let spatialEvidence=[];
 const anomalyVolume=mesh(6,0,Math.PI*2,28,40);
@@ -92,29 +86,10 @@ function resize(){const d=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.floo
 let yaw=0,pitch=-.18,zoom=1,vals=Array(12).fill(0),stability=0,angleValues=[];
 function render(v,s,y,p,z,angles){
  vals=Array.isArray(v)?v.slice(0,12):vals;stability=s||0;yaw=y||0;pitch=p||0;zoom=z||1;angleValues=Array.isArray(angles)?angles.slice(0,5):angleValues;
- updateSignalMesh(shell,vals,angleValues);resize();gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
+ resize();gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
  gl.clearColor(.018,.055,.085,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
- const projection=persp(Math.PI/4,canvas.width/canvas.height,.1,100),view=tr(0,0,-(viewMode==="exploded"?5.25:4.65)/zoom),rotation=mul(ry(yaw),rx(pitch)),base=mul(view,rotation);
- const stone=(x,y,z,sx,sy,sz,color,alpha=1,showSignal=false)=>{const model=mul(base,mul(tr(x,y,z),sc(sx,sy,sz)));draw(showSignal?shell:plainShell,model,mul(projection,model),color,false,alpha);};
- // No default solid stone: keep the workspace clear for inspecting echo layers and evidence.
- // Exploded view offsets illustrative interior meshes far enough to clear the shell silhouette. They remain schematic, not scan-derived discoveries.
- const innerShift=viewMode==="exploded"?1.70:0;
- // Four schematic strata remain controllable in every view mode.
- // In exploded mode they separate clearly; otherwise they sit nested within the shell.
- // They are interface illustrations, never inferred from acoustic measurements.
- // No layer geometry is generated or rendered: the current phone-acoustic pipeline
- // has no validated depth-resolved measurements or layer segmentation.
- gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
- const cavity=interiorState.cavity;
- const cavityModel=mul(base,mul(tr(innerShift+cavity.x,.12+cavity.y,.035+cavity.z),mul(rx(cavity.rx),mul(ry(cavity.ry),mul(rz(cavity.rz),sc(.48*cavity.scale,.27*cavity.scale,.39*cavity.scale))))));
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
- if(cavity.visible)draw(cavityMesh,cavityModel,mul(projection,cavityModel),[.025,.10,.16],false,.24);
- gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
- // A transparent shell (or half-shell cutaway) reveals the separate illustrative interior.
- const shellModel=mul(base,mul(tr(0,.12,0),sc(1.08,.78,.91)));
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
- if(viewMode==="cutaway")gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
- draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],true,viewMode==="cutaway"?.30:.20);
+ const projection=persp(Math.PI/4,canvas.width/canvas.height,.1,100),view=tr(0,0,-4.65/zoom),rotation=mul(ry(yaw),rx(pitch)),base=mul(view,rotation);
+ // No schematic rock, strata, cavity or interior object is rendered.
  spatialEvidence.forEach(point=>{
   // Coordinates are normalized rock-local positions, while uncertaintyMeters is metric.
   // Keep those units separate: use a fixed locator marker and report metric uncertainty in diagnostics.
@@ -122,44 +97,15 @@ function render(v,s,y,p,z,angles){
   const model=mul(base,mul(tr(point.x*.92,.12+point.y*.70,point.z*.82),sc(markerRadius,markerRadius,markerRadius)));
   draw(directionMarker,model,mul(projection,model),[.96,.28,.16],false,.95);
  });
- gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
- const label=document.getElementById("rockAnomalyLabel");
- const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
- if(label)label.textContent="لایه‌یابی و بازسازی عمق واقعی در این نسخه فعال نیست. هیچ لایه، حفره یا جسم داخلی از روی شاخص‌های صوتی گوشی نتیجه‌گیری نمی‌شود. "+(count?count+" ثبت دارای شاخص عددی است؛ این شاخص‌ها فقط کیفیت و تکرارپذیری ضبط را توصیف می‌کنند و مکان یا عمق را مشخص نمی‌کنند.":"هنوز داده ثبت‌شده‌ای برای نمایش وجود ندارد.")+" نشانگر مکانی نیز فقط با مختصات کالیبره‌شده‌ی معتبر قابل نمایش است.";
- // No directional markers are drawn from array positions alone.
+ if(label)label.textContent="نمای سه‌بعدی از سنگ و لایه‌های شماتیک پاک‌سازی شده است. در حال حاضر فقط مختصات کالیبره‌شده‌ی معتبر قابل نمایش‌اند؛ مدل واقعی جسم زیر سنگ هنوز ساخته نشده است.";
  if(fallback)fallback.hidden=true;
-}
-function bindInteriorControls(){
- const root=document.getElementById("rockInteriorControls");if(!root||root.dataset.bound)return;root.dataset.bound="1";
- root.querySelectorAll("[data-interior]").forEach(row=>{const key=row.dataset.interior,visible=row.querySelector("[data-visible]");const update=()=>{const next={visible:!!visible.checked};row.querySelectorAll("[data-axis]").forEach(input=>{const axis=input.dataset.axis,value=Number(input.value);next[axis]=axis==="scale"?value/100:axis==="rx"||axis==="ry"||axis==="rz"?value*Math.PI/180:value/100;});interiorState[key]=next;render(vals,stability,yaw,pitch,zoom,angleValues);};row.querySelectorAll("input").forEach(input=>input.addEventListener("input",update));});
- const reset=document.getElementById("rockInteriorReset");if(reset)reset.addEventListener("click",()=>{interiorState=JSON.parse(JSON.stringify(interiorDefaults));root.querySelectorAll("[data-interior]").forEach(row=>{row.querySelector("[data-visible]").checked=false;row.querySelectorAll("[data-axis]").forEach(input=>input.value=input.dataset.axis==="scale"?"100":"0");});render(vals,stability,yaw,pitch,zoom,angleValues);});
-}
-function bindLayerControls(){
- const root=document.getElementById("rockLayerControls");if(!root||root.dataset.bound)return;root.dataset.bound="1";
- root.querySelectorAll(".rock-layer-control").forEach(row=>{const index=Number(row.dataset.layer),visible=row.querySelector("[data-layer-visible]"),y=row.querySelector("[data-layer-y]"),rot=row.querySelector("[data-layer-rot]");const update=()=>{layerState[index]={visible:!!visible.checked,y:Number(y.value)/100,rot:Number(rot.value)*Math.PI/180};render(vals,stability,yaw,pitch,zoom,angleValues);};[visible,y,rot].forEach(control=>control.addEventListener("input",update));});
- const reset=document.getElementById("rockLayersReset");if(reset)reset.addEventListener("click",()=>{layerState=layerDefaults.map(v=>({...v}));root.querySelectorAll(".rock-layer-control").forEach((row,index)=>{row.querySelector("[data-layer-visible]").checked=false;row.querySelector("[data-layer-y]").value=String([72,27,-20,-63][index]);row.querySelector("[data-layer-rot]").value="0";});render(vals,stability,yaw,pitch,zoom,angleValues);});
-}
-function syncInteriorRow(key){
- const row=document.querySelector('#rockInteriorControls [data-interior="'+key+'"]');if(!row)return;
- const item=interiorState[key];const visible=row.querySelector("[data-visible]");if(visible)visible.checked=item.visible;
- row.querySelectorAll("[data-axis]").forEach(input=>{const axis=input.dataset.axis;const value=item[axis];input.value=axis==="scale"?String(Math.round(value*100)):axis==="rx"||axis==="ry"||axis==="rz"?String(Math.round(value*180/Math.PI)):String(Math.round(value*100));});
-}
-function syncLayerRow(index){
- const row=document.querySelector('#rockLayerControls .rock-layer-control[data-layer="'+index+'"]');if(!row)return;
- const item=layerState[index];const visible=row.querySelector("[data-layer-visible]"),y=row.querySelector("[data-layer-y]"),rot=row.querySelector("[data-layer-rot]");
- if(visible)visible.checked=item.visible;if(y)y.value=String(Math.round(item.y*100));if(rot)rot.value=String(Math.round(item.rot*180/Math.PI));
 }
 window.ELIRock3D={
  render,setPhoto,
  setSpatialEvidence(points){spatialEvidence=Array.isArray(points)?points.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)):[];render(vals,stability,yaw,pitch,zoom,angleValues);return spatialEvidence.length;},
- setMode(mode){if(["transparent","cutaway","exploded"].includes(mode)){viewMode=mode;render(vals,stability,yaw,pitch,zoom,angleValues);}},
  setLayer(){return false;},
- setInterior(key,patch){if(!interiorState[key])return false;interiorState[key]={...interiorState[key],...patch};syncInteriorRow(key);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
- rotateInterior(key,axis,delta){if(!interiorState[key]||!["rx","ry","rz"].includes(axis))return false;interiorState[key][axis]+=delta;syncInteriorRow(key);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
- resetLayers(){return false;},
- resetInterior(){interiorState=JSON.parse(JSON.stringify(interiorDefaults));Object.keys(interiorState).forEach(syncInteriorRow);render(vals,stability,yaw,pitch,zoom,angleValues);}
+ resetLayers(){return false;}
 };
-["rockViewTransparent","rockViewCutaway","rockViewExploded"].forEach((id,index)=>{const button=document.getElementById(id);if(button)button.addEventListener("click",()=>window.ELIRock3D.setMode(["transparent","cutaway","exploded"][index]));});
 const imageInput=document.getElementById("rockImageInput");if(imageInput)imageInput.addEventListener("change",()=>{const file=imageInput.files&&imageInput.files[0];if(!file)return;if(!/^image\//.test(file.type)){alert("لطفاً یک فایل تصویری انتخاب کن.");return;}const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result));reader.onerror=()=>{const f=document.getElementById("rock3dFallback");if(f){f.hidden=false;f.textContent="خواندن فایل عکس ناموفق بود.";} };reader.readAsDataURL(file);});let lastCssWidth=0,lastCssHeight=0;
 function refreshCanvasSize(){
  const width=Math.max(1,Math.floor(canvas.clientWidth)),height=Math.max(1,Math.floor(canvas.clientHeight));
@@ -171,5 +117,5 @@ if(typeof ResizeObserver!=="undefined"){
  const canvasObserver=new ResizeObserver(refreshCanvasSize);
  canvasObserver.observe(canvas);
 }
-bindLayerControls();bindInteriorControls();render(vals,0,0,-.18,1);
+render(vals,0,0,-.18,1);
 })();
