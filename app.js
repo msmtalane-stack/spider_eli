@@ -860,12 +860,16 @@
       });
       return true;
     }
-    const locationShareRequest = /^(?:الی )?.*(?:لوکیشن|موقعیت).*(?:بفرست|ارسال کن).*(?:سیو کن|ذخیره کن)?$/i.test(q);
-    const locationSaveRequest = /^(?:الی )?.*(?:لوکیشن|موقعیت).*(?:سیو کن|ذخیره کن).*(?:بفرست|ارسال کن)?$/i.test(q);
+    const mentionsLocation = /لوکیشن|موقعیت/i.test(q);
+    const locationShareRequest = mentionsLocation && /بفرست|ارسال کن/i.test(q);
+    const locationSaveRequest = mentionsLocation && /سیو کن|ذخیره کن/i.test(q);
     if (locationShareRequest || locationSaveRequest) {
-      const alsoSave = /سیو کن|ذخیره کن/i.test(q);
+      const alsoSave = locationSaveRequest;
       say("موقعیت دقیق را دریافت می‌کنم؛ اگر مجوز لازم باشد گوشی از تو اجازه می‌خواهد.");
-      captureAndSaveLocation("موقعیت ذخیره‌شده").then(({position,item}) => {
+      getEliGpsPosition({ maximumAge: 0, timeout: 25000 }).then(position => {
+        const item = alsoSave
+          ? saveEliLocation(position, "موقعیت ذخیره‌شده")
+          : { mapUrl: "https://maps.google.com/?q=" + encodeURIComponent(position.latitude + "," + position.longitude) };
         if (alsoSave) say("موقعیت روی همین گوشی ذخیره شد. دقت تقریبی " + Math.round(position.accuracy) + " متر.");
         if (locationShareRequest) {
           const shareText = "موقعیت من: " + item.mapUrl + "\nمختصات: " +
