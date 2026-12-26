@@ -2194,6 +2194,27 @@
   $("avatarExpandButton")?.addEventListener("click", () => setAvatarFloating(false));
   $("stopSpeaking").addEventListener("click", stopSpeaking);
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
+  $("settingsGeneralTab")?.addEventListener("click", () => {
+    $("settingsCard")?.classList.remove("mask-settings-active");
+    $("maskSettingsPane")?.setAttribute("hidden", "");
+    $("settingsGeneralTab")?.classList.add("active");
+    $("settingsMaskTab")?.classList.remove("active");
+    $("settingsGeneralTab")?.setAttribute("aria-selected", "true");
+    $("settingsMaskTab")?.setAttribute("aria-selected", "false");
+  });
+  $("settingsMaskTab")?.addEventListener("click", () => {
+    $("settingsCard")?.classList.add("mask-settings-active");
+    $("maskSettingsPane")?.removeAttribute("hidden");
+    $("settingsMaskTab")?.classList.add("active");
+    $("settingsGeneralTab")?.classList.remove("active");
+    $("settingsMaskTab")?.setAttribute("aria-selected", "true");
+    $("settingsGeneralTab")?.setAttribute("aria-selected", "false");
+  });
+  $("maskDisplayActivate")?.addEventListener("click", () => setMaskMode(true));
+  $("maskDisplayExit")?.addEventListener("click", () => setMaskMode(false));
+  $("maskAccessibilitySetup")?.addEventListener("click", () => runDeviceTouch("openAccessibilitySettings", {}, "تنظیمات دسترس‌پذیری اندروید باز شد. سرویس ELI را خودت فعال کن؛ برای کنترل کاملاً صوتی، Voice Access را هم راه‌اندازی کن."));
+  $("maskVoiceGuide")?.addEventListener("click", () => say("فرمان‌ها: برنامه را با نامش باز کن؛ متن قابل‌مشاهده صفحه را بخوان؛ روی دکمه نام‌برده بزن؛ داخل کادر متن بنویس؛ برگرد؛ برو صفحه اصلی؛ حالت ماسک را فعال یا غیرفعال کن."));
+
   document.querySelectorAll("[data-eli-theme]").forEach(button => button.addEventListener("click", () => setEliTheme(button.dataset.eliTheme)));
   setEliTheme(state.theme || "blue", false);
   $("openAvatar")?.addEventListener("click", openAvatar);
