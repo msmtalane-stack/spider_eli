@@ -79,13 +79,19 @@ test("mission orchestrator recovers expired in-memory approvals after reload wit
   ]);
   first.window.ELIMissionOrchestrator.prepareNext(mission.id);
   const persisted = first.store.get("eli-mission-orchestrator-v1");
-  const second = load("eli-mission-orchestrator.js");
-  second.store.set("eli-mission-orchestrator-v1", persisted);
-  second.window.ELIExecution = { cancel: () => false };
+  const store = new Map([["eli-mission-orchestrator-v1", persisted]]);
+  const window = {
+    localStorage: {
+      getItem: key => store.has(key) ? store.get(key) : null,
+      setItem: (key, value) => store.set(key, String(value)),
+      removeItem: key => store.delete(key)
+    },
+    ELIExecution: { cancel: () => false }
+  };
   vm.runInNewContext(fs.readFileSync("eli-mission-orchestrator.js", "utf8"), {
-    window: second.window, Date, Math, Object, String, Error, Map, JSON
+    window, Date, Math, Object, String, Error, Map, JSON
   });
-  const recovered = second.window.ELIMissionOrchestrator.get(mission.id);
+  const recovered = window.ELIMissionOrchestrator.get(mission.id);
   assert.equal(recovered.status, "ready");
   assert.equal(recovered.pendingToken, null);
   assert.equal(recovered.steps[0].status, "pending");
