@@ -3474,6 +3474,11 @@
           +(delayedText.length?" || "+delayedText.join(" | "):"")
           +(qualityText.length?" || "+qualityText.join(" | "):"")
         : "هنوز اسکن چندجهته‌ای ثبت نشده است.";
+      const directionReport=window.ELIEEchoCalibration?.summarizeDirections(currentEchoScans());
+      if(directionReport){
+        resultsNode.textContent+="\n\nبررسی وضعیت نسبی گوشی (تخمینی):\n"+directionReport.lines.join("\n")
+          +(directionReport.duplicates.length?"\nهشدار: جهت‌های "+directionReport.duplicates.join("، ")+" از نظر وضعیت گوشی به جهت مرجع نزدیک‌اند؛ چرخش فیزیکی را دوباره بررسی کن.":"")+"\n"+directionReport.note;
+      }
     }
   }
   function renderEchoQualitySummary(sessionId=activeEchoSessionId){
