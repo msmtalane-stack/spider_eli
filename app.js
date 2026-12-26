@@ -1356,6 +1356,18 @@
       return;
     }
     let enrichedQuestion = question;
+    // ELI Intelligence: prepare a local, non-executing plan and pass it to the core.
+    if (window.ELIIntelligence) {
+      try {
+        const capabilitySnapshot = window.ELICapabilities ? window.ELICapabilities.all() : [];
+        const intelligencePlan = window.ELIIntelligence.plan(question, capabilitySnapshot);
+        enrichedQuestion += "\\n\\nبرنامه تحلیل هوشمند الی (نسخه ماژولار): " +
+          JSON.stringify(intelligencePlan) +
+          "\\nاین برنامه فقط برای تحلیل و پیشنهاد است؛ هیچ قابلیت دستگاهی را خودکار اجرا نکن. وضعیت ابزار و مجوز را واقعی بررسی کن، برای اقدام حساس تأیید روشن بگیر و نتیجه اندازه‌گیری‌نشده را قطعی اعلام نکن.";
+      } catch (intelligenceError) {
+        console.warn("ELI Intelligence planner:", intelligenceError);
+      }
+    }
     if (trainingIntent?.started) enrichedQuestion += "\n\nدرخواست شروع دوره آموزشی ثبت شد.";
     if (trainingIntent?.next) enrichedQuestion += "\n\nکاربر جلسه بعد را درخواست کرده است؛ آموزش را از جلسه " + trainingIntent.profile.lesson + " ادامه بده.";
     if (trainingIntent?.profile) {
