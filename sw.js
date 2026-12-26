@@ -1,4 +1,4 @@
-const CACHE = "eli-audit-cache-20261227-mission-memory-v6";
+const CACHE = "eli-audit-cache-20261227-mission-voice-v11";
 const ASSETS = [
   "./",
   "./index.html",
@@ -15,6 +15,7 @@ const ASSETS = [
   "./eli-mission-orchestrator.js?v=20261227-mission-memory-sync-v3",
   "./eli-mission-planner.js?v=20261226-planner-v1",
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
+  "./eli-command-normalizer.js?v=20261227-persian-commands-v2",
   "./app.js?v=20261227-mission-voice-v5",
   "./manifest.webmanifest",
   "./icon.svg",
