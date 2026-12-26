@@ -246,6 +246,10 @@
         <b>اتصالات گوشی</b><small>مدیریت وای‌فای و بلوتوث؛ انتخاب شبکه و دستگاه در تنظیمات امن اندروید</small>
         <button id="openConnectivityWorkspace" class="secondary-button" type="button">بازکردن بخش اتصالات</button>
       </div>
+      <div class="settings-tool-group app-control-entry">
+        <b>مرکز کنترل برنامه‌ها</b><small>فهرست برنامه‌های گوشی، اجرای برنامه و کنترل صوتی رابط آن‌ها</small>
+        <button id="openAppControlWorkspace" class="secondary-button" type="button">بازکردن مرکز کنترل برنامه‌ها</button>
+      </div>
       <label class="check-row"><input id="voiceEnabled" type="checkbox" checked><span>پاسخ صوتی الی فعال باشد</span></label>
       <label class="check-row"><input id="handsFreeEnabled" type="checkbox"><span>بیدارباش صوتی با گفتن «الی» (نسخه اندروید)</span></label>
       <p class="settings-hint">برای شنود پس‌زمینه، سرویس اندروید و اعلان دائمی فعال می‌شود. روی Android 11 تشخیص بیدارباش ممکن است به سرویس گفتار سیستم و اینترنت وابسته باشد و کارکرد هنگام خاموشی صفحه باید روی خود گوشی آزمایش شود. در نسخه وب، شنود فقط تا وقتی صفحه باز است کار می‌کند. میکروفون فقط برای تشخیص فرمان بیدارباش استفاده می‌شود؛ برای خاموش‌کردن بگو «الی، شنود را خاموش کن» یا تیک را بردار.</p>
@@ -278,6 +282,20 @@
     </div>
   </aside>
 
+
+  <section id="appControlWorkspace" class="connectivity-workspace hidden" aria-label="مرکز کنترل برنامه‌های گوشی">
+    <header class="connectivity-header">
+      <div><b>ELI · مرکز کنترل برنامه‌ها</b><small>کنترل صوتی و لمسی برنامه‌های گوشی، با یا بدون ماسک</small></div>
+      <button id="appControlBack" class="icon-button" type="button">بازگشت</button>
+    </header>
+    <p class="connectivity-note">الی می‌تواند برنامه‌ها را باز کند و با فعال‌بودن سرویس دسترس‌پذیری، عناصر قابل‌مشاهده را لمس کند، متن وارد کند و صفحه را پیمایش کند. خواندن پیام‌ها و انجام عملیات حساس فقط در محدوده دسترسی مجاز و با تأیید تو انجام می‌شود.</p>
+    <div class="connectivity-actions">
+      <button id="refreshLaunchableApps" class="primary-button" type="button">به‌روزرسانی فهرست برنامه‌ها</button>
+      <button id="openAndroidAccessibility" class="secondary-button" type="button">تنظیم دسترسی صوتی</button>
+    </div>
+    <div id="launchableAppsList" class="connectivity-help" aria-live="polite">برای دریافت برنامه‌های نصب‌شده، فهرست را به‌روزرسانی کن.</div>
+    <small class="connectivity-help">فرمان‌های صوتی: «الی، مرکز برنامه‌ها رو باز کن»، «برنامه تلگرام رو باز کن»، «روی دکمه جست‌وجو بزن»، «داخل کادر پیام بنویس ...»، «برگرد به صفحه قبل»، «مرکز برنامه‌ها رو ببند».</small>
+  </section>
 
   <section id="connectivityWorkspace" class="connectivity-workspace hidden" aria-label="اتصالات گوشی">
     <header class="connectivity-header">
