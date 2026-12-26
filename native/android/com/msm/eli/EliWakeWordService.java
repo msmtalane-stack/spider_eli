@@ -178,7 +178,11 @@ public class EliWakeWordService extends Service {
             updateNotification("الی بیدار شد · فرمانت را بگو");
             if (persianTtsReady && textToSpeech != null) {
                 acknowledgementSpeaking = true;
-                textToSpeech.speak("جانم؟", TextToSpeech.QUEUE_FLUSH, null, "eli-wake-ack");
+                int speechResult = textToSpeech.speak("جانم؟", TextToSpeech.QUEUE_FLUSH, null, "eli-wake-ack");
+                if (speechResult == TextToSpeech.ERROR) {
+                    acknowledgementSpeaking = false;
+                    scheduleRestart(350);
+                }
             }
         } else {
             sendWake(command, true);
