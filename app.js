@@ -185,11 +185,11 @@
     } catch (error) { $("echoStatus").textContent = "خروجی JSON ناموفق بود: " + error.message; }
   }
   function exportEchoDiagnosticsCsv() {
-    const rows = [["scan_timestamp","session_id","archived_at","angle","orientation_alpha_deg","orientation_beta_deg","orientation_gamma_deg","orientation_absolute","pulse","sample_rate_hz","sample_count","signal_rms","noise_rms","active_rms","peak","snr_db","clip_rate","motion_stable","quality","gate_status","gate_reasons","gate_warnings","angle_usable","delayed_correlation","delay_ms"]];
+    const rows = [["scan_timestamp","session_id","archived_at","angle","orientation_alpha_deg","orientation_beta_deg","orientation_gamma_deg","orientation_absolute","pulse","sample_rate_hz","sample_count","signal_rms","noise_rms","active_rms","peak","snr_db","clip_rate","motion_stable","motion_sensor_available","motion_sample_count","motion_acceleration_source","motion_max_linear_acceleration","motion_max_rotation_rate","motion_stable_duration_ms","motion_reason","quality","gate_status","gate_reasons","gate_warnings","angle_usable","delayed_correlation","delay_ms"]];
     (state.echoScans || []).forEach(scan => (scan.pulseDiagnostics || []).forEach((pulse, index) => {
       const metric = (scan.echoMetrics || [])[index] || {};
       const orientation=scan.orientation||{};
-      const gate=scan.pulseQuality?.pulses?.[index]||{};rows.push([scan.timestamp||"",scan.sessionId||"",scan.archivedAt||"",scan.angle??"",orientation.alpha??"",orientation.beta??"",orientation.gamma??"",orientation.absolute??"",pulse.pulse??index+1,scan.sampleRate||"",pulse.sampleCount??"",pulse.signalRms??"",pulse.noiseRms??"",pulse.activeRms??"",pulse.peak??"",pulse.snrDb??"",pulse.clipRate??"",pulse.motionStable??"",pulse.quality||"",gate.status||"",Array.isArray(gate.reasons)?gate.reasons.join(" | "):"",Array.isArray(gate.warnings)?gate.warnings.join(" | "):"",scan.pulseQuality?.usable??"",metric.delayed??"",metric.delayMs??""]);
+      const gate=scan.pulseQuality?.pulses?.[index]||{};rows.push([scan.timestamp||"",scan.sessionId||"",scan.archivedAt||"",scan.angle??"",orientation.alpha??"",orientation.beta??"",orientation.gamma??"",orientation.absolute??"",pulse.pulse??index+1,scan.sampleRate||"",pulse.sampleCount??"",pulse.signalRms??"",pulse.noiseRms??"",pulse.activeRms??"",pulse.peak??"",pulse.snrDb??"",pulse.clipRate??"",pulse.motionStable??"",pulse.motionReport?.available??"",pulse.motionReport?.samples??"",pulse.motionReport?.accelerationSource||"",pulse.motionReport?.maxLinearAcceleration??"",pulse.motionReport?.maxRotationRate??"",pulse.motionReport?.stableDurationMs??"",pulse.motionReport?.reason||"",pulse.quality||"",gate.status||"",Array.isArray(gate.reasons)?gate.reasons.join(" | "):"",Array.isArray(gate.warnings)?gate.warnings.join(" | "):"",scan.pulseQuality?.usable??"",metric.delayed??"",metric.delayMs??""]);
     }));
     const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
     downloadEchoFile("eli-echo-diagnostics-" + new Date().toISOString().replace(/[:.]/g, "-") + ".csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
@@ -3230,30 +3230,39 @@
   }
   function waitForStablePhone(){
     return new Promise(resolve=>{
-      if(!motionPermissionReady){resolve(false);return;}
+      const started=Date.now(),timeoutMs=1400;
+      const report={available:motionPermissionReady,samples:0,accelerationSource:null,maxLinearAcceleration:null,maxRotationRate:null,stableDurationMs:0,complete:false,reason:""};
+      waitForStablePhone.lastReport=report;
+      if(!motionPermissionReady){report.reason="مجوز یا حسگر حرکت در دسترس نیست";resolve(null);return;}
       let stableSince=0,finished=false;
-      const started=Date.now(),timeoutMs=1200;
       const finish=stable=>{
         if(finished)return;finished=true;
+        report.complete=true;
+        report.stableDurationMs=stableSince?Math.max(0,Date.now()-stableSince):0;
+        if(stable===true)report.reason="گوشی در بازه بررسی ثابت بود";
+        else if(stable===false)report.reason=report.samples?"حرکت گوشی در بازه بررسی تشخیص داده شد":"داده شتاب‌سنج دریافت نشد";
+        else report.reason="داده کافی از حسگر حرکت دریافت نشد";
         if(motionListener)window.removeEventListener("devicemotion",motionListener);
         motionListener=null;resolve(stable);
       };
       motionListener=event=>{
-        const acc=event.acceleration;
-        const grav=event.accelerationIncludingGravity;
-        const rot=event.rotationRate||{};
-        const magnitude=acc&&[acc.x,acc.y,acc.z].every(Number.isFinite)
-          ?Math.hypot(acc.x,acc.y,acc.z)
-          :grav&&[grav.x,grav.y,grav.z].every(Number.isFinite)
-            ?Math.abs(Math.hypot(grav.x,grav.y,grav.z)-9.81):0;
-        const rotation=Math.max(Math.abs(rot.alpha||0),Math.abs(rot.beta||0),Math.abs(rot.gamma||0));
-        const still=magnitude<0.22&&rotation<3.5;
+        report.samples++;
+        const acc=event.acceleration,grav=event.accelerationIncludingGravity;
+        let magnitude=null,source=null;
+        if(acc&&[acc.x,acc.y,acc.z].every(v=>Number.isFinite(v))){magnitude=Math.hypot(acc.x,acc.y,acc.z);source="linear";}
+        else if(grav&&[grav.x,grav.y,grav.z].every(v=>Number.isFinite(v))){magnitude=Math.abs(Math.hypot(grav.x,grav.y,grav.z)-9.81);source="gravity-adjusted";}
+        if(magnitude!==null){report.accelerationSource=source;report.maxLinearAcceleration=Math.max(report.maxLinearAcceleration??0,magnitude);}
+        const rot=event.rotationRate||{},rates=[rot.alpha,rot.beta,rot.gamma].filter(v=>Number.isFinite(v)).map(Math.abs);
+        const rotation=rates.length?Math.max(...rates):null;
+        if(rotation!==null)report.maxRotationRate=Math.max(report.maxRotationRate??0,rotation);
+        if(magnitude===null){stableSince=0;return;}
+        const still=magnitude<0.22&&(rotation===null||rotation<3.5);
         if(still){if(!stableSince)stableSince=Date.now();if(Date.now()-stableSince>=300)finish(true);}
         else stableSince=0;
         if(Date.now()-started>timeoutMs)finish(false);
       };
       window.addEventListener("devicemotion",motionListener,{passive:true});
-      setTimeout(()=>finish(false),timeoutMs+100);
+      setTimeout(()=>finish(report.samples===0||report.maxLinearAcceleration===null?null:false),timeoutMs+100);
     });
   }
   async function captureEchoOrientation(){
@@ -3320,7 +3329,7 @@
     try{
       for(let n=0;n<5;n++){
         $("echoStatus").textContent="کالیبراسیون شکل موج · آماده‌سازی پالس "+(n+1)+" از ۵";
-        const stable=await waitForStablePhone();motionFlags.push(stable);
+        const stable=await waitForStablePhone();const motionReport={...(waitForStablePhone.lastReport||{}),stable};motionFlags.push(stable);
         $("echoStatus").textContent="ثبت موج خام و پاسخ همبسته · پالس "+(n+1)+" از ۵";
         chunks=[];recording=true;
         if(echoContext.state!=="running")await echoContext.resume();
@@ -3360,8 +3369,8 @@
           trace.push(hi>lo?Math.sqrt(sum/(hi-lo)):0);
         }
         const pulseClipRate=pulseTotalSamples?pulseClippedSamples/pulseTotalSamples:0;
-        const quality=pulseClipRate>=.01?"اشباع میکروفون":signalRms<=1e-5?"سیگنال نزدیک کف نویز":snrDb<6?"تفکیک ضعیف از نویز":!stable?"گوشی هنگام پالس ثابت نبود":"دریافت قابل‌قبول؛ فقط کیفیت ضبط";
-        pulseDiagnostics.push({pulse:n+1,signalRms,noiseRms,activeRms,peak,snrDb,clipRate:pulseClipRate,motionStable:stable,quality,sampleCount:raw.length});
+        const quality=pulseClipRate>=.01?"اشباع میکروفون":signalRms<=1e-5?"سیگنال نزدیک کف نویز":snrDb<6?"تفکیک ضعیف از نویز":stable===false?"گوشی هنگام پالس حرکت داشت":stable===null?"حسگر حرکت در دسترس نبود":"دریافت قابل‌قبول؛ فقط کیفیت ضبط";
+        pulseDiagnostics.push({pulse:n+1,signalRms,noiseRms,activeRms,peak,snrDb,clipRate:pulseClipRate,motionStable:stable,motionReport,quality,sampleCount:raw.length});
         traces.push(trace);await new Promise(resolve=>setTimeout(resolve,180));
       }
     }finally{recording=false;try{source.disconnect();processor.disconnect();mute.disconnect();}catch(_){}}
