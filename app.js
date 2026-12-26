@@ -46,6 +46,8 @@
   let nativeWakeListener = null;
   let nativeWakeHandling = false;
   let nativeOneShotActive = false;
+  let nativeConversationActive = false;
+  let nativeWakeLastEventId = 0;
   let speechActive = false;
   let speechToken = 0;
   let currentSpeechText = "";
@@ -1203,6 +1205,9 @@
   }
   async function handleNativeWake(event) {
     if (nativeWakeHandling || !event) return;
+    const eventId = Number(event.id || 0);
+    if (eventId && eventId <= nativeWakeLastEventId) return;
+    if (eventId) nativeWakeLastEventId = eventId;
     nativeWakeHandling = true;
     try {
       const command = String(event.text || "").trim();
@@ -1215,15 +1220,26 @@
       if (/^(ساکت شو|صدا را قطع کن|صداتو قطع کن)$/.test(normalized)) {
         stopSpeaking();
         setMessage("صدای الی متوقف شد.");
-        return;
-      }
-      if (/^(شنود را خاموش کن|گوش دادن را خاموش کن|دیگر گوش نده)$/.test(normalized)) {
+      } else if (/^(شنود را خاموش کن|گوش دادن را خاموش کن|دیگر گوش نده)$/.test(normalized)) {
         await stopNativeHandsFree();
         setMessage("شنود پس‌زمینه خاموش شد.");
         return;
+      } else {
+        stopSpeaking();
+        await ask(command);
       }
-      stopSpeaking();
-      await ask(command);
+      // In an active voice session, pause recognition while ELI thinks and speaks.
+      // Resume only after playback finishes, preventing microphone/TTS feedback loops.
+      if (nativeConversationActive) {
+        const deadline = Date.now() + 90000;
+        while (speechActive && Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 120));
+        }
+        if (nativeConversationActive) {
+          try { await nativeWakePlugin()?.resumeConversation(); }
+          catch (error) { status("ادامه شنیدن ناموفق بود: " + (error.message || "خطای میکروفون")); }
+        }
+      }
     } finally {
       nativeWakeHandling = false;
       if (nativeOneShotActive) {
@@ -1262,10 +1278,33 @@
       return false;
     }
   }
+  async function startNativeConversation() {
+    const plugin = nativeWakePlugin();
+    if (!plugin) return false;
+    try {
+      await bindNativeWake(plugin);
+      await plugin.startConversation();
+      nativeWakeActive = true;
+      nativeConversationActive = true;
+      nativeOneShotActive = false;
+      listeningWanted = true;
+      updateMic();
+      status("مکالمه صوتی پیوسته فعال است؛ صحبت کن، الی گوش می‌دهد.");
+      return true;
+    } catch (error) {
+      nativeConversationActive = false;
+      nativeWakeActive = false;
+      listeningWanted = false;
+      updateMic();
+      status("شروع مکالمه صوتی ناموفق بود: " + (error.message || "مجوز میکروفون را بررسی کن"));
+      return false;
+    }
+  }
   async function stopNativeHandsFree() {
     const plugin = nativeWakePlugin();
     try { if (plugin) await plugin.stop(); } catch (_) {}
     nativeWakeActive = false;
+    nativeConversationActive = false;
     listeningWanted = false;
     state.handsFreeEnabled = false;
     save();
@@ -1280,9 +1319,10 @@
       await bindNativeWake(plugin);
       const result = await plugin.getStatus();
       nativeWakeActive = Boolean(result?.active);
+      nativeConversationActive = Boolean(result?.conversationMode);
       if (nativeWakeActive) {
         listeningWanted = true;
-        state.handsFreeEnabled = true;
+        state.handsFreeEnabled = !nativeConversationActive;
       } else if (state.handsFreeEnabled) {
         // Resume the explicitly enabled wake-word service when ELI is opened.
         await startNativeHandsFree();
@@ -1353,36 +1393,29 @@
     $("voiceButton").textContent = listeningWanted ? "■" : "🎙";
   }
   async function listenToggle() {
-    const plugin = nativeWakePlugin();
-    if (listeningWanted) {
-      if (nativeWakeActive) await stopNativeHandsFree();
-      else {
-        if (nativeOneShotActive) { try { await plugin?.stop(); } catch (_) {} }
-        nativeOneShotActive = false;
-        state.handsFreeEnabled = false; save();
-        stopListening();
-        status("گوش‌دادن متوقف شد");
-      }
+    if (nativeConversationActive) {
+      await stopNativeHandsFree();
+      status("مکالمه صوتی متوقف شد");
       return;
     }
-    // A tap on the microphone is a single direct dictation turn, not wake-word mode.
-    state.handsFreeEnabled = false; save();
+    // One tap opens a persistent conversation session; no repeated mic taps or wake word.
+    if (nativeWakePlugin()) {
+      state.handsFreeEnabled = false;
+      save();
+      await startNativeConversation();
+      return;
+    }
+    if (listeningWanted) {
+      stopListening();
+      status("مکالمه صوتی متوقف شد");
+      return;
+    }
+    state.handsFreeEnabled = false;
+    save();
     listeningWanted = true;
     updateMic();
-    if (plugin) {
-      try {
-        await bindNativeWake(plugin);
-        await plugin.listenOnce();
-        nativeOneShotActive = true;
-        status("الی گوش می‌دهد؛ جمله‌ات را بگو");
-      } catch (error) {
-        nativeOneShotActive = false; listeningWanted = false; updateMic();
-        say("شروع دریافت صدا ناموفق بود: " + (error?.message || "مجوز میکروفون یا سرویس گفتار را بررسی کن."), false);
-      }
-    } else {
-      startRecognition();
-      status("الی گوش می‌دهد؛ جمله‌ات را بگو");
-    }
+    startRecognition();
+    status("مکالمه صوتی پیوسته فعال است؛ صحبت کن.");
   }
   let eliMap = null, eliMapUserMarker = null, eliMapAccuracyCircle = null, eliMapHeadingMarker = null, eliMapRouteLayers = [], eliMapPosition = null, eliMapWatchId = null, leafletPromise = null;
   function loadLeaflet() {
