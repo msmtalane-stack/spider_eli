@@ -451,6 +451,21 @@ public class EliConnectivityPlugin extends Plugin {
         }
     }
 
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.fromParts("package", getContext().getPackageName(), null));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            JSObject result = new JSObject();
+            result.put("opened", true);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("بازکردن تنظیمات مجوزهای ELI ممکن نشد.", error);
+        }
+    }
+
     @Override
     protected void handleOnDestroy() {
         stopBluetoothDiscovery();
