@@ -149,7 +149,25 @@ function bindLayerControls(){
  root.querySelectorAll(".rock-layer-control").forEach(row=>{const index=Number(row.dataset.layer),visible=row.querySelector("[data-layer-visible]"),y=row.querySelector("[data-layer-y]"),rot=row.querySelector("[data-layer-rot]");const update=()=>{layerState[index]={visible:!!visible.checked,y:Number(y.value)/100,rot:Number(rot.value)*Math.PI/180};render(vals,stability,yaw,pitch,zoom,angleValues);};[visible,y,rot].forEach(control=>control.addEventListener("input",update));});
  const reset=document.getElementById("rockLayersReset");if(reset)reset.addEventListener("click",()=>{layerState=layerDefaults.map(v=>({...v}));root.querySelectorAll(".rock-layer-control").forEach((row,index)=>{row.querySelector("[data-layer-visible]").checked=true;row.querySelector("[data-layer-y]").value=String([72,27,-20,-63][index]);row.querySelector("[data-layer-rot]").value="0";});render(vals,stability,yaw,pitch,zoom,angleValues);});
 }
-window.ELIRock3D={render,setPhoto,setMode(mode){if(["transparent","cutaway","exploded"].includes(mode)){viewMode=mode;render(vals,stability,yaw,pitch,zoom,angleValues);}}};
+function syncInteriorRow(key){
+ const row=document.querySelector('#rockInteriorControls [data-interior="'+key+'"]');if(!row)return;
+ const item=interiorState[key];const visible=row.querySelector("[data-visible]");if(visible)visible.checked=item.visible;
+ row.querySelectorAll("[data-axis]").forEach(input=>{const axis=input.dataset.axis;const value=item[axis];input.value=axis==="scale"?String(Math.round(value*100)):axis==="rx"||axis==="ry"||axis==="rz"?String(Math.round(value*180/Math.PI)):String(Math.round(value*100));});
+}
+function syncLayerRow(index){
+ const row=document.querySelector('#rockLayerControls .rock-layer-control[data-layer="'+index+'"]');if(!row)return;
+ const item=layerState[index];const visible=row.querySelector("[data-layer-visible]"),y=row.querySelector("[data-layer-y]"),rot=row.querySelector("[data-layer-rot]");
+ if(visible)visible.checked=item.visible;if(y)y.value=String(Math.round(item.y*100));if(rot)rot.value=String(Math.round(item.rot*180/Math.PI));
+}
+window.ELIRock3D={
+ render,setPhoto,
+ setMode(mode){if(["transparent","cutaway","exploded"].includes(mode)){viewMode=mode;render(vals,stability,yaw,pitch,zoom,angleValues);}},
+ setLayer(index,patch){if(index<0||index>=layerState.length)return false;layerState[index]={...layerState[index],...patch};syncLayerRow(index);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
+ setInterior(key,patch){if(!interiorState[key])return false;interiorState[key]={...interiorState[key],...patch};syncInteriorRow(key);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
+ rotateInterior(key,axis,delta){if(!interiorState[key]||!["rx","ry","rz"].includes(axis))return false;interiorState[key][axis]+=delta;syncInteriorRow(key);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
+ resetLayers(){layerState=layerDefaults.map(v=>({...v}));layerState.forEach((_,i)=>syncLayerRow(i));render(vals,stability,yaw,pitch,zoom,angleValues);},
+ resetInterior(){interiorState=JSON.parse(JSON.stringify(interiorDefaults));Object.keys(interiorState).forEach(syncInteriorRow);render(vals,stability,yaw,pitch,zoom,angleValues);}
+};
 ["rockViewTransparent","rockViewCutaway","rockViewExploded"].forEach((id,index)=>{const button=document.getElementById(id);if(button)button.addEventListener("click",()=>window.ELIRock3D.setMode(["transparent","cutaway","exploded"][index]));});
 const imageInput=document.getElementById("rockImageInput");if(imageInput)imageInput.addEventListener("change",()=>{const file=imageInput.files&&imageInput.files[0];if(!file)return;if(!/^image\//.test(file.type)){alert("لطفاً یک فایل تصویری انتخاب کن.");return;}const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result));reader.onerror=()=>{const f=document.getElementById("rock3dFallback");if(f){f.hidden=false;f.textContent="خواندن فایل عکس ناموفق بود.";} };reader.readAsDataURL(file);});window.addEventListener("resize",()=>render(vals,stability,yaw,pitch,zoom));bindLayerControls();bindInteriorControls();render(vals,0,0,-.18,1);
 })();
