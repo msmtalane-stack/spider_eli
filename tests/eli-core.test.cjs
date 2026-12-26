@@ -161,6 +161,41 @@ test("visual target tracking stops safely after repeated lost or unavailable fra
   assert.match(app, /function stopTracking\(\)[\s\S]{0,180}trackingMissCount=0/);
 });
 
+
+test("camera safety observations remain drafts until explicit approval and map them as relative notes", () => {
+  const { window } = load("eli-environment-map.js");
+  const map = window.ELIEnvironmentMap;
+  assert.equal(map.list().length, 0);
+  const point = map.add("پله شکسته در تصویر", {
+    direction: "center", kind: "hazard", confidence: "medium", source: "camera_review"
+  });
+  assert.equal(point.source, "camera_review");
+  assert.equal(point.direction, "center");
+  assert.equal(point.kind, "hazard");
+  assert.equal(map.summary().obstacles, 1);
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /ثبت یافته‌های دوربین در نقشه/);
+  assert.match(app, /pendingAction=\{label:"ثبت "\+draft\.length/);
+  assert.match(app, /برای ذخیره در مرکز نقشه بگو «تأیید»/);
+  assert.match(app, /هیچ جهت جغرافیایی حدس نزن/);
+  assert.match(app, /هیچ نقطه‌ای در نقشه ذخیره نشد/);
+});
+
+test("guardian incident status is persisted and summarized by lifecycle state", () => {
+  const { window } = load("eli-guardian.js");
+  const guardian = window.ELIGuardian;
+  const report = guardian.analyze("بوی گاز در ساختمان احساس می‌شود");
+  assert.equal(report.status, "open");
+  assert.equal(guardian.summary().open, 1);
+  guardian.updateStatus(report.id, "in_review");
+  assert.equal(guardian.list()[0].status, "in_review");
+  assert.equal(guardian.summary().inReview, 1);
+  guardian.updateLatestStatus("resolved");
+  assert.equal(guardian.list()[0].status, "resolved");
+  assert.equal(guardian.summary().resolved, 1);
+  assert.throws(() => guardian.updateStatus(report.id, "closed"), /معتبر/);
+});
+
 test("GPS navigation validates fixes, freshness, bearing, distance and direction", () => {
   const { window } = load("eli-gps-navigation.js");
   const gps = window.ELIGPSNavigation;
