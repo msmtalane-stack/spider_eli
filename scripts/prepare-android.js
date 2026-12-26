@@ -42,10 +42,10 @@ fs.mkdirSync(valuesDir, { recursive: true });
 const stringsPath = path.join(valuesDir, 'strings.xml');
 let stringsXml = fs.existsSync(stringsPath)
   ? fs.readFileSync(stringsPath, 'utf8')
-  : '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n</resources>\\n';
+  : '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n';
 if (!stringsXml.includes('name="eli_accessibility_description"')) {
   stringsXml = stringsXml.replace('</resources>',
-    '    <string name="eli_accessibility_description">ELI uses accessibility only when you enable it, to follow your spoken commands and interact with visible controls on your device.</string>\\n</resources>');
+    '    <string name="eli_accessibility_description">ELI uses accessibility only when you enable it, to follow your spoken commands and interact with visible controls on your device.</string>\n</resources>');
 }
 fs.writeFileSync(stringsPath, stringsXml);
 
