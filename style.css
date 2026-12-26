@@ -869,7 +869,7 @@ body::before{
 
 /* Settings panel: full-height mobile scrolling */
 .settings-panel{
-  display:block !important;
+  display:block;
   overflow-x:hidden;
   overflow-y:auto;
   -webkit-overflow-scrolling:touch;
