@@ -638,7 +638,7 @@
     return new Promise((resolve, reject) => {
       if (!stream || !$("cameraVideo").videoWidth) return reject(new Error("دوربین آماده نیست."));
       const video = $("cameraVideo");
-      const maxWidth = 640;
+      const maxWidth = 1280;
       const scale = Math.min(1, maxWidth / video.videoWidth);
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
@@ -653,7 +653,7 @@
           for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
           resolve({ mimeType: blob.type || "image/jpeg", data: btoa(binary) });
         } catch (error) { reject(error); }
-      }, "image/jpeg", 0.58);
+      }, "image/jpeg", 0.82);
     });
   }
   async function postVision(message, history = getConversationContext()) {
