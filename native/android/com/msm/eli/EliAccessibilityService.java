@@ -5,6 +5,8 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.os.Bundle;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 public class EliAccessibilityService extends AccessibilityService {
     private static EliAccessibilityService instance;
@@ -47,32 +49,44 @@ public class EliAccessibilityService extends AccessibilityService {
     public boolean scroll(boolean down) {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return false;
-        return root.performAction(down ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+        return scrollNode(root, down, 0);
+    }
+
+    private boolean scrollNode(AccessibilityNodeInfo node, boolean down, int depth) {
+        if (node == null || depth > 40) return false;
+        if (node.isScrollable() && node.isEnabled()) {
+            if (node.performAction(down ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) return true;
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            if (scrollNode(node.getChild(i), down, depth + 1)) return true;
+        }
+        return false;
     }
 
     public String readVisibleText() {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return "";
         StringBuilder text = new StringBuilder();
-        appendVisibleText(root, text, 0);
+        Set<String> seen = new HashSet<>();
+        appendVisibleText(root, text, seen, 0);
         String value = text.toString().trim();
         return value.length() > 4000 ? value.substring(0, 4000) : value;
     }
 
-    private void appendVisibleText(AccessibilityNodeInfo node, StringBuilder out, int depth) {
+    private void appendVisibleText(AccessibilityNodeInfo node, StringBuilder out, Set<String> seen, int depth) {
         if (node == null || depth > 40 || out.length() >= 4000) return;
         if (node.isPassword()) return;
         CharSequence label = node.getText();
         if (label == null || label.length() == 0) label = node.getContentDescription();
         if (label != null && label.length() > 0) {
             String value = label.toString().trim();
-            if (!value.isEmpty() && !out.toString().contains(value)) {
+            if (!value.isEmpty() && seen.add(value)) {
                 if (out.length() > 0) out.append("\\n");
                 out.append(value);
             }
         }
         for (int i = 0; i < node.getChildCount() && out.length() < 4000; i++) {
-            appendVisibleText(node.getChild(i), out, depth + 1);
+            appendVisibleText(node.getChild(i), out, seen, depth + 1);
         }
     }
 }
