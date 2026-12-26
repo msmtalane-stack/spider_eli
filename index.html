@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="stylesheet" href="./style.css?v=20261227-echo-external-mic-v1">
+  <link rel="stylesheet" href="./style.css?v=20261227-echo-mic-test-v3">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -90,6 +90,8 @@
         <select id="echoMicSelect" aria-label="انتخاب میکروفون پژواک"><option value="">ورودی پیش‌فرض گوشی</option></select>
         <button id="echoMicRefresh" type="button" class="secondary-button">شناسایی ورودی‌ها</button>
       </div>
+      <div class="echo-mic-controls"><button id="echoMicTest" type="button" class="secondary-button">آزمایش میکروفون</button></div>
+      <div id="echoMicMeter" class="echo-mic-meter" hidden><div id="echoMicMeterFill" class="echo-mic-meter-fill"></div></div>
       <small id="echoMicStatus" aria-live="polite">در حال استفاده از ورودی پیش‌فرض گوشی. برای شناسایی میکروفون هندزفری، آن را وصل کن و دکمه شناسایی را بزن.</small>
       <small>نکته سازگاری: فیش باید میکروفون‌دار و استاندارد CTIA/TRRS باشد؛ تبدیل‌های ناسازگار یا هندزفری صرفاً خروجی صدا به‌عنوان میکروفون ظاهر نمی‌شوند. انتخاب ورودی از طریق مرورگر و مجوز سیستم انجام می‌شود.</small>
     </section>
@@ -433,6 +435,6 @@
   <script src="./eli-mission-orchestrator.js?v=20261226-mission-v1"></script>
   <script src="./eli-mission-planner.js?v=20261226-planner-v1"></script>
   <script src="./eli-echo-calibration.js?v=20261226-pairwise-null-safe-v2"></script>
-  <script src="./app.js?v=20261227-echo-mic-routing-v2" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261227-echo-mic-test-v3" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
