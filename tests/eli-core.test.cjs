@@ -116,6 +116,12 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   assert.match(service, /resetRecognizer\(\)/);
   assert.match(service, /ACTION_PAUSE_FOR_REPLY/);
   assert.match(service, /ACTION_RESUME_AFTER_REPLY/);
+  assert.match(service, /followUpMode = true/);
+  assert.match(service, /followUpDeadline = System/);
+  assert.match(service, /ادامه گفتگوی صوتی/);
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /plugin/);
+  assert.match(app, /ساکت شو/);
   assert.match(service, /wakeLock\.release\(\)/);
   assert.match(plugin, /public void listenOnce\(PluginCall call\)/);
   assert.match(plugin, /public void setConversationContext\(PluginCall call\)/);
