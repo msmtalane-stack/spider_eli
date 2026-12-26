@@ -104,6 +104,27 @@ test("echo calibration rejects weak captures and accepts three usable pulses", (
   });
   assert.equal(summary?.count, 5);
 });
+test("Android voice session supports Persian wake, one-shot input, reply handoff and recovery", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
+  const prepare = fs.readFileSync("scripts/prepare-android.js", "utf8");
+  const manifestPatch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
+  assert.match(service, /RecognizerIntent\.EXTRA_LANGUAGE, "fa-IR"/);
+  assert.match(service, /SpeechRecognizer\.createOnDeviceSpeechRecognizer/);
+  assert.match(service, /scheduleRestart\(retryDelay\)/);
+  assert.match(service, /consecutiveRecognitionErrors >= 3/);
+  assert.match(service, /resetRecognizer\(\)/);
+  assert.match(service, /ACTION_PAUSE_FOR_REPLY/);
+  assert.match(service, /ACTION_RESUME_AFTER_REPLY/);
+  assert.match(service, /wakeLock\.release\(\)/);
+  assert.match(plugin, /public void listenOnce\(PluginCall call\)/);
+  assert.match(plugin, /public void setConversationContext\(PluginCall call\)/);
+  assert.match(plugin, /public void pauseForReply\(PluginCall call\)/);
+  assert.match(plugin, /public void resumeAfterReply\(PluginCall call\)/);
+  assert.match(prepare, /'EliWakeWordService\.java'/);
+  assert.match(manifestPatch, /android\.permission\.FOREGROUND_SERVICE_MICROPHONE/);
+  assert.match(manifestPatch, /android\.permission\.WAKE_LOCK/);
+});
 test("Android manifest patch declares modern and legacy Bluetooth permissions", () => {
   const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
   assert.match(patch, /android\.permission\.BLUETOOTH_CONNECT/);
