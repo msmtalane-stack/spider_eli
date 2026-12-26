@@ -3,7 +3,10 @@
   const digitMap = "۰۱۲۳۴۵۶۷۸۹";
   const arabicDigitMap = "٠١٢٣٤٥٦٧٨٩";
   function normalize(value) {
-    let text = String(value == null ? "" : value)
+    const original = String(value == null ? "" : value).normalize("NFC");
+    // Preserve case-sensitive operation names used by explicit mission syntax.
+    const technicalTokens = Array.from(original.matchAll(/(?:camera\\.live|location\\.gps|echo\\.acoustic|connectivity\\.wifi|connectivity\\.bluetooth)\\.[A-Za-z][A-Za-z0-9]*/g), match => match[0]);
+    let text = original
       .normalize("NFC")
       .toLocaleLowerCase("fa")
       .replace(/[يى]/g, "ی")
@@ -29,6 +32,9 @@
       .replace(/ایلی(?=\s|$|،)/g, "الی")
       .replace(/\s+/g, " ")
       .trim();
+    let tokenIndex = 0;
+    text = text.replace(/(?:camera\\.live|location\\.gps|echo\\.acoustic|connectivity\\.wifi|connectivity\\.bluetooth)\\.[a-z][a-z0-9]*/g,
+      token => technicalTokens[tokenIndex++] || token);
     return text;
   }
   root.ELICommandNormalizer = Object.freeze({ normalize });
