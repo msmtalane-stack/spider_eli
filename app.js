@@ -3685,8 +3685,9 @@
     }
     const values=[],rawLevels=[],noiseLevels=[],peakLevels=[],traces=[],motionFlags=[],echoMetrics=[],pulseDiagnostics=[],rawWaveforms=[];let clippedSamples=0,totalSamples=0;
     try{
-      for(let n=0;n<5;n++){
-        $("echoStatus").textContent="کالیبراسیون شکل موج · آماده‌سازی پالس "+(n+1)+" از ۵";
+      const pulseCount=Math.max(3,Math.min(10,Number(state.echoPulseCount)||5));
+    for(let n=0;n<pulseCount;n++){
+        $("echoStatus").textContent="کالیبراسیون شکل موج · آماده‌سازی پالس "+(n+1)+" از "+pulseCount;
         const stable=await waitForStablePhone();const motionReport={...(waitForStablePhone.lastReport||{}),stable};motionFlags.push(stable);
         $("echoStatus").textContent="ثبت موج خام و پاسخ همبسته · پالس "+(n+1)+" از ۵";
         chunks=[];recording=true;
@@ -4150,14 +4151,14 @@
     const evaluatedQuality=window.ELIEEchoCalibration?.evaluatePulses(capture.pulseDiagnostics);
     const sourceQuality=evaluatedQuality&&typeof evaluatedQuality==="object"?evaluatedQuality:null;
     const validIndices=Array.isArray(sourceQuality?.acceptedIndices)
-      ?[...new Set(sourceQuality.acceptedIndices.filter(index=>Number.isInteger(index)&&index>=0&&index<5))].sort((a,b)=>a-b)
+      ?[...new Set(sourceQuality.acceptedIndices.filter(index=>Number.isInteger(index)&&index>=0&&index<(capture.pulseDiagnostics||[]).length))].sort((a,b)=>a-b)
       :[];
     const pulseQuality={
       ...(sourceQuality||{}),
       pulses:Array.isArray(sourceQuality?.pulses)?sourceQuality.pulses:[],
       acceptedIndices:validIndices,
       acceptedCount:validIndices.length,
-      rejectedCount:Math.max(0,5-validIndices.length),
+      rejectedCount:Math.max(0,(capture.pulseDiagnostics||[]).length-validIndices.length),
       usable:sourceQuality?.usable===true&&validIndices.length>=3,
       summary:sourceQuality?.summary||(sourceQuality
         ?"خروجی ارزیابی کیفیت ناقص است؛ برای جلوگیری از نتیجه گمراه‌کننده، این ثبت قابل تحلیل نیست."
@@ -4203,13 +4204,13 @@
       bands.push(bandNames[k]+": "+(vals.reduce((s,v)=>s+v,0)/Math.max(1,vals.length)).toFixed(0)+"٪ نسبی");
     }
     const clipRate=Number(capture.clipRate)||0;
-    $("eaMulti").textContent=traces.length+" از ۵ پالس · میانگین همبستگی بازگشت تأخیری "+(mean===null?"نامشخص":mean.toFixed(5));
+    $("eaMulti").textContent=traces.length+" از "+(capture.pulseDiagnostics||[]).length+" پالس · میانگین همبستگی بازگشت تأخیری "+(mean===null?"نامشخص":mean.toFixed(5));
     $("eaChange").textContent=rawCv===null
       ?"ثبات سطح خام نامشخص · سیگنال نزدیک کف نویز است"
-      :"پراکندگی سطح خام پنج پالس "+(rawCv*100).toFixed(1)+"٪";
+      : "پراکندگی سطح خام "+(capture.pulseDiagnostics||[]).length+" پالس "+(rawCv*100).toFixed(1)+"٪";
     $("eaAnomaly").textContent="مکان ناهنجاری قابل تعیین نیست؛ این نمودار فقط زمان را نشان می‌دهد.";
     $("eaBands").textContent=bands.join(" | ");
-    $("eaConfidence").textContent=stability===null?"ثبات قابل محاسبه نیست · سیگنال ضعیف یا نزدیک کف نویز":"ثبات نسبی سطح خام پنج پالس "+stability+"٪";
+    $("eaConfidence").textContent=stability===null?"ثبات قابل محاسبه نیست · سیگنال ضعیف یا نزدیک کف نویز":"ثبات نسبی سطح خام "+(capture.pulseDiagnostics||[]).length+" پالس "+stability+"٪";
     const sampleRate=Number(capture.sampleRate)||0;
     const audioSettings=capture.audioSettings||{};
     const metrics=keep.map(i=>(capture.echoMetrics||[])[i]).filter(Boolean);
@@ -4291,7 +4292,7 @@
       const unavailableCount=capture.motionFlags.filter(value=>value===null||value===undefined).length;
       $("echoMeterFill").style.width=(result.stability===null?0:result.stability)+"%";
       const resolvedCount=(capture.echoMetrics||[]).filter(item=>item&&item.resolved).length;
-      $("echoReadout").textContent="ثبت کامل شد: "+(result.pulseQuality?.acceptedCount||0)+" پالس معتبر از ۵ · شدت خام RMS میانگین "+(result.rawMean===null?"محاسبه نشد":result.rawMean.toFixed(6))+" · حرکت: "+movingCount+" پالس · ثبات تأییدشده: "+stableCount+" · حسگر ناموجود/نامشخص: "+unavailableCount+" · "+resolvedCount+" بازگشت تأخیریِ کاندیدا. "+(rawDataSaved?"شکل موج خام هر ۵ پالس در حافظه جداگانه ذخیره شد؛":"هشدار: ذخیره شکل موج خام انجام نشد؛")+" ثبات سطح فقط از شدت خام محاسبه می‌شود؛ همبستگی تأخیری شاخصی جداست. هیچ عمق یا جسم داخلی از این اعداد نتیجه نمی‌شود.";
+      $("echoReadout").textContent="ثبت کامل شد: "+(result.pulseQuality?.acceptedCount||0)+" پالس معتبر از "+capture.pulseDiagnostics.length · شدت خام RMS میانگین "+(result.rawMean===null?"محاسبه نشد":result.rawMean.toFixed(6))+" · حرکت: "+movingCount+" پالس · ثبات تأییدشده: "+stableCount+" · حسگر ناموجود/نامشخص: "+unavailableCount+" · "+resolvedCount+" بازگشت تأخیریِ کاندیدا. "+(rawDataSaved?"شکل موج خام هر "+capture.rawWaveforms.length+" پالس در حافظه جداگانه ذخیره شد؛":"هشدار: ذخیره شکل موج خام انجام نشد؛")+" ثبات سطح فقط از شدت خام محاسبه می‌شود؛ همبستگی تأخیری شاخصی جداست. هیچ عمق یا جسم داخلی از این اعداد نتیجه نمی‌شود.";
       multiAngleResults[multiAngleIndex]=result.usable?result.rawMean:null;
       multiAngleDelayedResults[multiAngleIndex]=result.usable?result.mean:null;
       const savedScan=state.echoScans[state.echoScans.length-1];
