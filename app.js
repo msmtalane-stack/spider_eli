@@ -878,7 +878,7 @@
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:آواتار|چهره الی|نمایش الی)$/i, id: "openAvatar", label: "آواتار الی" }
     ];
     if (/^(?:الی )?(?:راهنما|چه کارهایی بلدی|فرمان ها|فرمان های صوتی)$/i.test(q)) {
-      say("فرمان‌های مستقیم: تنظیمات، اتصالات، وای‌فای، بلوتوث، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، بازگشت، صفحه اصلی، وضعیت اتصال، شروع گفتگوی جدید، جستجو در گوگل، روشن یا خاموش‌کردن دوربین، شروع یا توقف تحلیل زنده. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
+      say("فرمان‌های مستقیم: تنظیمات، اتصالات، وای‌فای، بلوتوث، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، نقشه، گفتن موقعیت فعلی، شروع یا توقف ردیابی موقعیت، روشن یا خاموش‌کردن دوربین، شروع یا توقف تحلیل زنده و بازگشت. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
       return true;
     }
     if (/^(?:الی )?(?:وای ?فای|وایرلس)(?: رو)? (?:باز کن|وصل کن|شبکه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به وای ?فای وصل شو$/i.test(q)) { openNativeConnectivity("wifi"); return true; }
@@ -2855,7 +2855,7 @@
   }
   $("echoBaseline")?.addEventListener("click",echoStage);
   $("echoTarget")?.addEventListener("click",()=>{ $("echoStatus").textContent="این مرحله حذف شده است؛ برای هر جهت فقط یک ثبت پنج‌پالسی لازم است.";});
-  window.addEventListener("pagehide",()=>{stopEchoCamera();if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
+  window.addEventListener("pagehide",()=>{stopEliGpsTracking();stopEchoCamera();if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
 
   if(state.echoScans.length){
     const latest=state.echoScans[state.echoScans.length-1];
