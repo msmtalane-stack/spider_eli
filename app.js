@@ -907,6 +907,30 @@
       runNetworkGuardian(true);
       return true;
     }
+    if (/^(?:الی )?(?:درخواست های آفلاین رو ادامه بده|درخواست های ذخیره شده رو ادامه بده|کارهای آفلاین رو پیگیری کن)$/i.test(q)) {
+      if (!navigator.onLine || !state.offlineQueue.length) {
+        say(state.offlineQueue.length ? "هنوز اینترنت برقرار نیست؛ درخواست‌ها محفوظ می‌مانند." : "درخواست معوقی برای پیگیری وجود ندارد.");
+        return true;
+      }
+      const pending = state.offlineQueue.slice();
+      state.offlineQueue = [];
+      save();
+      say(pending.length + " درخواست ذخیره‌شده را به‌ترتیب پیگیری می‌کنم.");
+      (async () => {
+        for (const item of pending) {
+          if (!navigator.onLine) {
+            state.offlineQueue.push(...pending.slice(pending.indexOf(item)));
+            state.offlineQueue = state.offlineQueue.slice(-30);
+            save();
+            say("اتصال دوباره قطع شد؛ درخواست‌های باقی‌مانده محفوظ ماندند.", false);
+            break;
+          }
+          await ask(item.question, "main");
+          if (sending) break;
+        }
+      })();
+      return true;
+    }
     if (/^(?:الی )?(?:گزارش آفلاین|چه چیزهایی آفلاین کار می کنه|حالت آفلاین رو توضیح بده)$/i.test(q)) {
       const queued = Array.isArray(state.offlineQueue) ? state.offlineQueue.length : 0;
       say("حالت آفلاین فعال است. فرمان‌های محلی و حافظه ذخیره‌شده قابل استفاده‌اند؛ پاسخ هوش ابری و اطلاعات زنده تا برگشت اینترنت در دسترس نیستند. " + (queued ? queued + " درخواست برای پیگیری بعد از اتصال ذخیره شده است." : "درخواستی در صف پیگیری نیست."));
