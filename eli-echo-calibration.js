@@ -78,7 +78,7 @@
       summary:acceptedIndices.length>=3?acceptedIndices.length+" پالس از "+pulses.length+" پالس برای محاسبه پذیرفته شد.": "کمتر از سه پالس معتبر است؛ نتیجه این جهت نباید در میانگین چندجهته وارد شود."};
   }
   function summarizeDirections(scans){
-    const list=Array.isArray(scans)?scans.slice().filter(Boolean).sort((a,b)=>Number(a.angle)-Number(b.angle)):[];
+    const list=Array.isArray(scans)?scans.slice().filter(scan=>scan&&scan.directionAccepted!==false).sort((a,b)=>Number(a.angle)-Number(b.angle)):[ ];
     const valid=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value));
     const baseline=list.find(x=>x.orientation&&valid(x.orientation.alpha));
     if(!baseline)return {available:false,lines:["حسگر جهت برای هیچ‌کدام از جهت‌ها داده قابل استفاده نداده است؛ ترتیب پنج جهت فقط دستی است."],duplicates:[],note:"بدون داده حسگر، استقلال فیزیکی جهت‌ها قابل تأیید نیست."};
