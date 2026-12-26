@@ -3333,6 +3333,50 @@
     }, { transport: "device-audio", state: "ready" });
   }
 
+  function renderEliModuleCenter() {
+    const host = $("eliModuleStatusList");
+    if (!host) return;
+    const registry = window.ELICapabilities;
+    const labels = {
+      "camera.live":"دوربین و تحلیل زنده",
+      "location.gps":"موقعیت‌یاب GPS",
+      "echo.acoustic":"پژواک صوتی",
+      "connectivity.wifi":"وای‌فای",
+      "connectivity.bluetooth":"بلوتوث",
+      "hardware.center":"مرکز سخت‌افزار"
+    };
+    const states = {
+      ready:"آماده · هنوز اجرا نشده",
+      running:"در حال اجرا",
+      paused:"متوقف",
+      permission_required:"نیازمند مجوز",
+      unavailable:"در دسترس نیست",
+      error:"خطا"
+    };
+    const entries = registry?.all?.() || [];
+    if (!entries.length) {
+      host.innerHTML = '<div class="eli-module-status-row"><span>ماژولی ثبت نشده است</span><small>بررسی نصب</small></div>';
+      return;
+    }
+    host.replaceChildren(...entries.map(entry => {
+      const row = document.createElement("div");
+      row.className = "eli-module-status-row";
+      row.dataset.state = entry.state;
+      const name = document.createElement("span");
+      name.textContent = labels[entry.id] || entry.id;
+      const statusText = document.createElement("small");
+      statusText.textContent = states[entry.state] || entry.state || "نامشخص";
+      if (entry.error) statusText.title = entry.error;
+      row.append(name, statusText);
+      return row;
+    }));
+  }
+  $("eliModuleRefresh")?.addEventListener("click", renderEliModuleCenter);
+  if (window.ELICapabilities?.subscribe) {
+    window.ELICapabilities.subscribe(renderEliModuleCenter);
+    renderEliModuleCenter();
+  }
+
   initRockControls();
   applyHiddenButtons();
   renderConversation();
