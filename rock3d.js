@@ -4,6 +4,15 @@ const canvas=document.getElementById("eaRockSection");if(!canvas)return;
 const fallback=document.getElementById("rock3dFallback");
 const gl=canvas.getContext("webgl",{alpha:false,antialias:true,powerPreference:"low-power"})||canvas.getContext("experimental-webgl");
 if(!gl){if(fallback)fallback.hidden=false;return;}
+let webglLost=false;
+canvas.addEventListener("webglcontextlost",event=>{
+ event.preventDefault();webglLost=true;
+ if(fallback){fallback.hidden=false;fallback.textContent="شتاب‌دهنده سه‌بعدی موقتاً متوقف شد؛ برای بازسازی صحنه، صفحه را تازه‌سازی کن. داده‌های اسکن در این پیام تغییر نمی‌کنند.";}
+ canvas.setAttribute("aria-label","نمایشگر سه‌بعدی موقتاً متوقف شده است؛ صفحه را تازه‌سازی کنید.");
+});
+canvas.addEventListener("webglcontextrestored",()=>{
+ if(fallback){fallback.hidden=false;fallback.textContent="شتاب‌دهنده برگشته است؛ برای ساخت دوباره منابع سه‌بعدی، صفحه را تازه‌سازی کن.";}
+});
 const vs=`attribute vec3 aPosition;attribute vec3 aNormal;attribute vec2 aUV;attribute float aSignal;uniform mat4 uMVP;uniform mat4 uModel;varying vec3 vNormal;varying vec3 vPos;varying vec2 vUV;varying float vSignal;void main(){vNormal=mat3(uModel)*aNormal;vPos=aPosition;vUV=aUV;vSignal=aSignal;gl_Position=uMVP*vec4(aPosition,1.0);}`;
 const fs=`precision mediump float;uniform vec3 uColor;uniform float uAlpha;uniform float uUseTexture;uniform sampler2D uTexture;varying vec3 vNormal;varying vec3 vPos;varying vec2 vUV;varying float vSignal;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-0.45,0.8,0.9));float d=max(dot(n,light),0.0);float grain=0.94+0.06*sin(vPos.x*48.0+sin(vPos.y*31.0)*2.0)*sin(vPos.z*39.0);float rim=pow(1.0-max(dot(n,normalize(vec3(0.0,0.0,1.0))),0.0),2.0);vec3 c=uColor*grain*(0.27+0.73*d)+vec3(0.08,0.34,0.43)*rim*0.28;vec3 photo=texture2D(uTexture,vUV).rgb; c=mix(c,photo*(0.72+0.28*d),uUseTexture);if(vSignal < -0.5){float hatch=step(0.5,fract((vUV.x+vUV.y)*34.0));c=mix(c,vec3(0.16,0.24,0.30),0.22+0.12*hatch);}else{c=mix(c,vec3(0.20,0.72,0.86),0.07+0.12*clamp(vSignal,0.0,1.0));}gl_FragColor=vec4(c,uAlpha);}`;
 function shader(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x;}
