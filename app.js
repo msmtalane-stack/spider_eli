@@ -975,6 +975,28 @@
       analyzeFrame(true, "motion");
       return true;
     }
+    // Target tracking is a voice-first capability; no separate workspace is required.
+    if (/^(?:الی )?(?:تارگت|هدف|سوژه) (?:رو |را )?(?:دنبال کن|ردیابی کن|تعقیب کن)$/i.test(q)
+      || /^(?:الی )?(?:دنبالش کن|ردیابی رو شروع کن|ردیابی هدف رو شروع کن)$/i.test(q)) {
+      if (!stream) { say("برای دنبال‌کردن تارگت، ابتدا دوربین را روشن کن."); return true; }
+      if (!trackingTemplate || !trackingBox) {
+        enableTargetSelection();
+      } else {
+        startTracking();
+      }
+      return true;
+    }
+    if (/^(?:الی )?(?:تارگت|هدف|سوژه) (?:رو |را )?(?:انتخاب کن|مشخص کن)$/i.test(q)
+      || /^(?:الی )?(?:انتخاب تارگت|انتخاب هدف|سوژه جدید)$/i.test(q)) {
+      enableTargetSelection();
+      return true;
+    }
+    if (/^(?:الی )?(?:ردیابی|دنبال کردن تارگت|تعقیب سوژه) (?:رو )?(?:متوقف کن|خاموش کن)$/i.test(q)
+      || /^(?:الی )?(?:دیگه دنبالش نکن|تارگت رو رها کن)$/i.test(q)) {
+      stopTracking();
+      say("ردیابی تارگت متوقف شد.");
+      return true;
+    }
     if (/^(?:الی )?(?:لب خوانی کن|لبخونی کن|حرفش رو از روی لب بخون|گفتار رو از روی لب حدس بزن)$/i.test(q)) {
       if (!stream) { say("اول دوربین را روشن کن."); return true; }
       pendingAction = { label: "لب‌خوانی آزمایشی فقط با رضایت و آگاهی فرد مقابل", run: () => analyzeFrame(true, "lips") };
