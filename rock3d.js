@@ -106,8 +106,8 @@ function render(v,s,y,p,z,angles){
  stone(0,-.88,-.02,1.00,.34,.82,[.37,.39,.35],1);
  stone(-1.22,-.20,.04,.57,.48,.66,[.43,.42,.37],1);
  stone(1.22,-.18,.02,.59,.46,.64,[.39,.42,.39],1);
- // The cavity and inner object are separate illustrative meshes, never inferred discoveries.
- const innerShift=viewMode==="exploded"?1.02:0;
+ // Exploded view offsets illustrative interior meshes far enough to clear the shell silhouette. They remain schematic, not scan-derived discoveries.
+ const innerShift=viewMode==="exploded"?1.52:0;
  // Four schematic strata remain controllable in every view mode.
  // In exploded mode they separate clearly; otherwise they sit nested within the shell.
  // They are interface illustrations, never inferred from acoustic measurements.
@@ -144,7 +144,7 @@ function render(v,s,y,p,z,angles){
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
- if(label)label.textContent="نمای اصلی فقط هندسه نمایشی سنگ است. لایه‌ها، حفره و جسم داخلی به‌صورت پیش‌فرض پنهان‌اند؛ در صورت فعال‌کردن دستی، صرفاً اجزای شماتیک برای ابزارهای برش و چرخش هستند و یافته اسکن نیستند. "+(count?count+" ثبت دارای شاخص عددی است، اما سمت‌نما و مختصات فضایی کالیبره‌شده در دسترس نیست؛ بنابراین هیچ نقطه یا ناحیه‌ای روی سنگ مکان‌یابی نمی‌شود.":"هنوز داده ثبت‌شده‌ای برای نمایش وجود ندارد.")+" بازسازی عمق و شکل داخلی انجام نشده است.";
+ if(label)label.textContent="نمای اصلی فقط هندسه نمایشی سنگ است؛ در حالت جداسازی، اجزای داخلی شماتیک به بیرون پوسته منتقل می‌شوند. لایه‌ها، حفره و جسم داخلی به‌صورت پیش‌فرض پنهان‌اند؛ در صورت فعال‌کردن دستی، صرفاً اجزای شماتیک برای ابزارهای برش و چرخش هستند و یافته اسکن نیستند. "+(count?count+" ثبت دارای شاخص عددی است، اما سمت‌نما و مختصات فضایی کالیبره‌شده در دسترس نیست؛ بنابراین هیچ نقطه یا ناحیه‌ای روی سنگ مکان‌یابی نمی‌شود.":"هنوز داده ثبت‌شده‌ای برای نمایش وجود ندارد.")+" بازسازی عمق و شکل داخلی انجام نشده است.";
  // No directional markers are drawn from array positions alone.
  if(fallback)fallback.hidden=true;
 }
