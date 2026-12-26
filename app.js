@@ -3477,6 +3477,33 @@
       row.append(title,detail);host.append(row);
     });
   }
+  function renderEchoCalibration(){
+    const host=$("echoCalibrationReport");if(!host)return;
+    const reference=state.echoCalibrationReference;
+    const scans=Array.isArray(state.echoScans)?state.echoScans:[];
+    const latest=scans.filter(scan=>scan&&!scan.archivedAt).slice(-1)[0];
+    if(!reference){host.textContent="هنوز ثبت مرجع انتخاب نشده است. ابتدا یک ثبت پنج‌پالسی با گوشی ثابت بگیر و سپس آن را به‌عنوان مرجع ذخیره کن.";return;}
+    const refSummary=window.ELIEEchoCalibration?.summarize(reference);
+    if(!refSummary){host.textContent="ثبت مرجع اطلاعات کافی ندارد؛ حداقل سه پالس معتبر لازم است. یک ثبت تازه بگیر و مرجع را دوباره تعیین کن.";return;}
+    const refLine="مرجع: جهت "+refSummary.angle+" · میانگین RMS "+refSummary.meanRms.toFixed(6)+" · SNR "+refSummary.meanSnr.toFixed(1)+" dB";
+    if(!latest||latest.timestamp===reference.timestamp){host.textContent=refLine+"\nبرای مقایسه، یک ثبت دیگر از همان جهت و با همان تنظیمات بگیر.";return;}
+    const result=window.ELIEEchoCalibration?.compare(reference,latest);
+    if(!result||!result.valid){host.textContent=refLine+"\nآخرین ثبت: "+(result?.reason||"قابل مقایسه نیست.");return;}
+    host.textContent=refLine+"\nتکرارپذیری شاخص‌های ضبط: "+result.score+"٪ · تغییر میانگین RMS: "+result.rmsDrift.toFixed(1)+"٪ · تغییر SNR: "+result.snrDrift.toFixed(1)+" dB"+(result.delayDrift===null?"":" · تغییر تأخیر کاندیدا: "+result.delayDrift.toFixed(2)+" ms")+"\n"+result.note;
+  }
+  $("echoSetReference")?.addEventListener("click",()=>{
+    const latest=(state.echoScans||[]).filter(scan=>scan&&!scan.archivedAt).slice(-1)[0];
+    if(!latest){$("echoCalibrationReport").textContent="ابتدا یک ثبت پنج‌پالسی انجام بده.";return;}
+    if(!window.ELIEEchoCalibration?.summarize(latest)){$("echoCalibrationReport").textContent="این ثبت حداقل سه پالس معتبر برای مرجع ندارد.";return;}
+    state.echoCalibrationReference={timestamp:latest.timestamp,angle:latest.angle,sampleRate:latest.sampleRate,audioSettings:latest.audioSettings,pulseDiagnostics:latest.pulseDiagnostics,echoMetrics:latest.echoMetrics};
+    save();renderEchoCalibration();
+    $("echoStatus").textContent="ثبت اخیر به‌عنوان مرجع کالیبراسیون ذخیره شد.";
+  });
+  $("echoClearReference")?.addEventListener("click",()=>{
+    if(!confirm("مرجع کالیبراسیون حذف شود؟ تاریخچه اسکن‌ها و موج‌های خام دست‌نخورده می‌مانند."))return;
+    state.echoCalibrationReference=null;save();renderEchoCalibration();
+    $("echoStatus").textContent="مرجع کالیبراسیون پاک شد؛ تاریخچه آزمایش‌ها حفظ شده است.";
+  });
   function resetMultiAngleScan(){
     // A new experiment must not inherit any previous scan's signal or direction data.
     multiAngleIndex=0;
@@ -3530,6 +3557,7 @@
   $("echoExportCsv")?.addEventListener("click",exportEchoDiagnosticsCsv);
   $("multiAngleSkip")?.addEventListener("click",skipMultiAngleDirection);
   $("multiAngleFinish")?.addEventListener("click",finishPartialMultiAngleScan);
+  renderEchoCalibration();
 
   function analyzeAdvancedEcho(reference,current){
     const a=reference.traces||[], b=current.traces||[];
@@ -3749,6 +3777,7 @@
       }
       save();
       renderEchoHistory();
+      renderEchoCalibration();
       drawRockSection(result.normalized,result.stability);
       if(multiAngleIndex<multiAngleCount-1){
         multiAngleIndex++;
