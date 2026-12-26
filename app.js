@@ -913,6 +913,8 @@
   }
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
+    if (/^(?:الی )?(?:ضبط صدا کن|ضبط صدا رو شروع کن|ضبط ویس کن|ضبط ویس رو شروع کن|صدای محیط رو ضبط کن|شروع ضبط صدا|شروع ضبط ویس)$/i.test(q)) { startVoiceRecording(); return true; }
+    if (/^(?:الی )?(?:ضبط رو متوقف کن|ضبط صدا رو متوقف کن|ضبط ویس رو متوقف کن|توقف ضبط|توقف ضبط صدا|پایان ضبط|ذخیره ضبط صدا)$/i.test(q)) { if(mediaRecorder && mediaRecorder.state==="recording"){stopVoiceRecording(true);}else say("الان ضبط فعالی وجود ندارد."); return true; }
     if (/^(?:الی )?(?:تصویرت رو بیار|تصویرتو بیار|آواتارت رو نشون بده|چهره ات رو نشون بده|خودت رو نشون بده|تصویر الی رو باز کن)$/i.test(q)) { openAvatar(); say("تصویرم را باز کردم."); return true; }
     if (/^(?:الی )?(?:تصویرت رو ببند|تصویرتو ببند|آواتار رو ببند|چهره ات رو ببند|تصویر الی رو مخفی کن)$/i.test(q)) { closeAvatar(); say("تصویرم بسته شد؛ گفت‌وگو و صدای من فعال می‌ماند."); return true; }
     if (/^(?:الی )?(?:تصویرت رو بیار پس زمینه|تصویرتو شناور کن|آواتارت رو شناور کن|تصویرت رو گوشه صفحه بیار)$/i.test(q)) { setAvatarFloating(true); return true; }
@@ -2288,10 +2290,12 @@
         setTimeout(()=>URL.revokeObjectURL(url),30000);
         if(recordingStream)recordingStream.getTracks().forEach(t=>t.stop());
         recordingStream=null;mediaRecorder=null;recordedChunks=[];
-        say("ضبط صدا ذخیره شد.");
+        const indicator=$("voiceRecordingStatus"); if(indicator){indicator.hidden=true;indicator.textContent="";}\n        say("فایل ضبط آماده شد؛ اگر مرورگر درخواست کرد، ذخیره آن را تأیید کن.");
       };
       mediaRecorder.start(250);
-      say("ضبط صدا شروع شد. برای پایان، دکمه توقف ضبط را بزن.");
+      say("ضبط صدا شروع شد. چراغ ضبط روی صفحه روشن است؛ برای پایان بگو «الی ضبط رو متوقف کن» یا دکمه توقف را بزن.");
+      const indicator=$("voiceRecordingStatus"); if(indicator){indicator.hidden=false;indicator.textContent="🔴 ضبط صدا فعال است · فقط روی همین دستگاه";}
+
       const stop=$("voiceRecordStop"); if(stop)stop.hidden=false;
     }catch(error){if(recordingStream)recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null;say("ضبط صدا شروع نشد: "+error.message,false);}
   }
@@ -2300,7 +2304,7 @@
       if(saveFile) mediaRecorder.stop();
       else {try{mediaRecorder.onstop=null;mediaRecorder.stop();}catch(_){} if(recordingStream)recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null;mediaRecorder=null;recordedChunks=[];}
     }
-    const stop=$("voiceRecordStop");if(stop)stop.hidden=true;
+    const stop=$("voiceRecordStop");if(stop)stop.hidden=true;\n    const indicator=$("voiceRecordingStatus");if(indicator&&!mediaRecorder){indicator.hidden=true;indicator.textContent="";}
   }
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) { say("مرورگر این دستگاه از دوربین پشتیبانی نمی‌کند."); return; }
