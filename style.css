@@ -863,3 +863,6 @@ body::before{
 .echo-folder-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}
 .echo-folder-actions button{min-height:34px;padding:6px 10px;font-size:11px}
 .echo-history-row input{width:100%;box-sizing:border-box;margin-top:8px;min-height:36px;border:1px solid #45647a;border-radius:9px;background:#0b1c2a;color:#eef7ff;padding:7px;font:inherit;font-size:12px}
+
+.echo-history-panel #echoHistoryList{max-height:48vh;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;scrollbar-width:thin}
+.echo-history-row{min-width:0;overflow-wrap:anywhere}
