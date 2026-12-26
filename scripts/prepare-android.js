@@ -56,6 +56,14 @@ if (fs.existsSync(manifestPath)) {
     .map(permission => '    <uses-permission android:name="' + permission + '" />')
     .join('\n');
   if (additions) xml = xml.replace('<application', additions + '\n    <application');
+  xml = xml.replace(
+    '<uses-permission android:name="android.permission.BLUETOOTH" />',
+    '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />'
+  );
+  xml = xml.replace(
+    '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />',
+    '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />'
+  );
   xml = xml.replace(/android:label="[^"]*"/, 'android:label="ELI"');
   const serviceDeclaration = [
     '        <service',
