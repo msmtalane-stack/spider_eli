@@ -50,3 +50,12 @@ test("ECHO spatial collector continues to reject phone-only echo measurements", 
   assert.equal(result.available, false);
   assert.equal(result.points.length, 0);
 });
+
+
+test("ECHO spatial points are never promoted to detected rock layers", () => {
+  const result = loadSpatial().collect([scan("cal-a"), scan("cal-a", 0.3), scan("cal-a", 0.6)]);
+  assert.equal(result.available, true);
+  assert.equal(result.layerDetectionAvailable, false);
+  assert.deepEqual(Array.from(result.layerFindings), []);
+  assert.match(result.layerStatus, /لایه‌بندی واقعی/);
+});
