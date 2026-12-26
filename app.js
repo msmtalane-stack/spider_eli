@@ -72,6 +72,7 @@
   let trackingBox = null;
   let trackingFrameCanvas = null;
   let pendingVisionTargets = [];
+  let pendingCameraMapObservations = [];
   const buttonNames = {
     "ارسال": "sendButton", "میکروفون": "voiceButton", "صدا": "stopSpeaking",
     "تنظیمات": "settingsButton", "دوربین": "cameraStart", "خاموش کردن دوربین": "cameraStop",
@@ -1077,6 +1078,24 @@
       else analyzeFrame(true,"safety");
       return true;
     }
+    if(window.ELIGuardian&&/^(?:الی )?(?:گزارش آخر را پیگیری کن|گزارش آخر در حال بررسی است)$/i.test(q)){
+      try{const report=window.ELIGuardian.updateLatestStatus("in_review");renderGuardianReport(report);say("وضعیت آخرین گزارش به «در حال بررسی» تغییر کرد.");}catch(error){say(error.message,false);}return true;
+    }
+    if(window.ELIGuardian&&/^(?:الی )?(?:گزارش آخر حل شد|گزارش آخر برطرف شد)$/i.test(q)){
+      try{const report=window.ELIGuardian.updateLatestStatus("resolved");renderGuardianReport(report);say("آخرین گزارش به‌عنوان حل‌شده علامت خورد؛ متن و سابقه گزارش حفظ شد.");}catch(error){say(error.message,false);}return true;
+    }
+    if(window.ELIGuardian&&/^(?:الی )?(?:گزارش آخر را باز کن|گزارش آخر هنوز باز است)$/i.test(q)){
+      try{const report=window.ELIGuardian.updateLatestStatus("open");renderGuardianReport(report);say("آخرین گزارش دوباره باز شد.");}catch(error){say(error.message,false);}return true;
+    }
+    if(environmentMap&&/^(?:الی )?(?:ثبت یافته‌های دوربین در نقشه|ذخیره مشاهدات دوربین در نقشه)$/i.test(q)){
+      if(!pendingCameraMapObservations.length){say("پیش‌نویس تازه‌ای از تحلیل دوربین وجود ندارد؛ ابتدا بررسی ایمنی صحنه را اجرا کن.",false);return true;}
+      const draft=pendingCameraMapObservations.map(item=>({...item}));
+      pendingAction={label:"ثبت "+draft.length+" مشاهده تصویری در نقشه محیط (بدون مختصات جغرافیایی)",run:()=>{
+        draft.forEach(item=>environmentMap.add(item.label,{direction:item.direction,kind:item.kind,confidence:item.confidence,source:"camera_review"}));
+        pendingCameraMapObservations=[];renderEnvironmentMap();say(draft.length+" مشاهده تصویری با برچسب «پیش‌نویس دوربین» در مرکز نقشه نسبی ثبت شد؛ جهت جغرافیایی حدس زده نشده است.");
+      },cancel:()=>{}};
+      updatePendingConfirmation();say("این موارد فقط پیش‌نویس تحلیل تصویرند، نه تشخیص قطعی. برای ذخیره در مرکز نقشه بگو «تأیید»؛ برای لغو بگو «لغو».");return true;
+    }
     const guardianMatch=q.match(/^(?:الی )?(?:بررسی تهدید|ثبت تهدید|خطر را بررسی کن)\s*[:：-]?\s*(.+)$/i);
     if(window.ELIGuardian&&guardianMatch){
       try{const report=window.ELIGuardian.analyze(guardianMatch[1]);renderGuardianReport(report);say(report.severity==="urgent"?"احتمال خطر فوری گزارش شده است. ابتدا به محل امن برو و با خدمات اضطراری محل تماس بگیر. من هیچ اقدام تهاجمی یا تماس خودکاری انجام نمی‌دهم.":"گزارش دریافت شد و راهنمای ایمنی نمایش داده شد. این گزارش هنوز راستی‌آزمایی نشده است.");}
@@ -1084,7 +1103,7 @@
       return true;
     }
     if(window.ELIGuardian&&/^(?:الی )?(?:گزارش تهدیدها|گزارش نگهبان|وضعیت نگهبان امنیتی)$/i.test(q)){
-      const report=window.ELIGuardian.summary();say("گزارش‌های ثبت‌شده: "+report.count+"؛ موارد با احتمال فوریت: "+report.urgent+"؛ موارد امنیت دیجیتال یا محیطی: "+report.elevated+". این‌ها گزارش کاربرند، نه تشخیص قطعی.");return true;
+      const report=window.ELIGuardian.summary();say("گزارش‌های ثبت‌شده: "+report.count+"؛ باز: "+report.open+"؛ در حال بررسی: "+report.inReview+"؛ حل‌شده: "+report.resolved+"؛ موارد با احتمال فوریت: "+report.urgent+"؛ امنیت دیجیتال یا محیطی: "+report.elevated+". این‌ها گزارش کاربرند، نه تشخیص قطعی.");return true;
     }
     const envAdd=q.match(/^(?:الی )?(?:نقطه محیطی|ثبت نقطه محیط|نقطه نقشه)\s*[:：-]?\s*(.+)$/i);
     if(environmentMap&&envAdd){
@@ -3080,7 +3099,7 @@
         general: "فریم فعلی دوربین را بررسی کن. محیط، اشیای قابل مشاهده و خطرهای آشکار را کوتاه و دقیق گزارش بده. چیزی خارج از تصویر را قطعی اعلام نکن.",
         motion: "این تصاویر به ترتیب زمانی و با فاصله تقریبی ۰٫۸ ثانیه ثبت شده‌اند. تغییر مکان اشیا و حرکت قابل مشاهده را مقایسه کن. سپس فقط یک تخمین احتمالی از حرکت ۵ ثانیه آینده بده؛ جهت یا برخورد را قطعی نگو. اگر داده کافی نیست صریحاً بگو. افراد را شناسایی یا ویژگی حساس آنان را حدس نزن.",
         lips: "وظیفه: تحلیل لب‌خوانی آزمایشی از همین توالی فریم‌های زمانی است، نه حدس از یک عکس ثابت. فقط در صورت آگاهی و رضایت فرد مقابل ادامه بده. ابتدا بررسی کن دهان در تمام فریم‌ها واضح، رو به دوربین، بدون پوشیدگی و دارای وضوح کافی هست یا نه. حرکت لب‌ها را بین فریم‌ها مقایسه کن؛ شکل لب و زمان‌بندی را مبنا قرار بده و از زمینه فقط به‌عنوان قرینه فرعی استفاده کن. زبان گفتار را فقط اگر شواهد دیداری اجازه می‌دهد مشخص کن؛ برای فارسی، واژه‌های محتمل را جداگانه همراه درجه اطمینان بالا/متوسط/پایین بنویس. اگر چند واژه از نظر شکل لب قابل تفکیک نیستند، گزینه‌ها را با علامت نامطمئن بیاور و متن کامل نساز. اگر فریم‌ها کافی نیستند، صریحاً بگو «قابل تشخیص نیست». هیچ کلمه‌ای را برای کامل‌کردن جمله اختراع نکن. این روش صدا را بازیابی نمی‌کند و دقت گفتار را تضمین نمی‌کند. هویت یا ویژگی شخصی فرد را استنباط نکن.",
-        safety: "صحنه را فقط برای ایمنی مسیر بررسی کن: موانع آشکار، سطح لغزنده یا ناپایدار، لبه‌ها، پله‌ها، نرده‌ها، مسیرهای عمومی و دسترسی‌های مجاز. مسیر امن‌تر و قابل دسترس را پیشنهاد بده. برای بالا رفتن از نمای ساختمان، ورود غیرمجاز، عبور از نرده یا صعود خطرناک راهنمایی نده. بخش خارج از دید را قابل ارزیابی اعلام نکن.",
+        safety: "صحنه را فقط برای ایمنی مسیر بررسی کن: موانع آشکار، سطح لغزنده یا ناپایدار، لبه‌ها، پله‌ها، نرده‌ها، مسیرهای عمومی و دسترسی‌های مجاز. مسیر امن‌تر و قابل دسترس را پیشنهاد بده. برای بالا رفتن از نمای ساختمان، ورود غیرمجاز، عبور از نرده یا صعود خطرناک راهنمایی نده. بخش خارج از دید را قابل ارزیابی اعلام نکن. پاسخ را فقط در قالب JSON معتبر و بدون markdown بده: {\"summary\":\"خلاصه فارسی کوتاه\",\"observations\":[{\"label\":\"شرح کوتاه چیزی که واقعاً در تصویر دیده می‌شود\",\"kind\":\"obstacle|hazard|entrance|exit|landmark\",\"confidence\":\"low|medium|high\"}]}. حداکثر ۶ مشاهده؛ فقط موارد واضح و قابل مشاهده را ثبت کن؛ اگر موردی نیست آرایه خالی بده. هیچ جهت جغرافیایی حدس نزن. افراد، هویت یا نیت آنان را ثبت نکن. این داده‌ها فقط پیش‌نویس‌اند و بدون تأیید کاربر ذخیره نمی‌شوند.",
         repair: "تو مربی تشخیص و تعمیر کارگاهی هستی. از فریم‌ها فقط قطعه‌ها و نشانه‌های قابل مشاهده مثل سوختگی ظاهری، شکستگی، خوردگی، جداشدگی یا برچسب را توصیف کن؛ از روی ظاهر به‌تنهایی خرابی الکتریکی داخلی را قطعی اعلام نکن. اگر تصویر واضح نیست یا چند قطعه شبیه‌اند، درخواست نمای نزدیک، عکس پشت قطعه، شماره مدل و اندازه‌گیری مناسب کن. پاسخ را با بخش‌های «آنچه می‌بینم»، «احتمال و میزان اطمینان»، «چه اطلاعاتی کم است»، «بررسی کم‌خطر بعدی» تنظیم کن. قبل از هر تعمیر، منبع تغذیه را فقط در صورتی که ایمن و قابل دسترس است قطع کن؛ مدار برق‌دار را لمس نکن. برای برق شهر، باتری لیتیومی متورم، خازن ولتاژ بالا، سوخت/گاز، ترمز یا فرمان خودرو، تجهیزات پزشکی و سازه‌های باربر دستور عملی خطرناک نده و تعمیرکار مجاز را توصیه کن. هیچ‌گاه حفاظت یا فیوز را دور نزن، اتصال کوتاه عمدی ایجاد نکن و قطعه را بدون اندازه‌گیری محکوم نکن. فقط یک گام بررسی کم‌خطر پیشنهاد بده و نتیجه را بپرس.",
         sparring: "این فقط مربی تمرین رزمیِ کنترل‌شده و ایمن است، نه راهنمای درگیری واقعی. از توالی زمانی، الگوی کلی حرکت و فاصله فرد مقابل را فقط در حد شواهد تصویری توصیف کن؛ درباره هویت، نیت، سلاح پنهان یا آینده با قطعیت ادعا نکن. فقط توصیه‌های دفاعی و کم‌خطر بده: حفظ فاصله، نگه‌داشتن دست‌ها در وضعیت محافظتی بدون حمله، جابه‌جایی به فضای باز، توقف تمرین، استفاده از محافظ و درخواست مربی انسانی. هیچ روش ضربه‌زدن، آسیب‌زدن، خلع‌سلاح، زمین‌زدن یا غلبه بر فرد آموزش نده. اگر نشانه خطر واقعی، سلاح، خشونت خارج از تمرین یا از دست‌رفتن کنترل دیده می‌شود، تمرین را متوقف کن و توصیه کن فاصله بگیرد، فرار کند و از خدمات اضطراری/مربی مسئول کمک بگیرد. فقط همان بخشی را تحلیل کن که در فریم‌ها دیده می‌شود و میزان اطمینان را بیان کن."
       };
@@ -3094,10 +3113,29 @@
       const prompt = taskPrompts[task] + " مشاهده قبلی: " + (lastObservation || "ندارد") + ". پاسخ کوتاه، فارسی و همراه با میزان اطمینان باشد.";
       const answer = await postVision(prompt, getConversationContext(), images);
       if (epoch !== visionEpoch || (!manual && !state.cameraAnalysisEnabled)) return;
-      if (answer.trim() !== "[NO_CHANGE]") {
-        lastObservation = answer.slice(0, 700);
-        addMessage("assistant", answer);
-        say(answer, true, false);
+      let displayAnswer = answer;
+      if (task === "safety" && answer.trim() !== "[NO_CHANGE]") {
+        try {
+          const cleaned = answer.trim().replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");
+          const parsed = JSON.parse(cleaned);
+          const allowedKinds = new Set(["obstacle","hazard","entrance","exit","landmark"]);
+          pendingCameraMapObservations = Array.isArray(parsed.observations) ? parsed.observations.slice(0,6).map(item => ({
+            label:String(item?.label||"").trim().slice(0,140),
+            kind:allowedKinds.has(item?.kind)?item.kind:"landmark",
+            confidence:["low","medium","high"].includes(item?.confidence)?item.confidence:"low",
+            direction:"center"
+          })).filter(item=>item.label) : [];
+          displayAnswer = String(parsed.summary||"بررسی تصویری تمام شد؛ موارد قابل ثبت را می‌توانی جداگانه تأیید کنی.");
+          if(pendingCameraMapObservations.length) displayAnswer += " پیش‌نویس "+pendingCameraMapObservations.length+" مشاهده برای نقشه آماده است؛ برای ذخیره بگو «ثبت یافته‌های دوربین در نقشه».";
+        } catch(_) {
+          pendingCameraMapObservations = [];
+          displayAnswer = "تحلیل ایمنی دریافت شد، اما قالب داده ساختاریافته معتبر نبود؛ هیچ نقطه‌ای در نقشه ذخیره نشد. نتیجه خام: "+answer.slice(0,600);
+        }
+      }
+      if (displayAnswer.trim() !== "[NO_CHANGE]") {
+        lastObservation = displayAnswer.slice(0, 700);
+        addMessage("assistant", displayAnswer);
+        say(displayAnswer, true, false);
       }
       $("analysisStatus").textContent = manual ? "تحلیل یک‌باره تمام شد" : "تحلیل زنده فعال";
       if (manual && answer.trim() === "[NO_CHANGE]") say("در تصاویر ثبت‌شده مورد تازه و قابل اتکایی پیدا نکردم.");
@@ -4772,7 +4810,7 @@
     output.replaceChildren();
     const title=document.createElement("b");
     title.textContent=(report.severity==="urgent"?"گزارش با احتمال فوریت":report.severity==="elevated"?"گزارش نیازمند بررسی":"گزارش ثبت شد")+" · تشخیص تأییدنشده";
-    const note=document.createElement("p");note.textContent="منبع: گزارش کاربر · اطمینان: پایین · این خروجی هشدار کمکی است، نه تشخیص قطعی.";
+    const note=document.createElement("p");note.textContent="منبع: گزارش کاربر · اطمینان: پایین · وضعیت: "+({open:"باز",in_review:"در حال بررسی",resolved:"حل‌شده"}[report.status]||"باز")+" · این خروجی هشدار کمکی است، نه تشخیص قطعی.";
     const description=document.createElement("p");description.textContent=report.description;
     const list=document.createElement("ol");
     report.steps.forEach(step=>{const item=document.createElement("li");item.textContent=step;list.append(item);});
