@@ -38,6 +38,7 @@
   let nativeWakeActive = false;
   let nativeWakeListener = null;
   let nativeWakeHandling = false;
+  let lastNativeWakeId = 0;
   let nativeOneShotActive = false;
   let speechActive = false;
   let speechToken = 0;
@@ -1247,7 +1248,15 @@
     return window.Capacitor?.Plugins?.EliWakeWord || null;
   }
   async function handleNativeWake(event) {
-    if (nativeWakeHandling || !event) return;
+    if (!event) return;
+    const eventId = Number(event.id || 0);
+    // A wake event is delivered by broadcast and may also be recovered from
+    // SharedPreferences during WebView initialization. Process each ID once.
+    if (eventId > 0) {
+      if (eventId <= lastNativeWakeId) return;
+      lastNativeWakeId = eventId;
+    }
+    if (nativeWakeHandling) return;
     nativeWakeHandling = true;
     try {
       const command = String(event.text || "").trim();
