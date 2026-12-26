@@ -903,6 +903,31 @@
   }
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
+    const taskMemory = window.ELITaskMemory;
+    if (taskMemory && /^(?:الی )?(?:گزارش مأموریت ها|گزارش ماموریت ها|مأموریت های من|ماموریت های من)$/i.test(q)) {
+      const tasks = taskMemory.list();
+      if (!tasks.length) say("هنوز مأموریتی ثبت نشده است. برای ثبت بگو «الی مأموریت جدید: عنوان کار».");
+      else {
+        const labels = {planned:"برنامه‌ریزی‌شده",in_progress:"در حال انجام",blocked:"متوقف به‌دلیل مانع",paused:"مکث‌شده",completed:"تکمیل‌شده",cancelled:"لغوشده"};
+        say("مأموریت‌های ذخیره‌شده: " + tasks.slice(-8).map((t,n)=>(n+1)+") "+t.title+"؛ "+(labels[t.status]||t.status)+"؛ "+t.currentStep+" از "+t.steps.length+" گام").join(" | "));
+      }
+      return true;
+    }
+    const createTaskMatch = q.match(/^(?:الی )?(?:مأموریت جدید|ماموریت جدید|ثبت مأموریت|ثبت ماموریت)\s*[:：-]?\s*(.+)$/i);
+    if (taskMemory && createTaskMatch) {
+      try { const task=taskMemory.create(createTaskMatch[1]); say("مأموریت «"+task.title+"» در حافظه همین گوشی ثبت شد. هنوز هیچ کاری اجرا نشده؛ برای افزودن گام‌ها و پیگیری، جزئیات را بگو."); }
+      catch(error){ say("ثبت مأموریت ناموفق بود: "+error.message,false); }
+      return true;
+    }
+    if (taskMemory && /^(?:الی )?(?:ادامه مأموریت|ادامه ماموریت|وضعیت مأموریت بعدی|وضعیت ماموریت بعدی)$/i.test(q)) {
+      const tasks=taskMemory.list().filter(t=>!["completed","cancelled"].includes(t.status));
+      if(!tasks.length) say("مأموریت باز و ناتمامی وجود ندارد.");
+      else {
+        const task=tasks[tasks.length-1],resume=taskMemory.resume(task.id),next=task.steps.find(x=>x.status!=="completed");
+        say("مأموریت «"+task.title+"» بازیابی شد. "+(next?"گام بعدی ثبت‌شده: "+next.title+". ":"هنوز گامی تعریف نشده است. ")+(task.blockers.length?"موانع: "+task.blockers.join("، ")+". ":"")+resume.message+" برای اجرای هر اقدام حساس باید جداگانه تأیید بدهی.");
+      }
+      return true;
+    }
     if (/^(?:الی )?(?:عیب یابی شبکه|شبکه رو عیب یابی کن|اینترنت رو بررسی کن|سلامت شبکه رو بررسی کن|وضعیت اینترنت رو کامل بررسی کن)$/i.test(q)) {
       runNetworkGuardian(true);
       return true;
