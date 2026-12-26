@@ -18,6 +18,7 @@ on:
       - 'eli-guardian.js'
       - 'eli-execution.js'
       - 'eli-mission-orchestrator.js'
+      - 'eli-mission-planner.js'
       - 'eli-echo-calibration.js'
       - 'worker.js'
       - 'sw.js'
