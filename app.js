@@ -1011,6 +1011,11 @@
         });
         if (!steps.length) throw new Error("حداقل یک گام لازم است. نمونه: مأموریت بساز: بررسی دوربین | camera.live.startAnalysis: شروع تحلیل زنده");
         const mission = missionAPI.create(title,steps);
+        if(taskMemory){
+          const ledgerTask=taskMemory.create(title,{requiresConfirmation:true});
+          steps.forEach(step=>taskMemory.addStep(ledgerTask.id,step.title,{requiresConfirmation:true}));
+          missionAPI.linkTaskMemory(mission.id,ledgerTask.id);
+        }
         const prepared = missionAPI.prepareNext(mission.id);
         pendingAction = {
           label: "مأموریت «"+mission.title+"»؛ گام ۱ از "+steps.length+": "+steps[0].title,
