@@ -1,7 +1,7 @@
-const CACHE = "eli-echo-calibration-20261226-40";
+const CACHE = "eli-echo-calibration-20261226-41";
 const ASSETS = [
   "./", "./index.html",
-  "./style.css?v=20261226-echo-history-v1",
+  "./style.css?v=20261226-echo-calibration-v1",
   "./app.js?v=20261226-echo-calibration-v1",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
