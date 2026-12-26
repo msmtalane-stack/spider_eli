@@ -2776,6 +2776,78 @@
     :multiAngleResults.some(hasMeasuredValue)
       ?"نتایج قبلی بازیابی شد؛ ادامه از جهت "+(multiAngleIndex+1)+" از ۵."
       :undefined);
+  // Register existing camera and ECHO functions behind the shared capability API.
+  // Existing UI/voice flows remain the source of permission prompts and user consent.
+  if (window.ELICapabilities) {
+    const capabilityRegistry = window.ELICapabilities;
+    capabilityRegistry.register("camera.live", {
+      getStatus: () => ({
+        active: Boolean(stream),
+        analysisEnabled: Boolean(state.cameraAnalysisEnabled),
+        facing: facing
+      }),
+      start: async options => {
+        if (!stream) await startCamera();
+        if (!stream) throw new Error("دوربین فعال نشد یا مجوز آن داده نشد.");
+        if (options && options.analysis === true) {
+          state.cameraAnalysisEnabled = true;
+          save();
+          if ($("analysisToggle")) $("analysisToggle").checked = true;
+          startVisionLoop();
+        }
+        return { active: true, analysisEnabled: Boolean(state.cameraAnalysisEnabled) };
+      },
+      stop: () => {
+        stopCamera();
+        return { active: false, analysisEnabled: false };
+      },
+      startAnalysis: () => {
+        if (!stream) throw new Error("ابتدا دوربین را روشن کن.");
+        state.cameraAnalysisEnabled = true;
+        save();
+        if ($("analysisToggle")) $("analysisToggle").checked = true;
+        startVisionLoop();
+        return { analysisEnabled: true };
+      },
+      stopAnalysis: () => {
+        state.cameraAnalysisEnabled = false;
+        save();
+        stopVisionLoop();
+        stopAvatarVision();
+        return { analysisEnabled: false };
+      },
+      capture: () => {
+        if (!stream) throw new Error("ابتدا دوربین را روشن کن.");
+        return takePhoto();
+      }
+    }, { transport: "device-camera", state: stream ? "ready" : "paused" });
+
+    capabilityRegistry.register("echo.acoustic", {
+      getStatus: () => ({
+        cameraActive: Boolean(echoCameraStream),
+        microphoneActive: Boolean(echoStream),
+        savedScans: Array.isArray(state.echoScans) ? state.echoScans.length : 0,
+        angle: multiAngleIndex + 1,
+        angleCount: multiAngleCount
+      }),
+      startCamera: async () => {
+        await startEchoCamera();
+        if (!echoCameraStream) throw new Error("دوربین بخش پژواک فعال نشد.");
+        return { cameraActive: true };
+      },
+      stopCamera: () => {
+        stopEchoCamera();
+        return { cameraActive: false };
+      },
+      runStage: async () => {
+        if (multiAngleIndex >= multiAngleCount) throw new Error("اسکن چندجهته کامل شده است؛ ابتدا آن را بازنشانی کن.");
+        await echoStage();
+        return { angle: multiAngleIndex, angleCount: multiAngleCount };
+      },
+      getSavedScans: () => (state.echoScans || []).slice()
+    }, { transport: "device-audio", state: "ready" });
+  }
+
   initRockControls();
   applyHiddenButtons();
   renderConversation();
