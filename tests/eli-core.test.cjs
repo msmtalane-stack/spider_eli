@@ -301,10 +301,10 @@ test("GPS route deviation uses an accuracy-aware corridor", () => {
   assert.match(app, /routeToDestination\(active.destination, \{ showMap: true, preference: active.preference \}\)/);
   assert.match(app, /pagehide.*stopEliGpsTracking/);
 });
-test("ECHO renders one central stone, removes side stones and increases rotation speed", () => {
+test("ECHO starts with a clear workspace and increases rotation speed", () => {
   const renderer = fs.readFileSync("rock3d.js", "utf8");
-  assert.match(renderer, /stone\(0,0,0,1\.00,1\.00,\.91/);
-  assert.doesNotMatch(renderer, /stone\(-1\.22|stone\(1\.22/);
+  assert.doesNotMatch(renderer, /stone\(0,0,0|stone\(-1\.22|stone\(1\.22/);
+  assert.match(renderer, /No default solid stone/);
   assert.match(renderer, /draw\(viewMode==="cutaway"\?halfShell:shell/);
   assert.doesNotMatch(renderer, /innerObjectMesh|mesh\(8,/);
   assert.match(renderer, /layer\.color,false,separated\?\.99:\.96/);

@@ -1,9 +1,9 @@
-const CACHE = "eli-audit-cache-20261227-single-stone-fast-rotation-v17";
+const CACHE = "eli-audit-cache-20261227-clear-workspace-v18";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css?v=20261227-echo-controls-v5",
-  "./rock3d.js?v=20261227-single-stone-v12",
+  "./rock3d.js?v=20261227-clear-workspace-v13",
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
