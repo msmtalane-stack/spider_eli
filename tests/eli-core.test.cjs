@@ -143,6 +143,25 @@ test("GPS navigation validates fixes, freshness, bearing, distance and direction
   assert.match(app, /جهت و سرعت حرکت من رو بگو/);
   assert.match(app, /distanceMeters\(eliGpsLastPosition, directTarget\)/);
 });
+test("GPS route deviation uses an accuracy-aware corridor", () => {
+  const { window } = load("eli-gps-navigation.js");
+  const gps = window.ELIGPSNavigation;
+  const route = [[0, 0], [0.01, 0], [0.02, 0]];
+  const onRoute = gps.assessRouteDeviation({ latitude: 0, longitude: 0.01, accuracy: 5 }, route, 60);
+  assert.equal(onRoute.offRoute, false);
+  assert.ok(onRoute.distanceMeters < 1);
+  const displaced = gps.assessRouteDeviation({ latitude: 0.002, longitude: 0.01, accuracy: 5 }, route, 60);
+  assert.equal(displaced.offRoute, true);
+  assert.ok(displaced.distanceMeters > 200);
+  const uncertain = gps.assessRouteDeviation({ latitude: 0.002, longitude: 0.01, accuracy: 150 }, route, 60);
+  assert.ok(uncertain.thresholdMeters >= 375);
+  assert.equal(uncertain.offRoute, false);
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /monitorEliRouteDeviation\(eliGpsLastPosition\)/);
+  assert.match(app, /مسیر رو دوباره محاسبه کن/);
+  assert.match(app, /routeToDestination\(active.destination, \{ showMap: true, preference: active.preference \}\)/);
+  assert.match(app, /window.addEventListener\('pagehide',\(\)=>\{stopEliGpsTracking\(\)/);
+});
 test("Android GPS manifest declares foreground coarse and fine location only", () => {
   const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
   assert.match(patch, /android\.permission\.ACCESS_COARSE_LOCATION/);
