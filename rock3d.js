@@ -95,21 +95,25 @@ function render(v,s,y,p,z,angles){
  updateSignalMesh(shell,vals,angleValues);resize();gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
  gl.clearColor(.018,.055,.085,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
  const projection=persp(Math.PI/4,canvas.width/canvas.height,.1,100),view=tr(0,0,-(viewMode==="exploded"?5.25:4.65)/zoom),rotation=mul(ry(yaw),rx(pitch)),base=mul(view,rotation);
- const stone=(x,y,z,sx,sy,sz,color,alpha=1,showSignal=false)=>{const model=mul(base,mul(tr(x,y,z),sc(sx,sy,sz)));draw(showSignal?shell:plainShell,model,mul(projection,model),color,false,alpha);};
- // Draw the three surrounding stones as independent solid meshes.
- stone(0,-.88,-.02,1.00,.34,.82,[.37,.39,.35],1);
- stone(-1.22,-.20,.04,.57,.48,.66,[.43,.42,.37],1);
- stone(1.22,-.18,.02,.59,.46,.64,[.39,.42,.39],1);
- // Exploded view offsets illustrative interior meshes far enough to clear the shell silhouette. They remain schematic, not scan-derived discoveries.
- const innerShift=viewMode==="exploded"?1.70:0;
- // Four schematic strata remain controllable in every view mode.
- // In exploded mode they separate clearly; otherwise they sit nested within the shell.
- // They are interface illustrations, never inferred from acoustic measurements.
+ // Remove the default rock silhouette. These 12 colored columns show measured
+ // time-window signal levels only; they do not represent depth or geology.
+ const innerShift=viewMode==="exploded"?0.35:0;
+ const signalPalette=[[.05,.78,.98],[.12,.92,.72],[.98,.72,.12],[.98,.28,.22]];
+ vals.slice(0,12).forEach((raw,index)=>{
+  const value=Math.max(0,Math.min(100,Number(raw)||0));
+  const height=.06+(value/100)*.78;
+  const x=-1.38+index*(2.76/11);
+  const color=signalPalette[Math.min(3,Math.floor(index/3))];
+  const model=mul(base,mul(tr(x,-.78+height*.48,-.10),sc(.075,height,.075)));
+  draw(directionMarker,model,mul(projection,model),color,false,.96);
+ });
+ // Optional manually enabled strata remain schematic, never scan-derived.
+ // Stronger saturated colors improve separation between the four layers.
  const layerSpecs=[
-  {scale:[.43,.30,.39],color:[.30,.66,.76]},
-  {scale:[.48,.29,.43],color:[.48,.62,.43]},
-  {scale:[.42,.27,.38],color:[.72,.57,.34]},
-  {scale:[.34,.23,.31],color:[.68,.43,.36]}
+  {scale:[.43,.30,.39],color:[.02,.82,.98]},
+  {scale:[.48,.29,.43],color:[.18,.95,.48]},
+  {scale:[.42,.27,.38],color:[1.00,.66,.05]},
+  {scale:[.34,.23,.31],color:[1.00,.20,.25]}
  ];
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
  layerSpecs.forEach((layer,index)=>{
@@ -118,23 +122,18 @@ function render(v,s,y,p,z,angles){
   const x=0;
   const y=separated?state.y*1.32:.12+state.y*.035;
   const scale=separated?layer.scale:layer.scale.map(value=>value*(.78+index*.045));
-  const model=mul(base,mul(tr(x,y,0),mul(rz(state.rot),sc(scale[0],scale[1],scale[2]))));
-  draw(strata[index],model,mul(projection,model),layer.color,false,separated?.34:.13);
+  const model=mul(base,mul(tr(x,y,innerShift),mul(rz(state.rot),sc(scale[0],scale[1],scale[2]))));
+  draw(strata[index],model,mul(projection,model),layer.color,false,separated?.72:.48);
  });
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const cavity=interiorState.cavity;
  const cavityModel=mul(base,mul(tr(innerShift+cavity.x,.12+cavity.y,.035+cavity.z),mul(rx(cavity.rx),mul(ry(cavity.ry),mul(rz(cavity.rz),sc(.48*cavity.scale,.27*cavity.scale,.39*cavity.scale))))));
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
- if(cavity.visible)draw(cavityMesh,cavityModel,mul(projection,cavityModel),[.025,.10,.16],false,.24);
+ if(cavity.visible)draw(cavityMesh,cavityModel,mul(projection,cavityModel),[.02,.30,.62],false,.72);
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const object=interiorState.object;
  const objectModel=mul(base,mul(tr(innerShift+.055+object.x,.12+object.y,-.14+object.z),mul(rx(object.rx),mul(ry(object.ry),mul(rz(object.rz),sc(.205*object.scale,.155*object.scale,.245*object.scale))))));
- if(object.visible)draw(innerObjectMesh,objectModel,mul(projection,objectModel),[.92,.56,.20],false,.98);
- // A transparent shell (or half-shell cutaway) reveals the separate illustrative interior.
- const shellModel=mul(base,mul(tr(0,.12,0),sc(1.08,.78,.91)));
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
- if(viewMode==="cutaway")gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
- draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],true,viewMode==="cutaway"?.30:.20);
+ if(object.visible)draw(innerObjectMesh,objectModel,mul(projection,objectModel),[1.00,.48,.04],false,.98);
  spatialEvidence.forEach(point=>{
   // Coordinates are normalized rock-local positions, while uncertaintyMeters is metric.
   // Keep those units separate: use a fixed locator marker and report metric uncertainty in diagnostics.
@@ -145,7 +144,7 @@ function render(v,s,y,p,z,angles){
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
- if(label)label.textContent="نمای اصلی فقط هندسه نمایشی سنگ است؛ در حالت جداسازی، اجزای داخلی شماتیک به بیرون پوسته منتقل می‌شوند. لایه‌ها، حفره و جسم داخلی به‌صورت پیش‌فرض پنهان‌اند؛ در صورت فعال‌کردن دستی، صرفاً اجزای شماتیک برای ابزارهای برش و چرخش هستند و یافته اسکن نیستند. "+(count?count+" ثبت دارای شاخص عددی است، اما سمت‌نما و مختصات فضایی کالیبره‌شده در دسترس نیست؛ بنابراین هیچ نقطه یا ناحیه‌ای روی سنگ مکان‌یابی نمی‌شود.":"هنوز داده ثبت‌شده‌ای برای نمایش وجود ندارد.")+" بازسازی عمق و شکل داخلی انجام نشده است.";
+ if(label)label.textContent="شکل سنگ پیش‌فرض حذف شده است. ستون‌های رنگی فقط ۱۲ بازه زمانی سیگنال ثبت‌شده را نشان می‌دهند و مختصات یا عمق نیستند. لایه‌های رنگیِ قابل‌فعال‌سازی همچنان شماتیک‌اند و یافته زمین‌شناسی محسوب نمی‌شوند. "+(count?count+" شاخص جهت‌دار عددی ثبت شده، اما مکان‌یابی فضایی فقط با مختصات کالیبره‌شده معتبر ممکن است.":"هنوز داده جهت‌دار کالیبره‌شده‌ای برای مکان‌یابی وجود ندارد.")+" اجسام داخلی از داده صوتی گوشی بازسازی نشده‌اند.";
  // No directional markers are drawn from array positions alone.
  if(fallback)fallback.hidden=true;
 }
