@@ -1,0 +1,92 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+function load(file, extra = {}) {
+  const store = new Map();
+  const window = {
+    localStorage: {
+      getItem: key => store.has(key) ? store.get(key) : null,
+      setItem: (key, value) => store.set(key, String(value)),
+      removeItem: key => store.delete(key)
+    },
+    ...extra
+  };
+  const context = { window, Date, Math, Object, Array, String, Number, Boolean, Error, Map, Set, JSON, Promise };
+  vm.runInNewContext(fs.readFileSync(file, "utf8"), context, { filename: file });
+  return { window, store };
+}
+
+test("capability registry blocks unavailable capabilities and records failures", async () => {
+  const { window } = load("eli-capabilities.js");
+  const registry = window.ELICapabilities;
+  registry.register("demo", { run: async () => { throw new Error("device error"); } }, { available: true });
+  await assert.rejects(registry.invoke("missing", "run"), /در دسترس نیست/);
+  await assert.rejects(registry.invoke("demo", "run"), /device error/);
+  assert.equal(registry.status("demo").state, "error");
+  assert.equal(registry.status("demo").available, true);
+});
+
+test("safe execution requires one-shot confirmation and rechecks capability", async () => {
+  const { window } = load("eli-capabilities.js");
+  window.ELICapabilities.register("camera.live", { start: async () => ({ active: true }) });
+  vm.runInNewContext(fs.readFileSync("eli-execution.js", "utf8"), { window, Date, Math, Object, String, Error, Map, Promise });
+  const gateway = window.ELIExecution;
+  const prepared = gateway.prepare({ capability: "camera.live", method: "start", summary: "Start camera" });
+  assert.equal(prepared.willExecute, false);
+  assert.equal(gateway.pendingCount(), 1);
+  const result = await gateway.confirm(prepared.token);
+  assert.equal(result.success, true);
+  assert.equal(gateway.pendingCount(), 0);
+  await assert.rejects(gateway.confirm(prepared.token), /پیدا نشد/);
+  assert.throws(() => gateway.prepare({ capability: "camera.live", method: "deleteAll", summary: "bad" }), /فهرست مجاز/);
+});
+
+test("mission orchestrator locks next step until explicit verification", async () => {
+  const { window } = load("eli-mission-orchestrator.js");
+  let executed = 0;
+  window.ELIExecution = {
+    prepare: () => ({ token: "one-shot-token", summary: "prepared" }),
+    confirm: async () => { executed++; return { message: "done" }; },
+    cancel: () => true
+  };
+  const api = window.ELIMissionOrchestrator;
+  const mission = api.create("two steps", [
+    { title: "first", capability: "camera.live", operation: "start" },
+    { title: "second", capability: "camera.live", operation: "stop" }
+  ]);
+  const prepared = api.prepareNext(mission.id);
+  assert.equal(prepared.willExecute, false);
+  await api.confirmStep(mission.id);
+  assert.equal(executed, 1);
+  assert.throws(() => api.prepareNext(mission.id), /راستی‌آزمایی/);
+  const updated = api.verifyStep(mission.id, 0, true, "camera preview appeared");
+  assert.equal(updated.status, "ready");
+  assert.equal(updated.currentStep, 1);
+});
+
+test("mission planner creates a non-executable plan", () => {
+  const { window } = load("eli-mission-planner.js");
+  const plan = window.ELIMissionPlanner.build("دوربین و محیط را بررسی کن");
+  assert.equal(plan.autoExecution, false);
+  assert.equal(plan.requiresApprovalBeforeAnyDeviceAction, true);
+  assert.ok(plan.steps.length > 0);
+  assert.ok(plan.steps.every(step => step.execution === "not_executable"));
+  assert.throws(() => window.ELIMissionPlanner.build("   "), /خالی/);
+});
+
+test("echo calibration rejects weak captures and accepts three usable pulses", () => {
+  const { window } = load("eli-echo-calibration.js");
+  const calibration = window.ELIEEchoCalibration;
+  const weak = calibration.evaluatePulses([{ signalRms: 0, snrDb: 1, clipRate: 0, sampleCount: 100 }]);
+  assert.equal(weak.usable, false);
+  const good = Array.from({ length: 5 }, (_, i) => ({
+    pulse: i + 1, signalRms: 0.02 + i * 0.001, snrDb: 12, clipRate: 0,
+    sampleCount: 1024, peak: 0.4, motionStable: true
+  }));
+  const accepted = calibration.evaluatePulses(good);
+  assert.equal(accepted.usable, true);
+  assert.equal(accepted.acceptedCount, 5);
+  assert.equal(calibration.summarize({ pulseDiagnostics: good, angle: 1, sampleRate: 48000 })?.count, 5);
+});
