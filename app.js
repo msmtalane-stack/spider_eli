@@ -3382,10 +3382,12 @@
   const multiAngleCount=5;
   // Every run has its own session ID. Older sessions remain available in history and exports.
   const latestEchoScan=(Array.isArray(state.echoScans)?state.echoScans:[]).slice(-1)[0];
-  let activeEchoSessionId=latestEchoScan?.sessionId||("echo-session-"+Date.now().toString(36));
+  let activeEchoSessionId=state.activeEchoSessionId||latestEchoScan?.sessionId||("echo-session-"+Date.now().toString(36));
+  state.activeEchoSessionId=activeEchoSessionId;
   // Legacy scans without a session ID are treated as one historical session, never discarded.
   if(latestEchoScan&&!latestEchoScan.sessionId){
     activeEchoSessionId="echo-legacy-session";
+    state.activeEchoSessionId=activeEchoSessionId;
     state.echoScans.forEach(scan=>{if(!scan.sessionId)scan.sessionId=activeEchoSessionId;});
     save();
   }
@@ -3435,6 +3437,7 @@
     const archivedAt=new Date().toISOString();
     state.echoScans.forEach(scan=>{if(scan&&scan.sessionId===activeEchoSessionId)scan.archivedAt=archivedAt;});
     activeEchoSessionId="echo-session-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
+    state.activeEchoSessionId=activeEchoSessionId;
     save();
     rockLastValues=Array(12).fill(0);
     rockLastStability=0;
@@ -3443,7 +3446,7 @@
     const map=$("eaMap"),mapCtx=map&&map.getContext("2d");
     if(mapCtx)mapCtx.clearRect(0,0,map.width,map.height);
     ["eaMulti","eaChange","eaAnomaly","eaBands","eaConfidence"].forEach(id=>{const node=$(id);if(node)node.textContent="در انتظار ثبت جدید";});
-    const notice=$("eaNotice");if(notice)notice.textContent="داده‌های آزمایش قبلی پاک شد. نتایج فقط پس از ثبت پالس‌های آزمایش جدید نمایش داده می‌شوند.";
+    const notice=$("eaNotice");if(notice)notice.textContent="آزمایش قبلی بایگانی شد و حذف نشده است. نتایج فقط پس از ثبت پالس‌های آزمایش جدید نمایش داده می‌شوند.";
     const diagnostics=$("eaDiagnostics");if(diagnostics)diagnostics.textContent="پس از ثبت جهت اول، جزئیات هر پالس اینجا نمایش داده می‌شود.";
     const meter=$("echoMeterFill");if(meter)meter.style.width="0%";
     const bins=$("rockTimeBins");if(bins)bins.innerHTML="";
@@ -3716,7 +3719,7 @@
   window.addEventListener("pagehide",()=>{stopEliGpsTracking();stopEchoCamera();if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
 
   if(state.echoScans.length){
-    const latest=currentEchoScans().slice(-1)[0]||state.echoScans[state.echoScans.length-1];
+    const latest=currentEchoScans().slice(-1)[0];
     if(latest&&Array.isArray(latest.traces))drawEchoProfile(latest.traces);
   }
   updateMultiAngleUI(multiAngleIndex>=multiAngleCount
