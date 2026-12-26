@@ -15,6 +15,8 @@ import android.os.Looper;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -29,6 +31,9 @@ public class EliWakeWordService extends Service {
     private boolean awaitingCommand = false;
     private long commandDeadline = 0L;
     private boolean localRecognition = false;
+    private boolean acknowledgementSpeaking = false;
+    private TextToSpeech textToSpeech;
+    private boolean persianTtsReady = false;
 
     private final Runnable restartTask = new Runnable() {
         @Override public void run() { startRecognition(); }
@@ -39,6 +44,28 @@ public class EliWakeWordService extends Service {
         super.onCreate();
         createNotificationChannel();
         startForeground(NOTIFICATION_ID, buildNotification("در انتظار شنیدن «الی»"));
+        textToSpeech = new TextToSpeech(this, result -> {
+            if (result == TextToSpeech.SUCCESS) {
+                int language = textToSpeech.setLanguage(new Locale("fa", "IR"));
+                persianTtsReady = language != TextToSpeech.LANG_MISSING_DATA
+                    && language != TextToSpeech.LANG_NOT_SUPPORTED;
+                textToSpeech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String utteranceId) {}
+                    @Override public void onDone(String utteranceId) {
+                        handler.post(() -> {
+                            acknowledgementSpeaking = false;
+                            scheduleRestart(350);
+                        });
+                    }
+                    @Override public void onError(String utteranceId) {
+                        handler.post(() -> {
+                            acknowledgementSpeaking = false;
+                            scheduleRestart(350);
+                        });
+                    }
+                });
+            }
+        });
         createRecognizer();
     }
 
@@ -76,7 +103,7 @@ public class EliWakeWordService extends Service {
                 listening = false;
                 ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if (matches != null && !matches.isEmpty()) handleTranscript(matches.get(0));
-                scheduleRestart(350);
+                if (!acknowledgementSpeaking) scheduleRestart(350);
             }
             @Override public void onPartialResults(android.os.Bundle partialResults) {}
             @Override public void onEvent(int eventType, android.os.Bundle params) {}
@@ -149,6 +176,10 @@ public class EliWakeWordService extends Service {
             commandDeadline = now + 9000L;
             sendWake("", false);
             updateNotification("الی بیدار شد · فرمانت را بگو");
+            if (persianTtsReady && textToSpeech != null) {
+                acknowledgementSpeaking = true;
+                textToSpeech.speak("جانم؟", TextToSpeech.QUEUE_FLUSH, null, "eli-wake-ack");
+            }
         } else {
             sendWake(command, true);
             updateNotification("فرمان دریافت شد · دوباره بگو «الی»");
@@ -210,6 +241,10 @@ public class EliWakeWordService extends Service {
         if (recognizer != null) {
             try { recognizer.cancel(); recognizer.destroy(); } catch (Exception ignored) {}
             recognizer = null;
+        }
+        if (textToSpeech != null) {
+            try { textToSpeech.stop(); textToSpeech.shutdown(); } catch (Exception ignored) {}
+            textToSpeech = null;
         }
         listening = false;
         super.onDestroy();
