@@ -1255,6 +1255,10 @@
         .catch(error => say("خاموش‌کردن دوربین ناموفق بود: " + String(error?.message || error), false));
       return true;
     }
+    if (/^(?:الی )?(?:وضعیت GPS رو بگو|دقت GPS رو بگو|جهت و سرعت حرکت من رو بگو|کیفیت مکان یابی رو بگو)$/i.test(q)) {
+      announceGpsDiagnostics();
+      return true;
+    }
     if (/^(?:الی )?(?:موقعیت فعلی من رو بگیر|الان کجام|موقعیتم رو بررسی کن)$/i.test(q)) {
       queueGatewayAction({
         capability: "location.gps", method: "getCurrentPosition",
@@ -2396,15 +2400,15 @@
       navigator.geolocation.getCurrentPosition(
         position => {
           const coords = position.coords || {};
-          const result = {
-            latitude: Number(coords.latitude),
-            longitude: Number(coords.longitude),
-            accuracy: Number(coords.accuracy || 0),
-            altitude: coords.altitude == null ? null : Number(coords.altitude),
-            heading: coords.heading == null ? null : Number(coords.heading),
-            speed: coords.speed == null ? null : Number(coords.speed),
-            timestamp: Number(position.timestamp || Date.now())
-          };
+          let result;
+          try {
+            const gps = window.ELIGPSNavigation;
+            if (!gps) throw new Error("ابزار اعتبارسنجی GPS بارگیری نشده است.");
+            result = gps.normalizePosition(position);
+          } catch (validationError) {
+            reject(validationError);
+            return;
+          }
           eliGpsLastPosition = result;
           eliMapPosition = { lat: result.latitude, lon: result.longitude };
           window.ELICapabilities?.setState("location.gps", "ready", { available: true });
@@ -2429,14 +2433,12 @@
     if (eliGpsWatchId !== null) return { tracking: true, alreadyActive: true };
     eliGpsWatchId = navigator.geolocation.watchPosition(position => {
       const coords = position.coords || {};
-      eliGpsLastPosition = {
-        latitude: Number(coords.latitude), longitude: Number(coords.longitude),
-        accuracy: Number(coords.accuracy || 0),
-        altitude: coords.altitude == null ? null : Number(coords.altitude),
-        heading: coords.heading == null ? null : Number(coords.heading),
-        speed: coords.speed == null ? null : Number(coords.speed),
-        timestamp: Number(position.timestamp || Date.now())
-      };
+      try {
+        eliGpsLastPosition = window.ELIGPSNavigation.normalizePosition(position);
+      } catch (error) {
+        window.ELICapabilities?.setState("location.gps", "error", { error: error.message });
+        return;
+      }
       eliMapPosition = { lat: eliGpsLastPosition.latitude, lon: eliGpsLastPosition.longitude };
       if (eliMap && window.L) {
         if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
@@ -2455,6 +2457,18 @@
     eliGpsWatchId = null;
     window.ELICapabilities?.setState("location.gps", "ready", { available: true });
     return { tracking: false };
+  }
+
+  async function announceGpsDiagnostics() {
+    try {
+      const fresh = eliGpsLastPosition && window.ELIGPSNavigation.isFresh(eliGpsLastPosition, 60000);
+      const position = fresh ? eliGpsLastPosition : await getEliGpsPosition({ enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
+      const gps = window.ELIGPSNavigation;
+      const age = Math.max(0, Date.now() - position.timestamp);
+      say("وضعیت GPS: " + gps.describePosition(position) + "؛ کیفیت برآوردی " +
+        ({ high: "خوب", usable: "قابل استفاده", low: "ضعیف", poor: "بسیار ضعیف" }[position.quality] || "نامشخص") +
+        "؛ تازگی داده " + Math.round(age / 1000) + " ثانیه.");
+    } catch (error) { say(error.message || "دریافت وضعیت GPS ناموفق بود.", false); }
   }
 
   function saveEliLocation(position, label) {
@@ -2538,9 +2552,47 @@
     const preference = options.preference || "fastest";
     const place = String(destination || "").trim();
     if (!place) { say("مقصد را بگو یا در کادر مقصد بنویس."); $("eliMapDestination")?.focus(); return false; }
-    if (showMap) {
-      const ready = await openMapWorkspace();
-      if (!ready) return false;
+    if (!options.approved) {
+      if (pendingAction) { say("ابتدا درخواست در انتظار تأیید یا لغو را تعیین تکلیف کن.", false); return false; }
+      if (showMap) {
+        const ready = await openMapWorkspace();
+        if (!ready) return false;
+      }
+      try {
+        const fix = await getEliGpsPosition({ enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
+        if (fix.accuracy > 250) throw new Error("دقت GPS فعلاً حدود " + Math.round(fix.accuracy) + " متر است؛ برای جلوگیری از مسیر اشتباه، کمی بعد در فضای باز دوباره امتحان کن.");
+        if (showMap && window.L) {
+          if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
+          eliMapUserMarker = window.L.marker([fix.latitude, fix.longitude]).addTo(eliMap).bindPopup("موقعیت فعلی گوشی");
+          eliMap.setView([fix.latitude, fix.longitude], 14);
+        }
+      } catch (error) { say(error.message || "دریافت GPS برای مسیر ناموفق بود.", false); return false; }
+      let resolveApproval;
+      const approvalResult = new Promise(resolve => { resolveApproval = resolve; });
+      pendingAction = {
+        label: "ارسال مختصات مبدأ و مقصد «" + place + "» به سرویس‌های نقشه برای محاسبه مسیر",
+        run: async () => {
+          const result = await routeToDestination(place, Object.assign({}, options, { approved: true }));
+          resolveApproval(result);
+          return result;
+        },
+        cancel: () => resolveApproval(false)
+      };
+      updatePendingConfirmation();
+      say("برای محاسبه مسیر، مختصات GPS مبدأ و نام مقصد به سرویس‌های نقشه Nominatim و OSRM ارسال می‌شود. هنوز چیزی ارسال نشده؛ اگر موافقی بگو «تأیید» و برای لغو بگو «لغو».");
+      return approvalResult;
+    }
+    if (eliGpsLastPosition && !window.ELIGPSNavigation.isFresh(eliGpsLastPosition, 60000)) {
+      try { await getEliGpsPosition({ enableHighAccuracy: true, timeout: 25000, maximumAge: 0 }); }
+      catch (error) { say(error.message || "تازه‌سازی GPS ناموفق بود.", false); return false; }
+    }
+    if (!eliGpsLastPosition) {
+      try { await getEliGpsPosition({ enableHighAccuracy: true, timeout: 25000, maximumAge: 0 }); }
+      catch (error) { say(error.message || "دریافت GPS ناموفق بود.", false); return false; }
+    }
+    if (eliGpsLastPosition.accuracy > 250) {
+      say("دقت GPS برای مسیریابی کافی نیست؛ مسیر ارسال نشد. در فضای باز دوباره تلاش کن.", false);
+      return false;
     }
     if (!eliMapPosition) {
       if (showMap && $("eliMapStatus")) $("eliMapStatus").textContent = "ابتدا موقعیت فعلی را دریافت می‌کنم.";
@@ -2567,6 +2619,12 @@
       const results = await geo.json();
       if (!results.length) throw new Error("مقصد پیدا نشد؛ نام یا شهر مقصد را دقیق‌تر بگو.");
       const dest = results[0], toLat = Number(dest.lat), toLon = Number(dest.lon);
+      if (!Number.isFinite(toLat) || !Number.isFinite(toLon) || Math.abs(toLat) > 90 || Math.abs(toLon) > 180) {
+        throw new Error("مختصات مقصد از سرویس نقشه معتبر نیست.");
+      }
+      const directTarget = { latitude: toLat, longitude: toLon };
+      const directDistance = window.ELIGPSNavigation.distanceMeters(eliGpsLastPosition, directTarget);
+      const directBearing = window.ELIGPSNavigation.bearingDegrees(eliGpsLastPosition, directTarget);
       const routeResp = await fetch("https://router.project-osrm.org/route/v1/driving/" + eliMapPosition.lon + "," + eliMapPosition.lat + ";" + toLon + "," + toLat + "?alternatives=3&overview=full&geometries=geojson&steps=true");
       if (!routeResp.ok) throw new Error("سرویس محاسبه مسیر پاسخ نداد.");
       const routeData = await routeResp.json();
@@ -2597,8 +2655,11 @@
       const spoken = "برای " + (dest.display_name || place) + "، " + preferenceLabel +
         " مسیر پیشنهادی حدود " + km + " کیلومتر و " + mins + " دقیقه است. " +
         (preference === "shortest" ? "سریع‌ترین گزینه حدود " + otherKm + " کیلومتر و " + otherMins + " دقیقه زمان دارد." : "کوتاه‌ترین گزینه حدود " + otherKm + " کیلومتر و " + otherMins + " دقیقه است.") +
+        " فاصله مستقیم تقریبی " + (directDistance >= 1000 ? (directDistance / 1000).toFixed(1) + " کیلومتر" : Math.round(directDistance) + " متر") +
+        " در جهت " + window.ELIGPSNavigation.compassDirection(directBearing) + "." +
+        (eliGpsLastPosition.accuracy > 50 ? " هشدار: دقت GPS حدود " + Math.round(eliGpsLastPosition.accuracy) + " متر است." : "") +
         (instructions.length ? " راهنمای مسیر: " + instructions.join("؛ ") : "") +
-        " این برآورد بر اساس داده سرویس مسیریابی است و ترافیک زنده را تضمین نمی‌کند.";
+        " این مسیر برای خودرو محاسبه شده؛ برآورد بر اساس داده سرویس مسیریابی است و ترافیک زنده را تضمین نمی‌کند.";
       say(spoken);
       if (showMap) {
         const colors = ["#32c8ff","#f6b94a","#8c79ff"];
@@ -4491,7 +4552,11 @@
         supported: Boolean(navigator.geolocation),
         tracking: eliGpsWatchId !== null,
         hasRecentFix: Boolean(eliGpsLastPosition),
-        accuracy: eliGpsLastPosition ? eliGpsLastPosition.accuracy : null
+        accuracy: eliGpsLastPosition ? eliGpsLastPosition.accuracy : null,
+        quality: eliGpsLastPosition ? eliGpsLastPosition.quality : null,
+        ageMs: eliGpsLastPosition ? Math.max(0, Date.now() - eliGpsLastPosition.timestamp) : null,
+        heading: eliGpsLastPosition ? eliGpsLastPosition.heading : null,
+        speed: eliGpsLastPosition ? eliGpsLastPosition.speed : null
       }),
       getCurrentPosition: options => getEliGpsPosition(options),
       startTracking: () => startEliGpsTracking(),
