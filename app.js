@@ -2191,7 +2191,9 @@
     } finally { analyzing = false; }
   }
   function startVisionLoop() {
+    const requestedTask = visionTask;
     stopVisionLoop();
+    visionTask = requestedTask;
     if (!state.cameraAnalysisEnabled) { $("analysisToggle").checked = false; return; }
     if (!stream) { $("analysisToggle").checked = false; state.cameraAnalysisEnabled = false; save(); say("برای تحلیل زنده ابتدا دوربین را روشن کن."); return; }
     $("analysisStatus").textContent = "در انتظار اولین فریم";
