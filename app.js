@@ -3810,7 +3810,7 @@
   if(navigator.mediaDevices?.addEventListener){
     navigator.mediaDevices.addEventListener("devicechange",()=>{stopEchoMicTest();if(echoStream){echoStream.getTracks().forEach(track=>track.stop());echoStream=null;}refreshEchoAudioInputs(false);});
   }
-  async function captureEchoLevel(){
+  async function captureEchoLevel(onPulseProgress){
     if(!navigator.mediaDevices?.getUserMedia) throw new Error("دسترسی میکروفون پشتیبانی نمی‌شود.");
     if(!echoContext) echoContext=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
     await echoContext.resume();
@@ -3955,7 +3955,11 @@
         const pulseClipRate=pulseTotalSamples?pulseClippedSamples/pulseTotalSamples:0;
         const quality=pulseClipRate>=.01?"اشباع میکروفون":signalRms<=1e-5?"سیگنال نزدیک کف نویز":snrDb<6?"تفکیک ضعیف از نویز":stable===false?"گوشی هنگام پالس حرکت داشت":stable===null?"حسگر حرکت در دسترس نبود":"دریافت قابل‌قبول؛ فقط کیفیت ضبط";
         pulseDiagnostics.push({pulse:n+1,signalRms,noiseRms,activeRms,peak,snrDb,clipRate:pulseClipRate,motionStable:stable,motionReport,quality,sampleCount:raw.length,chunkCount,captureDurationMs,playbackCompleted,captureStartOffsetMs:captureStartOffsetSamples/sr*1000,noiseWindowMs:[noiseStart/sr*1000,noiseEnd/sr*1000],activeWindowMs:[activeStart/sr*1000,activeEnd/sr*1000],timingSource:chunks[0]?.timingSource||"unknown",directCorrelation:metric.direct,secondaryCorrelation:metric.delayed,secondaryCandidate:metric.resolved,secondaryDelayMs:metric.delayMs});
-        traces.push(trace);await new Promise(resolve=>setTimeout(resolve,180));
+        traces.push(trace);
+        if(typeof onPulseProgress==="function"){
+          onPulseProgress({completed:n+1,total:pulseCount,trace,traces:traces.slice(),diagnostic:pulseDiagnostics[pulseDiagnostics.length-1]});
+        }
+        await new Promise(resolve=>setTimeout(resolve,180));
       }
     }finally{recording=false;try{source.disconnect();processor.disconnect();mute.disconnect();}catch(_){}}
     const settings=echoStream.getAudioTracks?.()[0]?.getSettings?.()||{};
@@ -4555,7 +4559,14 @@
       const motionReady=await prepareMotionSensor();
       if(motionReady)$("echoStatus").textContent="حسگر حرکت آماده است؛ گوشی را ثابت نگه دار.";
       const orientation=await captureEchoOrientation();
-      const capture=await captureEchoLevel();
+      const selectedPulseCount=Math.max(3,Math.min(10,Number(state.echoPulseCount)||5));
+      $("echoReadout").textContent="ثبت چندپالسی آغاز شد: "+selectedPulseCount+" پالس در همین نوبت و بدون کلیک مجدد.";
+      const capture=await captureEchoLevel(progress=>{
+        $("echoStatus").textContent="ثبت خودکار پالس "+progress.completed+" از "+progress.total+" · گوشی را ثابت نگه دار؛ برای پالس بعدی کلیک نکن.";
+        $("echoReadout").textContent="در حال ثبت "+progress.completed+" از "+progress.total+" پالس در همین جهت؛ "+(progress.diagnostic?.quality||"در حال ارزیابی کیفیت")+".";
+        drawEchoProfile(progress.traces);
+        const meter=$("echoMeterFill");if(meter)meter.style.width=Math.round(progress.completed/progress.total*100)+"%";
+      });
       capture.pulseQuality=window.ELIEEchoCalibration?.evaluatePulses(capture.pulseDiagnostics)||null;
       if(!Array.isArray(state.echoScans))state.echoScans=[];
       const scanTimestamp=new Date().toISOString();
