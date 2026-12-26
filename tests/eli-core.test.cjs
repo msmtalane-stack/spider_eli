@@ -301,11 +301,10 @@ test("GPS route deviation uses an accuracy-aware corridor", () => {
   assert.match(app, /routeToDestination\(active.destination, \{ showMap: true, preference: active.preference \}\)/);
   assert.match(app, /pagehide.*stopEliGpsTracking/);
 });
-test("ECHO restores the original three-stone 3D view without the pottery object and orders camera, capture and chart", () => {
+test("ECHO renders one central stone, removes side stones and increases rotation speed", () => {
   const renderer = fs.readFileSync("rock3d.js", "utf8");
-  assert.match(renderer, /stone\(0,-\.88,-\.02/);
-  assert.match(renderer, /stone\(-1\.22,-\.20/);
-  assert.match(renderer, /stone\(1\.22,-\.18/);
+  assert.match(renderer, /stone\(0,0,0,1\.00,1\.00,\.91/);
+  assert.doesNotMatch(renderer, /stone\(-1\.22|stone\(1\.22/);
   assert.match(renderer, /draw\(viewMode==="cutaway"\?halfShell:shell/);
   assert.doesNotMatch(renderer, /innerObjectMesh|mesh\(8,/);
   assert.match(renderer, /layer\.color,false,separated\?\.99:\.96/);
@@ -314,8 +313,12 @@ test("ECHO restores the original three-stone 3D view without the pottery object 
   assert.match(renderer, /setMode\(mode\)/);
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /rockPointers=new Map\(\)/);
+  assert.match(app, /rockAngle\+=[^;]*\*\.027/);
+  assert.match(app, /rockPitch\+[^;]*\*\.027/);
   assert.match(app, /Math\.max\(-1\.55,Math\.min\(1\.55/);
   const html = fs.readFileSync("index.html", "utf8");
+  assert.ok(html.includes("rock3d.js?v=20261227-single-stone-v12"));
+  assert.ok(html.includes("app.js?v=20261227-fast-rotation-v18"));
   assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
   assert.ok(html.indexOf('class="echo-camera-card"') < html.indexOf('class="echo-control-card"'));
   assert.ok(html.indexOf('class="echo-control-card"') < html.indexOf('class="echo-profile-wrap"'));
