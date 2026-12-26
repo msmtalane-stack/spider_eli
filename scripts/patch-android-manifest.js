@@ -12,6 +12,8 @@ const permissions = [
   'android.permission.WRITE_SETTINGS'
 ];
 for (const p of permissions) if (!xml.includes('android:name="' + p + '"')) xml = xml.replace('<application', '    <uses-permission android:name="' + p + '" />\n    <application');
+const queryVisibility = '    <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent></queries>\n';
+if (!xml.includes('<queries>')) xml = xml.replace('<application', queryVisibility + '    <application');
 const service = '        <service android:name=".EliWakeWordService" android:enabled="true" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="microphone" />';
 if (!xml.includes('android:name=".EliWakeWordService"')) xml = xml.replace('</application>', service + '\n    </application>');
 const access = '        <service android:name=".EliAccessibilityService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="false"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/eli_accessibility_service" /></service>';
