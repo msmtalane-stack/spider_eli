@@ -4,6 +4,7 @@
   "description": "",
   "main": "app.js",
   "scripts": {
+    "test": "node --test tests/*.test.cjs",
     "prepare:android": "node scripts/prepare-android.js",
     "build:android": "npm run prepare:android && npx cap sync android && node scripts/patch-android-manifest.js"
   },
@@ -14,7 +15,6 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
   "bugs": {
     "url": "https://github.com/msmtalane-stack/spider_eli/issues"
   },
