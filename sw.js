@@ -1,12 +1,12 @@
-const CACHE = "eli-environment-map-20261226-25";
+const CACHE = "eli-task-evidence-20261226-26";
 const ASSETS = [
   "./", "./index.html",
   "./style.css?v=20261226-environment-map-v1",
-  "./app.js?v=20261226-environment-map-v1",
+  "./app.js?v=20261226-task-evidence-v1",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
   "./eli-network.js?v=20261226-network-guardian-v1",
-  "./eli-task-memory.js?v=20261226-task-memory-v1",
+  "./eli-task-memory.js?v=20261226-task-memory-v2",
   "./eli-environment-map.js?v=20261226-environment-map-v1",
   "./rock3d.js?v=20261225-three-stone-restore-v14",
   "./eli3d.js?v=20261217-3",
