@@ -6,7 +6,7 @@
   function summarize(scan){
     const p=Array.isArray(scan&&scan.pulseDiagnostics)?scan.pulseDiagnostics:[];
     const quality=scan&&scan.pulseQuality;
-    if(!quality||!Array.isArray(quality.pulses)||quality.pulses.length!==5||p.length!==5)return null;
+    if(!quality||!Array.isArray(quality.pulses)||quality.pulses.length!==p.length||p.length<3||p.length>10)return null;
     const good=p.filter((x,i)=>quality.pulses[i]?.accepted===true&&x&&x.playbackCompleted===true);
     const valid=good.filter(x=>finite(x.signalRms)!==null&&finite(x.snrDb)!==null&&finite(x.noiseRms)!==null&&finite(x.activeRms)!==null);
     if(valid.length<3)return null;
@@ -30,8 +30,8 @@
     function compareWaveforms(reference,current){
     const left=Array.isArray(reference&&reference.waveforms)?reference.waveforms:[];
     const right=Array.isArray(current&&current.waveforms)?current.waveforms:[];
-    const count=Math.min(left.length,right.length,5);
-    const qualityReady=scan=>Array.isArray(scan&&scan.pulseQuality?.pulses)&&scan.pulseQuality.pulses.length===5;
+    const count=Math.min(left.length,right.length,10);
+    const qualityReady=scan=>Array.isArray(scan&&scan.pulseQuality?.pulses)&&scan.pulseQuality.pulses.length>=3&&scan.pulseQuality.pulses.length<=10&&Array.isArray(scan.pulseDiagnostics)&&scan.pulseDiagnostics.length===scan.pulseQuality.pulses.length;
     if(!qualityReady(reference)||!qualityReady(current))return {valid:false,reason:"گزارش کیفیت پنج پالس در یکی از ثبت‌ها موجود نیست؛ برای جلوگیری از مقایسه داده نامطمئن، ابتدا اسکن تازه بگیر."};
     const accepted=(scan,index)=>scan.pulseQuality.pulses[index]?.accepted===true&&scan.pulseDiagnostics?.[index]?.playbackCompleted===true;
     const indices=Array.from({length:count},(_,i)=>i).filter(i=>accepted(reference,i)&&accepted(current,i));
