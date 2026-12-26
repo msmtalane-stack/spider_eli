@@ -313,7 +313,7 @@
       <label class="check-row"><input id="proactiveStart" type="checkbox" checked><span>شروع خودجوش گفتگو توسط الی</span></label>
       <label class="check-row"><input id="appLaunchEnabled" type="checkbox" checked><span>اجازه بازکردن برنامه‌ها با فرمان من</span></label>
       <p class="settings-hint">بازکردن برنامه‌ها فقط برای برنامه‌های پشتیبانی‌شده و با فرمان صریح تو انجام می‌شود؛ دسترسی کامل به اطلاعات برنامه‌های دیگر وجود ندارد.</p>
-      <p class="settings-hint">ورودی صوتی فعلی با تشخیص گفتار گوشی و پاسخ صوتی با موتور گفتار ابری انجام می‌شود؛ این نسخه هنوز مکالمه صوتی زنده و هم‌زمانِ دوطرفه مانند Voice Chat چت‌جی‌پی‌تی نیست.</p>
+      <p class="settings-hint">در نسخه اندروید، پس از پاسخ الی تا ۳۰ ثانیه می‌توانی بدون گفتن دوباره نام الی ادامه بدهی؛ بعد از آن بیدارباش به حالت انتظار نام «الی» برمی‌گردد. در نسخه وب، گوش‌دادن پیوسته فقط تا وقتی صفحه باز و فعال است کار می‌کند. این قابلیت هنوز صدای زنده و هم‌زمانِ دوطرفه نیست و تشخیص فارسی ممکن است به سرویس گفتار گوشی و اینترنت وابسته باشد.</p>
       <button id="testVoice" class="secondary-button" type="button">آزمایش صدای الی</button>
       <div class="settings-actions">
         <button id="checkConnection" class="secondary-button">بررسی اتصال</button>
@@ -444,6 +444,6 @@
   <script src="./eli-mission-orchestrator.js?v=20261226-mission-v1"></script>
   <script src="./eli-mission-planner.js?v=20261226-planner-v1"></script>
   <script src="./eli-echo-calibration.js?v=20261227-echo-audit-v4"></script>
-  <script src="./app.js?v=20261227-echo-audit-v8" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261227-voice-followup-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
