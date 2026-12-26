@@ -3885,6 +3885,19 @@
     const diag=$("eaDiagnostics");if(diag)diag.textContent="تنظیمات ورودی: "+trackSettings+"\n"+pulseQuality.summary+"\nتفسیر: SNR فقط نسبت سطح پنجره فعال به کف نویز است؛ معیار تشخیص جسم نیست. پالس‌های ردشده در میانگین این جهت وارد نمی‌شوند.\n"+(pulseLines||"جزئیات پالس در دسترس نیست.");
     return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings,pulseQuality,usable:qualityUsable};
   }
+  function findDuplicateEchoDirection(orientation){
+    if(!orientation||!Number.isFinite(Number(orientation.alpha)))return null;
+    const wrap=value=>((value+180)%360+360)%360-180;
+    const prior=currentEchoScans().filter(scan=>scan&&scan.directionAccepted!==false&&scan.orientation&&Number.isFinite(Number(scan.orientation.alpha)));
+    for(const scan of prior){
+      const old=scan.orientation;
+      const yaw=Math.abs(wrap(Number(orientation.alpha)-Number(old.alpha)));
+      const beta=Number.isFinite(Number(orientation.beta))&&Number.isFinite(Number(old.beta))?Math.abs(wrap(Number(orientation.beta)-Number(old.beta))):null;
+      const gamma=Number.isFinite(Number(orientation.gamma))&&Number.isFinite(Number(old.gamma))?Math.abs(wrap(Number(orientation.gamma)-Number(old.gamma))):null;
+      if(yaw<12&&(beta===null||beta<15)&&(gamma===null||gamma<15))return Number(scan.angle)||null;
+    }
+    return null;
+  }
   async function echoStage(){
     if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";return;}
     const a=$("echoBaseline"),b=$("echoTarget");if(a)a.disabled=true;if(b)b.disabled=true;
@@ -3903,9 +3916,19 @@
         await saveEchoWaveforms(rawDataId,capture.rawWaveforms,{timestamp:scanTimestamp,angle:multiAngleIndex+1,sampleRate:capture.sampleRate,pulseCount:capture.rawWaveforms.length,audioSettings:capture.audioSettings,orientation,pulseQuality:capture.pulseQuality});
         rawDataSaved=true;
       } catch(storageError) { console.warn("ELI raw waveform storage:",storageError); }
-      state.echoScans.push({timestamp:scanTimestamp,sessionId:activeEchoSessionId,angle:multiAngleIndex+1,orientation,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,pulseQuality:capture.pulseQuality,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
+      const duplicateOf=findDuplicateEchoDirection(orientation);
+      const scanRecord={timestamp:scanTimestamp,sessionId:activeEchoSessionId,angle:multiAngleIndex+1,orientation,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,pulseQuality:capture.pulseQuality,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings,directionAccepted:!duplicateOf,directionDuplicateOf:duplicateOf};
+      state.echoScans.push(scanRecord);
       state.echoScans=state.echoScans.slice(-50);save();
       drawEchoProfile(capture.traces);
+      if(duplicateOf){
+        $("echoReadout").textContent="ثبت خام ذخیره شد، اما جهت گوشی به جهت "+duplicateOf+" نزدیک است؛ این ثبت جهت مستقل محسوب نمی‌شود.";
+        $("echoStatus").textContent="جهت تکراری تشخیص داده شد. گوشی را واقعاً به سمت دیگری بچرخان و همین جهت "+(multiAngleIndex+1)+" را دوباره ثبت کن. داده خام این تلاش در تاریخچه باقی ماند.";
+        renderEchoHistory();
+        renderEchoQualitySummary();
+        updateMultiAngleUI("جهت "+(multiAngleIndex+1)+" از "+multiAngleCount+" هنوز تکمیل نشده است؛ ثبت قبلی به علت شباهت وضعیت گوشی پذیرفته نشد.");
+        return;
+      }
       const result=analyzeSingleEcho(capture);
       const stableCount=capture.motionFlags.filter(value=>value===true).length;
       const movingCount=capture.motionFlags.filter(value=>value===false).length;
