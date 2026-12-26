@@ -230,7 +230,18 @@
         </div>
         <button id="openRemoteWorkspace" class="primary-button" type="button">بازکردن صفحه کامل ورودی‌ها</button>
       </section>
-            <div class="settings-tool-group">
+            <section id="guardianIncidentPanel" class="settings-tool-group" aria-label="نگهبان ایمنی و تهدید">
+         <b>نگهبان ایمنی و تهدید</b>
+         <small>ثبت و راهنمایی دفاعی برای خطرهای فیزیکی، محیطی و امنیت دیجیتال؛ گزارش‌ها تأیید خودکار نمی‌شوند و هیچ اقدام تهاجمی انجام نمی‌شود.</small>
+         <textarea id="guardianIncidentInput" rows="3" placeholder="شرح آنچه واقعاً مشاهده کرده‌ای را بنویس؛ مثلاً پیام مشکوک یا خطر محیطی..."></textarea>
+         <div class="settings-actions">
+           <button id="analyzeGuardianIncident" class="primary-button" type="button">بررسی و نمایش راهکار ایمن</button>
+           <button id="openGuardianPanel" class="secondary-button" type="button">بازکردن بخش نگهبان</button>
+         </div>
+         <div id="guardianIncidentResult" class="connectivity-help" aria-live="polite">هنوز گزارشی ثبت نشده است.</div>
+         <small>اتصال به دوربین‌ها یا سامانه‌های دیگر فقط با مجوز روشن مالک و دسترسی رسمی انجام می‌شود. الی بدافزار اجرا نمی‌کند، وارد سامانه دیگران نمی‌شود و سامانه‌های حیاتی را خاموش یا کنترل نمی‌کند.</small>
+       </section>
+       <div class="settings-tool-group">
         <b>نقشه حافظه محیط</b><small>ثبت محلی نقاط مهم، موانع، ورودی‌ها و مسیرهای عبور با جهت نسبی</small>
         <button id="openEnvironmentMap" class="secondary-button" type="button">بازکردن نقشه محیط</button>
       </div>
@@ -403,6 +414,7 @@
   <script src="./eli-network.js?v=20261226-network-guardian-v1"></script>
   <script src="./eli-task-memory.js?v=20261226-task-memory-v2"></script>
   <script src="./eli-environment-map.js?v=20261226-environment-map-v1"></script>
-  <script src="./app.js?v=20261226-camera-device-consent-v4" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./eli-guardian.js?v=20261226-guardian-v1"></script>
+  <script src="./app.js?v=20261226-guardian-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
