@@ -41,7 +41,8 @@ if (fs.existsSync(manifestPath)) {
     'android.permission.FOREGROUND_SERVICE',
     'android.permission.FOREGROUND_SERVICE_MICROPHONE',
     'android.permission.POST_NOTIFICATIONS',
-    'android.permission.ACCESS_WIFI_STATE',\n    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.ACCESS_WIFI_STATE',
+    'android.permission.ACCESS_COARSE_LOCATION',
     'android.permission.ACCESS_FINE_LOCATION',
     'android.permission.VIBRATE'
   ];
