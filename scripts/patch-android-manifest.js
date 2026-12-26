@@ -35,8 +35,7 @@ if (fs.existsSync(appGradle)) {
   let gradle = fs.readFileSync(appGradle, 'utf8');
   if (!gradle.includes('androidx.biometric:biometric')) {
     if (!gradle.includes('dependencies {')) throw new Error('Android app dependencies block not found.');
-    gradle = gradle.replace('dependencies {', 'dependencies {\n    // ELI biometric owner verification
-    implementation 'androidx.biometric:biometric:1.1.0'');
+    gradle = gradle.replace('dependencies {', "dependencies {\\n    // ELI biometric owner verification\\n    implementation 'androidx.biometric:biometric:1.1.0'");
     fs.writeFileSync(appGradle, gradle);
   }
 } else {
