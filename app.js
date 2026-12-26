@@ -3713,6 +3713,7 @@
         const stable=await waitForStablePhone();const motionReport={...(waitForStablePhone.lastReport||{}),stable};motionFlags.push(stable);
         $("echoStatus").textContent="ثبت موج خام و پاسخ همبسته · پالس "+(n+1)+" از "+pulseCount;
         chunks=[];recording=true;
+        const pulseStartedAt=performance.now();
         if(echoContext.state!=="running")await echoContext.resume();
         // Pre-roll at least two ScriptProcessor blocks so the noise window is not
         // contaminated by a block that began before the recording flag was set.
@@ -3720,7 +3721,6 @@
         const player=echoContext.createBufferSource(),gain=echoContext.createGain();
         player.buffer=refBuffer;gain.gain.value=.35;player.connect(gain);gain.connect(echoContext.destination);
         let playbackCompleted=false,playbackTimer=0;
-        const pulseStartedAt=performance.now();
         const pulseStartAudioTime=echoContext.currentTime+.04;
         try{
           player.start(pulseStartAudioTime);
