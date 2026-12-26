@@ -54,7 +54,7 @@ jobs:
           node --check eli-task-memory.js
           node --check eli-environment-map.js
           node --check eli-guardian.js
-          node --test tests/eli-guardian.test.cjs
+          node --test tests/*.test.cjs
           node --check eli-network.js
           node --check eli-intelligence.js
           node --check eli-capabilities.js
