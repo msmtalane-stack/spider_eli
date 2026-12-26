@@ -44,5 +44,65 @@
       instruction:"تحلیل و پیشنهاد مجاز است؛ اجرای عملیات دستگاه یا اقدام بیرونی فقط از مسیر قابلیت ثبت‌شده، مجوز معتبر و تأیید صریح کاربر انجام شود. نبود قابلیت را شفاف اعلام کن."
     });
   }
-  root.ELIIntelligence=Object.freeze({version:"1.0.0",classify,plan});
+
+  function decide(text,capabilities){
+    const value=String(text||"").trim();
+    const base=plan(value,capabilities);
+    const byId=new Map((Array.isArray(capabilities)?capabilities:[]).map(item=>[item.id,item]));
+    const relevant=base.capabilityStatus;
+    const available=relevant.filter(item=>item.available&&item.status!=="error");
+    const unavailable=relevant.filter(item=>!item.available||item.status==="error");
+    const alternatives=[];
+    if(available.length){
+      alternatives.push({
+        id:"assisted_tool",
+        label:"استفاده از ابزار واقعی دستگاه",
+        feasibility:"مشروط به مجوز و تأیید لازم",
+        prerequisites:available.map(item=>item.id),
+        risks:["ممکن است مجوز سیستم‌عامل یا سخت‌افزار سازگار لازم باشد."],
+        execution:"فقط پس از فرمان روشن کاربر؛ در این مرحله صرفاً پیشنهاد"
+      });
+    }
+    alternatives.push({
+      id:"guided_manual",
+      label:"راهنمایی مرحله‌ای بدون اجرای خودکار",
+      feasibility:"قابل انجام در گفتگو",
+      prerequisites:["توضیح کافی درباره هدف و شرایط"],
+      risks:["ممکن است به داده یا اندازه‌گیری واقعی دسترسی نداشته باشد."],
+      execution:"ارائه گام‌های قابل بررسی به کاربر"
+    });
+    if(unavailable.length){
+      alternatives.push({
+        id:"resolve_blocker",
+        label:"رفع محدودیت ابزار",
+        feasibility:"نیازمند بررسی نسخه برنامه، مجوز یا اتصال سخت‌افزار",
+        prerequisites:unavailable.map(item=>item.id),
+        risks:["تا رفع محدودیت، نتیجه ابزار قابل اتکا نیست."],
+        execution:"تشخیص علت؛ بدون جعل وضعیت یا نتیجه"
+      });
+    }
+    const recommended=available.length?"assisted_tool":"guided_manual";
+    const blockers=unavailable.map(item=>({capability:item.id,reason:item.status==="error"?"خطای ثبت‌شده":"قابلیت یا اتصال در دسترس نیست"}));
+    const stopConditions=[
+      "مجوز لازم داده نشده یا کاربر درخواست توقف داده است.",
+      "داده خام کافی یا ابزار واقعی در دسترس نیست.",
+      "نتیجه با شواهد قابل بررسی سازگار نیست."
+    ];
+    return Object.freeze({
+      version:"1.1.0",
+      objective:value,
+      intents:base.intents,
+      recommendedAlternative:recommended,
+      alternatives,
+      blockers,
+      decisionBasis:"وضعیت رجیستری قابلیت‌ها و متن درخواست؛ بدون حدس درباره داده‌های اندازه‌گیری‌نشده",
+      nextStep:available.length
+        ?"ابتدا هدف و اقدام دقیق را به کاربر بازگو کن؛ سپس مجوز و تأیید لازم را بگیر."
+        :"محدودیت را شفاف بگو و یک گام راهنمایی یا رفع مانع پیشنهاد بده.",
+      stopConditions,
+      requiresConfirmation:base.requiresConfirmation,
+      executionPolicy:"analysis_only"
+    });
+  }
+  root.ELIIntelligence=Object.freeze({version:"1.1.0",classify,plan,decide});
 })(window);
