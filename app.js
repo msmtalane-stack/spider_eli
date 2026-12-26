@@ -1744,23 +1744,10 @@
   }
   function handleEchoVoiceCommand(input) {
     const raw=normalizeEliCommand(input);
-    const api=window.ELIRock3D;if(!api)return false;
-    if(/لایه|لایه ها|همه لایه|نمای جداسازی|حالت انفجاری/.test(raw)){
-      say("تشخیص و بازسازی واقعی لایه‌ها هنوز در دسترس نیست. کنترل لایه‌های شماتیک غیرفعال شده‌اند تا چیزی به‌اشتباه به‌عنوان یافته اسکن نمایش داده نشود.",false);
+    if(/لایه|لایه ها|همه لایه|نمای جداسازی|حالت انفجاری|حفره|فضای داخلی|فضای خالی|جسم نارنجی|جسم داخلی/.test(raw)){
+      say("لایه‌ها، پوسته سنگ و حفره‌های شماتیک از نمایش حذف شده‌اند. مدل واقعی جسم هنوز آماده نیست و تا دریافت داده معتبر چیزی به‌عنوان یافته اسکن نمایش داده نمی‌شود.",false);
       return true;
     }
-    const key=/فضای داخلی|حفره|فضای خالی/.test(raw)?"cavity":/جسم نارنجی|جسم داخلی|شیء نارنجی/.test(raw)?"object":null;
-    if(key&&/بازنشانی|ریست/.test(raw)){api.resetInterior();say("تنظیمات فضای داخلی و جسم نمایشی بازنشانی شد.");return true;}
-    if(key&&/مخفی|پنهان|خاموش/.test(raw)){api.setInterior(key,{visible:false});say(key==="object"?"جسم نارنجی مخفی شد.":"فضای داخلی شماتیک مخفی شد.");return true;}
-    if(key&&/نمایش|نشون|روشن|ظاهر/.test(raw)){api.setInterior(key,{visible:true});say(key==="object"?"جسم نارنجی نمایش داده شد.":"فضای داخلی شماتیک نمایش داده شد.");return true;}
-    if(key&&/بچرخ|چرخش/.test(raw)){
-      const axis=/به چپ|چپ/.test(raw)?"ry":/به راست|راست/.test(raw)?"ry":/بالا|پایین/.test(raw)?"rx":"ry";
-      const delta=/به چپ|چپ|بالا/.test(raw)?-Math.PI/6:Math.PI/6;
-      api.rotateInterior(key,axis,delta);say("چرخش نمایشی "+(key==="object"?"جسم نارنجی":"فضای داخلی")+" انجام شد.");return true;
-    }
-    if(/نمای جداسازی|حالت انفجاری|لایه ها را جدا/.test(raw)){api.setMode("exploded");say("نمای جداسازی لایه‌های شماتیک فعال شد.");return true;}
-    if(/برش مقطعی|نمای برش/.test(raw)){api.setMode("cutaway");say("نمای برش شماتیک فعال شد.");return true;}
-    if(/پوسته شفاف|نمای شفاف/.test(raw)){api.setMode("transparent");say("نمای پوسته شفاف فعال شد.");return true;}
     return false;
   }
 
