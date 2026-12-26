@@ -61,16 +61,16 @@
       const reasons=[],warnings=[];
       const rms=finite(p&&p.signalRms),snr=finite(p&&p.snrDb),clip=finite(p&&p.clipRate),samples=finite(p&&p.sampleCount),peak=finite(p&&p.peak);
       if(rms===null||snr===null||clip===null)reasons.push("شاخص‌های اصلی ناقص");
-      if(samples!==null&&samples<256)reasons.push("نمونه صوتی ناکافی");
+      if(samples===null||samples<256)reasons.push("تعداد نمونه صوتی نامشخص یا ناکافی");
       if(rms!==null&&rms<=1e-5)reasons.push("سیگنال نزدیک کف نویز");
       if(snr!==null&&snr<6)reasons.push("تفکیک ضعیف از نویز");
       if(clip!==null&&clip>=.01)reasons.push("اشباع بیش از یک درصد");
       if(peak!==null&&peak>=.999&&clip!==null&&clip<.01)warnings.push("قله نزدیک حد اشباع");
       if(p&&p.motionStable===false)warnings.push("حرکت گوشی گزارش شده یا حسگر حرکت در دسترس نبوده");
       const accepted=reasons.length===0;
-      return {pulse:finite(p&&p.pulse)||index+1,accepted,status:accepted?(warnings.length?"قابل استفاده با هشدار":"قابل استفاده"):"کنار گذاشته شد",reasons,warnings};
+      return {index,pulse:finite(p&&p.pulse)||index+1,accepted,status:accepted?(warnings.length?"قابل استفاده با هشدار":"قابل استفاده"):"کنار گذاشته شد",reasons,warnings};
     });
-    const acceptedIndices=pulses.filter(p=>p.accepted).map(p=>p.pulse-1);
+    const acceptedIndices=pulses.filter(p=>p.accepted).map(p=>p.index);
     return {pulses,acceptedIndices,rejectedCount:pulses.length-acceptedIndices.length,acceptedCount:acceptedIndices.length,minimumRequired:3,
       usable:acceptedIndices.length>=3,
       summary:acceptedIndices.length>=3?acceptedIndices.length+" پالس از "+pulses.length+" پالس برای محاسبه پذیرفته شد.": "کمتر از سه پالس معتبر است؛ نتیجه این جهت نباید در میانگین چندجهته وارد شود."};
