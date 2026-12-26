@@ -288,7 +288,9 @@ public class EliConnectivityPlugin extends Plugin {
                 public void onReceive(Context context, Intent intent) {
                     if (intent == null) return;
                     String action = intent.getAction();
-                    if (BluetoothDevice.ACTION_FOUND.equals(action)) {
+                    if ("eli.bluetooth.discovery.timeout".equals(action)) {
+                        finish(true);
+                    } else if (BluetoothDevice.ACTION_FOUND.equals(action)) {
                         BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
                         if (device == null) return;
                         try {
