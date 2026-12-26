@@ -36,6 +36,7 @@ jobs:
           node --check eli-mission-orchestrator.js
           node --check eli-mission-planner.js
           node --check eli-echo-calibration.js
+          node --check eli-command-normalizer.js
           node --check scripts/prepare-android.js
           node --check scripts/patch-android-manifest.js
           node --input-type=module --check < worker.js
