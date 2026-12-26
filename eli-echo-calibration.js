@@ -51,5 +51,5 @@
     return {valid:true,score:Math.round(avg*100),meanAbsoluteCorrelation:avg,pulses:results,
       note:"همبستگی شکل موج فقط شباهت الگوی ضبط‌شده را می‌سنجد؛ به‌تنهایی نشانه وجود حفره، جسم یا عمق نیست."};
   }
-global.ELIEchoCalibration={summarize,compare,compareWaveforms};
+global.ELIEEchoCalibration={summarize,compare,compareWaveforms};
 })(window);
