@@ -1,9 +1,9 @@
-const CACHE = "eli-audit-cache-20261227-echo-layer-gap-v16";
+const CACHE = "eli-audit-cache-20261227-single-stone-fast-rotation-v17";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css?v=20261227-echo-controls-v5",
-  "./rock3d.js?v=20261227-echo-layer-gap-v11",
+  "./rock3d.js?v=20261227-single-stone-v12",
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
@@ -16,7 +16,7 @@ const ASSETS = [
   "./eli-mission-planner.js?v=20261226-planner-v1",
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
   "./eli-command-normalizer.js?v=20261227-persian-commands-v2",
-  "./app.js?v=20261227-echo-touch-v9",
+  "./app.js?v=20261227-fast-rotation-v18",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"

@@ -96,10 +96,8 @@ function render(v,s,y,p,z,angles){
  gl.clearColor(.018,.055,.085,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
  const projection=persp(Math.PI/4,canvas.width/canvas.height,.1,100),view=tr(0,0,-(viewMode==="exploded"?5.25:4.65)/zoom),rotation=mul(ry(yaw),rx(pitch)),base=mul(view,rotation);
  const stone=(x,y,z,sx,sy,sz,color,alpha=1,showSignal=false)=>{const model=mul(base,mul(tr(x,y,z),sc(sx,sy,sz)));draw(showSignal?shell:plainShell,model,mul(projection,model),color,false,alpha);};
- // Draw the three surrounding stones as independent solid meshes.
- stone(0,-.88,-.02,1.00,.34,.82,[.37,.39,.35],1);
- stone(-1.22,-.20,.04,.57,.48,.66,[.43,.42,.37],1);
- stone(1.22,-.18,.02,.59,.46,.64,[.39,.42,.39],1);
+ // Keep one central stone only; side stones obstruct the interior view.
+ stone(0,0,0,1.00,1.00,.91,[.43,.42,.37],1);
  // Exploded view offsets illustrative interior meshes far enough to clear the shell silhouette. They remain schematic, not scan-derived discoveries.
  const innerShift=viewMode==="exploded"?1.70:0;
  // Four schematic strata remain controllable in every view mode.

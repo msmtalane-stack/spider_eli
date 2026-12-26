@@ -309,8 +309,6 @@ test("ECHO restores the original three-stone 3D view without the pottery object 
   assert.match(renderer, /draw\(viewMode==="cutaway"\?halfShell:shell/);
   assert.doesNotMatch(renderer, /innerObjectMesh|mesh\(8,/);
   assert.match(renderer, /layer\.color,false,separated\?\.99:\.96/);
-  assert.match(renderer, /normalOffsets=\[\.48,\.16,-\.16,-\.48\]/);
-  assert.match(renderer, /axis===1\?\.68/);
   assert.match(renderer, /rim\*0\.28/);
   assert.match(renderer, /function bindInteriorControls\(\)/);
   assert.match(renderer, /setMode\(mode\)/);

@@ -4455,8 +4455,8 @@
         drawRockSection(rockLastValues,rockLastStability);return;
       }
       if(!rockPointer||rockPointer.id!==e.pointerId)return;
-      rockAngle+=(e.clientX-rockPointer.x)*.009;
-      rockPitch=Math.max(-1.55,Math.min(1.55,rockPitch+(e.clientY-rockPointer.y)*.009));
+      rockAngle+=(e.clientX-rockPointer.x)*.027;
+      rockPitch=Math.max(-1.55,Math.min(1.55,rockPitch+(e.clientY-rockPointer.y)*.027));
       rockPointer={x:e.clientX,y:e.clientY,id:e.pointerId};drawRockSection(rockLastValues,rockLastStability);
     });
     const finish=e=>{
