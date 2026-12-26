@@ -13,6 +13,13 @@
   if (!Array.isArray(state.echoScans)) state.echoScans = [];
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
   if (typeof state.handsFreeEnabled !== "boolean") state.handsFreeEnabled = false;
+  // One-time owner-requested migration: enable hands-free wake word by default.
+  // Android still asks for microphone/notification permission before starting the foreground service.
+  if (!state.wakeWordAutoStartV1) {
+    state.handsFreeEnabled = true;
+    state.wakeWordAutoStartV1 = true;
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (_) {}
+  }
   if (typeof state.cameraAnalysisEnabled !== "boolean") state.cameraAnalysisEnabled = false;
   if (typeof state.avatarEnabled !== "boolean") state.avatarEnabled = false;
   if (!Array.isArray(state.hiddenButtons)) state.hiddenButtons = [];
@@ -1246,6 +1253,11 @@
       return true;
     } catch (error) {
       nativeWakeActive = false;
+      listeningWanted = false;
+      state.handsFreeEnabled = false;
+      save();
+      if ($("handsFreeEnabled")) $("handsFreeEnabled").checked = false;
+      updateMic();
       status("فعال‌سازی بیدارباش ناموفق بود: " + (error.message || "مجوز لازم است"));
       return false;
     }
@@ -1272,7 +1284,8 @@
         listeningWanted = true;
         state.handsFreeEnabled = true;
       } else if (state.handsFreeEnabled) {
-        state.handsFreeEnabled = false;
+        // Resume the explicitly enabled wake-word service when ELI is opened.
+        await startNativeHandsFree();
       }
       save();
       if ($("handsFreeEnabled")) $("handsFreeEnabled").checked = nativeWakeActive;
