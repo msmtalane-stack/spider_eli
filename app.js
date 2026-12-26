@@ -2564,6 +2564,8 @@
       stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
       $("cameraVideo").srcObject = stream;
       await $("cameraVideo").play().catch(() => {});
+      const activeCameraId = stream.getVideoTracks?.()[0]?.getSettings?.().deviceId;
+      if (activeCameraId) selectedCameraDeviceId = activeCameraId;
       $("cameraVideo").style.opacity = "1";
       $("cameraVideo").style.filter = nightVisionEnabled ? "brightness(1.7) contrast(1.25) saturate(1.1)" : "";
       $("cameraPlaceholder").style.opacity = ".0";
