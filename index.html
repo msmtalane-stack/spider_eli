@@ -133,6 +133,7 @@
       <small class="echo-calibration-note">در صورت پشتیبانی حسگر گوشی، زاویه نسبی دستگاه (α/β/γ) همراه هر جهت ذخیره می‌شود تا چرخش‌ها قابل مقایسه باشند. این اعداد قطب‌نمای کالیبره‌شده یا اندازه‌گیری فاصله نیستند؛ فاصله و ارتفاع را همچنان دستی ثابت نگه دار.</small>
       <div id="multiAngleResults" aria-live="polite">هنوز اسکن چندجهته‌ای ثبت نشده است.</div>
       <div class="echo-history-panel"><b>تاریخچه ثبت‌های پژواک</b><small>اسکن‌های قبلی با شروع آزمایش جدید حذف نمی‌شوند.</small><div id="echoHistoryList" aria-live="polite">هنوز سابقه‌ای ثبت نشده است.</div></div>
+      <div class="echo-history-panel echo-repeatability-panel"><b>کالیبراسیون مرجع و تکرارپذیری</b><small>یک ثبت را مرجع کن؛ ثبت بعدی فقط در همان جهت و با نرخ نمونه‌برداری و تنظیمات یکسان مقایسه می‌شود.</small><div class="multi-angle-actions"><button id="echoSetReference" type="button" class="primary-button">ثبت آخرین اندازه‌گیری به‌عنوان مرجع</button><button id="echoClearReference" type="button" class="secondary-button">پاک‌کردن مرجع</button></div><div id="echoCalibrationReport" aria-live="polite">هنوز ثبت مرجع انتخاب نشده است.</div></div>
       <div class="multi-angle-actions"><button id="multiAngleSkip" type="button" class="secondary-button">رد کردن جهت فعلی</button><button id="multiAngleFinish" type="button" class="primary-button">پایان با جهت‌های موجود</button><button id="multiAngleReset" type="button" class="secondary-button">شروع دوباره اسکن چندجهته</button></div>
     </section>
 
@@ -420,6 +421,7 @@
   <script src="./eli-guardian.js?v=20261226-guardian-v1"></script>
   <script src="./eli-execution.js?v=20261226-execution-v1"></script>
   <script src="./eli-mission-orchestrator.js?v=20261226-mission-v1"></script>
-  <script src="./app.js?v=20261226-echo-calibration-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./eli-echo-calibration.js?v=20261226-repeatability-v1"></script>
+  <script src="./app.js?v=20261226-repeatability-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
