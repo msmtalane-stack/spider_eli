@@ -4062,6 +4062,10 @@
   });
   function resetMultiAngleScan(){
     // A new experiment must not inherit any previous scan's signal or direction data.
+    const previousSession=activeEchoSessionId,previousActiveSession=state.activeEchoSessionId;
+    const previousIndex=multiAngleIndex,previousResults=multiAngleResults.slice(),previousDelayed=multiAngleDelayedResults.slice();
+    const previousEchoReference=echoReference,previousAdvancedReference=echoAdvancedReference;
+    const previousArchived=currentEchoScans().map(scan=>scan.archivedAt);
     multiAngleIndex=0;
     multiAngleResults.fill(null);
     multiAngleDelayedResults.fill(null);
@@ -4072,7 +4076,16 @@
     state.echoScans.forEach(scan=>{if(scan&&scan.sessionId===activeEchoSessionId)scan.archivedAt=archivedAt;});
     activeEchoSessionId="echo-session-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
     state.activeEchoSessionId=activeEchoSessionId;
-    save();
+    if(!save()){
+      activeEchoSessionId=previousSession;state.activeEchoSessionId=previousActiveSession;
+      multiAngleIndex=previousIndex;multiAngleResults.splice(0,multiAngleResults.length,...previousResults);
+      multiAngleDelayedResults.splice(0,multiAngleDelayedResults.length,...previousDelayed);
+      echoReference=previousEchoReference;echoAdvancedReference=previousAdvancedReference;
+      currentEchoScans().forEach((scan,index)=>scan.archivedAt=previousArchived[index]);
+      $("echoStatus").textContent="آزمایش تازه شروع نشد؛ تغییرات بایگانی در حافظه محلی ذخیره نشدند. داده‌های قبلی دست‌نخورده باقی ماندند.";
+      return;
+    }
+    if($("echoFolderName"))$("echoFolderName").value="آزمایش جدید";
     renderEchoHistory();
     renderEchoQualitySummary();
     renderEchoCalibration();
