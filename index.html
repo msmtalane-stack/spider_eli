@@ -229,6 +229,10 @@
         <button id="openEliMap" class="secondary-button" type="button">بازکردن نقشه ELI</button>
       </div>
       <div class="settings-tool-group">
+        <b>نقشه دستی موقعیت</b><small>ثبت موقعیت، موانع، خطرها و خروجی‌هایی که خودت مشاهده کرده‌ای.</small>
+        <button id="openSituationMap" class="secondary-button" type="button">ترسیم نقشه موقعیت</button>
+      </div>
+      <div class="settings-tool-group">
         <b>هوش موقعیت‌فهم</b><small>تحلیل شرایط، پیشنهاد چند راه امن و بازنگری برنامه در صورت شکست؛ برای تحلیل تصویری ابتدا دوربین را روشن کن.</small>
         <button id="analyzeSituationNow" class="secondary-button" type="button">تحلیل موقعیت فعلی</button>
         <small>فرمان صوتی: «الی، موقعیتم رو تحلیل کن» یا «الی، اگر راه اول جواب نداد راه بعدی رو پیشنهاد بده».</small>
@@ -284,6 +288,18 @@
   </aside>
 
 
+  <section id="situationMapWorkspace" class="situation-map-workspace hidden" aria-label="نقشه دستی موقعیت">
+    <header class="situation-map-header"><div><b>ELI · نقشه موقعیت</b><small>طرح دستی از چیزهایی که خودت مشاهده و ثبت می‌کنی؛ نه نقشه‌برداری خودکار</small></div><button id="situationMapBack" class="icon-button" type="button">بازگشت</button></header>
+    <p class="situation-map-note">خانه‌ها را لمس کن و جای خودت، مانع، خروجی یا نقطه نامشخص را علامت بزن. نقشه فقط بر اساس ثبت توست؛ الی آن را با مسیر واقعی یا خروجی تأییدشده اشتباه نمی‌گیرد.</p>
+    <div class="situation-map-tools">
+      <label>نوع علامت<select id="situationMapTool"><option value="you">موقعیت من</option><option value="obstacle">مانع</option><option value="exit">خروجیِ مشاهده‌شده</option><option value="hazard">خطر احتمالی</option><option value="unknown">نامشخص</option><option value="landmark">نشانه / وسیله</option></select></label>
+      <label>توضیح کوتاه<input id="situationMapLabel" maxlength="60" placeholder="مثلاً درِ بسته یا میز"></label>
+    </div>
+    <div id="situationMapGrid" class="situation-map-grid" role="group" aria-label="شبکه ترسیم نقشه"></div>
+    <div class="situation-map-legend"><span>🔵 من</span><span>⬛ مانع</span><span>🟢 خروجی</span><span>⚠️ خطر</span><span>❔ نامشخص</span><span>📍 نشانه</span></div>
+    <div class="situation-map-actions"><button id="situationMapUndo" class="secondary-button" type="button">برگرداندن آخرین علامت</button><button id="situationMapClear" class="secondary-button" type="button">پاک‌کردن نقشه</button><button id="situationMapAnalyze" class="primary-button" type="button">تحلیل نقشه با الی</button></div>
+    <small id="situationMapStatus" class="situation-map-status" aria-live="polite">هنوز علامتی ثبت نشده است.</small>
+  </section>
   <section id="connectivityWorkspace" class="connectivity-workspace hidden" aria-label="اتصالات گوشی">
     <header class="connectivity-header">
       <div><b>ELI · اتصالات گوشی</b><small>وای‌فای و بلوتوث · کنترل دستی و صوتی</small></div>
