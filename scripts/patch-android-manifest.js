@@ -22,7 +22,7 @@ for (const permission of permissions) {
   const marker = 'android:name="' + permission.name + '"';
   if (!xml.includes(marker)) {
     const maxSdk = permission.maxSdkVersion ? ' android:maxSdkVersion="' + permission.maxSdkVersion + '"' : '';
-    const declaration = '    <uses-permission android:name="' + permission.name + '"' + maxSdk + ' />\\n';
+    const declaration = '    <uses-permission android:name="' + permission.name + '"' + maxSdk + ' />\n';
     if (!xml.includes('<application')) throw new Error('AndroidManifest.xml application tag not found.');
     xml = xml.replace('<application', declaration + '    <application');
   }
