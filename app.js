@@ -3477,7 +3477,7 @@
       row.append(title,detail);host.append(row);
     });
   }
-  function renderEchoCalibration(){
+  async function renderEchoCalibration(){
     const host=$("echoCalibrationReport");if(!host)return;
     const reference=state.echoCalibrationReference;
     const scans=Array.isArray(state.echoScans)?state.echoScans:[];
@@ -3489,13 +3489,26 @@
     if(!latest||latest.timestamp===reference.timestamp){host.textContent=refLine+"\nبرای مقایسه، یک ثبت دیگر از همان جهت و با همان تنظیمات بگیر.";return;}
     const result=window.ELIEEchoCalibration?.compare(reference,latest);
     if(!result||!result.valid){host.textContent=refLine+"\nآخرین ثبت: "+(result?.reason||"قابل مقایسه نیست.");return;}
-    host.textContent=refLine+"\nتکرارپذیری شاخص‌های ضبط: "+result.score+"٪ · تغییر میانگین RMS: "+result.rmsDrift.toFixed(1)+"٪ · تغییر SNR: "+result.snrDrift.toFixed(1)+" dB"+(result.delayDrift===null?"":" · تغییر تأخیر کاندیدا: "+result.delayDrift.toFixed(2)+" ms")+"\n"+result.note;
+    let report=refLine+"\nتکرارپذیری شاخص‌های ضبط: "+result.score+"٪ · تغییر میانگین RMS: "+result.rmsDrift.toFixed(1)+"٪ · تغییر SNR: "+result.snrDrift.toFixed(1)+" dB"+(result.delayDrift===null?"":" · تغییر تأخیر کاندیدا: "+result.delayDrift.toFixed(2)+" ms");
+    if(reference.rawDataId&&latest.rawDataId&&reference.rawDataId!==latest.rawDataId){
+      host.textContent=report+"\nدر حال مقایسه شکل موج خام پنج پالس...";
+      try{
+        const captures=await readEchoWaveforms();
+        const refCapture=captures.find(item=>item.id===reference.rawDataId),curCapture=captures.find(item=>item.id===latest.rawDataId);
+        if(refCapture&&curCapture){
+          const wave=window.ELIEEchoCalibration.compareWaveforms(refCapture,curCapture);
+          report+="\n"+(wave.valid?"شباهت الگوی شکل موج خام: "+wave.score+"٪ ("+wave.pulses.length+" جفت پالس)":"مقایسه موج خام انجام نشد: "+wave.reason);
+          if(wave.valid)report+="\n"+wave.note;
+        }else report+="\nموج خام یکی از دو ثبت در حافظه پیدا نشد؛ فقط شاخص‌های خلاصه مقایسه شدند.";
+      }catch(error){report+="\nخواندن موج خام ناموفق بود؛ فقط شاخص‌های خلاصه مقایسه شدند.";}
+    }else report+="\nشناسه موج خام برای یکی از ثبت‌ها موجود نیست؛ مقایسه شکل موج خام ممکن نیست.";
+    host.textContent=report+"\n"+result.note;
   }
   $("echoSetReference")?.addEventListener("click",()=>{
     const latest=(state.echoScans||[]).filter(scan=>scan&&!scan.archivedAt).slice(-1)[0];
     if(!latest){$("echoCalibrationReport").textContent="ابتدا یک ثبت پنج‌پالسی انجام بده.";return;}
     if(!window.ELIEEchoCalibration?.summarize(latest)){$("echoCalibrationReport").textContent="این ثبت حداقل سه پالس معتبر برای مرجع ندارد.";return;}
-    state.echoCalibrationReference={timestamp:latest.timestamp,angle:latest.angle,sampleRate:latest.sampleRate,audioSettings:latest.audioSettings,pulseDiagnostics:latest.pulseDiagnostics,echoMetrics:latest.echoMetrics};
+    state.echoCalibrationReference={timestamp:latest.timestamp,rawDataId:latest.rawDataId,angle:latest.angle,sampleRate:latest.sampleRate,audioSettings:latest.audioSettings,pulseDiagnostics:latest.pulseDiagnostics,echoMetrics:latest.echoMetrics};
     save();renderEchoCalibration();
     $("echoStatus").textContent="ثبت اخیر به‌عنوان مرجع کالیبراسیون ذخیره شد.";
   });
