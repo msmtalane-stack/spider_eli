@@ -183,9 +183,22 @@
     </section>
   </main>
 
-  <aside id="settingsPanel" class="settings-panel hidden">
+    <section id="locationMapWorkspace" class="eli-map-workspace hidden" aria-label="نقشه داخلی ELI">
+    <header class="eli-map-header"><div><b>ELI · نقشه و مسیرها</b><small id="eliMapStatus">برای نمایش موقعیت، GPS را دریافت کن.</small></div><button id="mapWorkspaceBack" class="icon-button" type="button">بستن</button></header>
+    <div class="eli-map-actions"><button id="mapLocateButton" class="primary-button" type="button">موقعیت من</button><input id="eliMapDestination" type="text" maxlength="180" placeholder="مقصد را بنویس؛ مثلاً برج میلاد"><button id="mapRouteButton" class="secondary-button" type="button">نمایش مسیرها</button></div>
+    <div id="eliMapCanvas" class="eli-map-canvas" role="application" aria-label="نقشه تعاملی"></div>
+    <div id="eliMapRoutes" class="eli-map-routes" aria-live="polite"></div>
+    <small class="eli-map-attribution">نقشه © OpenStreetMap · مسیرها با سرویس OSRM محاسبه می‌شوند. دسترسی به اینترنت لازم است.</small>
+  </section>
+\n  <aside id="settingsPanel" class="settings-panel hidden">
     <div class="settings-card">
       <header><div><b>تنظیمات ELI</b><small>اتصال، صدا و داده‌ها</small></div><button id="closeSettings" class="icon-button">✕</button></header>
+      <div class="settings-tool-group">
+        <b>رنگ و ظاهر ELI</b><small>انتخاب پوسته ذخیره می‌شود و با بازشدن دوباره برنامه باقی می‌ماند.</small>
+        <div class="eli-theme-picker">
+          <button type="button" data-eli-theme="blue">آبی</button><button type="button" data-eli-theme="purple">بنفش</button><button type="button" data-eli-theme="emerald">سبز</button><button type="button" data-eli-theme="rose">صورتی</button><button type="button" data-eli-theme="amber">کهربایی</button>
+        </div>
+      </div>
       <label>نشانی هسته ELI<input id="apiUrl" type="url" value="https://eli-core.msmtalane.workers.dev" autocomplete="url"></label>
 
       <div class="settings-tool-group remote-connect-entry">
@@ -311,7 +324,7 @@
 
   <aside id="eliAvatarPanel" class="eli-avatar-panel hidden" aria-label="آواتار سه‌بعدی الی">
     <div class="eli-avatar-card">
-      <header class="eli-avatar-header"><div><b>ELI · چهره هولوگرافیک</b><small>چهره سه‌بعدی و واکنش‌های الی</small></div><button id="closeAvatar" class="icon-button" type="button" aria-label="بستن آواتار">✕</button></header>
+      <header class="eli-avatar-header"><div><b>ELI · چهره هولوگرافیک</b><small>چهره سه‌بعدی و واکنش‌های الی</small></div><div class="eli-avatar-window-actions"><button id="avatarFloatButton" class="icon-button" type="button" aria-label="شناور کردن آواتار">▱</button><button id="avatarExpandButton" class="icon-button" type="button" aria-label="بزرگ کردن آواتار">□</button><button id="closeAvatar" class="icon-button" type="button" aria-label="بستن آواتار">✕</button></header>
       <div id="eliAvatarScene" class="eli-avatar-scene mood-calm"><canvas id="eli3dCanvas" class="eli-3d-canvas" aria-label="مدل سه‌بعدی قابل چرخش الی"></canvas><video id="avatarSelfPreview" class="avatar-self-preview" autoplay playsinline muted></video><div class="avatar-aura"></div><div class="avatar-orbit orbit-one"></div><div class="avatar-orbit orbit-two"></div>
         <div class="eli-head"><div class="eli-hair"></div><div class="eli-ear ear-left"></div><div class="eli-ear ear-right"></div><div class="eli-face"><div class="eli-brow brow-left"></div><div class="eli-brow brow-right"></div><div class="eli-eye eye-left"><i></i></div><div class="eli-eye eye-right"><i></i></div><div class="eli-nose"></div><div class="eli-cheek cheek-left"></div><div class="eli-cheek cheek-right"></div><div class="eli-mouth"><i></i></div></div><div class="eli-neck"></div></div>
         <div class="avatar-name">ELI <span>HOLOGRAPHIC INTERFACE</span></div>
