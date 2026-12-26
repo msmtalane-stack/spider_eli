@@ -37,6 +37,9 @@ import java.util.List;
     @Permission(alias = "location", strings = { Manifest.permission.ACCESS_FINE_LOCATION })
 })
 public class EliConnectivityPlugin extends Plugin {
+    private BroadcastReceiver activeDiscoveryReceiver;
+    private BluetoothAdapter activeDiscoveryAdapter;
+    private boolean activeDiscoveryCancelled;
     @PluginMethod
     public void getStatus(PluginCall call) {
         if (Build.VERSION.SDK_INT >= 31 && getPermissionState("bluetoothConnect") != PermissionState.GRANTED) {
@@ -281,7 +284,13 @@ public class EliConnectivityPlugin extends Plugin {
                     result.put("devices", devices);
                     result.put("available", true);
                     result.put("timedOut", timedOut);
+                    result.put("cancelled", activeDiscoveryCancelled);
                     result.put("count", devices.length());
+                    if (activeDiscoveryReceiver == this) {
+                        activeDiscoveryReceiver = null;
+                        activeDiscoveryAdapter = null;
+                        activeDiscoveryCancelled = false;
+                    }
                     call.resolve(result);
                 }
                 @Override
@@ -290,6 +299,8 @@ public class EliConnectivityPlugin extends Plugin {
                     String action = intent.getAction();
                     if ("eli.bluetooth.discovery.timeout".equals(action)) {
                         finish(true);
+                    } else if ("eli.bluetooth.discovery.cancel".equals(action)) {
+                        finish(false);
                     } else if (BluetoothDevice.ACTION_FOUND.equals(action)) {
                         BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
                         if (device == null) return;
@@ -309,6 +320,9 @@ public class EliConnectivityPlugin extends Plugin {
                     }
                 }
             };
+            activeDiscoveryReceiver = receiver;
+            activeDiscoveryAdapter = adapter;
+            activeDiscoveryCancelled = false;
             IntentFilter filter = new IntentFilter();
             filter.addAction(BluetoothDevice.ACTION_FOUND);
             filter.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
@@ -323,12 +337,36 @@ public class EliConnectivityPlugin extends Plugin {
             if (!adapter.startDiscovery()) {
                 try { getContext().unregisterReceiver(receiver); } catch (Exception ignored) {}
                 handler.removeCallbacksAndMessages(null);
+                activeDiscoveryReceiver = null;
+                activeDiscoveryAdapter = null;
                 call.reject("شروع جست‌وجوی بلوتوث ممکن نشد؛ وضعیت بلوتوث و مجوزها را بررسی کن.");
             }
         } catch (SecurityException error) {
             call.reject("مجوز جست‌وجوی بلوتوث صادر نشده است.", error);
         } catch (Exception error) {
             call.reject("جست‌وجوی دستگاه‌های بلوتوث ناموفق بود: " + error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
+    public void stopBluetoothDiscovery(PluginCall call) {
+        BroadcastReceiver receiver = activeDiscoveryReceiver;
+        if (receiver == null) {
+            JSObject result = new JSObject();
+            result.put("stopped", false);
+            result.put("active", false);
+            call.resolve(result);
+            return;
+        }
+        activeDiscoveryCancelled = true;
+        try {
+            receiver.onReceive(getContext(), new Intent("eli.bluetooth.discovery.cancel"));
+            JSObject result = new JSObject();
+            result.put("stopped", true);
+            result.put("active", false);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("توقف جست‌وجوی بلوتوث ممکن نشد: " + error.getMessage(), error);
         }
     }
 
