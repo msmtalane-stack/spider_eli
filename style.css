@@ -825,3 +825,16 @@ body::before{
   flex: 0 0 auto;
   min-width: 82px;
 }
+
+/* Settings tabs and future ELI mask controls */
+.settings-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.settings-tabs button{opacity:.78}
+.settings-tabs button.active{opacity:1;border-color:#56c9ed;background:#16445e;color:#effbff}
+.settings-card.mask-settings-active>:not(header):not(.settings-tabs):not(#maskSettingsPane){display:none!important}
+.mask-settings-pane[hidden]{display:none!important}
+.mask-settings-pane{display:block}
+.mask-status-card{display:flex;flex-direction:column;gap:6px;padding:12px;margin:10px 0;border:1px solid #39789566;border-radius:12px;background:#071725}
+.mask-status-card b{font-size:12px;color:#e8f7ff}
+.mask-status-card span{font-size:10px;color:#91bfd5;line-height:1.7}
+.mask-command-list{margin:8px 0;padding-right:20px;color:#c1d9e8;font-size:10px;line-height:2}
+.mask-command-list li{margin:2px 0}
