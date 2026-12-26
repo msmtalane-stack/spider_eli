@@ -763,6 +763,16 @@
   }
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
+    if (/^(?:الی )?(?:تصویرت رو بیار|تصویرتو بیار|آواتارت رو نشون بده|چهره ات رو نشون بده|خودت رو نشون بده|تصویر الی رو باز کن)$/i.test(q)) { openAvatar(); say("تصویرم را باز کردم."); return true; }
+    if (/^(?:الی )?(?:تصویرت رو ببند|تصویرتو ببند|آواتار رو ببند|چهره ات رو ببند|تصویر الی رو مخفی کن)$/i.test(q)) { closeAvatar(); say("تصویرم بسته شد؛ گفت‌وگو و صدای من فعال می‌ماند."); return true; }
+    if (/^(?:الی )?(?:تصویرت رو بیار پس زمینه|تصویرتو شناور کن|آواتارت رو شناور کن|تصویرت رو گوشه صفحه بیار)$/i.test(q)) { setAvatarFloating(true); return true; }
+    if (/^(?:الی )?(?:تصویرت رو بزرگ کن|تصویرتو تمام صفحه کن|آواتار رو بزرگ کن)$/i.test(q)) { setAvatarFloating(false); return true; }
+    const themeMatch = q.match(/^(?:الی )?(?:رنگ داخل اپ|رنگ برنامه|تم برنامه)(?: رو)? (?:به )?(آبی|بنفش|سبز|صورتی|کهربایی|طلایی) (?:تغییر بده|کن|بذار)$/i);
+    if (themeMatch) { const themes={"آبی":"blue","بنفش":"purple","سبز":"emerald","صورتی":"rose","کهربایی":"amber","طلایی":"amber"}; setEliTheme(themes[themeMatch[1]]); return true; }
+    const routeMatch = q.match(/^(?:الی )?(?:(?:سه|۳|3) مسیر|مسیرها|مسیر) (?:به |تا )(.+?) (?:نشون بده|نمایش بده|پیدا کن|رو نقشه بذار)$/i);
+    if (routeMatch) { routeToDestination(routeMatch[1]); return true; }
+    if (/^(?:الی )?(?:سه مسیر نشون بده|مسیرها رو نشون بده)$/i.test(q)) { openMapWorkspace(); say("مقصد را در کادر نقشه بنویس یا بگو؛ بعد مسیرهای موجود را روی نقشه می‌کشم."); return true; }
+    if (/^(?:الی )?(?:نقشه رو باز کن|نقشه داخلی رو باز کن|موقعیت من رو روی نقشه نشون بده)$/i.test(q)) { openMapWorkspace(); if (eliMapPosition) { window.L?.marker([eliMapPosition.lat,eliMapPosition.lon]).addTo(eliMap); } else locateOnMap(true); return true; }
     if (runNativeDeviceCommand(q)) return true;
     // Natural-language navigation across all ELI workspaces (not limited to ECHO).
     const navigation = [
@@ -1289,8 +1299,20 @@
     if (!place) { say("مقصد را بگو یا در کادر مقصد بنویس."); $("eliMapDestination")?.focus(); return; }
     const ready = await openMapWorkspace();
     if (!ready) return;
-    if (!eliMapPosition) { $("eliMapStatus").textContent = "ابتدا موقعیت فعلی را دریافت می‌کنم."; await locateOnMap(false); }
-    if (!eliMapPosition) { say("برای محاسبه مسیر، ابتدا موقعیت فعلی را روی نقشه بگیر."); return; }
+    if (!eliMapPosition) {
+      $("eliMapStatus").textContent = "ابتدا موقعیت فعلی را دریافت می‌کنم.";
+      const gotPosition = await new Promise(resolve => {
+        if (!navigator.geolocation) { resolve(false); return; }
+        navigator.geolocation.getCurrentPosition(position => {
+          eliMapPosition = {lat:position.coords.latitude,lon:position.coords.longitude};
+          if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
+          eliMapUserMarker = window.L.marker([eliMapPosition.lat,eliMapPosition.lon]).addTo(eliMap).bindPopup("موقعیت فعلی گوشی");
+          eliMap.setView([eliMapPosition.lat,eliMapPosition.lon], 14);
+          resolve(true);
+        }, () => resolve(false), {enableHighAccuracy:true,timeout:20000,maximumAge:10000});
+      });
+      if (!gotPosition) { say("برای محاسبه مسیر، دسترسی موقعیت را فعال کن و دوباره تلاش کن.", false); return; }
+    }
     $("eliMapStatus").textContent = "در حال پیدا کردن مقصد و محاسبه مسیرها...";
     $("eliMapDestination").value = place;
     clearMapRoutes();
