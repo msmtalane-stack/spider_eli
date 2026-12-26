@@ -184,6 +184,7 @@ test("mission commands accept natural Persian voice variants while keeping appro
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /مأموریت بساز\|مأموریت جدید/);
   assert.match(app, /مأموریت‌هام\|مأموریت هام/);
+  assert.match(app, /گزارش مأموریت‌ها\)\(\?: رو\)\?/);
   assert.match(app, /گام بعدی\|ادامه مأموریت/);
   assert.match(app, /نتیجه گام/);
   assert.match(app, /pendingAction = \{/);
