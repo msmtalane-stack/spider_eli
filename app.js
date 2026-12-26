@@ -242,9 +242,10 @@
         utterance.lang = "fa-IR"; utterance.rate = 0.94; utterance.pitch = 1.03; utterance.volume = 1;
         const voices = synth.getVoices();
         const faVoice = voices.find(v => /^fa([-_]|$)/i.test(v.lang)) || voices.find(v => /persian|farsi|فارسی/i.test(v.name));
-        // Never let the phone silently substitute an English voice for Persian.
-        if (voices.length && !faVoice) return resolve(false);
+        // Prefer a Persian voice, but do not fail silently when the phone has no Persian voice pack.
+        // Android may still render Persian text with its configured default TTS engine.
         if (faVoice) utterance.voice = faVoice;
+        else if (voices.length) utterance.voice = voices.find(v => v.default) || voices[0];
         let settled = false, timer = null;
         const finish = ok => {
           if (settled) return;
