@@ -936,3 +936,10 @@ body::before{
 .echo-section-view .rock-time-bins{height:34px;gap:3px}
 .echo-section-view .rock-time-label{margin:6px 0 3px}
 @media(max-width:480px){.echo-control-card{padding:8px;gap:7px}.echo-control-card .echo-panel{padding:7px}.echo-settings-content .echo-camera-stage{height:125px}.echo-section-view #eaRockSection{height:58vh;min-height:330px;max-height:520px}.rock-toolbar button{min-width:30px;min-height:28px}}
+
+/* ECHO original palette and restored shell/interior controls */
+.rock-view-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0 10px}
+.rock-view-modes button{min-width:0;min-height:38px;padding:7px 5px;font-size:10px;white-space:normal}
+.rock-interior-details{margin:8px 0 12px}
+.rock-interior-details .rock-layer-details-body{display:grid;gap:9px}
+@media(max-width:380px){.rock-view-modes{grid-template-columns:1fr 1fr}.rock-view-modes button:last-child{grid-column:1/-1}}
