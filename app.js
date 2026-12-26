@@ -1179,6 +1179,38 @@
   $("openWifiSettings")?.addEventListener("click", () => openNativeConnectivity("wifi"));
   $("openBluetoothSettings")?.addEventListener("click", () => openNativeConnectivity("bluetooth"));
   $("refreshConnectivity")?.addEventListener("click", refreshConnectivityStatus);
+  async function loadPairedBluetooth() {
+    const output = $("pairedBluetoothList");
+    const plugin = connectivityPlugin();
+    if (!output) return;
+    if (!plugin || typeof plugin.getPairedDevices !== "function") {
+      output.textContent = "این قابلیت به نسخه اندروید جدید ELI نیاز دارد.";
+      return;
+    }
+    output.textContent = "در حال خواندن فهرست دستگاه‌ها...";
+    try {
+      const result = await plugin.getPairedDevices();
+      const devices = Array.isArray(result.devices) ? result.devices : [];
+      if (!devices.length) {
+        output.textContent = result.available ? "دستگاه جفت‌شده‌ای پیدا نشد؛ برای جفت‌سازی از تنظیمات بلوتوث استفاده کن." : "بلوتوث روی این گوشی در دسترس نیست.";
+        return;
+      }
+      output.replaceChildren();
+      devices.forEach(device => {
+        const row = document.createElement("div");
+        row.className = "paired-device-row";
+        const name = document.createElement("b");
+        name.textContent = device.name || "دستگاه بدون نام";
+        const address = document.createElement("small");
+        address.textContent = device.address || "";
+        row.append(name, address);
+        output.appendChild(row);
+      });
+    } catch (error) {
+      output.textContent = "دریافت فهرست ناموفق بود: " + (error.message || "مجوز بلوتوث لازم است.");
+    }
+  }
+  $("loadPairedBluetooth")?.addEventListener("click", loadPairedBluetooth);
   function runDeviceTouch(method, args = {}, success = "فرمان به گوشی ارسال شد.") {
     const plugin = nativeDevicePlugin();
     if (!plugin || typeof plugin[method] !== "function") { say("برای کنترل مستقیم گوشی، نسخه اندروید جدید ELI لازم است.", false); return; }
