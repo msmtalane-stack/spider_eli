@@ -770,6 +770,24 @@
     const reminder=q.match(/^(?:الی )?یادآور (.+?) ساعت ([۰-۹0-9]{1,2}):([۰-۹0-9]{2}) بساز$/i);
     if(reminder){if(!plugin){unavailable();return true;}const hour=Number(digits(reminder[2])),minute=Number(digits(reminder[3]));if(hour>23||minute>59){say("زمان یادآور معتبر نیست.");return true;}run(plugin.createReminder({title:reminder[1].trim(),hour,minute}),"فرم تنظیم زنگ یا یادآور باز شد؛ ثبت نهایی را تأیید کن.");return true;}
     if(/^(?:الی )?(?:تنظیمات دسترس پذیری|دسترسی کامل گوشی) رو باز کن$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.openAccessibilitySettings(),"تنظیمات دسترس‌پذیری باز شد؛ سرویس ELI را فقط در صورت تمایل فعال کن.");return true;}
+    const appOpen=q.match(/^(?:الی )?(?:برنامه )(.+?)(?: رو| را)? (?:باز کن|اجرا کن)$/i);
+    if(appOpen){if(!plugin){unavailable();return true;}run(plugin.openApp({name:appOpen[1].trim()}),"درخواست بازکردن برنامه ارسال شد.");return true;}
+    const fieldText=q.match(/^(?:الی )?(?:داخل فیلد|در قسمت|داخل کادر) (.+?) بنویس (.+)$/i);
+    if(fieldText){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"setText",text:fieldText[1].trim(),value:fieldText[2].trim()}),"متن برای فیلد انتخاب‌شده ارسال شد.");return true;}
+    const clickTarget=q.match(/^(?:الی )?(?:روی متن|روی دکمه|دکمه) (.+?) (?:بزن|کلیک کن)$/i);
+    if(clickTarget){
+      if(!plugin){unavailable();return true;}
+      const target=clickTarget[1].trim();
+      const risky=/(حذف|پاک|پرداخت|خرید|ارسال|تأیید|تایید|ثبت نهایی|لغو اشتراک|delete|pay|purchase|send|confirm)/i.test(target);
+      const execute=()=>plugin.accessibilityCommand({action:"clickText",text:target});
+      if(risky){pendingAction={label:"لمس گزینه «"+target+"»",run:execute};updatePendingConfirmation();say("این گزینه ممکن است عملیات مهمی انجام دهد. برای ادامه تأیید کن یا لغو بگو.");}
+      else run(execute(),"درخواست لمس گزینه ارسال شد.");
+      return true;
+    }
+    if(/^(?:الی )?(?:به خانه گوشی برو|صفحه اصلی گوشی رو باز کن)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"home"}),"صفحه اصلی گوشی باز شد.");return true;}
+    if(/^(?:الی )?(?:برنامه های باز رو نشون بده|برنامه های اخیر رو باز کن)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"recents"}),"نمای برنامه‌های اخیر باز شد.");return true;}
+    if(/^(?:الی )?(?:صفحه رو پایین ببر|اسکرول پایین|برو پایین صفحه)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"scrollDown"}),"صفحه به پایین پیمایش شد.");return true;}
+    if(/^(?:الی )?(?:صفحه رو بالا ببر|اسکرول بالا|برو بالای صفحه)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"scrollUp"}),"صفحه به بالا پیمایش شد.");return true;}
     const tap=q.match(/^(?:الی )?(?:روی متن|دکمه) (.+?) (?:بزن|کلیک کن)$/i);
     if(tap){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"clickText",text:tap[1]}),"درخواست لمس متن به سرویس دسترس‌پذیری ارسال شد.");return true;}
     if(/^(?:الی )?برگرد به صفحه قبل$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"back"}),"فرمان بازگشت ارسال شد.");return true;}
