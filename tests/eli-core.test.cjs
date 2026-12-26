@@ -98,6 +98,49 @@ test("mission orchestrator recovers expired in-memory approvals after reload wit
   assert.equal(recovered.history.at(-1).event, "approval_recovered");
 });
 
+
+test("verified executable mission steps synchronize evidence and status into task memory", async () => {
+  const { window } = load("eli-task-memory.js");
+  const ledger = window.ELITaskMemory;
+  const task = ledger.create("linked mission");
+  ledger.addStep(task.id, "first");
+  ledger.addStep(task.id, "second");
+  vm.runInNewContext(fs.readFileSync("eli-capabilities.js", "utf8"), { window, Date, Math, Object, Array, String, Number, Boolean, Error, Map, Set, Promise });
+  window.ELICapabilities.register("camera.live", { start: async () => ({ active: true }) });
+  vm.runInNewContext(fs.readFileSync("eli-execution.js", "utf8"), { window, Date, Math, Object, String, Error, Map, Promise });
+  vm.runInNewContext(fs.readFileSync("eli-mission-orchestrator.js", "utf8"), { window, Date, Math, Object, String, Error, Map, Promise, JSON });
+  const api = window.ELIMissionOrchestrator;
+  const mission = api.create("linked mission", [
+    { title: "first", capability: "camera.live", operation: "start" },
+    { title: "second", capability: "camera.live", operation: "start" }
+  ]);
+  api.linkTaskMemory(mission.id, task.id);
+  api.prepareNext(mission.id);
+  await api.confirmStep(mission.id);
+  api.verifyStep(mission.id, 0, true, "camera preview appeared");
+  const synced = ledger.get(task.id);
+  assert.equal(synced.steps[0].status, "completed");
+  assert.equal(synced.steps[0].result, "camera preview appeared");
+  assert.equal(synced.currentStep, 1);
+  api.prepareNext(mission.id);
+  await api.confirmStep(mission.id);
+  api.verifyStep(mission.id, 1, false, "camera did not start");
+  assert.equal(ledger.get(task.id).status, "blocked");
+  assert.equal(ledger.get(task.id).blockers.at(-1), "camera did not start");
+});
+
+test("mission task-memory linking rejects mismatched step counts", () => {
+  const { window } = load("eli-task-memory.js");
+  const task = window.ELITaskMemory.create("one step");
+  window.ELITaskMemory.addStep(task.id, "only step");
+  vm.runInNewContext(fs.readFileSync("eli-mission-orchestrator.js", "utf8"), { window, Date, Math, Object, String, Error, Map, Promise, JSON });
+  const mission = window.ELIMissionOrchestrator.create("two steps", [
+    { title: "one", capability: "camera.live", operation: "start" },
+    { title: "two", capability: "camera.live", operation: "stop" }
+  ]);
+  assert.throws(() => window.ELIMissionOrchestrator.linkTaskMemory(mission.id, task.id), /یکسان/);
+});
+
 test("mission planner creates a non-executable plan", () => {
   const { window } = load("eli-mission-planner.js");
   const plan = window.ELIMissionPlanner.build("دوربین و محیط را بررسی کن");
