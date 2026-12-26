@@ -3718,10 +3718,16 @@
       if(!scan)return null;
       const pulses=Array.isArray(scan.pulseDiagnostics)?scan.pulseDiagnostics:[];
       const diagnostics=Array.isArray(scan.echoMetrics)?scan.echoMetrics:[];
-      const resolved=diagnostics.filter(item=>item&&item.resolved).length;
-      const avgSnr=pulses.length?pulses.reduce((sum,item)=>sum+(Number(item.snrDb)||0),0)/pulses.length:0;
-      const stable=pulses.filter(item=>item&&item.motionStable).length;
-      return resolved>=3&&avgSnr>=6&&stable>=8?Number(value):null;
+      const quality=window.ELIEEchoCalibration?.evaluatePulses(pulses);
+      const accepted=quality?.acceptedIndices||[];
+      const acceptedPulses=accepted.map(index=>pulses[index]).filter(Boolean);
+      const resolved=accepted.filter(index=>diagnostics[index]?.resolved===true).length;
+      const avgSnr=acceptedPulses.length?acceptedPulses.reduce((sum,item)=>sum+(Number(item.snrDb)||0),0)/acceptedPulses.length:0;
+      const stable=acceptedPulses.filter(item=>item.motionStable===true).length;
+      // Five pulses are captured per direction: requiring eight stable pulses
+      // made every marker impossible. Require at least three accepted, stable,
+      // delayed-correlation pulses instead.
+      return accepted.length>=3&&resolved>=3&&avgSnr>=6&&stable>=3?Number(value):null;
     });
     const measuredAngles=eligibleDelayed.filter(value=>value!==null);
     const angleMean=measuredAngles.length?measuredAngles.reduce((sum,v)=>sum+v,0)/measuredAngles.length:0;
