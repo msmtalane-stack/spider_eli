@@ -757,3 +757,16 @@ body::before{
 /* ELI 3D shell / cutaway / illustrative exploded-view controls */
 .rock-view-modes{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
 .rock-view-modes button{flex:1;min-width:105px;font-size:10px;padding:9px 7px}
+
+
+/* ELI dedicated Android connectivity workspace */
+.connectivity-workspace{position:fixed;inset:0;z-index:1250;min-height:100dvh;background:radial-gradient(ellipse at 50% 0,#12334b,#050d18 72%);color:#eaf7ff;padding:calc(14px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:13px;overflow:auto}
+.connectivity-workspace.hidden{display:none}
+.connectivity-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px 14px;border-bottom:1px solid #3c789655}
+.connectivity-header b,.connectivity-header small{display:block}.connectivity-header b{font-size:17px}.connectivity-header small{font-size:11px;color:#91bfd5;margin-top:5px}
+.connectivity-note{margin:0;padding:11px;border:1px solid #39789566;border-radius:12px;background:#0a1e2d;color:#a9c7d9;font-size:11px;line-height:1.9}
+.connectivity-card{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;padding:14px;border:1px solid #3b88a766;border-radius:15px;background:linear-gradient(145deg,#102b40,#071725)}
+.connectivity-card-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#16415a;color:#71dfff;font-size:24px}
+.connectivity-card b,.connectivity-card small{display:block}.connectivity-card b{font-size:13px}.connectivity-card small{font-size:10px;color:#91b3c8;margin-top:5px;line-height:1.6}.connectivity-card button{font-size:10px;padding:10px 11px;white-space:nowrap}
+.connectivity-actions{display:flex;gap:8px}.connectivity-actions button{width:100%}.connectivity-help{font-size:10px;line-height:1.9;color:#91b4c9}
+@media(max-width:390px){.connectivity-card{grid-template-columns:38px minmax(0,1fr)}.connectivity-card button{grid-column:1/-1;width:100%}}
