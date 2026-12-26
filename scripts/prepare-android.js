@@ -23,6 +23,7 @@ const assets = [
   'eli-mission-planner.js',
   'eli-echo-calibration.js',
   'manifest.webmanifest',
+  'icon.svg',
   'sw.js',
   'eli_hologram_talking.gif'
 ];
