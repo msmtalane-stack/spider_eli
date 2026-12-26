@@ -158,7 +158,7 @@ test("GPS route deviation uses an accuracy-aware corridor", () => {
   assert.equal(uncertain.offRoute, false);
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /monitorEliRouteDeviation\(eliGpsLastPosition\)/);
-  assert.match(app, /مسیر رو دوباره محاسبه کن/);
+  assert.match(app, /مسیریابی مجدد کن/);
   assert.match(app, /routeToDestination\(active.destination, \{ showMap: true, preference: active.preference \}\)/);
   assert.match(app, /window.addEventListener\('pagehide',\(\)=>\{stopEliGpsTracking\(\)/);
 });
