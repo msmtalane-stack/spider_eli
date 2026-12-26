@@ -3666,7 +3666,12 @@
     const source=echoContext.createMediaStreamSource(echoStream),processor=echoContext.createScriptProcessor(4096,1,1),mute=echoContext.createGain();
     mute.gain.value=0;
     let recording=false,chunks=[];
-    processor.onaudioprocess=event=>{if(recording)chunks.push(new Float32Array(event.inputBuffer.getChannelData(0)));};
+    processor.onaudioprocess=event=>{
+      if(!recording)return;
+      const blockTime=Number.isFinite(event.playbackTime)?event.playbackTime:echoContext.currentTime-event.inputBuffer.duration;
+      chunks.push({samples:new Float32Array(event.inputBuffer.getChannelData(0)),playbackTime:blockTime,
+        timingSource:Number.isFinite(event.playbackTime)?"playbackTime":"estimated"});
+    };
     source.connect(processor);processor.connect(mute);mute.connect(echoContext.destination);
     const sr=echoContext.sampleRate,duration=.12,refLength=Math.floor(sr*duration),reference=new Float32Array(refLength);
     let phase=0;
@@ -3680,12 +3685,14 @@
     const decimation=4,ref=[];
     for(let i=0;i<reference.length;i+=decimation)ref.push(reference[i]);
     const refEnergy=ref.reduce((sum,v)=>sum+v*v,0);
-    function correlate(samples){
+    function correlate(samples,expectedStartSample){
       const signal=[];for(let i=0;i<samples.length;i+=decimation)signal.push(samples[i]);
-      const maxLag=Math.min(signal.length-ref.length,Math.floor(sr*.08/decimation));
-      if(maxLag<1||!refEnergy)return {direct:0,delayed:0,delayMs:null,resolved:false};
-      const scores=new Float32Array(maxLag+1);let directIndex=0,direct=0;
-      for(let lag=0;lag<=maxLag;lag++){
+      const expectedIndex=Math.max(0,Math.round(Number(expectedStartSample||0)/decimation));
+      const minLag=Math.max(0,expectedIndex-Math.floor(sr*.12/decimation));
+      const maxLag=Math.min(signal.length-ref.length,expectedIndex+Math.floor(sr*.12/decimation));
+      if(maxLag<=minLag||!refEnergy)return {direct:0,delayed:0,delayMs:null,resolved:false,directIndex:null};
+      const scores=new Float32Array(maxLag+1);let directIndex=minLag,direct=0;
+      for(let lag=minLag;lag<=maxLag;lag++){
         let dot=0,energy=0;
         for(let j=0;j<ref.length;j++){const v=signal[lag+j];dot+=v*ref[j];energy+=v*v;}
         const score=Math.abs(dot)/Math.sqrt(Math.max(1e-14,energy*refEnergy));
@@ -3707,12 +3714,16 @@
         $("echoStatus").textContent="ثبت موج خام و پاسخ همبسته · پالس "+(n+1)+" از "+pulseCount;
         chunks=[];recording=true;
         if(echoContext.state!=="running")await echoContext.resume();
+        // Pre-roll at least two ScriptProcessor blocks so the noise window is not
+        // contaminated by a block that began before the recording flag was set.
+        await new Promise(resolve=>setTimeout(resolve,180));
         const player=echoContext.createBufferSource(),gain=echoContext.createGain();
         player.buffer=refBuffer;gain.gain.value=.35;player.connect(gain);gain.connect(echoContext.destination);
         let playbackCompleted=false,playbackTimer=0;
         const pulseStartedAt=performance.now();
+        const pulseStartAudioTime=echoContext.currentTime+.04;
         try{
-          player.start(echoContext.currentTime+.04);
+          player.start(pulseStartAudioTime);
           await new Promise((resolve,reject)=>{
             playbackTimer=setTimeout(()=>reject(new Error("پخش پالس بلندگو در زمان مورد انتظار کامل نشد؛ این پالس قابل اعتماد نیست.")),1200);
             player.onended=()=>{playbackCompleted=true;clearTimeout(playbackTimer);playbackTimer=0;resolve();};
@@ -3729,24 +3740,30 @@
         const chunkCount=chunks.length;
         const trackState=activeMic.readyState;
         if(trackState!=="live"||activeMic.muted||!echoStream?.active)throw new Error("ورودی میکروفون هنگام ثبت پالس "+(n+1)+" قطع یا بی‌صدا شد؛ اتصال هندزفری و مجوز میکروفون را بررسی کن.");
-        const length=chunks.reduce((sum,c)=>sum+c.length,0),raw=new Float32Array(length);
-        let offset=0;for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.length;}
+        const length=chunks.reduce((sum,c)=>sum+c.samples.length,0),raw=new Float32Array(length);
+        let offset=0;for(const chunk of chunks){raw.set(chunk.samples,offset);offset+=chunk.samples.length;}
         if(raw.length<refLength+Math.floor(sr*.01))throw new Error("نمونه موج میکروفون ناقص بود؛ پالس را دوباره ثبت کن.");
+        const captureStartAudioTime=chunks[0]?.playbackTime;
+        const captureStartOffsetSamples=Number.isFinite(captureStartAudioTime)?Math.round((pulseStartAudioTime-captureStartAudioTime)*sr):NaN;
+        if(!Number.isFinite(captureStartOffsetSamples)||captureStartOffsetSamples<Math.floor(sr*.10)||captureStartOffsetSamples>Math.floor(sr*.45))
+          throw new Error("زمان شروع موج میکروفون با زمان‌بندی پالس هم‌تراز نشد؛ این ثبت برای جلوگیری از محاسبه نویز و تأخیر اشتباه رد شد. دوباره تلاش کن.");
         rawWaveforms.push(new Float32Array(raw));
-        const metric=correlate(raw);echoMetrics.push(metric);values.push(metric.resolved?metric.delayed:null);
-        // Measure the received waveform independently from template correlation.
-        let totalEnergy=0,activeEnergy=0,noiseEnergy=0,peak=0;
+        const metric=correlate(raw,captureStartOffsetSamples);echoMetrics.push(metric);values.push(metric.resolved?metric.delayed:null);
+        // Baseline noise is measured before the scheduled pulse; active RMS is measured around it.
+        const noiseStart=Math.max(0,captureStartOffsetSamples-Math.floor(sr*.12));
+        const noiseEnd=Math.max(noiseStart, captureStartOffsetSamples-Math.floor(sr*.025));
+        const activeStart=Math.max(0,captureStartOffsetSamples-Math.floor(sr*.01));
+        const activeEnd=Math.min(raw.length,captureStartOffsetSamples+Math.floor(sr*.26));
+        let activeEnergy=0,noiseEnergy=0,peak=0;
         for(let i=0;i<raw.length;i++){
-          const v=raw[i],sq=v*v;totalEnergy+=sq;
+          const v=raw[i],sq=v*v;
           if(Math.abs(v)>peak)peak=Math.abs(v);
-          if(i<Math.floor(sr*.025))noiseEnergy+=sq;
-          if(i>=Math.floor(sr*.025)&&i<Math.min(raw.length,Math.floor(sr*.26)))activeEnergy+=sq;
+          if(i>=noiseStart&&i<noiseEnd)noiseEnergy+=sq;
+          if(i>=activeStart&&i<activeEnd)activeEnergy+=sq;
         }
-        const noiseEnd=Math.min(raw.length,Math.floor(sr*.025));
-        const activeStart=Math.min(raw.length,Math.floor(sr*.025));
-        const activeEnd=Math.min(raw.length,Math.floor(sr*.26));
-        const noiseRms=noiseEnd?Math.sqrt(noiseEnergy/noiseEnd):0;
-        const activeRms=activeEnd>activeStart?Math.sqrt(activeEnergy/(activeEnd-activeStart)):0;
+        const noiseSamples=noiseEnd-noiseStart,activeSamples=activeEnd-activeStart;
+        const noiseRms=noiseSamples>0?Math.sqrt(noiseEnergy/noiseSamples):0;
+        const activeRms=activeSamples>0?Math.sqrt(activeEnergy/activeSamples):0;
         const signalRms=Math.sqrt(Math.max(0,activeRms*activeRms-noiseRms*noiseRms));
         const snrDb=20*Math.log10(Math.max(activeRms,1e-8)/Math.max(noiseRms,1e-8));
         let pulseClippedSamples=0,pulseTotalSamples=0;
@@ -3761,7 +3778,7 @@
         }
         const pulseClipRate=pulseTotalSamples?pulseClippedSamples/pulseTotalSamples:0;
         const quality=pulseClipRate>=.01?"اشباع میکروفون":signalRms<=1e-5?"سیگنال نزدیک کف نویز":snrDb<6?"تفکیک ضعیف از نویز":stable===false?"گوشی هنگام پالس حرکت داشت":stable===null?"حسگر حرکت در دسترس نبود":"دریافت قابل‌قبول؛ فقط کیفیت ضبط";
-        pulseDiagnostics.push({pulse:n+1,signalRms,noiseRms,activeRms,peak,snrDb,clipRate:pulseClipRate,motionStable:stable,motionReport,quality,sampleCount:raw.length,chunkCount,captureDurationMs,playbackCompleted});
+        pulseDiagnostics.push({pulse:n+1,signalRms,noiseRms,activeRms,peak,snrDb,clipRate:pulseClipRate,motionStable:stable,motionReport,quality,sampleCount:raw.length,chunkCount,captureDurationMs,playbackCompleted,captureStartOffsetMs:captureStartOffsetSamples/sr*1000,noiseWindowMs:[noiseStart/sr*1000,noiseEnd/sr*1000],activeWindowMs:[activeStart/sr*1000,activeEnd/sr*1000],timingSource:chunks[0]?.timingSource||"unknown",directCorrelation:metric.direct,secondaryCorrelation:metric.delayed,secondaryCandidate:metric.resolved,secondaryDelayMs:metric.delayMs});
         traces.push(trace);await new Promise(resolve=>setTimeout(resolve,180));
       }
     }finally{recording=false;try{source.disconnect();processor.disconnect();mute.disconnect();}catch(_){}}
