@@ -1,8 +1,8 @@
-const CACHE = "eli-audit-fixes-20261226-19";
+const CACHE = "eli-audit-fixes-20261226-20";
 const ASSETS = [
   "./", "./index.html",
   "./style.css?v=20261226-eli-command-center-v1",
-  "./app.js?v=20261226-echo-pulse-fix-v1",
+  "./app.js?v=20261226-audit-fixes-v2",
   "./rock3d.js?v=20261225-three-stone-restore-v14",
   "./eli3d.js?v=20261217-3",
   "./manifest.webmanifest", "./icon.svg"
