@@ -100,23 +100,26 @@ function render(v,s,y,p,z,angles){
  stone(1.22,-.18,.02,.59,.46,.64,[.39,.42,.39],1);
  // The cavity and inner object are separate illustrative meshes, never inferred discoveries.
  const innerShift=viewMode==="exploded"?.66:0;
- // In exploded mode, four lightweight translucent ellipsoids visually separate
- // schematic strata. They are not derived from pulse timing or measured geology.
- if(viewMode==="exploded"){
-  const layerSpecs=[
-   {scale:[.43,.30,.39],color:[.30,.66,.76]},
-   {scale:[.48,.29,.43],color:[.48,.62,.43]},
-   {scale:[.42,.27,.38],color:[.72,.57,.34]},
-   {scale:[.34,.23,.31],color:[.68,.43,.36]}
-  ];
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
-  layerSpecs.forEach((layer,index)=>{
-   const state=layerState[index]||layerDefaults[index];if(!state.visible)return;
-   const model=mul(base,mul(tr(-.34+index*.22,state.y,0),mul(rz(state.rot),sc(layer.scale[0],layer.scale[1],layer.scale[2]))));
-   draw(strata[index],model,mul(projection,model),layer.color,false,.34);
-  });
-  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
- }
+ // Four schematic strata remain controllable in every view mode.
+ // In exploded mode they separate clearly; otherwise they sit nested within the shell.
+ // They are interface illustrations, never inferred from acoustic measurements.
+ const layerSpecs=[
+  {scale:[.43,.30,.39],color:[.30,.66,.76]},
+  {scale:[.48,.29,.43],color:[.48,.62,.43]},
+  {scale:[.42,.27,.38],color:[.72,.57,.34]},
+  {scale:[.34,.23,.31],color:[.68,.43,.36]}
+ ];
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
+ layerSpecs.forEach((layer,index)=>{
+  const state=layerState[index]||layerDefaults[index];if(!state.visible)return;
+  const separated=viewMode==="exploded";
+  const x=separated?-.34+index*.22:0;
+  const y=separated?state.y:.12+state.y*.035;
+  const scale=separated?layer.scale:layer.scale.map(value=>value*(.78+index*.045));
+  const model=mul(base,mul(tr(x,y,0),mul(rz(state.rot),sc(scale[0],scale[1],scale[2]))));
+  draw(strata[index],model,mul(projection,model),layer.color,false,separated?.34:.13);
+ });
+ gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const cavity=interiorState.cavity;
  const cavityModel=mul(base,mul(tr(innerShift+cavity.x,.12+cavity.y,.035+cavity.z),mul(rx(cavity.rx),mul(ry(cavity.ry),mul(rz(cavity.rz),sc(.48*cavity.scale,.27*cavity.scale,.39*cavity.scale))))));
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
