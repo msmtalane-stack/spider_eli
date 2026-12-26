@@ -5,6 +5,10 @@ on:
   push:
     paths:
       - 'app.js'
+      - 'eli-task-memory.js'
+      - 'eli-network.js'
+      - 'eli-intelligence.js'
+      - 'eli-capabilities.js'
       - 'worker.js'
       - 'sw.js'
       - 'manifest.webmanifest'
@@ -36,6 +40,10 @@ jobs:
       - name: Validate JavaScript syntax
         run: |
           node --check app.js
+          node --check eli-task-memory.js
+          node --check eli-network.js
+          node --check eli-intelligence.js
+          node --check eli-capabilities.js
           node --input-type=module --check < worker.js
       - name: Set up Java
         uses: actions/setup-java@v4
