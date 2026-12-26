@@ -904,6 +904,25 @@
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     const taskMemory = window.ELITaskMemory;
+    const blockerMatch=q.match(/^(?:الی )?(?:مانع مأموریت|مانع ماموریت|ثبت مانع)\s*[:：-]?\s*(.+)$/i);
+    if(taskMemory&&blockerMatch){
+      const tasks=taskMemory.list().filter(t=>!["completed","cancelled"].includes(t.status));
+      if(!tasks.length) say("مأموریت بازی برای ثبت مانع وجود ندارد.");
+      else { try { const task=tasks[tasks.length-1],updated=taskMemory.update(task.id,{status:"blocked",blockers:[...task.blockers,blockerMatch[1]]}); say("مانع مأموریت «"+updated.title+"» ذخیره شد؛ ابتدا راه رفع مانع را بررسی می‌کنیم."); } catch(error){say("ثبت مانع ناموفق بود: "+error.message,false);} }
+      return true;
+    }
+    if(taskMemory&&/^(?:الی )?(?:رفع مانع مأموریت|رفع مانع ماموریت|مانع برطرف شد)$/i.test(q)){
+      const tasks=taskMemory.list().filter(t=>!["completed","cancelled"].includes(t.status));
+      if(!tasks.length) say("مأموریت بازی وجود ندارد.");
+      else { const task=taskMemory.update(tasks[tasks.length-1].id,{status:"in_progress",blockers:[]}); say("موانع ثبت‌شده برای «"+task.title+"» پاک شد؛ اگر مانعی باقی مانده، دوباره اعلام کن."); }
+      return true;
+    }
+    if(taskMemory&&/^(?:الی )?(?:مأموریت را متوقف کن|ماموریت را متوقف کن|فعلاً مأموریت را نگه دار)$/i.test(q)){
+      const tasks=taskMemory.list().filter(t=>!["completed","cancelled"].includes(t.status));
+      if(!tasks.length) say("مأموریت بازی برای توقف وجود ندارد.");
+      else { const task=taskMemory.update(tasks[tasks.length-1].id,{status:"paused"}); say("مأموریت «"+task.title+"» متوقف موقت شد؛ اطلاعاتش حفظ شد."); }
+      return true;
+    }
     if (taskMemory && /^(?:الی )?(?:گام جدید|افزودن گام)\s*[:：-]?\s*(.+)$/i.test(q)) {
       const match=q.match(/^(?:الی )?(?:گام جدید|افزودن گام)\s*[:：-]?\s*(.+)$/i);
       const tasks=taskMemory.list().filter(t=>!["completed","cancelled"].includes(t.status));
@@ -1493,6 +1512,24 @@
       return;
     }
     let enrichedQuestion = question;
+    // Persistent task context: planner may use saved progress, but never execute it.
+    if (window.ELITaskMemory) {
+      try {
+        const activeTasks = window.ELITaskMemory.list().filter(task => !["completed","cancelled"].includes(task.status)).slice(-3);
+        if (activeTasks.length) {
+          const context = activeTasks.map(task => ({
+            title: task.title, status: task.status,
+            progress: task.currentStep + "/" + task.steps.length,
+            nextStep: task.steps.find(step => step.status !== "completed")?.title || null,
+            blockers: task.blockers, lastResult: task.lastResult,
+            resumePolicy: "manual_confirmation"
+          }));
+          enrichedQuestion += "\n\nوضعیت مأموریت‌های ذخیره‌شده (صرفاً زمینه، نه مجوز اجرا): " +
+            JSON.stringify(context) +
+            "\nاز این وضعیت برای ادامه گفتگو استفاده کن؛ گام انجام‌نشده را انجام‌شده فرض نکن. هیچ اقدام حساس یا بیرونی بدون تأیید روشن و تازه اجرا نشود.";
+        }
+      } catch (error) { console.warn("ELI task memory context:", error); }
+    }
     // ELI Intelligence: prepare a local, non-executing plan and pass it to the core.
     if (window.ELIIntelligence) {
       try {
