@@ -2552,22 +2552,19 @@
   async function locateOnMap(announce = true) {
     const ready = await openMapWorkspace();
     if (!ready) return;
-    if (!navigator.geolocation) { $("eliMapStatus").textContent = "مکان‌یابی در این مرورگر پشتیبانی نمی‌شود."; return; }
-    $("eliMapStatus").textContent = "در حال دریافت موقعیت GPS...";
-    navigator.geolocation.getCurrentPosition(position => {
-      const { latitude, longitude, accuracy } = position.coords;
-      eliMapPosition = { lat: latitude, lon: longitude };
-      const L = window.L;
+    $("eliMapStatus").textContent = "در حال دریافت و اعتبارسنجی موقعیت GPS...";
+    try {
+      const position = await getEliGpsPosition({ enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
+      const latitude = position.latitude, longitude = position.longitude;
       if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
-      eliMapUserMarker = L.marker([latitude, longitude]).addTo(eliMap).bindPopup("موقعیت فعلی گوشی").openPopup();
-      eliMap.setView([latitude, longitude], 16);
-      $("eliMapStatus").textContent = "موقعیت پیدا شد · دقت تقریبی " + Math.round(accuracy || 0) + " متر";
-      if (announce) say("موقعیتت روی نقشه داخلی ELI نمایش داده شد. دقت تقریبی " + Math.round(accuracy || 0) + " متر است.");
-    }, error => {
-      const messages = {1:"اجازه مکان‌یابی داده نشد؛ مجوز Location را فعال کن.",2:"موقعیت فعلی در دسترس نیست؛ GPS گوشی را بررسی کن.",3:"زمان دریافت GPS تمام شد؛ دوباره تلاش کن."};
-      $("eliMapStatus").textContent = messages[error.code] || "خطا در دریافت موقعیت.";
-      if (announce) say(messages[error.code] || "خطا در دریافت موقعیت گوشی.", false);
-    }, { enableHighAccuracy:true, timeout:20000, maximumAge:10000 });
+      eliMapUserMarker = window.L.marker([latitude, longitude]).addTo(eliMap).bindPopup("موقعیت فعلی گوشی").openPopup();
+      eliMap.setView([latitude, longitude], position.accuracy <= 30 ? 16 : 14);
+      $("eliMapStatus").textContent = "موقعیت پیدا شد · " + window.ELIGPSNavigation.describePosition(position);
+      if (announce) say("موقعیتت روی نقشه داخلی ELI نمایش داده شد. " + window.ELIGPSNavigation.describePosition(position));
+    } catch (error) {
+      $("eliMapStatus").textContent = error.message || "خطا در دریافت موقعیت.";
+      if (announce) say(error.message || "خطا در دریافت موقعیت گوشی.", false);
+    }
   }
   async function routeToDestination(destination, options = {}) {
     const showMap = options.showMap !== false;
