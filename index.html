@@ -290,11 +290,21 @@
       <div><b>وای‌فای</b><small id="wifiConnectionStatus">وضعیت در انتظار بررسی</small></div>
       <button id="openWifiSettings" class="primary-button" type="button">شبکه‌های وای‌فای</button>
     </article>
+    <section class="connectivity-card connectivity-list-card">
+      <div><b>شبکه‌های قابل مشاهده</b><small>نام شبکه و قدرت سیگنال؛ رمزها خوانده یا ذخیره نمی‌شوند.</small></div>
+      <button id="scanWifiNetworks" class="secondary-button" type="button">اسکن شبکه‌ها</button>
+      <div id="wifiNetworksList" class="connectivity-device-list" aria-live="polite">برای شروع، اسکن شبکه‌ها را بزن.</div>
+    </section>
     <article class="connectivity-card">
       <div class="connectivity-card-icon">ᛒ</div>
       <div><b>بلوتوث</b><small id="bluetoothConnectionStatus">وضعیت در انتظار بررسی</small></div>
       <button id="openBluetoothSettings" class="primary-button" type="button">تنظیمات بلوتوث</button>
     </article>
+    <section class="connectivity-card connectivity-list-card">
+      <div><b>دستگاه‌های بلوتوث اطراف</b><small>فقط کشف دستگاه‌ها؛ جفت‌سازی نهایی با تأیید در اندروید انجام می‌شود.</small></div>
+      <button id="discoverBluetoothDevices" class="secondary-button" type="button">جست‌وجوی دستگاه‌های اطراف</button>
+      <div id="nearbyBluetoothList" class="connectivity-device-list" aria-live="polite">برای جست‌وجو، دکمه را بزن.</div>
+    </section>
     <section class="connectivity-card" style="display:block">
       <div><b>دستگاه‌های جفت‌شده</b><small>فقط دستگاه‌هایی که قبلاً در تنظیمات اندروید جفت شده‌اند</small></div>
       <button id="loadPairedBluetooth" class="secondary-button" type="button">نمایش دستگاه‌های جفت‌شده</button>
@@ -303,7 +313,7 @@
     <div class="connectivity-actions">
       <button id="refreshConnectivity" class="secondary-button" type="button">به‌روزرسانی وضعیت</button>
     </div>
-    <small id="connectivityHelp" class="connectivity-help">فرمان‌های صوتی: «الی، وای‌فای رو باز کن»، «الی، بلوتوث رو باز کن»، «الی، بخش اتصالات رو باز کن».</small>
+    <small id="connectivityHelp" class="connectivity-help">فرمان‌های صوتی: «الی، شبکه‌های وای‌فای رو اسکن کن»، «الی، دستگاه‌های بلوتوث اطراف رو پیدا کن»، «الی، دستگاه‌های جفت‌شده رو نشون بده»، «الی، بخش اتصالات رو باز کن».</small>
   </section>
   <section id="remoteInputsWorkspace" class="remote-inputs-workspace hidden" aria-label="ورودی‌های اتصال ELI">
     <header class="remote-inputs-header">
