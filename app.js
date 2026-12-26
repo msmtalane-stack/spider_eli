@@ -3333,6 +3333,7 @@
     }, { transport: "device-audio", state: "ready" });
   }
 
+  // Module center reflects registry state changes; refresh remains available for manual checks.
   function renderEliModuleCenter() {
     const host = $("eliModuleStatusList");
     if (!host) return;
