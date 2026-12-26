@@ -31,6 +31,7 @@ public class EliWakeWordService extends Service {
     private boolean awaitingCommand = false;
     private long commandDeadline = 0L;
     private boolean localRecognition = false;
+    private boolean directMode = false;
     private boolean acknowledgementSpeaking = false;
     private TextToSpeech textToSpeech;
     private boolean persianTtsReady = false;
@@ -71,6 +72,7 @@ public class EliWakeWordService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        directMode = intent != null && intent.getBooleanExtra("direct_mode", false);
         if (recognizer == null) createRecognizer();
         startRecognition();
         return START_STICKY;
@@ -97,13 +99,19 @@ public class EliWakeWordService extends Service {
             @Override public void onEndOfSpeech() { listening = false; }
             @Override public void onError(int error) {
                 listening = false;
-                scheduleRestart(error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 1400 : 500);
+                if (directMode) {
+                    updateNotification("دریافت صدا ناموفق بود؛ دوباره تلاش کن");
+                    stopSelf();
+                } else {
+                    scheduleRestart(error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 1400 : 500);
+                }
             }
             @Override public void onResults(android.os.Bundle results) {
                 listening = false;
                 ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if (matches != null && !matches.isEmpty()) handleTranscript(matches.get(0));
-                if (!acknowledgementSpeaking) scheduleRestart(350);
+                else if (directMode) stopSelf();
+                if (!directMode && !acknowledgementSpeaking) scheduleRestart(350);
             }
             @Override public void onPartialResults(android.os.Bundle partialResults) {}
             @Override public void onEvent(int eventType, android.os.Bundle params) {}
@@ -123,7 +131,9 @@ public class EliWakeWordService extends Service {
             intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
             intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
-            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+            // Android 11 devices often have no Persian offline model. Allow the installed
+            // speech service to use its online Persian recognizer on API 30.
+            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, localRecognition);
             recognizer.startListening(intent);
             listening = true;
         } catch (SecurityException error) {
@@ -147,7 +157,16 @@ public class EliWakeWordService extends Service {
 
     private void handleTranscript(String raw) {
         String text = normalize(raw);
-        if (text.isEmpty()) return;
+        if (text.isEmpty()) {
+            if (directMode) stopSelf();
+            return;
+        }
+        if (directMode) {
+            sendWake(text, true);
+            updateNotification("فرمان صوتی دریافت شد");
+            stopSelf();
+            return;
+        }
         long now = System.currentTimeMillis();
 
         if (awaitingCommand && now <= commandDeadline) {
