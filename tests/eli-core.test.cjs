@@ -104,6 +104,21 @@ test("echo calibration rejects weak captures and accepts three usable pulses", (
   });
   assert.equal(summary?.count, 5);
 });
+test("Persian command normalizer handles script variants and preserves mission syntax", () => {
+  const { window } = load("eli-command-normalizer.js");
+  const normalize = window.ELICommandNormalizer.normalize;
+  assert.equal(normalize("  ایلی، وای‌فای رو باز کن؟ "), "الی وای فای رو باز کن");
+  assert.equal(normalize("جی‌پی‌اس رو روشن کن"), "جی پی اس رو روشن کن");
+  assert.equal(normalize("ماموریت بساز: بررسی دوربین | camera.live.startAnalysis: شروع تحلیل زنده"),
+    "مأموریت بساز: بررسی دوربین | camera.live.startAnalysis: شروع تحلیل زنده");
+  assert.equal(normalize("روشنایی رو روی ۷۵ درصد بذار"), "روشنایی رو روی 75 درصد بذار");
+  assert.equal(normalize("روشنایی رو روی ٧٥ درصد بذار"), "روشنایی رو روی 75 درصد بذار");
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /function normalizeEliCommand/);
+  assert.match(app, /const q = normalizeEliCommand\(raw\)/);
+  assert.match(app, /handleEchoVoiceCommand\(normalizedQuestion\)/);
+  assert.match(app, /تأیید/);
+});
 test("Android voice session supports Persian wake, one-shot input, reply handoff and recovery", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   const plugin = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
