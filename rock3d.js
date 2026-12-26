@@ -136,8 +136,10 @@ function render(v,s,y,p,z,angles){
  if(viewMode==="cutaway")gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
  draw(viewMode==="cutaway"?halfShell:shell,shellModel,mul(projection,shellModel),[.56,.53,.44],true,viewMode==="cutaway"?.30:.20);
  spatialEvidence.forEach(point=>{
-  const uncertainty=Math.max(.012,Math.min(.055,point.uncertaintyMeters));
-  const model=mul(base,mul(tr(point.x*.92,.12+point.y*.70,point.z*.82),sc(uncertainty,uncertainty,uncertainty)));
+  // Coordinates are normalized rock-local positions, while uncertaintyMeters is metric.
+  // Keep those units separate: use a fixed locator marker and report metric uncertainty in diagnostics.
+  const markerRadius=.035;
+  const model=mul(base,mul(tr(point.x*.92,.12+point.y*.70,point.z*.82),sc(markerRadius,markerRadius,markerRadius)));
   draw(directionMarker,model,mul(projection,model),[.96,.28,.16],false,.95);
  });
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
