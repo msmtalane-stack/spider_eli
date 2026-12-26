@@ -770,6 +770,9 @@
     const reminder=q.match(/^(?:الی )?یادآور (.+?) ساعت ([۰-۹0-9]{1,2}):([۰-۹0-9]{2}) بساز$/i);
     if(reminder){if(!plugin){unavailable();return true;}const hour=Number(digits(reminder[2])),minute=Number(digits(reminder[3]));if(hour>23||minute>59){say("زمان یادآور معتبر نیست.");return true;}run(plugin.createReminder({title:reminder[1].trim(),hour,minute}),"فرم تنظیم زنگ یا یادآور باز شد؛ ثبت نهایی را تأیید کن.");return true;}
     if(/^(?:الی )?(?:تنظیمات دسترس پذیری|دسترسی کامل گوشی) رو باز کن$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.openAccessibilitySettings(),"تنظیمات دسترس‌پذیری باز شد؛ سرویس ELI را فقط در صورت تمایل فعال کن.");return true;}
+    if(/^(?:الی )?(?:سایت نزدیک|نزدیک) (?:رو )?(?:باز کن|برو داخلش)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:"https://msmtalane-stack.github.io/Nazdik/"}),"سایت نزدیک در مرورگر گوشی باز شد.");return true;}
+    const urlMatch=q.match(/^(?:الی )?(?:این آدرس رو باز کن|وب سایت رو باز کن) (https?:\/\/\S+)$/i);
+    if(urlMatch){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:urlMatch[1]}),"نشانی وب در مرورگر گوشی باز شد.");return true;}
     const appOpen=q.match(/^(?:الی )?(?:برنامه )(.+?)(?: رو| را)? (?:باز کن|اجرا کن)$/i);
     if(appOpen){if(!plugin){unavailable();return true;}run(plugin.openApp({name:appOpen[1].trim()}),"درخواست بازکردن برنامه ارسال شد.");return true;}
     const fieldText=q.match(/^(?:الی )?(?:داخل فیلد|در قسمت|داخل کادر) (.+?) بنویس (.+)$/i);
