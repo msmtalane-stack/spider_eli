@@ -1,0 +1,43 @@
+name: ELI Core Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eli-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check eli-capabilities.js
+          node --check eli-intelligence.js
+          node --check eli-network.js
+          node --check eli-task-memory.js
+          node --check eli-environment-map.js
+          node --check eli-guardian.js
+          node --check eli-execution.js
+          node --check eli-mission-orchestrator.js
+          node --check eli-mission-planner.js
+          node --check eli-echo-calibration.js
+          node --check scripts/prepare-android.js
+          node --check scripts/patch-android-manifest.js
+          node --input-type=module --check < worker.js
+      - name: Run ELI automated tests
+        run: npm test
