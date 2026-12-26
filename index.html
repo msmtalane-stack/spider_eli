@@ -245,6 +245,19 @@
         <b>اتصالات گوشی</b><small>مدیریت وای‌فای و بلوتوث؛ انتخاب شبکه و دستگاه در تنظیمات امن اندروید</small>
         <button id="openConnectivityWorkspace" class="secondary-button" type="button">بازکردن بخش اتصالات</button>
       </div>
+      <section class="settings-tool-group voice-enrollment" aria-labelledby="voiceEnrollmentTitle">
+        <b id="voiceEnrollmentTitle">شناسه صوتی من</b>
+        <small>سه نمونه از صدای خودت ضبط کن؛ نمونه‌ها فقط روی همین گوشی نگهداری می‌شوند و فایل خام صدا پس از استخراج شاخص‌ها حذف می‌شود.</small>
+        <div class="voice-enrollment-progress"><span id="voiceEnrollmentCount">۰ از ۳ نمونه ثبت شده</span><span id="voiceEnrollmentState">پروفایل ساخته نشده</span></div>
+        <div class="settings-actions">
+          <button id="voiceSampleStart" class="secondary-button" type="button">🎙 ضبط نمونه</button>
+          <button id="voiceSampleStop" class="secondary-button" type="button" disabled>■ توقف و بررسی</button>
+          <button id="voiceSampleClear" class="secondary-button" type="button">پاک‌کردن نمونه‌ها</button>
+        </div>
+        <button id="voiceProfileConfirm" class="primary-button" type="button" disabled>تأیید ثبت پروفایل صوتی</button>
+        <p id="voiceEnrollmentStatus" class="settings-hint" role="status">هنوز نمونه‌ای ضبط نشده است.</p>
+        <p class="settings-hint">محدودیت مهم: این نسخه نمونه‌ها را ثبت و کیفیتشان را بررسی می‌کند، اما هنوز موتور تشخیص هویت گوینده ندارد. بنابراین این پروفایل به‌تنهایی هویت صاحب صدا را ثابت نمی‌کند و نباید جایگزین قفل گوشی یا تأیید عملیات حساس شود.</p>
+      </section>
       <label class="check-row"><input id="voiceEnabled" type="checkbox" checked><span>پاسخ صوتی الی فعال باشد</span></label>
       <label class="check-row"><input id="handsFreeEnabled" type="checkbox"><span>بیدارباش صوتی با گفتن «الی» (نسخه اندروید)</span></label>
       <p class="settings-hint">برای شنود پس‌زمینه، سرویس اندروید و اعلان دائمی فعال می‌شود. در نسخه وب، شنود فقط تا وقتی صفحه باز است کار می‌کند. میکروفون فقط برای تشخیص فرمان بیدارباش استفاده می‌شود؛ برای خاموش‌کردن بگو «الی، شنود را خاموش کن» یا تیک را بردار.</p>
@@ -334,7 +347,7 @@
         <div class="avatar-name">ELI <span>HOLOGRAPHIC INTERFACE</span></div>
       </div>
       <div class="avatar-status-row"><span class="avatar-live-dot"></span><span id="avatarStatus">الی آماده گفت‌وگو است.</span></div>
-      <div class="avatar-controls"><button id="avatarVisionButton" class="secondary-button" type="button">فعال‌کردن دیدن من</button><button id="avatarMuteButton" class="secondary-button" type="button">توقف صحبت</button></div>
+      <div class="avatar-controls"><button id="avatarVisionButton" class="secondary-button" type="button">فعال‌کردن دیدن من</button><button id="avatarCameraSwitch" class="secondary-button" type="button" aria-label="تعویض دوربین جلو و عقب">⇄ تعویض دوربین</button><button id="avatarMuteButton" class="secondary-button" type="button">توقف صحبت</button></div>
       <section class="avatar-chat-box" aria-label="گفت‌وگو با الی">
         <div class="avatar-chat-heading"><b>گفت‌وگو با الی</b><button id="avatarChatClear" class="avatar-chat-clear" type="button">پاک‌کردن تاریخچه</button></div>
         <div id="avatarChatHistory" class="avatar-chat-history" role="log" aria-live="polite"><div class="avatar-chat-empty">گفتگو را با نوشتن پیام یا لمس میکروفون شروع کن.</div></div>

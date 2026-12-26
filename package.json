@@ -1,17 +1,19 @@
 {
   "name": "eli-android",
   "version": "1.0.0",
-  "description": "",
+  "description": "ELI Android application",
   "main": "app.js",
   "scripts": {
+    "ensure:android": "node scripts/ensure-android.js",
     "prepare:android": "node scripts/prepare-android.js",
-    "build:android": "npm run prepare:android && npx cap sync android && node scripts/patch-android-manifest.js"
+    "build:android": "npm run ensure:android && npm run prepare:android && npx cap sync android && node scripts/patch-android-manifest.js",
+    "build:apk": "npm run build:android && cd android && ./gradlew assembleDebug"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/msmtalane-stack/spider_eli.git"
   },
-  "keywords": [],
+  "keywords": ["eli", "android", "assistant"],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
