@@ -94,7 +94,23 @@ function render(v,s,y,p,z,angles){
  stone(-1.22,-.20,.04,.57,.48,.66,[.43,.42,.37],1);
  stone(1.22,-.18,.02,.59,.46,.64,[.39,.42,.39],1);
  // The cavity and inner object are separate illustrative meshes, never inferred discoveries.
- const innerShift=viewMode==="exploded"?.48:0;
+ const innerShift=viewMode==="exploded"?.66:0;
+ // In exploded mode, four lightweight translucent ellipsoids visually separate
+ // schematic strata. They are not derived from pulse timing or measured geology.
+ if(viewMode==="exploded"){
+  const layerSpecs=[
+   {y:.72,scale:[.43,.30,.39],color:[.30,.66,.76]},
+   {y:.27,scale:[.48,.29,.43],color:[.48,.62,.43]},
+   {y:-.20,scale:[.42,.27,.38],color:[.72,.57,.34]},
+   {y:-.63,scale:[.34,.23,.31],color:[.68,.43,.36]}
+  ];
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
+  layerSpecs.forEach((layer,index)=>{
+   const model=mul(base,mul(tr(-.34+index*.22,layer.y,0),sc(layer.scale[0],layer.scale[1],layer.scale[2])));
+   draw(strata[index],model,mul(projection,model),layer.color,false,.34);
+  });
+  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
+ }
  const cavityModel=mul(base,mul(tr(innerShift,.12,.035),sc(.48,.27,.39)));
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
  draw(cavityMesh,cavityModel,mul(projection,cavityModel),[.025,.10,.16],false,.24);
@@ -109,7 +125,7 @@ function render(v,s,y,p,z,angles){
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
- if(label)label.textContent="پوسته و اجزای داخلی شماتیک‌اند؛ جسم نارنجی نمونه نمایشیِ جداشده است و از داده صوتی کشف یا مکان‌یابی نشده. "+(count?count+" جهت ثبت‌شده؛ پوشش سطحی محدود به داده‌ها.":"هنوز داده جهت‌داری ثبت نشده است.")+" رنگ سطح فقط اختلاف نسبی پاسخ ثبت‌ها را نشان می‌دهد؛ عمق و شکل داخلی اندازه‌گیری نشده‌اند.";
+ if(label)label.textContent="پوسته، چهار لایه نیمه‌شفاف و جسم نارنجی همگی شماتیک‌اند؛ در حالت جداسازی لایه‌ها فقط برای نمایش از هم فاصله گرفته‌اند و از داده صوتی کشف یا مکان‌یابی نشده‌اند. "+(count?count+" جهت ثبت‌شده؛ پوشش سطحی محدود به داده‌ها.":"هنوز داده جهت‌داری ثبت نشده است.")+" رنگ سطح فقط اختلاف نسبی پاسخ ثبت‌ها را نشان می‌دهد؛ عمق و شکل داخلی اندازه‌گیری نشده‌اند.";
  if(count){
   angleValues.forEach((value,i)=>{if(!Number.isFinite(Number(value)))return;const strength=Math.max(0,Math.min(1,Number(value)/100));const theta=-Math.PI/2+i*Math.PI*2/5;const x=Math.cos(theta)*.91,z=Math.sin(theta)*.79;const size=.035+.035*strength;const marker=mul(base,mul(tr(x,.12,z),sc(size,size,size)));draw(directionMarker,marker,mul(projection,marker),strength>.55?[1,.34,.08]:[.08,.82,.92]);});
  }
