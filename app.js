@@ -705,7 +705,8 @@
     const q = String(raw || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
     // Natural-language navigation across all ELI workspaces (not limited to ECHO).
     const navigation = [
-      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },\n      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اتصالات|بخش اتصالات|اتصالات گوشی)$/i, id: "openConnectivityWorkspace", label: "اتصالات گوشی" },
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اتصالات|بخش اتصالات|اتصالات گوشی)$/i, id: "openConnectivityWorkspace", label: "اتصالات گوشی" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:پژواک|بخش پژواک|ابزار پژواک)$/i, id: "openEchoWorkspace", label: "پژواک" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اسکنر|اسکنر سخت افزاری|بخش اسکنر)$/i, id: "openScannerWorkspace", label: "اسکنر" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:مدیریت از راه دور|مدیریت دستگاه|دستگاه های متصل)$/i, id: "openRemoteManager", label: "مدیریت دستگاه‌ها" },
