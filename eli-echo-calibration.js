@@ -66,11 +66,16 @@
     const pulses=items.map((p,index)=>{
       const reasons=[],warnings=[];
       const rms=finite(p&&p.signalRms),snr=finite(p&&p.snrDb),clip=finite(p&&p.clipRate),samples=finite(p&&p.sampleCount),peak=finite(p&&p.peak);
-      const noise=finite(p&&p.noiseRms),active=finite(p&&p.activeRms),chunks=finite(p&&p.chunkCount),duration=finite(p&&p.captureDurationMs);
+      const noise=finite(p&&p.noiseRms),active=finite(p&&p.activeRms),chunks=finite(p&&p.chunkCount),duration=finite(p&&p.captureDurationMs),captureOffset=finite(p&&p.captureStartOffsetMs);
       if(rms===null||snr===null||clip===null||noise===null||active===null)reasons.push("شاخص‌های اصلی یا خط مبنای نویز ناقص است");
       if(samples===null||samples<256)reasons.push("تعداد نمونه صوتی نامشخص یا ناکافی");
       if(chunks===null||chunks<2)reasons.push("قطعه‌های ضبط کافی دریافت نشد");
       if(duration===null||duration<250)reasons.push("مدت واقعی ضبط کوتاه یا نامشخص است");
+      if(captureOffset===null||captureOffset<100||captureOffset>450)reasons.push("زمان شروع پالس در موج خام هم‌تراز یا قابل تأیید نیست");
+      if(!p||!Array.isArray(p.noiseWindowMs)||p.noiseWindowMs.length!==2||!p.noiseWindowMs.every(v=>finite(v)!==null)||p.noiseWindowMs[1]>=captureOffset-15)reasons.push("پنجره خط مبنای نویز پیش از پالس معتبر نیست");
+      if(!p||!Array.isArray(p.activeWindowMs)||p.activeWindowMs.length!==2||!p.activeWindowMs.every(v=>finite(v)!==null)||p.activeWindowMs[0]>captureOffset+5||p.activeWindowMs[1]<captureOffset+200)reasons.push("پنجره اندازه‌گیری سیگنال فعال کامل نیست");
+      if(!p||!["playbackTime","estimated"].includes(p.timingSource))reasons.push("منبع زمان‌بندی قطعه ضبط نامشخص است");
+      else if(p.timingSource==="estimated")warnings.push("زمان شروع با زمان تقریبی قطعه ضبط محاسبه شد؛ دقت هم‌ترازی کمتر است");
       if(!p||p.playbackCompleted!==true)reasons.push("پایان پخش پالس بلندگو تأیید نشده است");
       if(rms!==null&&rms<=1e-5)reasons.push("سیگنال نزدیک کف نویز");
       if(snr!==null&&snr<6)reasons.push("تفکیک ضعیف از نویز");
