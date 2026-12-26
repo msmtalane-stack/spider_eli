@@ -2178,7 +2178,7 @@
     return new Promise(resolve=>{
       if(!motionPermissionReady){resolve(false);return;}
       let stableSince=0,finished=false;
-      const started=Date.now(),timeoutMs=6500;
+      const started=Date.now(),timeoutMs=1200;
       const finish=stable=>{
         if(finished)return;finished=true;
         if(motionListener)window.removeEventListener("devicemotion",motionListener);
@@ -2194,7 +2194,7 @@
             ?Math.abs(Math.hypot(grav.x,grav.y,grav.z)-9.81):0;
         const rotation=Math.max(Math.abs(rot.alpha||0),Math.abs(rot.beta||0),Math.abs(rot.gamma||0));
         const still=magnitude<0.22&&rotation<3.5;
-        if(still){if(!stableSince)stableSince=Date.now();if(Date.now()-stableSince>=450)finish(true);}
+        if(still){if(!stableSince)stableSince=Date.now();if(Date.now()-stableSince>=300)finish(true);}
         else stableSince=0;
         if(Date.now()-started>timeoutMs)finish(false);
       };
@@ -2250,10 +2250,11 @@
         const stable=await waitForStablePhone();motionFlags.push(stable);
         $("echoStatus").textContent="ثبت موج خام و پاسخ همبسته · پالس "+(n+1)+" از ۵";
         chunks=[];recording=true;
+        if(echoContext.state!=="running")await echoContext.resume();
         const player=echoContext.createBufferSource(),gain=echoContext.createGain();
-        player.buffer=refBuffer;gain.gain.value=.20;player.connect(gain);gain.connect(echoContext.destination);
+        player.buffer=refBuffer;gain.gain.value=.35;player.connect(gain);gain.connect(echoContext.destination);
         player.start(echoContext.currentTime+.04);
-        await new Promise(resolve=>setTimeout(resolve,330));
+        await new Promise(resolve=>setTimeout(resolve,420));
         recording=false;try{player.stop();}catch(_){}player.disconnect();gain.disconnect();
         const length=chunks.reduce((sum,c)=>sum+c.length,0),raw=new Float32Array(length);
         let offset=0;for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.length;}
