@@ -51,6 +51,8 @@
           <section class="vision-controls" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
             <button id="voiceRecordStart" type="button" class="secondary-button">🎙 ضبط ویس</button>
             <button id="voiceRecordStop" type="button" class="secondary-button" hidden>■ توقف و ذخیره ویس</button>
+            <small id="voiceRecordingStatus" class="voice-recording-status" role="status" aria-live="polite" hidden></small>
+            <small class="voice-recording-privacy">ضبط فقط با فرمان صریح تو و پس از اجازه میکروفون شروع می‌شود؛ صدا برای سرور ارسال نمی‌شود.</small>
             <button id="targetSelectButton" type="button" class="secondary-button">انتخاب سوژه برای ردیابی</button>
             <button id="trackingStopButton" type="button" class="secondary-button">توقف ردیابی</button>
             <small>برای انتخاب سوژه، روی تصویر کادر بکش؛ سپس فرمان «دنبالش کن» را بگو.</small>
@@ -228,6 +230,15 @@
         <b>نقشه داخلی و مسیرها</b><small>نمایش GPS و مقایسه مسیرهای رانندگی داخل خود ELI</small>
         <button id="openEliMap" class="secondary-button" type="button">بازکردن نقشه ELI</button>
       </div>
+      <div class="settings-tool-group">
+        <b>نقشه دستی موقعیت</b><small>ثبت موقعیت، موانع، خطرها و خروجی‌هایی که خودت مشاهده کرده‌ای.</small>
+        <button id="openSituationMap" class="secondary-button" type="button">ترسیم نقشه موقعیت</button>
+      </div>
+      <div class="settings-tool-group">
+        <b>هوش موقعیت‌فهم</b><small>تحلیل شرایط، پیشنهاد چند راه امن و بازنگری برنامه در صورت شکست؛ برای تحلیل تصویری ابتدا دوربین را روشن کن.</small>
+        <button id="analyzeSituationNow" class="secondary-button" type="button">تحلیل موقعیت فعلی</button>
+        <small>فرمان صوتی: «الی، موقعیتم رو تحلیل کن» یا «الی، اگر راه اول جواب نداد راه بعدی رو پیشنهاد بده».</small>
+      </div>
 <div class="settings-tool-group avatar-settings-entry">
         <b>آواتار الی</b><small>نمای سه‌بعدی با پلک‌زدن، حالات چهره و حرکت دهان هنگام صحبت</small>
         <button id="openAvatar" class="secondary-button" type="button">دیدن الی</button>
@@ -279,6 +290,18 @@
   </aside>
 
 
+  <section id="situationMapWorkspace" class="situation-map-workspace hidden" aria-label="نقشه دستی موقعیت">
+    <header class="situation-map-header"><div><b>ELI · نقشه موقعیت</b><small>طرح دستی از چیزهایی که خودت مشاهده و ثبت می‌کنی؛ نه نقشه‌برداری خودکار</small></div><button id="situationMapBack" class="icon-button" type="button">بازگشت</button></header>
+    <p class="situation-map-note">خانه‌ها را لمس کن و جای خودت، مانع، خروجی یا نقطه نامشخص را علامت بزن. نقشه فقط بر اساس ثبت توست؛ الی آن را با مسیر واقعی یا خروجی تأییدشده اشتباه نمی‌گیرد.</p>
+    <div class="situation-map-tools">
+      <label>نوع علامت<select id="situationMapTool"><option value="you">موقعیت من</option><option value="obstacle">مانع</option><option value="exit">خروجیِ مشاهده‌شده</option><option value="hazard">خطر احتمالی</option><option value="unknown">نامشخص</option><option value="landmark">نشانه / وسیله</option></select></label>
+      <label>توضیح کوتاه<input id="situationMapLabel" maxlength="60" placeholder="مثلاً درِ بسته یا میز"></label>
+    </div>
+    <div id="situationMapGrid" class="situation-map-grid" role="group" aria-label="شبکه ترسیم نقشه"></div>
+    <div class="situation-map-legend"><span>🔵 من</span><span>⬛ مانع</span><span>🟢 خروجی</span><span>⚠️ خطر</span><span>❔ نامشخص</span><span>📍 نشانه</span></div>
+    <div class="situation-map-actions"><button id="situationMapUndo" class="secondary-button" type="button">برگرداندن آخرین علامت</button><button id="situationMapClear" class="secondary-button" type="button">پاک‌کردن نقشه</button><button id="situationMapAnalyze" class="primary-button" type="button">تحلیل نقشه با الی</button></div>
+    <small id="situationMapStatus" class="situation-map-status" aria-live="polite">هنوز علامتی ثبت نشده است.</small>
+  </section>
   <section id="connectivityWorkspace" class="connectivity-workspace hidden" aria-label="اتصالات گوشی">
     <header class="connectivity-header">
       <div><b>ELI · اتصالات گوشی</b><small>وای‌فای و بلوتوث · کنترل دستی و صوتی</small></div>
@@ -290,11 +313,22 @@
       <div><b>وای‌فای</b><small id="wifiConnectionStatus">وضعیت در انتظار بررسی</small></div>
       <button id="openWifiSettings" class="primary-button" type="button">شبکه‌های وای‌فای</button>
     </article>
+    <section class="connectivity-card connectivity-list-card">
+      <div><b>شبکه‌های قابل مشاهده</b><small>نام شبکه و قدرت سیگنال؛ رمزها خوانده یا ذخیره نمی‌شوند.</small></div>
+      <button id="scanWifiNetworks" class="secondary-button" type="button">اسکن شبکه‌ها</button>
+      <div id="wifiNetworksList" class="connectivity-device-list" aria-live="polite">برای شروع، اسکن شبکه‌ها را بزن.</div>
+    </section>
     <article class="connectivity-card">
       <div class="connectivity-card-icon">ᛒ</div>
       <div><b>بلوتوث</b><small id="bluetoothConnectionStatus">وضعیت در انتظار بررسی</small></div>
       <button id="openBluetoothSettings" class="primary-button" type="button">تنظیمات بلوتوث</button>
     </article>
+    <section class="connectivity-card connectivity-list-card">
+      <div><b>دستگاه‌های بلوتوث اطراف</b><small>فقط کشف دستگاه‌ها؛ جفت‌سازی نهایی با تأیید در اندروید انجام می‌شود.</small></div>
+      <button id="discoverBluetoothDevices" class="secondary-button" type="button">جست‌وجوی دستگاه‌های اطراف</button>
+      <button id="stopBluetoothDiscovery" class="secondary-button" type="button">توقف جست‌وجو</button>
+      <div id="nearbyBluetoothList" class="connectivity-device-list" aria-live="polite">برای جست‌وجو، دکمه را بزن.</div>
+    </section>
     <section class="connectivity-card" style="display:block">
       <div><b>دستگاه‌های جفت‌شده</b><small>فقط دستگاه‌هایی که قبلاً در تنظیمات اندروید جفت شده‌اند</small></div>
       <button id="loadPairedBluetooth" class="secondary-button" type="button">نمایش دستگاه‌های جفت‌شده</button>
@@ -303,7 +337,7 @@
     <div class="connectivity-actions">
       <button id="refreshConnectivity" class="secondary-button" type="button">به‌روزرسانی وضعیت</button>
     </div>
-    <small id="connectivityHelp" class="connectivity-help">فرمان‌های صوتی: «الی، وای‌فای رو باز کن»، «الی، بلوتوث رو باز کن»، «الی، بخش اتصالات رو باز کن».</small>
+    <small id="connectivityHelp" class="connectivity-help">فرمان‌های صوتی: «الی، شبکه‌های وای‌فای رو اسکن کن»، «الی، دستگاه‌های بلوتوث اطراف رو پیدا کن»، «الی، جست‌وجوی بلوتوث رو متوقف کن»، «الی، دستگاه‌های جفت‌شده رو نشون بده»، «الی، بخش اتصالات رو باز کن».</small>
   </section>
   <section id="remoteInputsWorkspace" class="remote-inputs-workspace hidden" aria-label="ورودی‌های اتصال ELI">
     <header class="remote-inputs-header">
@@ -364,6 +398,6 @@
   <script src="./rock3d.js?v=20261225-three-stone-restore-v14"></script>
   <script src="./eli3d.js?v=20261217-3"></script>
   <script src="./eli-capabilities.js?v=20261226-1"></script>
-  <script src="./app.js?v=20261226-workshop-camera-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261226-voice-recorder-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>

@@ -851,6 +851,17 @@
     const digits = value => String(value).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const run = (promise, success) => Promise.resolve(promise).then(result => say(result?.message || success)).catch(error => say("اجرای فرمان ناموفق بود: " + (error?.message || "خطای اندروید"), false));
     const unavailable = () => say("این فرمان به نسخه اندروید به‌روز ELI نیاز دارد؛ نسخه وب امکان کنترل مستقیم گوشی را ندارد.", false);
+    if (/^(?:الی )?(?:شبکه های وای ?فای|شبکه های وایفای) رو (?:اسکن کن|پیدا کن)$/i.test(q)) { scanWifiNetworks(); return true; }
+    if (/^(?:الی )?(?:دستگاه های بلوتوث اطراف|دستگاه های اطراف بلوتوث) رو (?:پیدا کن|جستجو کن|اسکن کن)$/i.test(q)) { discoverBluetoothDevices(); return true; }
+    if (/^(?:الی )?جستجوی بلوتوث رو (?:متوقف کن|قطع کن)$/i.test(q)) { stopBluetoothDiscovery(); return true; }
+    if (/^(?:الی )?دستگاه های جفت شده رو (?:نشون بده|نمایش بده)$/i.test(q)) { loadPairedBluetooth(); return true; }
+    if (/^(?:الی )?(?:بخش اتصالات|اتصالات گوشی) رو (?:باز کن|نشون بده)$/i.test(q)) {
+      $("connectivityWorkspace")?.classList.remove("hidden");
+      showPanel(false);
+      refreshConnectivityStatus();
+      say("بخش اتصالات گوشی باز شد.");
+      return true;
+    }
     const media = q.match(/^(?:الی )?(?:آهنگ|موسیقی) (?:رو )?(پخش کن|ادامه بده|متوقف کن|مکث کن|بعدی|قبلی)$/i);
     if (media) {
       if (!plugin) { unavailable(); return true; }
@@ -902,6 +913,8 @@
   }
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
+    if (/^(?:الی )?(?:ضبط صدا کن|ضبط صدا رو شروع کن|ضبط ویس کن|ضبط ویس رو شروع کن|صدای محیط رو ضبط کن|شروع ضبط صدا|شروع ضبط ویس)$/i.test(q)) { startVoiceRecording(); return true; }
+    if (/^(?:الی )?(?:ضبط رو متوقف کن|ضبط صدا رو متوقف کن|ضبط ویس رو متوقف کن|توقف ضبط|توقف ضبط صدا|پایان ضبط|ذخیره ضبط صدا)$/i.test(q)) { if(mediaRecorder && mediaRecorder.state==="recording"){stopVoiceRecording(true);}else say("الان ضبط فعالی وجود ندارد."); return true; }
     if (/^(?:الی )?(?:تصویرت رو بیار|تصویرتو بیار|آواتارت رو نشون بده|چهره ات رو نشون بده|خودت رو نشون بده|تصویر الی رو باز کن)$/i.test(q)) { openAvatar(); say("تصویرم را باز کردم."); return true; }
     if (/^(?:الی )?(?:تصویرت رو ببند|تصویرتو ببند|آواتار رو ببند|چهره ات رو ببند|تصویر الی رو مخفی کن)$/i.test(q)) { closeAvatar(); say("تصویرم بسته شد؛ گفت‌وگو و صدای من فعال می‌ماند."); return true; }
     if (/^(?:الی )?(?:تصویرت رو بیار پس زمینه|تصویرتو شناور کن|آواتارت رو شناور کن|تصویرت رو گوشه صفحه بیار)$/i.test(q)) { setAvatarFloating(true); return true; }
@@ -1052,6 +1065,8 @@
     }
     if (/^(?:الی )?(?:وای ?فای|وایرلس)(?: رو)? (?:باز کن|وصل کن|شبکه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به وای ?فای وصل شو$/i.test(q)) { openNativeConnectivity("wifi"); return true; }
     if (/^(?:الی )?بلوتوث(?: رو)? (?:باز کن|روشن کن|وصل کن|دستگاه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به بلوتوث وصل شو$/i.test(q)) { openNativeConnectivity("bluetooth"); return true; }
+    if (/^(?:الی )?(?:نقشه موقعیت|نقشه محیط|ترسیم نقشه|نقشه دستی رو باز کن)$/i.test(q)) { openSituationMap(); say("نقشه دستی موقعیت باز شد؛ خانه‌ها را بر اساس چیزی که خودت می‌بینی علامت بزن."); return true; }
+    if (/^(?:الی )?(?:تحلیل نقشه|نقشه رو تحلیل کن|نقشه موقعیت رو بررسی کن)$/i.test(q)) { $("situationMapAnalyze")?.click(); return true; }
     if (/^(?:الی )?(?:وضعیت اتصال|اتصال هسته|هسته وصله|سلامت اتصال)$/i.test(q)) {
       say("وضعیت اتصال را بررسی می‌کنم.", false);
       checkConnection(true);
@@ -1068,6 +1083,7 @@
       if ($("scannerWorkspace") && !$("scannerWorkspace").classList.contains("hidden")) $("scannerWorkspaceBack")?.click();
       if ($("remoteInputsWorkspace") && !$("remoteInputsWorkspace").classList.contains("hidden")) $("remoteWorkspaceBack")?.click();
       $("connectivityWorkspace")?.classList.add("hidden");
+      $("situationMapWorkspace")?.classList.add("hidden");
       $("eliAvatarPanel")?.classList.add("hidden");
       showPanel(false);
       say("به صفحه اصلی برگشتم.");
@@ -1114,7 +1130,8 @@
       return true;
     }
     if (/^(?:الی )?(?:بازگشت|برگرد|برگرد به تنظیمات|خروج از ابزار)$/i.test(q)) {
-      const back = $("connectivityWorkspace") && !$("connectivityWorkspace").classList.contains("hidden") ? $("connectivityBack")
+      const back = $("situationMapWorkspace") && !$("situationMapWorkspace").classList.contains("hidden") ? $("situationMapBack")
+        : $("connectivityWorkspace") && !$("connectivityWorkspace").classList.contains("hidden") ? $("connectivityBack")
         : $("echoWorkspaceBack") && !$("echoWorkspace")?.classList.contains("hidden") ? $("echoWorkspaceBack")
         : $("scannerWorkspaceBack") && !$("scannerWorkspace")?.classList.contains("hidden") ? $("scannerWorkspaceBack")
         : $("closeAvatar") && !$("eliAvatarPanel")?.classList.contains("hidden") ? $("closeAvatar")
@@ -1356,6 +1373,11 @@
       return;
     }
     let enrichedQuestion = question;
+    const situationIntent = /(?:تحلیل|بررسی|ارزیابی|نقشه|راه حل|راه‌حل).*(?:موقعیت|شرایط|محیط|مسیر|گیر افتاد|مانع)|(?:موقعیت|شرایط|محیط).*(?:تحلیل|بررسی|ارزیابی|نقشه|راه حل|راه‌حل)|گیر افتادم|راه اول جواب نداد/i.test(question);
+    if (situationIntent) {
+      enrichedQuestion += "\n\n[حالت هوش موقعیت‌فهم ELI]\n" +
+        "در نقش همراه موقعیت‌فهم و حل مسئله عمل کن. فقط شواهدی را که واقعاً در پیام، تصویر یا داده مجاز موجود است از برداشت‌ها و فرضیه‌ها جدا کن؛ اگر دوربین فعال نیست یا تصویری دریافت نشده، صریح بگو محیط را نمی‌بینی و از کاربر توضیح یا تصویر بخواه. هیچ شیء، خروجی، مسیر، خطر یا اندازه‌ای را جعل نکن. ابتدا هدف و محدودیت‌های فوری را روشن کن؛ سپس دست‌کم دو گزینه عملی و کم‌خطر با مراحل کوتاه، پیش‌نیازها، خطرها و میزان اطمینان ارائه بده. مسیرها و نقشه‌ها را فقط بر پایه شواهد موجود ترسیم/توصیف کن و نقاط نامعلوم را با برچسب «نامشخص» مشخص کن. پس از هر گام نتیجه را بپرس؛ اگر راه اول شکست خورد یا شرایط تغییر کرد، شواهد را دوباره ارزیابی و راه دوم و سوم پیشنهاد کن و کاربر را رها نکن. در احتمال حبس، تهدید یا خطر جانی، اولویت با تماس فوری با امداد محلی، اشتراک موقعیت فقط با اجازه کاربر، جلب کمک فرد مورد اعتماد و خروج امنِ قابل اطمینان است؛ برای حدس‌زدن رمز، امتحان کدهای ناشناس یا دورزدن قفل راهنمایی نده. برای قفل یا حساب متعلق به خود کاربر فقط بازیابی رسمی و مجاز را توضیح بده. هرگز ادعا نکن تماس، ارسال پیام، بازکردن قفل یا اقدام بیرونی انجام شده مگر نتیجه واقعی آن تأیید شده باشد. پاسخ را با «آنچه می‌دانیم»، «آنچه هنوز نامعلوم است»، «گزینه‌ها» و «قدم بعدی» مرتب کن.";
+    }
     if (trainingIntent?.started) enrichedQuestion += "\n\nدرخواست شروع دوره آموزشی ثبت شد.";
     if (trainingIntent?.next) enrichedQuestion += "\n\nکاربر جلسه بعد را درخواست کرده است؛ آموزش را از جلسه " + trainingIntent.profile.lesson + " ادامه بده.";
     if (trainingIntent?.profile) {
@@ -1490,6 +1512,93 @@
     }
   }
   $("loadPairedBluetooth")?.addEventListener("click", loadPairedBluetooth);
+  function renderConnectivityRows(output, rows, kind) {
+    output.replaceChildren();
+    if (!rows.length) {
+      output.textContent = kind === "wifi"
+        ? "شبکه‌ای در نتایج فعلی دیده نشد؛ وای‌فای و موقعیت مکانی را بررسی و دوباره تلاش کن."
+        : "دستگاه قابل کشفی پیدا نشد؛ بلوتوث دستگاه مقابل را روشن و نزدیک نگه دار.";
+      return;
+    }
+    rows.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "connectivity-device-row";
+      const info = document.createElement("div");
+      const name = document.createElement("b");
+      const detail = document.createElement("small");
+      name.textContent = kind === "wifi" ? (item.ssid || "شبکه بدون نام") : (item.name || "دستگاه بدون نام");
+      detail.textContent = kind === "wifi"
+        ? ((item.capabilities || "نوع امنیت نامشخص") + (item.frequency ? " · " + item.frequency + " MHz" : ""))
+        : (item.address || "نشانی دستگاه در دسترس نیست");
+      info.append(name, detail);
+      row.appendChild(info);
+      const signal = document.createElement("span");
+      signal.className = "connectivity-device-signal";
+      signal.textContent = kind === "wifi"
+        ? (Number.isFinite(Number(item.level)) ? item.level + " dBm" : "")
+        : (Number.isFinite(Number(item.rssi)) ? item.rssi + " dBm" : "");
+      row.appendChild(signal);
+      output.appendChild(row);
+    });
+  }
+  async function scanWifiNetworks() {
+    const output = $("wifiNetworksList"), plugin = connectivityPlugin();
+    if (!output) return;
+    if (!plugin || typeof plugin.getWifiNetworks !== "function") {
+      output.textContent = "اسکن شبکه‌ها به نسخه اندروید جدید ELI نیاز دارد.";
+      return;
+    }
+    output.textContent = "در حال اسکن شبکه‌های وای‌فای؛ ممکن است اندروید نتایج ذخیره‌شده را برگرداند...";
+    try {
+      const result = await plugin.getWifiNetworks();
+      const networks = Array.isArray(result.networks) ? result.networks : [];
+      renderConnectivityRows(output, networks, "wifi");
+      const note = document.createElement("small");
+      note.className = "connectivity-help";
+      note.textContent = result.note || "فهرست از نتایج قابل‌دسترسی اندروید تهیه شد.";
+      output.appendChild(note);
+      say(networks.length ? networks.length + " شبکه وای‌فای در نتایج فعلی پیدا شد." : "در نتایج فعلی شبکه‌ای پیدا نشد.", !!networks.length);
+    } catch (error) {
+      output.textContent = "اسکن انجام نشد: " + (error.message || "مجوز یا روشن‌بودن موقعیت مکانی را بررسی کن.");
+      say("اسکن وای‌فای انجام نشد: " + (error.message || "خطای اندروید"), false);
+    }
+  }
+  async function discoverBluetoothDevices() {
+    const output = $("nearbyBluetoothList"), plugin = connectivityPlugin();
+    if (!output) return;
+    if (!plugin || typeof plugin.discoverBluetoothDevices !== "function") {
+      output.textContent = "کشف دستگاه‌های اطراف به نسخه اندروید جدید ELI نیاز دارد.";
+      return;
+    }
+    output.textContent = "در حال جست‌وجوی دستگاه‌های بلوتوث اطراف؛ این کار حداکثر ۱۵ ثانیه طول می‌کشد...";
+    try {
+      const result = await plugin.discoverBluetoothDevices();
+      const devices = Array.isArray(result.devices) ? result.devices : [];
+      renderConnectivityRows(output, devices, "bluetooth");
+      if (result.cancelled) { say("جست‌وجوی بلوتوث متوقف شد؛ " + devices.length + " دستگاه تا این لحظه پیدا شده بود."); return; }
+      say(devices.length ? devices.length + " دستگاه بلوتوث اطراف پیدا شد. برای جفت‌سازی، تنظیمات رسمی اندروید را باز کن." : "دستگاه بلوتوث قابل کشفی پیدا نشد.", !!devices.length);
+    } catch (error) {
+      output.textContent = "جست‌وجو انجام نشد: " + (error.message || "مجوزها و روشن‌بودن بلوتوث را بررسی کن.");
+      say("جست‌وجوی بلوتوث انجام نشد: " + (error.message || "خطای اندروید"), false);
+    }
+  }
+  $("scanWifiNetworks")?.addEventListener("click", scanWifiNetworks);
+  $("discoverBluetoothDevices")?.addEventListener("click", discoverBluetoothDevices);
+  async function stopBluetoothDiscovery() {
+    const output = $("nearbyBluetoothList"), plugin = connectivityPlugin();
+    if (!plugin || typeof plugin.stopBluetoothDiscovery !== "function") {
+      say("توقف جست‌وجو به نسخه اندروید جدید ELI نیاز دارد.", false);
+      return;
+    }
+    try {
+      const result = await plugin.stopBluetoothDiscovery();
+      if (result.stopped && output) output.insertAdjacentText("afterbegin", "جست‌وجو متوقف شد. ");
+      say(result.stopped ? "جست‌وجوی بلوتوث متوقف شد." : "جست‌وجوی فعالی برای توقف وجود نداشت.");
+    } catch (error) {
+      say("توقف جست‌وجو ناموفق بود: " + (error.message || "خطای اندروید"), false);
+    }
+  }
+  $("stopBluetoothDiscovery")?.addEventListener("click", stopBluetoothDiscovery);
   function runDeviceTouch(method, args = {}, success = "فرمان به گوشی ارسال شد.") {
     const plugin = nativeDevicePlugin();
     if (!plugin || typeof plugin[method] !== "function") { say("برای کنترل مستقیم گوشی، نسخه اندروید جدید ELI لازم است.", false); return; }
@@ -2181,10 +2290,13 @@
         setTimeout(()=>URL.revokeObjectURL(url),30000);
         if(recordingStream)recordingStream.getTracks().forEach(t=>t.stop());
         recordingStream=null;mediaRecorder=null;recordedChunks=[];
-        say("ضبط صدا ذخیره شد.");
+        const indicator=$("voiceRecordingStatus"); if(indicator){indicator.hidden=true;indicator.textContent="";}
+        say("فایل ضبط آماده شد؛ اگر مرورگر درخواست کرد، ذخیره آن را تأیید کن.");
       };
       mediaRecorder.start(250);
-      say("ضبط صدا شروع شد. برای پایان، دکمه توقف ضبط را بزن.");
+      say("ضبط صدا شروع شد. چراغ ضبط روی صفحه روشن است؛ برای پایان بگو «الی ضبط رو متوقف کن» یا دکمه توقف را بزن.");
+      const indicator=$("voiceRecordingStatus"); if(indicator){indicator.hidden=false;indicator.textContent="🔴 ضبط صدا فعال است · فقط روی همین دستگاه";}
+
       const stop=$("voiceRecordStop"); if(stop)stop.hidden=false;
     }catch(error){if(recordingStream)recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null;say("ضبط صدا شروع نشد: "+error.message,false);}
   }
@@ -2194,6 +2306,7 @@
       else {try{mediaRecorder.onstop=null;mediaRecorder.stop();}catch(_){} if(recordingStream)recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null;mediaRecorder=null;recordedChunks=[];}
     }
     const stop=$("voiceRecordStop");if(stop)stop.hidden=true;
+    const indicator=$("voiceRecordingStatus");if(indicator&&!mediaRecorder){indicator.hidden=true;indicator.textContent="";}
   }
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) { say("مرورگر این دستگاه از دوربین پشتیبانی نمی‌کند."); return; }
@@ -2354,6 +2467,42 @@
   $("mapRouteButton")?.addEventListener("click", () => routeToDestination($("eliMapDestination")?.value || ""));
   $("eliMapDestination")?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); $("mapRouteButton")?.click(); } });
   $("openEliMap")?.addEventListener("click", () => { showPanel(false); openMapWorkspace(); });
+  const SITUATION_MAP_KEY = "eli-situation-map-v1";
+  let situationMapMarks = [];
+  try { const saved = JSON.parse(localStorage.getItem(SITUATION_MAP_KEY) || "[]"); if (Array.isArray(saved)) situationMapMarks = saved.slice(-81); } catch (_) {}
+  const situationMarkMeta = {you:{symbol:"●",label:"موقعیت من"},obstacle:{symbol:"■",label:"مانع"},exit:{symbol:"↗",label:"خروجی ثبت‌شده"},hazard:{symbol:"⚠",label:"خطر احتمالی"},unknown:{symbol:"?",label:"نامشخص"},landmark:{symbol:"◆",label:"نشانه"}};
+  function renderSituationMap() {
+    const grid=$("situationMapGrid"); if(!grid) return; grid.textContent="";
+    for(let y=0;y<7;y++) for(let x=0;x<7;x++) {
+      const mark=situationMapMarks.find(item=>item.x===x&&item.y===y);
+      const cell=document.createElement("button"); cell.type="button"; cell.className="situation-map-cell"+(mark?" marked "+mark.type:"");
+      cell.setAttribute("aria-label",mark?(situationMarkMeta[mark.type]?.label||"علامت")+"، ردیف "+(y+1)+" ستون "+(x+1):"ردیف "+(y+1)+" ستون "+(x+1));
+      if(mark){const symbol=document.createElement("b");symbol.textContent=situationMarkMeta[mark.type]?.symbol||"•";cell.appendChild(symbol);if(mark.label){const caption=document.createElement("small");caption.textContent=mark.label;cell.appendChild(caption);}}
+      cell.addEventListener("click",()=>addSituationMapMark(x,y)); grid.appendChild(cell);
+    }
+    const status=$("situationMapStatus"); if(status) status.textContent=situationMapMarks.length+" علامت ثبت شده · موقعیت و مسیرها هنوز مستقل تأیید نشده‌اند.";
+  }
+  function saveSituationMap(){try{localStorage.setItem(SITUATION_MAP_KEY,JSON.stringify(situationMapMarks));}catch(_){if($("situationMapStatus"))$("situationMapStatus").textContent="ذخیره محلی ناموفق بود؛ فضای ذخیره‌سازی را بررسی کن.";}}
+  function addSituationMapMark(x,y){
+    const type=$("situationMapTool")?.value||"unknown", label=String($("situationMapLabel")?.value||"").trim();
+    situationMapMarks=situationMapMarks.filter(item=>item.x!==x||item.y!==y); situationMapMarks.push({x,y,type,label,createdAt:new Date().toISOString()});
+    saveSituationMap();renderSituationMap();
+  }
+  function openSituationMap(){$("situationMapWorkspace")?.classList.remove("hidden");renderSituationMap();}
+  $("openSituationMap")?.addEventListener("click",()=>{showPanel(false);openSituationMap();});
+  $("situationMapBack")?.addEventListener("click",()=>$("situationMapWorkspace")?.classList.add("hidden"));
+  $("situationMapUndo")?.addEventListener("click",()=>{situationMapMarks.pop();saveSituationMap();renderSituationMap();});
+  $("situationMapClear")?.addEventListener("click",()=>{situationMapMarks=[];saveSituationMap();renderSituationMap();});
+  $("situationMapAnalyze")?.addEventListener("click",()=>{
+    if(!situationMapMarks.length){say("اول چند مورد را روی نقشه علامت بزن.");return;}
+    const legend=situationMapMarks.map(m=>({ردیف:m.y+1,ستون:m.x+1,نوع:situationMarkMeta[m.type]?.label||m.type,توضیح:m.label||"بدون توضیح"}));
+    $("situationMapWorkspace")?.classList.add("hidden");
+    ask("الی، این طرح دستی موقعیت را تحلیل کن. این داده‌ها فقط ثبت دستی من هستند و نقشه دقیق یا اندازه‌گیری‌شده نیستند: "+JSON.stringify(legend)+". موارد مشاهده‌شده را از فرضیه جدا کن، نقاط نامعلوم را مشخص کن و چند گزینه امن پیشنهاد بده. هیچ خروجی یا مسیر امنی را بدون شواهد کافی تأیید نکن. اگر وضعیت اضطراری است، اولویت را به کمک فوری و خروج امنِ قابل اطمینان بده.");
+  });
+  $("analyzeSituationNow")?.addEventListener("click", () => {
+    showPanel(false);
+    ask("الی، موقعیت و شرایط فعلی من را تحلیل کن. اگر تصویر زنده دوربین در دسترس است فقط شواهد قابل مشاهده را بررسی کن؛ اگر نیست، صریح بگو و برای ارزیابی دقیق از من اطلاعات لازم را بپرس. چند راهکار امن بده و اگر گزینه اول جواب نداد، برنامه جایگزین ارائه کن.");
+  });
   $("avatarMaskButton")?.addEventListener("click", () => setMaskMode(true));
   $("avatarFloatButton")?.addEventListener("click", () => setAvatarFloating(true));
   $("avatarExpandButton")?.addEventListener("click", () => setAvatarFloating(false));

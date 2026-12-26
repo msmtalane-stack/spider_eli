@@ -803,3 +803,29 @@ body::before{
 :root.eli-mask-mode .eli-avatar-scene{height:76dvh;max-height:none;min-height:0;flex:1;margin:5px 0}
 :root.eli-mask-mode .eli-avatar-panel .avatar-chat-box{max-height:24dvh;overflow:auto}
 :root.eli-mask-mode .eli-avatar-panel .avatar-privacy{display:none}
+
+
+/* ELI connectivity discovery lists */
+.connectivity-list-card{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.connectivity-list-card>div:first-child{display:block}
+.connectivity-list-card button{align-self:flex-start;white-space:normal}
+.connectivity-device-list{display:flex;flex-direction:column;gap:7px;max-height:230px;overflow:auto}
+.connectivity-device-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid #39789555;border-radius:10px;background:#071b2a}
+.connectivity-device-row b,.connectivity-device-row small{display:block;min-width:0;overflow-wrap:anywhere}
+.connectivity-device-row b{font-size:11px;color:#e5f7ff}
+.connectivity-device-row small{font-size:9px;color:#91b8cc;margin-top:3px}
+.connectivity-device-signal{flex:0 0 auto;font-size:10px;color:#73d8ff}
+@media(max-width:390px){.connectivity-list-card button{width:100%}}
+
+/* ELI manual situation sketch: user-supplied evidence only */
+.situation-map-workspace{position:fixed;inset:0;z-index:1400;background:#071321;color:#eaf3ff;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));overflow:auto}
+.situation-map-workspace.hidden{display:none!important}.situation-map-header{display:flex;align-items:center;justify-content:space-between;gap:8px}.situation-map-header b,.situation-map-header small{display:block}.situation-map-header small,.situation-map-note,.situation-map-status{font-size:10px;line-height:1.7;color:#9bb2c8}.situation-map-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.situation-map-tools label{display:flex;flex-direction:column;gap:5px;font-size:10px;color:#b9d1e8}.situation-map-tools select,.situation-map-tools input{min-width:0;width:100%;padding:10px;border:1px solid #315170;border-radius:10px;background:#102239;color:#fff;font-size:12px}
+.situation-map-grid{width:min(100%,430px);aspect-ratio:1;margin:0 auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:7px;border:1px solid #315170;border-radius:14px;background:linear-gradient(135deg,#10273a,#091725)}
+.situation-map-cell{min-width:0;min-height:0;border:1px solid #29445d;border-radius:7px;background:#132b40;color:#eaf3ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:1px;overflow:hidden}.situation-map-cell b{font-size:clamp(13px,4vw,20px)}.situation-map-cell small{font-size:8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.situation-map-cell.you{background:#124a72;border-color:#43b7ff}.situation-map-cell.obstacle{background:#303943;border-color:#7f929f}.situation-map-cell.exit{background:#14533f;border-color:#48d6a0}.situation-map-cell.hazard{background:#62451b;border-color:#ffc15a}.situation-map-cell.unknown{background:#3e315d;border-color:#b9a2ff}.situation-map-cell.landmark{background:#174d58;border-color:#56d6df}
+.situation-map-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;font-size:10px;color:#b9d1e8}.situation-map-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.situation-map-actions button{font-size:11px;padding:10px}.situation-map-actions #situationMapAnalyze{grid-column:1/-1}
+@media(max-width:390px){.situation-map-tools{grid-template-columns:1fr}.situation-map-grid{gap:3px;padding:5px}}
+
+.voice-recording-status{color:#ff6969;font-weight:700;animation:eliRecordPulse 1.4s ease-in-out infinite}
+.voice-recording-privacy{color:var(--muted,#8da5b8);font-size:10px;line-height:1.6}
+@keyframes eliRecordPulse{50%{opacity:.55}}
