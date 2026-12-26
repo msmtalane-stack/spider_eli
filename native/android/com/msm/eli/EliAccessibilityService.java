@@ -39,7 +39,7 @@ public class EliAccessibilityService extends AccessibilityService {
         if (clean.isEmpty() || clean.length() > 1000) return;
         String existing = output.toString();
         if (existing.contains(clean)) return;
-        if (output.length() > 0) output.append("\\n");
+        if (output.length() > 0) output.append("\n");
         output.append(clean);
     }
 
