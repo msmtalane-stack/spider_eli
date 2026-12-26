@@ -909,6 +909,15 @@
     const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     const taskMemory = window.ELITaskMemory;
     const environmentMap = window.ELIEnvironmentMap;
+    const guardianMatch=q.match(/^(?:الی )?(?:بررسی تهدید|ثبت تهدید|خطر را بررسی کن)\s*[:：-]\s*(.+)$/i);
+    if(window.ELIGuardian&&guardianMatch){
+      try{const report=window.ELIGuardian.analyze(guardianMatch[1]);renderGuardianReport(report);say(report.severity==="urgent"?"احتمال خطر فوری گزارش شده است. ابتدا به محل امن برو و با خدمات اضطراری محل تماس بگیر. من هیچ اقدام تهاجمی یا تماس خودکاری انجام نمی‌دهم.":"گزارش دریافت شد و راهنمای ایمنی نمایش داده شد. این گزارش هنوز راستی‌آزمایی نشده است.");}
+      catch(error){say("بررسی گزارش ناموفق بود: "+error.message,false);}
+      return true;
+    }
+    if(window.ELIGuardian&&/^(?:الی )?(?:گزارش تهدیدها|گزارش نگهبان|وضعیت نگهبان امنیتی)$/i.test(q)){
+      const report=window.ELIGuardian.summary();say("گزارش‌های ثبت‌شده: "+report.count+"؛ موارد با احتمال فوریت: "+report.urgent+"؛ موارد امنیت دیجیتال یا محیطی: "+report.elevated+". این‌ها گزارش کاربرند، نه تشخیص قطعی.");return true;
+    }
     const envAdd=q.match(/^(?:الی )?(?:نقطه محیطی|ثبت نقطه محیط|نقطه نقشه)\s*[:：-]?\s*(.+)$/i);
     if(environmentMap&&envAdd){
       const label=envAdd[1].trim();
@@ -1226,6 +1235,7 @@
     const navigation = [
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:تنظیمات|تنظیمات الی)$/i, id: "settingsButton", label: "تنظیمات" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:نقشه محیط|حافظه محیط)(?: را)?(?: باز کن)?$/i, id: "openEnvironmentMap", label: "نقشه محیط" },
+      { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:نگهبان امنیتی|بخش حفاظت|مرکز ایمنی)(?: را)?(?: باز کن)?$/i, id: "openGuardianPanel", label: "نگهبان امنیتی" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اتصالات|بخش اتصالات|اتصالات گوشی)$/i, id: "openConnectivityWorkspace", label: "اتصالات گوشی" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:پژواک|بخش پژواک|ابزار پژواک)$/i, id: "openEchoWorkspace", label: "پژواک" },
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:اسکنر|اسکنر سخت افزاری|بخش اسکنر)$/i, id: "openScannerWorkspace", label: "اسکنر" },
@@ -1233,7 +1243,7 @@
       { pattern: /^(?:الی )?(?:باز کن |برو به )?(?:آواتار|چهره الی|نمایش الی)$/i, id: "openAvatar", label: "آواتار الی" }
     ];
     if (/^(?:الی )?(?:راهنما|چه کارهایی بلدی|فرمان ها|فرمان های صوتی)$/i.test(q)) {
-      say("فرمان‌های مستقیم: نقشه محیط، ثبت نقطه محیطی، گزارش نقشه محیط، نتیجه گام شماره: توضیح نتیجه، سپس اعلام انجام گام، تنظیمات، اتصالات، وای‌فای، بلوتوث، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، نقشه، گفتن موقعیت فعلی، ذخیره یا خواندن موقعیت ذخیره‌شده، پرسیدن کوتاه‌ترین یا سریع‌ترین مسیر با راهنمای صوتی، نمایش مسیر روی نقشه، ذخیره موقعیت و پیدا کردن مسیر در یک فرمان، اشتراک‌گذاری موقعیت با تأیید، شروع یا توقف ردیابی موقعیت، روشن یا خاموش‌کردن دوربین، شروع یا توقف تحلیل زنده، روشن یا خاموش‌کردن مربی دفاعی تمرین و بازگشت. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
+      say("فرمان‌های مستقیم: نقشه محیط، ثبت نقطه محیطی، گزارش نقشه محیط، بررسی تهدید: شرح وضعیت، گزارش تهدیدها، بازکردن نگهبان امنیتی، نتیجه گام شماره: توضیح نتیجه، سپس اعلام انجام گام، تنظیمات، اتصالات، وای‌فای، بلوتوث، پژواک، اسکنر، مدیریت دستگاه‌ها، آواتار، نقشه، گفتن موقعیت فعلی، ذخیره یا خواندن موقعیت ذخیره‌شده، پرسیدن کوتاه‌ترین یا سریع‌ترین مسیر با راهنمای صوتی، نمایش مسیر روی نقشه، ذخیره موقعیت و پیدا کردن مسیر در یک فرمان، اشتراک‌گذاری موقعیت با تأیید، شروع یا توقف ردیابی موقعیت، روشن یا خاموش‌کردن دوربین، شروع یا توقف تحلیل زنده، روشن یا خاموش‌کردن مربی دفاعی تمرین و بازگشت. برای کارهای دیگر درخواستت را عادی بگو تا هسته بررسی کند.");
       return true;
     }
     if (/^(?:الی )?(?:وای ?فای|وایرلس)(?: رو)? (?:باز کن|وصل کن|شبکه ها رو نشون بده)$/i.test(q) || /^(?:الی )?به وای ?فای وصل شو$/i.test(q)) { openNativeConnectivity("wifi"); return true; }
@@ -3738,6 +3748,33 @@
     renderEliModuleCenter();
   }
 
+  function renderGuardianReport(report){
+    const output=$("guardianIncidentResult");if(!output||!report)return;
+    output.replaceChildren();
+    const title=document.createElement("b");
+    title.textContent=(report.severity==="urgent"?"گزارش با احتمال فوریت":report.severity==="elevated"?"گزارش نیازمند بررسی":"گزارش ثبت شد")+" · تشخیص تأییدنشده";
+    const note=document.createElement("p");note.textContent="منبع: گزارش کاربر · اطمینان: پایین · این خروجی هشدار کمکی است، نه تشخیص قطعی.";
+    const description=document.createElement("p");description.textContent=report.description;
+    const list=document.createElement("ol");
+    report.steps.forEach(step=>{const item=document.createElement("li");item.textContent=step;list.append(item);});
+    output.append(title,note,description,list);
+  }
+  function analyzeGuardianInput(){
+    try{
+      const input=$("guardianIncidentInput"),report=window.ELIGuardian?.analyze(input?.value||"");
+      if(!report){say("ماژول نگهبان امنیتی بارگیری نشده است.",false);return;}
+      renderGuardianReport(report);
+      if(input)input.value="";
+      say(report.severity==="urgent"?"گزارش احتمال خطر فوری ثبت شد. اولویت با دورشدن از خطر و تماس با خدمات اضطراری است.":"گزارش ثبت شد؛ راهنمای ایمنی در بخش نگهبان نمایش داده شد.");
+    }catch(error){say("ثبت گزارش ناموفق بود: "+error.message,false);}
+  }
+  function openGuardianPanel(){
+    showPanel(true);
+    setTimeout(()=>{$("guardianIncidentPanel")?.scrollIntoView({behavior:"smooth",block:"center"});$("guardianIncidentInput")?.focus();},80);
+  }
+  $("analyzeGuardianIncident")?.addEventListener("click",analyzeGuardianInput);
+  $("guardianIncidentInput")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")analyzeGuardianInput();});
+  $("openGuardianPanel")?.addEventListener("click",openGuardianPanel);
   function renderEnvironmentMap(){
     const api=window.ELIEnvironmentMap;if(!api)return;
     const points=api.list(),grid=$("environmentMapGrid"),list=$("environmentMapList"),stats=$("environmentMapStats");
