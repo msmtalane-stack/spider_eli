@@ -1,5 +1,5 @@
-const CACHE = "eli-voice-vision-target-20261226-16";
-const ASSETS = ["./", "./index.html", "./style.css", "./app.js?v=20261226-voice-vision-target-v2", "./rock3d.js?v=20261225-three-stone-restore-v14", "./eli3d.js", "./manifest.webmanifest"];
+const CACHE = "eli-echo-pulse-fix-20261226-17";
+const ASSETS = ["./", "./index.html", "./style.css", "./app.js?v=20261226-echo-pulse-fix-v1", "./rock3d.js?v=20261225-three-stone-restore-v14", "./eli3d.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
