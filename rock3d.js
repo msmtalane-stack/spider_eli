@@ -42,9 +42,9 @@ function mesh(kind,phi0,phi1,lat=52,lon=84){
 const start=0,end=Math.PI*2;
 const shell=mesh(0,start,end), halfShell=mesh(0,start,Math.PI), plainShell=mesh(0,start,end), cavityMesh=mesh(7,0,Math.PI*2,36,52), innerObjectMesh=mesh(8,0,Math.PI*2,36,52), strata=[mesh(1,start,end),mesh(2,start,end),mesh(3,start,end),mesh(4,start,end)];
 let viewMode="transparent";
-const layerDefaults=[{y:.72,rot:0,visible:true},{y:.27,rot:0,visible:true},{y:-.20,rot:0,visible:true},{y:-.63,rot:0,visible:true}];
+const layerDefaults=[{y:.72,rot:0,visible:false},{y:.27,rot:0,visible:false},{y:-.20,rot:0,visible:false},{y:-.63,rot:0,visible:false}];
 let layerState=layerDefaults.map(v=>({...v}));
-const interiorDefaults={cavity:{visible:true,x:0,y:0,z:0,rx:0,ry:0,rz:0,scale:1},object:{visible:true,x:0,y:0,z:0,rx:0,ry:0,rz:0,scale:1}};
+const interiorDefaults={cavity:{visible:false,x:0,y:0,z:0,rx:0,ry:0,rz:0,scale:1},object:{visible:false,x:0,y:0,z:0,rx:0,ry:0,rz:0,scale:1}};
 let interiorState=JSON.parse(JSON.stringify(interiorDefaults));
 const directionMarker=mesh(5,0,Math.PI*2,18,24);
 const anomalyVolume=mesh(6,0,Math.PI*2,28,40);
@@ -58,10 +58,9 @@ function sc(x,y,z){return new Float32Array([x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1]);}
 function draw(o,model,mvp,color,textured=false,alpha=1){gl.bindBuffer(gl.ARRAY_BUFFER,o.pb);gl.enableVertexAttribArray(L.p);gl.vertexAttribPointer(L.p,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.nb);gl.enableVertexAttribArray(L.n);gl.vertexAttribPointer(L.n,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.ub);gl.enableVertexAttribArray(L.uv);gl.vertexAttribPointer(L.uv,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.sb);gl.vertexAttribPointer(L.sig,1,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(L.sig);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib);gl.uniform1f(L.useTex,textured&&hasPhoto?1:0);gl.activeTexture(gl.TEXTURE0);if(photoTexture)gl.bindTexture(gl.TEXTURE_2D,photoTexture);gl.uniform1i(L.tex,0);gl.uniformMatrix4fv(L.u,false,model);gl.uniformMatrix4fv(L.m,false,mvp);gl.uniform3fv(L.c,color);gl.uniform1f(L.a,alpha);gl.drawElements(gl.TRIANGLES,o.count,gl.UNSIGNED_SHORT,0);}
 function updateSignalMesh(o,values,angles){
  const valid=[];
- (Array.isArray(angles)?angles:[]).forEach((v,i)=>{
-  if(v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v)))
-   valid.push({i,value:Math.max(0,Math.min(100,Number(v)))/100,theta:-Math.PI/2+i*Math.PI*2/5});
- });
+ // A scalar slot index is not a measured bearing. Until calibrated azimuth/elevation
+ // metadata is supplied, do not paint arbitrary sectors onto the rock surface.
+ // Keep the measurements in the diagnostics panel; the renderer must not invent coordinates.
  const p=[],n=[],uv=[],sig=[];
  for(let y=0;y<=o.lat;y++){
   const th=Math.PI*y/o.lat;
@@ -90,10 +89,10 @@ function updateSignalMesh(o,values,angles){
  gl.bindBuffer(gl.ARRAY_BUFFER,o.ub);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv),gl.STATIC_DRAW);
  gl.bindBuffer(gl.ARRAY_BUFFER,o.sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sig),gl.DYNAMIC_DRAW);
  const count=valid.length;
- window.ELIRock3DPattern=count===5?"پنج جایگاه ترتیبی · بدون bearing":count?"جایگاه‌های ثبت · "+count+" جهت از ۵":"بدون داده جهت‌دار";
+ window.ELIRock3DPattern=count?"داده ثبت‌شده موجود است · مختصات فضایی/سمت‌نما موجود نیست":"بدون داده جهت‌دار";
  canvas.dataset.pattern=window.ELIRock3DPattern;
  canvas.dataset.observedDirections=String(count);
- canvas.setAttribute("aria-label","مدل سه‌بعدی سنگ؛ بخش رنگی فقط جایگاه‌های ترتیبی ثبت‌ها را نشان می‌دهد؛ این جایگاه‌ها جهت جغرافیایی یا مختصات واقعی نیستند و عمق داخلی بازسازی نمی‌شود");
+ canvas.setAttribute("aria-label","نمای هندسی سنگ؛ تا زمان دریافت سمت‌نمای کالیبره‌شده، هیچ ناحیه‌ای به داده اسکن نسبت داده نمی‌شود؛ اجسام داخلی شماتیک و به‌صورت پیش‌فرض پنهان هستند");
 }
 function resize(){const d=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.floor(canvas.clientWidth*d)),h=Math.max(1,Math.floor(canvas.clientHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);}
 let yaw=0,pitch=-.18,zoom=1,vals=Array(12).fill(0),stability=0,angleValues=[];
@@ -146,9 +145,7 @@ function render(v,s,y,p,z,angles){
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
  if(label)label.textContent="پوسته، چهار لایه نیمه‌شفاف و جسم نارنجی همگی شماتیک‌اند؛ در حالت جداسازی لایه‌ها فقط برای نمایش از هم فاصله گرفته‌اند و از داده صوتی کشف یا مکان‌یابی نشده‌اند. "+(count?count+" جهت ثبت‌شده؛ پوشش سطحی محدود به داده‌ها.":"هنوز داده جهت‌داری ثبت نشده است.")+" رنگ سطح فقط اختلاف نسبی پاسخ ثبت‌ها را نشان می‌دهد؛ عمق و شکل داخلی اندازه‌گیری نشده‌اند.";
- if(count){
-  angleValues.forEach((value,i)=>{if(!Number.isFinite(Number(value)))return;const strength=Math.max(0,Math.min(1,Number(value)/100));const theta=-Math.PI/2+i*Math.PI*2/5;const x=Math.cos(theta)*.91,z=Math.sin(theta)*.79;const size=.035+.035*strength;const marker=mul(base,mul(tr(x,.12,z),sc(size,size,size)));draw(directionMarker,marker,mul(projection,marker),strength>.55?[1,.34,.08]:[.08,.82,.92]);});
- }
+ // No directional markers are drawn from array positions alone.
  if(fallback)fallback.hidden=true;
 }
 function bindInteriorControls(){
