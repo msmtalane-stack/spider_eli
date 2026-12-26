@@ -1,8 +1,8 @@
-const CACHE = "eli-audit-cache-20261227-echo-audit-v18";
+const CACHE = "eli-audit-cache-20261227-settings-scroll-v1";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=20261227-echo-audit-v2",
+  "./style.css?v=20261227-settings-scroll-v1",
   "./rock3d.js?v=20261226-echo-exploded-layout-v6",
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
