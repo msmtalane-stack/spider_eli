@@ -2298,10 +2298,11 @@
     }, 2500);
   }
   checkConnection(false);
-  // If hands-free was enabled once and microphone permission was granted, resume listening on app launch.
+  // Restore the native Android wake-word foreground service; browser speech recognition
+  // cannot keep listening reliably when the app is backgrounded or the screen is locked.
   if (state.handsFreeEnabled) {
     listeningWanted = true;
     updateMic();
-    setTimeout(() => { if (state.handsFreeEnabled && !document.hidden) startRecognition(); }, 900);
+    setTimeout(() => { if (state.handsFreeEnabled) initializeNativeWake(); }, 900);
   }
 })();
