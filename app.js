@@ -775,7 +775,13 @@
     say("دکمه «" + name + "» را مخفی کردم. هر وقت خواستی می‌توانم برگردانمش.");
     return true;
   }
-  function nativeDevicePlugin() { return window.Capacitor?.Plugins?.EliDeviceControl || null; }
+  function nativeCapability(id, pluginName) {
+    const plugin = window.Capacitor?.Plugins?.[pluginName] || null;
+    const registry = window.ELICapabilities;
+    if (plugin && registry) registry.register(id, plugin, { transport: "capacitor", state: "ready" });
+    return registry?.get(id) || plugin;
+  }
+  function nativeDevicePlugin() { return nativeCapability("device.control", "EliDeviceControl"); }
   function runNativeDeviceCommand(q) {
     const plugin = nativeDevicePlugin();
     const digits = value => String(value).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
@@ -1167,7 +1173,7 @@
     }
   }
   function connectivityPlugin() {
-    return window.Capacitor?.Plugins?.EliConnectivity || null;
+    return nativeCapability("connectivity", "EliConnectivity");
   }
   async function refreshConnectivityStatus() {
     const plugin = connectivityPlugin();
@@ -1268,7 +1274,7 @@
   $("deviceAccessibilitySettings")?.addEventListener("click", () => runDeviceTouch("openAccessibilitySettings", {}, "تنظیمات دسترس‌پذیری باز شد."));
 
   function nativeWakePlugin() {
-    return window.Capacitor?.Plugins?.EliWakeWord || null;
+    return nativeCapability("voice.wake", "EliWakeWord");
   }
   async function handleNativeWake(event) {
     if (!event) return;
