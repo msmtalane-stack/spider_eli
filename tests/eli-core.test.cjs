@@ -301,25 +301,26 @@ test("GPS route deviation uses an accuracy-aware corridor", () => {
   assert.match(app, /routeToDestination\(active.destination, \{ showMap: true, preference: active.preference \}\)/);
   assert.match(app, /pagehide.*stopEliGpsTracking/);
 });
-test("ECHO 3D viewer removes default vessel props and supports full touch rotation", () => {
-  const { window } = load("eli-echo-geometry.js");
-  const geometry = window.ELIEchoGeometry;
-  for (const kind of [1, 2, 3, 4]) {
-    const mesh = geometry.generate(kind, 0, Math.PI * 2, 24, 32);
-    assert.ok(mesh.positions.length > 1000 && mesh.indices.length > 1000);
-    for (const value of [...mesh.positions, ...mesh.normals]) assert.ok(Number.isFinite(value));
-  }
+test("ECHO restores the original three-stone 3D view without the pottery object and orders camera, capture and chart", () => {
   const renderer = fs.readFileSync("rock3d.js", "utf8");
-  assert.match(renderer, /ELIEchoGeometry\.generate\(kind,phi0,phi1,lat,lon\)/);
-  assert.doesNotMatch(renderer, /innerObjectMesh|cavityMesh|mesh\(8,/);
+  assert.match(renderer, /stone\(0,-\.88,-\.02/);
+  assert.match(renderer, /stone\(-1\.22,-\.20/);
+  assert.match(renderer, /stone\(1\.22,-\.18/);
+  assert.match(renderer, /draw\(viewMode==="cutaway"\?halfShell:shell/);
+  assert.doesNotMatch(renderer, /innerObjectMesh|mesh\(8,/);
+  assert.match(renderer, /layer\.color,false,separated\?\.78:\.62/);
+  assert.match(renderer, /rim\*0\.07/);
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /rockPointers=new Map\(\)/);
   assert.match(app, /Math\.max\(-1\.55,Math\.min\(1\.55/);
   const html = fs.readFileSync("index.html", "utf8");
   assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
+  assert.ok(html.indexOf('class="echo-camera-card"') < html.indexOf('class="echo-control-card"'));
+  assert.ok(html.indexOf('class="echo-control-card"') < html.indexOf('class="echo-profile-wrap"'));
   assert.match(html, /echo-control-card/);
   assert.doesNotMatch(html, /rockInteriorControls/);
 });
+
 test("ECHO refreshes stale microphone streams and prevents overlapping captures", () => {
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /echoCaptureBusy=false/);
