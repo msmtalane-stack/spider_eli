@@ -3952,13 +3952,16 @@
     if(action==="rename"){
       const name=String(row?.querySelector("input")?.value||"").trim().slice(0,40);
       if(!name){$("echoStatus").textContent="برای پوشه یک نام کوتاه وارد کن.";return;}
+      const previousNames=scans.map(scan=>scan.folderName);
       scans.forEach(scan=>scan.folderName=name);
+      if(!save()){scans.forEach((scan,index)=>scan.folderName=previousNames[index]);$("echoStatus").textContent="تغییر نام ذخیره نشد؛ فضای حافظه محلی کافی نیست.";return;}
       if(sessionId===activeEchoSessionId&&$("echoFolderName"))$("echoFolderName").value=name;
-      save();renderEchoHistory();$("echoStatus").textContent="نام پوشه تغییر کرد؛ فایل‌های خام و گزارش‌ها حفظ شدند.";return;
+      renderEchoHistory();$("echoStatus").textContent="نام پوشه تغییر کرد؛ فایل‌های خام و گزارش‌ها حفظ شدند.";return;
     }
     if(action==="delete"){
       if(!confirm("این پوشه و تمام ثبت‌ها و فایل‌های موج خام داخل آن حذف شوند؟ این کار قابل بازگشت نیست."))return;
       const ids=scans.map(scan=>scan.rawDataId).filter(Boolean);
+      const previousScans=state.echoScans,previousReference=state.echoCalibrationReference,previousSession=activeEchoSessionId;
       state.echoScans=(state.echoScans||[]).filter(scan=>(scan.sessionId||"echo-legacy-session")!==sessionId);
       if(state.echoCalibrationReference&&ids.includes(state.echoCalibrationReference.rawDataId))state.echoCalibrationReference=null;
       if(sessionId===activeEchoSessionId){
@@ -3966,12 +3969,17 @@
         state.activeEchoSessionId=activeEchoSessionId;
         multiAngleIndex=0;multiAngleResults.fill(null);multiAngleDelayedResults.fill(null);
       }
-      save();
-      try{await deleteEchoWaveforms(ids);}catch(error){$("echoStatus").textContent="اطلاعات پوشه از تاریخچه حذف شد، اما پاک‌کردن بعضی فایل‌های خام ناموفق بود: "+error.message;}
-      await pruneEchoWaveforms(state.echoScans).catch(()=>{});
+      if(!save()){
+        state.echoScans=previousScans;state.echoCalibrationReference=previousReference;activeEchoSessionId=previousSession;state.activeEchoSessionId=previousSession;
+        $("echoStatus").textContent="حذف انجام نشد؛ تغییرات در حافظه محلی ذخیره نشدند و فایل‌های خام دست‌نخورده باقی ماندند.";return;
+      }
+      let rawDeleteError=null;
+      try{await deleteEchoWaveforms(ids);}catch(error){rawDeleteError=error;}
       renderEchoHistory();renderEchoQualitySummary();renderEchoCalibration();
       updateMultiAngleUI("پوشه حذف شد؛ می‌توانی آزمایش تازه‌ای شروع کنی.");
-      $("echoStatus").textContent="پوشه و ثبت‌های وابسته حذف شدند.";
+      $("echoStatus").textContent=rawDeleteError
+        ?"اطلاعات پوشه از تاریخچه حذف شد، اما حذف برخی فایل‌های موج خام ناموفق بود: "+rawDeleteError.message+"؛ خروجی پشتیبان را بررسی کن."
+        :"پوشه و ثبت‌های وابسته حذف شدند؛ فایل‌های موج خام آن نیز پاک شدند.";
     }
   });
   const pulseCountControl=$("echoPulseCount");
