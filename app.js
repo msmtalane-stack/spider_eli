@@ -1613,7 +1613,8 @@
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) { say("مرورگر این دستگاه از دوربین پشتیبانی نمی‌کند."); return; }
     try {
-      const resumeAnalysis = Boolean(state.cameraAnalysisEnabled);
+      state.cameraAnalysisEnabled = false;
+      save();
       stopCamera();
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       $("cameraVideo").srcObject = stream;
@@ -1623,7 +1624,6 @@
       $("cameraPlaceholder").style.opacity = ".0";
       drawTrackingBox();
       say("دوربین فعال شد؛ تحلیل خودکار خاموش است. هر وقت گفتی «تحلیل کن»، تصویر را بررسی می‌کنم.");
-      if (resumeAnalysis) { state.cameraAnalysisEnabled = true; save(); $("analysisToggle").checked = true; startVisionLoop(); }
     } catch (error) { say("دسترسی دوربین داده نشد: " + error.message, false); }
   }
   function stopCamera() {
