@@ -798,7 +798,8 @@
       return true;
     }
     if (/^(?:الی )?(?:بازگشت|برگرد|برگرد به تنظیمات|خروج از ابزار)$/i.test(q)) {
-      const back = $("connectivityWorkspace") && !$("connectivityWorkspace").classList.contains("hidden") ? $("connectivityBack")\n        : $("echoWorkspaceBack") && !$("echoWorkspace")?.classList.contains("hidden") ? $("echoWorkspaceBack")
+      const back = $("connectivityWorkspace") && !$("connectivityWorkspace").classList.contains("hidden") ? $("connectivityBack")
+        : $("echoWorkspaceBack") && !$("echoWorkspace")?.classList.contains("hidden") ? $("echoWorkspaceBack")
         : $("scannerWorkspaceBack") && !$("scannerWorkspace")?.classList.contains("hidden") ? $("scannerWorkspaceBack")
         : $("closeAvatar") && !$("eliAvatarPanel")?.classList.contains("hidden") ? $("closeAvatar")
         : $("closeSettings");
