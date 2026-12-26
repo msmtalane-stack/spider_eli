@@ -4494,7 +4494,7 @@
     }
     // Bars are relative time windows only. They are never mapped to positions inside the rock.
     const peak=Math.max(1e-8,...map), normalized=map.map(v=>Math.max(0,Math.min(100,v/peak*100)));
-    drawRockSection(Array(12).fill(0),stability);
+    drawRockSection(normalized,stability);
     const canvas=$("eaMap"),ctx=canvas&&canvas.getContext("2d");
     if(ctx){
       ctx.clearRect(0,0,canvas.width,canvas.height);
