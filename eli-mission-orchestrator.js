@@ -34,6 +34,27 @@
     const mission={id:"mission-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),title:name,status:"ready",createdAt:now,updatedAt:now,currentStep:0,steps:normalized,pendingToken:null,history:[{at:now,event:"created",detail:"طرح ثبت شد؛ هیچ عملیاتی اجرا نشده است."}]};
     db.missions.push(mission);db.missions=db.missions.slice(-MAX_MISSIONS);write(db);return clone(mission);
   }
+  function linkTaskMemory(id,taskId){
+    const db=read(),m=getFrom(db,id),ledger=root.ELITaskMemory,task=ledger&&ledger.get(taskId);
+    if(!m)throw new Error("مأموریت اجرایی پیدا نشد.");
+    if(!task)throw new Error("رکورد متناظر در حافظه مأموریت پیدا نشد.");
+    if(task.steps.length!==m.steps.length)throw new Error("تعداد گام‌های حافظه و اجرا یکسان نیست.");
+    if(m.taskMemoryId&&m.taskMemoryId!==taskId)throw new Error("این مأموریت قبلاً به حافظه دیگری متصل شده است.");
+    m.taskMemoryId=taskId;m.updatedAt=stamp();
+    m.history.push({at:m.updatedAt,event:"task_memory_linked",detail:"وضعیت و شواهد گام‌ها با حافظه محلی مأموریت همگام می‌شود."});
+    write(db);return clone(m);
+  }
+  function syncTaskMemory(m,index,passed,evidence){
+    if(!m.taskMemoryId||!root.ELITaskMemory)return;
+    try{
+      const ledger=root.ELITaskMemory,task=ledger.get(m.taskMemoryId);
+      if(!task)return;
+      if(passed)ledger.completeStep(m.taskMemoryId,index,evidence);
+      else ledger.update(m.taskMemoryId,{status:"blocked",blockers:[...(task.blockers||[]),clean(evidence,240)]});
+    }catch(error){
+      m.history.push({at:stamp(),event:"task_memory_sync_failed",detail:clean(error&&error.message||"همگام‌سازی حافظه ناموفق بود.",300)});
+    }
+  }
   function firstOpen(m){return m.steps.findIndex(s=>s.status!=="verified");}
   function prepareNext(id){
     const db=read(),m=getFrom(db,id);
@@ -90,6 +111,7 @@
       m.status="blocked";
       m.history.push({at:m.updatedAt,event:"verification_failed",detail:"راستی‌آزمایی ناموفق بود؛ مأموریت متوقف شد و ادامه خودکار ممنوع است."});
     }
+    syncTaskMemory(m,i,passed,proof);
     write(db);return clone(m);
   }
   function recoverPendingApprovals(){
@@ -121,8 +143,9 @@
     const db=read(),m=getFrom(db,id);if(!m)return false;
     if(m.pendingToken&&root.ELIExecution&&typeof root.ELIExecution.cancel==="function")root.ELIExecution.cancel(m.pendingToken);
     m.pendingToken=null;if(m.status!=="completed")m.status="cancelled";m.updatedAt=stamp();
+    if(m.taskMemoryId&&root.ELITaskMemory){try{root.ELITaskMemory.update(m.taskMemoryId,{status:"cancelled"});}catch(_){}}
     m.history.push({at:m.updatedAt,event:"cancelled",detail:"مأموریت به درخواست کاربر لغو شد."});write(db);return true;
   }
-  root.ELIMissionOrchestrator=Object.freeze({version:"1.1.0",list,get,create,prepareNext,confirmStep,verifyStep,recoverPendingApprovals,cancel});
+  root.ELIMissionOrchestrator=Object.freeze({version:"1.2.0",list,get,create,linkTaskMemory,prepareNext,confirmStep,verifyStep,recoverPendingApprovals,cancel});
   recoverPendingApprovals();
 })(window);
