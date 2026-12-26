@@ -838,7 +838,7 @@
     return false;
   }
   function runLocalCommand(raw) {
-    const q = String(raw || "").trim().replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
+    const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     if (/^(?:الی )?(?:تصویرت رو بیار|تصویرتو بیار|آواتارت رو نشون بده|چهره ات رو نشون بده|خودت رو نشون بده|تصویر الی رو باز کن)$/i.test(q)) { openAvatar(); say("تصویرم را باز کردم."); return true; }
     if (/^(?:الی )?(?:تصویرت رو ببند|تصویرتو ببند|آواتار رو ببند|چهره ات رو ببند|تصویر الی رو مخفی کن)$/i.test(q)) { closeAvatar(); say("تصویرم بسته شد؛ گفت‌وگو و صدای من فعال می‌ماند."); return true; }
     if (/^(?:الی )?(?:تصویرت رو بیار پس زمینه|تصویرتو شناور کن|آواتارت رو شناور کن|تصویرت رو گوشه صفحه بیار)$/i.test(q)) { setAvatarFloating(true); return true; }
@@ -1780,18 +1780,18 @@
       if (!ready) return false;
     }
     if (!eliMapPosition) {
-      $("eliMapStatus").textContent = "ابتدا موقعیت فعلی را دریافت می‌کنم.";
-      const gotPosition = await new Promise(resolve => {
-        if (!navigator.geolocation) { resolve(false); return; }
-        navigator.geolocation.getCurrentPosition(position => {
-          eliMapPosition = {lat:position.coords.latitude,lon:position.coords.longitude};
-          if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
-          eliMapUserMarker = window.L.marker([eliMapPosition.lat,eliMapPosition.lon]).addTo(eliMap).bindPopup("موقعیت فعلی گوشی");
-          eliMap.setView([eliMapPosition.lat,eliMapPosition.lon], 14);
-          resolve(true);
-        }, () => resolve(false), {enableHighAccuracy:true,timeout:20000,maximumAge:10000});
-      });
-      if (!gotPosition) { say("برای محاسبه مسیر، دسترسی موقعیت را فعال کن و دوباره تلاش کن.", false); return false; }
+      if (showMap && $("eliMapStatus")) $("eliMapStatus").textContent = "ابتدا موقعیت فعلی را دریافت می‌کنم.";
+      const gotPosition = await getEliGpsPosition({enableHighAccuracy:true,timeout:20000,maximumAge:10000})
+        .then(position => {
+          eliMapPosition = {lat:position.latitude,lon:position.longitude};
+          if (showMap && window.L) {
+            if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
+            eliMapUserMarker = window.L.marker([eliMapPosition.lat,eliMapPosition.lon]).addTo(eliMap).bindPopup("موقعیت فعلی گوشی");
+            eliMap.setView([eliMapPosition.lat,eliMapPosition.lon], 14);
+          }
+          return true;
+        }).catch(() => false);
+      if (!gotPosition) { say("برای محاسبه مسیر، اجازه مکان‌یابی را فعال کن و دوباره تلاش کن.", false); return false; }
     }
     if (showMap) {
       $("eliMapStatus").textContent = "در حال پیدا کردن مقصد و محاسبه مسیرها...";
