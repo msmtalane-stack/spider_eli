@@ -880,12 +880,8 @@
           if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
           eliMapUserMarker = window.L.marker([eliMapPosition.lat, eliMapPosition.lon]).addTo(eliMap).bindPopup("موقعیت ذخیره‌شده");
           eliMap.setView([eliMapPosition.lat, eliMapPosition.lon], 14);
-          const before = $("eliMapStatus")?.textContent || "";
-          await routeToDestination(destination);
-          const after = $("eliMapStatus")?.textContent || "";
-          if (!after || after === before || /ناموفق|پیدا نشد|در دسترس نیست|فعال کن/.test(after)) {
-            throw new Error(after || "محاسبه مسیر تأیید نشد.");
-          }
+          const routed = await routeToDestination(destination);
+          if (!routed) throw new Error("محاسبه مسیر انجام نشد؛ مقصد یا اتصال نقشه را بررسی کن.");
         }}
       ]);
       return true;
@@ -1765,9 +1761,9 @@
   }
   async function routeToDestination(destination) {
     const place = String(destination || "").trim();
-    if (!place) { say("مقصد را بگو یا در کادر مقصد بنویس."); $("eliMapDestination")?.focus(); return; }
+    if (!place) { say("مقصد را بگو یا در کادر مقصد بنویس."); $("eliMapDestination")?.focus(); return false; }
     const ready = await openMapWorkspace();
-    if (!ready) return;
+    if (!ready) return false;
     if (!eliMapPosition) {
       $("eliMapStatus").textContent = "ابتدا موقعیت فعلی را دریافت می‌کنم.";
       const gotPosition = await new Promise(resolve => {
@@ -1780,7 +1776,7 @@
           resolve(true);
         }, () => resolve(false), {enableHighAccuracy:true,timeout:20000,maximumAge:10000});
       });
-      if (!gotPosition) { say("برای محاسبه مسیر، دسترسی موقعیت را فعال کن و دوباره تلاش کن.", false); return; }
+      if (!gotPosition) { say("برای محاسبه مسیر، دسترسی موقعیت را فعال کن و دوباره تلاش کن.", false); return false; }
     }
     $("eliMapStatus").textContent = "در حال پیدا کردن مقصد و محاسبه مسیرها...";
     $("eliMapDestination").value = place;
@@ -1814,9 +1810,11 @@
       }
       $("eliMapStatus").textContent = routeData.routes.length + " مسیر پیشنهادی برای " + (dest.display_name || place) + " نمایش داده شد. مسیرها بر اساس داده سرویس مسیریابی‌اند و ممکن است در ترافیک زنده تغییر کنند.";
       say(routeData.routes.length + " مسیر روی نقشه داخلی نمایش داده شد.");
+      return true;
     } catch (error) {
       $("eliMapStatus").textContent = error.message || "محاسبه مسیر ناموفق بود.";
       say(error.message || "محاسبه مسیر انجام نشد.", false);
+      return false;
     }
   }
   function getCurrentLocation() { locateOnMap(true); }
