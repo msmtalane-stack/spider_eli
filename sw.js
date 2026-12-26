@@ -1,8 +1,8 @@
-const CACHE = "eli-guardian-20261226-34";
+const CACHE = "eli-guardian-20261226-35";
 const ASSETS = [
   "./", "./index.html",
   "./style.css?v=20261226-environment-map-v1",
-  "./app.js?v=20261226-guardian-v1",
+  "./app.js?v=20261226-guardian-v2",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
   "./eli-network.js?v=20261226-network-guardian-v1",
