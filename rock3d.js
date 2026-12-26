@@ -144,7 +144,7 @@ function render(v,s,y,p,z,angles){
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
- if(label)label.textContent="پوسته، چهار لایه نیمه‌شفاف و جسم نارنجی همگی شماتیک‌اند؛ در حالت جداسازی لایه‌ها فقط برای نمایش از هم فاصله گرفته‌اند و از داده صوتی کشف یا مکان‌یابی نشده‌اند. "+(count?count+" جهت ثبت‌شده؛ پوشش سطحی محدود به داده‌ها.":"هنوز داده جهت‌داری ثبت نشده است.")+" رنگ سطح فقط اختلاف نسبی پاسخ ثبت‌ها را نشان می‌دهد؛ عمق و شکل داخلی اندازه‌گیری نشده‌اند.";
+ if(label)label.textContent="نمای اصلی فقط هندسه نمایشی سنگ است. لایه‌ها، حفره و جسم داخلی به‌صورت پیش‌فرض پنهان‌اند؛ در صورت فعال‌کردن دستی، صرفاً اجزای شماتیک برای ابزارهای برش و چرخش هستند و یافته اسکن نیستند. "+(count?count+" ثبت دارای شاخص عددی است، اما سمت‌نما و مختصات فضایی کالیبره‌شده در دسترس نیست؛ بنابراین هیچ نقطه یا ناحیه‌ای روی سنگ مکان‌یابی نمی‌شود.":"هنوز داده ثبت‌شده‌ای برای نمایش وجود ندارد.")+" بازسازی عمق و شکل داخلی انجام نشده است.";
  // No directional markers are drawn from array positions alone.
  if(fallback)fallback.hidden=true;
 }
