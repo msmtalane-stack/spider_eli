@@ -297,20 +297,30 @@
     } else {
       audioBlob = new Blob([bytes], { type: data.mimeType || "audio/wav" });
     }
-    speechAudioUrl = URL.createObjectURL(audioBlob);
-    speechAudio = new Audio(speechAudioUrl); speechAudio.preload = "auto"; speechAudio.playsInline = true;
+    const audioUrl = URL.createObjectURL(audioBlob);
+    const audio = new Audio(audioUrl);
+    speechAudioUrl = audioUrl;
+    speechAudio = audio;
+    audio.preload = "auto"; audio.playsInline = true;
     if ($("avatarStatus")) $("avatarStatus").textContent = "الی در حال صحبت است...";
     $("eliAvatarScene")?.classList.add("is-speaking");
     const ended = new Promise((resolve, reject) => {
-      speechAudio.onended = resolve;
-      speechAudio.onerror = () => reject(new Error("فایل صوتی پخش نشد."));
-      speechAudio.onpause = () => { if (token !== speechToken) resolve(); };
+      audio.onended = resolve;
+      audio.onerror = () => reject(new Error("فایل صوتی پخش نشد."));
+      audio.onpause = () => { if (token !== speechToken) resolve(); };
     });
-    await speechAudio.play();
-    await ended;
-    if (speechAudioUrl) URL.revokeObjectURL(speechAudioUrl);
-    speechAudioUrl = null; speechAudio = null;
-    return token === speechToken;
+    try {
+      await audio.play();
+      await ended;
+      return token === speechToken;
+    } finally {
+      audio.onended = null; audio.onerror = null; audio.onpause = null;
+      if (speechAudio === audio) speechAudio = null;
+      if (speechAudioUrl === audioUrl) {
+        URL.revokeObjectURL(audioUrl);
+        speechAudioUrl = null;
+      }
+    }
   }
   function normalizeSpeech(value) {
     return String(value || "").toLowerCase().replace(/[\u064B-\u065F\u0670]/g, "").replace(/[،؛:!?؟.,\s]+/g, " ").trim();
