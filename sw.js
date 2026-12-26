@@ -1,8 +1,8 @@
-const CACHE = "eli-echo-pulsequality-20261226-45";
+const CACHE = "eli-echo-pulsequality-20261226-46";
 const ASSETS = [
   "./", "./index.html",
   "./style.css?v=20261226-echo-calibration-v1",
-  "./app.js?v=20261226-pulsequality-v2",
+  "./app.js?v=20261226-pulsequality-v3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
   "./eli-network.js?v=20261226-network-guardian-v1",
