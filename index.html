@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="stylesheet" href="./style.css?v=20261226-module-center-v2">
+  <link rel="stylesheet" href="./style.css?v=20261226-environment-map-v1">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -293,6 +293,17 @@
   </aside>
 
 
+  <section id="eliEnvironmentMapWorkspace" class="eli-environment-map-workspace hidden" aria-label="نقشه حافظه محیط">
+    <header class="eli-environment-map-header"><div><b>ELI · نقشه حافظه محیط</b><small>نقشه شماتیک محلی · نقاط ثبت‌شده با توضیح کاربر</small></div><button id="environmentMapBack" class="icon-button" type="button">بازگشت</button></header>
+    <p class="eli-environment-map-note">این نقشه نسبی است و اندازه‌گیری دقیق فاصله یا تشخیص خودکار موانع را ادعا نمی‌کند. فقط نقاط ثبت‌شده را نشان می‌دهد؛ موارد نامطمئن با اطمینان پایین مشخص‌اند.</p>
+    <div class="eli-environment-map-add"><input id="environmentMapLabel" type="text" maxlength="180" placeholder="مثلاً میز، راهرو باریک، پله یا در ورودی">
+      <select id="environmentMapDirection" aria-label="جهت نقطه"><option value="center">مرکز</option><option value="north">شمال</option><option value="south">جنوب</option><option value="east">شرق</option><option value="west">غرب</option><option value="northeast">شمال‌شرق</option><option value="northwest">شمال‌غرب</option><option value="southeast">جنوب‌شرق</option><option value="southwest">جنوب‌غرب</option></select>
+      <select id="environmentMapKind" aria-label="نوع نقطه"><option value="landmark">نقطه مهم</option><option value="obstacle">مانع</option><option value="entrance">ورودی</option><option value="exit">خروجی</option><option value="hazard">خطر</option><option value="route">مسیر عبور</option><option value="unknown">نامشخص</option></select><button id="environmentMapAdd" class="primary-button" type="button">ثبت نقطه</button></div>
+    <div class="eli-environment-map-stats" id="environmentMapStats">هنوز نقطه‌ای ثبت نشده است.</div>
+    <div class="eli-environment-map-grid" id="environmentMapGrid" aria-label="نمای شماتیک نقاط محیط"><span class="env-grid-label env-n">شمال</span><span class="env-grid-label env-s">جنوب</span><span class="env-grid-label env-e">شرق</span><span class="env-grid-label env-w">غرب</span><div class="env-grid-center">مرکز تقریبی</div></div>
+    <div class="eli-environment-map-list" id="environmentMapList"><div class="remote-empty">هنوز نقطه‌ای ثبت نشده است.</div></div>
+    <div class="eli-environment-map-footer"><button id="environmentMapClear" class="danger-button" type="button">پاک‌کردن نقشه</button><small>پاک‌سازی فقط پس از تأیید انجام می‌شود.</small></div>
+  </section>
   <section id="connectivityWorkspace" class="connectivity-workspace hidden" aria-label="اتصالات گوشی">
     <header class="connectivity-header">
       <div><b>ELI · اتصالات گوشی</b><small>وای‌فای و بلوتوث · کنترل دستی و صوتی</small></div>
@@ -381,6 +392,7 @@
   <script src="./eli-intelligence.js?v=20261226-decision-v3"></script>
   <script src="./eli-network.js?v=20261226-network-guardian-v1"></script>
   <script src="./eli-task-memory.js?v=20261226-task-memory-v1"></script>
+  <script src="./eli-environment-map.js?v=20261226-environment-map-v1"></script>
   <script src="./app.js?v=20261226-task-memory-v3" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
