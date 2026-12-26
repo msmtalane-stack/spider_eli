@@ -3380,11 +3380,20 @@
   // Advanced comparative analysis: acoustic measurements only; no subsurface imaging.
   let echoAdvancedReference=null;
   const multiAngleCount=5;
-  // Restore the latest valid measurement for each direction after reload.
-  // Raw received signal and delayed-correlation evidence are separate measurements.
+  // Every run has its own session ID. Older sessions remain available in history and exports.
+  const latestEchoScan=(Array.isArray(state.echoScans)?state.echoScans:[]).slice(-1)[0];
+  let activeEchoSessionId=latestEchoScan?.sessionId||("echo-session-"+Date.now().toString(36));
+  // Legacy scans without a session ID are treated as one historical session, never discarded.
+  if(latestEchoScan&&!latestEchoScan.sessionId){
+    activeEchoSessionId="echo-legacy-session";
+    state.echoScans.forEach(scan=>{if(!scan.sessionId)scan.sessionId=activeEchoSessionId;});
+    save();
+  }
+  // Restore only the current session, leaving archived measurements untouched.
+  const currentEchoScans=()=>((Array.isArray(state.echoScans)?state.echoScans:[]).filter(scan=>scan&&scan.sessionId===activeEchoSessionId));
   const multiAngleResults=Array(multiAngleCount).fill(null);
   const multiAngleDelayedResults=Array(multiAngleCount).fill(null);
-  (Array.isArray(state.echoScans)?state.echoScans:[]).forEach(scan=>{
+  currentEchoScans().forEach(scan=>{
     const angle=Number(scan&&scan.angle),index=angle-1;
     if(!Number.isInteger(index)||index<0||index>=multiAngleCount)return;
     const raw=Number(scan&&scan.rawSignalMean);
@@ -3402,7 +3411,7 @@
       const rawText=multiAngleResults.map((x,i)=>hasMeasuredValue(x)?"جهت "+(i+1)+" RMS: "+Number(x).toFixed(6):null).filter(Boolean);
       const delayedText=multiAngleDelayedResults.map((x,i)=>hasMeasuredValue(x)?"جهت "+(i+1)+" همبستگی تأخیری: "+Number(x).toFixed(5):null).filter(Boolean);
       const qualityText=multiAngleResults.map((x,i)=>{
-        const scan=[...(state.echoScans||[])].reverse().find(item=>Number(item.angle)===i+1);
+        const scan=currentEchoScans().slice().reverse().find(item=>Number(item.angle)===i+1);
         if(!scan||!Array.isArray(scan.pulseDiagnostics))return null;
         const pulses=scan.pulseDiagnostics,needsReview=pulses.filter(item=>item.quality!=="دریافت قابل‌قبول؛ فقط کیفیت ضبط").length;
         const avgSnr=pulses.length?pulses.reduce((sum,item)=>sum+(Number(item.snrDb)||0),0)/pulses.length:0;
@@ -3422,8 +3431,10 @@
     multiAngleDelayedResults.fill(null);
     echoReference=null;
     echoAdvancedReference=null;
-    // A fresh run starts with a genuinely empty result set; old scans remain only in backups if exported.
-    state.echoScans=[];
+    // Archive the previous session instead of deleting its metadata or raw waveform references.
+    const archivedAt=new Date().toISOString();
+    state.echoScans.forEach(scan=>{if(scan&&scan.sessionId===activeEchoSessionId)scan.archivedAt=archivedAt;});
+    activeEchoSessionId="echo-session-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
     save();
     rockLastValues=Array(12).fill(0);
     rockLastStability=0;
@@ -3542,7 +3553,7 @@
     // survived basic recording-quality checks. This is still not subsurface imaging.
     const eligibleDelayed=multiAngleDelayedResults.map((value,index)=>{
       if(!hasMeasuredValue(value)||Number(value)<=0)return null;
-      const scan=[...(state.echoScans||[])].reverse().find(item=>Number(item.angle)===index+1);
+      const scan=currentEchoScans().slice().reverse().find(item=>Number(item.angle)===index+1);
       if(!scan)return null;
       const pulses=Array.isArray(scan.pulseDiagnostics)?scan.pulseDiagnostics:[];
       const diagnostics=Array.isArray(scan.echoMetrics)?scan.echoMetrics:[];
@@ -3658,7 +3669,7 @@
         await saveEchoWaveforms(rawDataId,capture.rawWaveforms,{timestamp:scanTimestamp,angle:multiAngleIndex+1,sampleRate:capture.sampleRate,pulseCount:capture.rawWaveforms.length,audioSettings:capture.audioSettings});
         rawDataSaved=true;
       } catch(storageError) { console.warn("ELI raw waveform storage:",storageError); }
-      state.echoScans.push({timestamp:scanTimestamp,angle:multiAngleIndex+1,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
+      state.echoScans.push({timestamp:scanTimestamp,sessionId:activeEchoSessionId,angle:multiAngleIndex+1,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings});
       state.echoScans=state.echoScans.slice(-50);save();
       drawEchoProfile(capture.traces);
       const result=analyzeSingleEcho(capture);
@@ -3670,6 +3681,7 @@
       multiAngleDelayedResults[multiAngleIndex]=result.mean;
       const savedScan=state.echoScans[state.echoScans.length-1];
       if(savedScan&&savedScan.angle===multiAngleIndex+1){
+        savedScan.sessionId=activeEchoSessionId;
         savedScan.rawSignalMean=result.rawMean;
         savedScan.angleMean=result.mean;
         savedScan.stability=result.stability;
@@ -3704,7 +3716,7 @@
   window.addEventListener("pagehide",()=>{stopEliGpsTracking();stopEchoCamera();if(echoStream)echoStream.getTracks().forEach(t=>t.stop());if(echoContext)echoContext.close().catch(()=>{});});
 
   if(state.echoScans.length){
-    const latest=state.echoScans[state.echoScans.length-1];
+    const latest=currentEchoScans().slice(-1)[0]||state.echoScans[state.echoScans.length-1];
     if(latest&&Array.isArray(latest.traces))drawEchoProfile(latest.traces);
   }
   updateMultiAngleUI(multiAngleIndex>=multiAngleCount
