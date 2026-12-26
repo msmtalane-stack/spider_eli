@@ -138,18 +138,18 @@
     </section>
 
     <section class="echo-section-view" aria-label="مدل سه‌بعدی سنگ مورد آزمایش">
-      <div class="echo-advanced-head"><b>۷. نمایش سه‌بعدی سنگ و برش لایه‌ای · ELI</b><small>یک سنگ مرجع؛ لایه‌های شماتیک در حالت برش و جداسازی</small></div>
+      <div class="echo-advanced-head"><b>۷. نمایش سه‌بعدی سنگ و برش لایه‌ای · ELI</b><small>پوسته و اجزای داخلی صرفاً نمایشی؛ بدون بازسازی زیرسطحی</small></div>
       <div class="rock-view-modes" aria-label="حالت‌های نمایش پوسته و لایه‌های سنگ"><button id="rockViewTransparent" type="button" class="secondary-button">پوسته شفاف</button><button id="rockViewCutaway" type="button" class="secondary-button">برش لایه‌ها</button><button id="rockViewExploded" type="button" class="secondary-button">جداسازی لایه‌ها</button></div>
       <div id="rockSceneCounts" style="margin:10px 0;padding:10px;border:1px solid rgba(95,190,220,.22);border-radius:12px;background:rgba(8,28,42,.55)">
-        <small>شکل جسم، وجود سنگ زیر آن و تعداد محتویات فقط از تصویر قابل مشاهده تحلیل می‌شوند. اگر بسته بسته باشد، تعداد سیگارهای داخل آن قابل شمارش نیست و حدس زده نمی‌شود.</small>
+        <small>این صحنه فعلاً یک هندسه شماتیک ثابت با امکان نمایش بافت عکس است؛ از عکس، شکل سه‌بعدی واقعی یا ساختار پنهان استخراج نمی‌شود. نشانگرها فقط شماره ترتیب جهت‌های ثبت هستند، نه مختصات قطب‌نما.</small>
       </div>
       <div class="rock-toolbar" aria-label="کنترل مدل سه‌بعدی">
         <button id="rockZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
         <button id="rockReset" type="button">بازنشانی نما</button>
         <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
       </div>
-      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی یک سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">فقط یک سنگ مرجع نمایش داده می‌شود؛ نشانگرها جهت‌های ثبت‌شده را نشان می‌دهند.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>هندسه تقریبی جسم از تصویر دوربین</span><span>نشانگر سطح: فقط جهت‌های دارای پاسخ تأخیریِ واجد شرایط؛ بدون اطلاعات عمق یا تصویر داخل سنگ</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">نشانگر صوتی فقط وقتی نمایش داده می‌شود که چند پاسخ تأخیریِ کاندیدا از کنترل کیفیت عبور کنند؛ این نشانگر محل جسم یا حفره را مشخص نمی‌کند. شکل جسم و سنگ فقط از بخش‌های قابل مشاهده تصویر تخمین زده می‌شود؛ هیچ عمق واقعی، ترک، لایه یا حفره داخلی از این داده‌ها بازسازی نمی‌شود.</small>
-      <p>این مدل، شکل ظاهری جسم و سنگِ قابل مشاهده را از تصویر دوبعدی به هندسه سه‌بعدی تقریبی تبدیل می‌کند؛ اندازه‌گیری دقیق ابعاد یا بازسازی پشت جسم انجام نمی‌شود. بازسازی ساختار داخلی سنگ به حسگر مستقل و کالیبراسیون معتبر نیاز دارد.</p>
+      <canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی یک سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">فقط یک سنگ مرجع نمایش داده می‌شود؛ نشانگرها جهت‌های ثبت‌شده را نشان می‌دهند.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>بافت عکس روی هندسه شماتیک ثابت</span><span>نشانگر سطح: فقط جهت‌های دارای پاسخ تأخیریِ واجد شرایط؛ بدون اطلاعات عمق یا تصویر داخل سنگ</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">نشانگر صوتی فقط وقتی نمایش داده می‌شود که چند پاسخ تأخیریِ کاندیدا از کنترل کیفیت عبور کنند؛ این نشانگر محل جسم یا حفره را مشخص نمی‌کند. شکل جسم و سنگ فقط از بخش‌های قابل مشاهده تصویر تخمین زده می‌شود؛ هیچ عمق واقعی، ترک، لایه یا حفره داخلی از این داده‌ها بازسازی نمی‌شود.</small>
+      <p>این نمایش عکس را فقط به‌عنوان بافت روی یک پوسته هندسی ثابت قرار می‌دهد؛ هندسه از عکس استخراج نشده و اندازه، پشت جسم، لایه‌ها یا فضای داخلی را بازسازی نمی‌کند. پوسته، حفره و جسم جداشده در این صحنه نمونه‌های شماتیک برای نمایش رابط هستند، نه یافته‌های اسکن.</p>
     </section>
 
     </section>
