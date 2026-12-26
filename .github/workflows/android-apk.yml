@@ -14,6 +14,7 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'scripts/**'
+      - 'native/**'
       - '.github/workflows/android-apk.yml'
 
 permissions:
