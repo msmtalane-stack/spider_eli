@@ -47,6 +47,7 @@
   let recordedChunks = [];
   let recordingStream = null;
   let lastPhotoCanvas = null;
+  let cameraDigitalZoom = 1;
   let nightVisionEnabled = false;
   let trackingMode = false;
   let trackingActive = false;
@@ -684,7 +685,8 @@
       canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
       canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
       const context = canvas.getContext("2d", { alpha: false });
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const cropWidth=video.videoWidth/cameraDigitalZoom, cropHeight=video.videoHeight/cameraDigitalZoom;
+      context.drawImage(video,(video.videoWidth-cropWidth)/2,(video.videoHeight-cropHeight)/2,cropWidth,cropHeight,0,0,canvas.width,canvas.height);
       canvas.toBlob(async blob => {
         if (!blob) return reject(new Error("ساخت تصویر دوربین ناموفق بود."));
         try {
@@ -944,6 +946,18 @@
       return true;
     }
     if (/^(الی )?(دوربین رو ببند|دوربین رو خاموش کن|تصویر رو قطع کن)$/.test(q)) { stopCamera(); say("دوربین خاموش شد."); return true; }
+    if (/^(?:الی )?(?:تحلیل کن|همین تصویر رو تحلیل کن|الان بررسی کن|این صحنه رو بررسی کن)$/i.test(q)) {
+      if (!stream) { say("اول دوربین را روشن کن؛ بعد فقط همان لحظه‌ای که فرمان دادی تصویر را تحلیل می‌کنم."); return true; }
+      say("فقط فریم فعلی را بررسی می‌کنم.");
+      analyzeFrame(true);
+      return true;
+    }
+    const zoomSet=q.match(/^(?:الی )?(?:زوم رو روی |بزرگنمایی رو روی )?(\d+(?:\.\d+)?)\s*(?:برابر|ایکس|x)$/i);
+    if (zoomSet) { setCameraDigitalZoom(Number(zoomSet[1])); return true; }
+    if (/^(?:الی )?(?:زوم کن|بزرگتر کن|نزدیکتر کن)$/i.test(q)) { setCameraDigitalZoom(cameraDigitalZoom*1.5); return true; }
+    if (/^(?:الی )?(?:زوم رو کم کن|دورتر کن|کوچکتر کن)$/i.test(q)) { setCameraDigitalZoom(cameraDigitalZoom/1.5); return true; }
+    if (/^(?:الی )?(?:زوم رو صفر کن|زوم رو بردار|حالت عادی زوم)$/i.test(q)) { setCameraDigitalZoom(1); return true; }
+
     if (/^(الی )?(تحلیل زنده رو شروع کن|تحلیل دوربین رو شروع کن|دوباره محیط رو بررسی کن|محیط رو بررسی کن|اطراف رو بررسی کن)$/.test(q)) {
       state.cameraAnalysisEnabled = true; save();
       if (!stream) { say("اول دوربین رو روشن می‌کنم."); startCamera().then(()=>{ if(stream && state.cameraAnalysisEnabled){$("analysisToggle").checked=true;startVisionLoop();} }); }
@@ -1594,23 +1608,32 @@
     if ($("cameraPlaceholder")) $("cameraPlaceholder").style.opacity = "1";
     if ($("analysisToggle")) $("analysisToggle").checked = false;
   }
+  function setCameraDigitalZoom(value) {
+    const next=Math.max(1,Math.min(4,Number(value)||1));
+    cameraDigitalZoom=next;
+    const video=$("cameraVideo");
+    if(video) video.style.transform=next>1 ? "scale("+next+")" : "";
+    say("بزرگ‌نمایی دیجیتال روی "+next.toFixed(1)+" برابر تنظیم شد. این زوم نرم‌افزاری است و جزئیات واقعی تازه‌ای به تصویر اضافه نمی‌کند.");
+  }
   async function takePhoto() {
     if (!stream) { say("ابتدا دوربین را روشن کن."); return; }
     try {
       const video=$("cameraVideo");
       const canvas=document.createElement("canvas");
-      canvas.width=video.videoWidth||1280; canvas.height=video.videoHeight||720;
+      const sourceWidth=video.videoWidth||1280, sourceHeight=video.videoHeight||720;
+      canvas.width=sourceWidth; canvas.height=sourceHeight;
       const ctx=canvas.getContext("2d",{alpha:false});
       if(nightVisionEnabled) ctx.filter="brightness(1.7) contrast(1.25) saturate(1.1)";
-      ctx.drawImage(video,0,0,canvas.width,canvas.height);
+      const cropWidth=sourceWidth/cameraDigitalZoom, cropHeight=sourceHeight/cameraDigitalZoom;
+      ctx.drawImage(video,(sourceWidth-cropWidth)/2,(sourceHeight-cropHeight)/2,cropWidth,cropHeight,0,0,canvas.width,canvas.height);
       ctx.filter="none";
       lastPhotoCanvas=canvas;
       downloadCanvas(canvas,"eli-photo-"+new Date().toISOString().replace(/[:.]/g,"-")+".jpg");
       say("عکس با وضوح اصلی دوربین ثبت شد.");
     } catch (error) { say("ثبت تصویر ناموفق بود: " + error.message, false); }
   }
-  async function analyzeFrame() {
-    if (!state.cameraAnalysisEnabled || !stream || analyzing || sending) return;
+  async function analyzeFrame(manual = false) {
+    if ((!manual && !state.cameraAnalysisEnabled) || !stream || analyzing || sending) return;
     analyzing = true;
     $("analysisStatus").textContent = "در حال تحلیل...";
     try {
