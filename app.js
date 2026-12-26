@@ -804,7 +804,7 @@
     if (/^(?:الی )?(?:تصویرت رو بزرگ کن|تصویرتو تمام صفحه کن|آواتار رو بزرگ کن)$/i.test(q)) { setAvatarFloating(false); return true; }
     const themeMatch = q.match(/^(?:الی )?(?:رنگ داخل اپ|رنگ اپ|رنگ برنامه|تم برنامه)(?: رو)? (?:به )?(آبی|بنفش|سبز|صورتی|کهربایی|طلایی) (?:تغییر بده|کن|بذار)$/i);
     if (themeMatch) { const themes={"آبی":"blue","بنفش":"purple","سبز":"emerald","صورتی":"rose","کهربایی":"amber","طلایی":"amber"}; setEliTheme(themes[themeMatch[1]]); return true; }
-    const routeMatch = q.match(/^(?:الی )?(?:(?:سه|چند|چندتا|۳|3) مسیر|مسیرها|مسیر) (?:به |تا )(.+?) (?:نشون بده|نمایش بده|پیدا کن|رو نقشه بذار)$/i);
+    const routeMatch = q.match(/^(?:الی )?(?:(?:سه|چند|چندتا|۳|3) مسیر|مسیرها|مسیر) (?:به |تا )(.+?) (?:نشون بده|نمایش بده|پیدا کن|رو نقشه بذار|روی نقشه قرار بده|روی نقشه بکش)$/i);
     if (routeMatch) { routeToDestination(routeMatch[1]); return true; }
     if (/^(?:الی )?(?:(?:سه|چند|چندتا) مسیر نشون بده|مسیرها رو نشون بده)$/i.test(q)) { openMapWorkspace(); say("مقصد را در کادر نقشه بنویس یا بگو؛ بعد مسیرهای موجود را روی نقشه می‌کشم."); return true; }
     if (/^(?:الی )?(?:نقشه رو باز کن|نقشه داخلی رو باز کن|موقعیت من رو روی نقشه نشون بده)$/i.test(q)) { openMapWorkspace(); if (eliMapPosition) { window.L?.marker([eliMapPosition.lat,eliMapPosition.lon]).addTo(eliMap); } else locateOnMap(true); return true; }
