@@ -24,9 +24,9 @@
     if(kind===8){
       const radius=profileRadius(t),delta=.0005;
       const dr=(profileRadius(Math.min(1,t+delta))-profileRadius(Math.max(0,t-delta)))/(Math.min(1,t+delta)-Math.max(0,t-delta)||1);
-      const length=Math.hypot(1,dr);
+      const length=Math.hypot(1.24,dr);
       return {position:[radius*Math.cos(phi),-.62+1.24*t,radius*Math.sin(phi)],
-        normal:[Math.cos(phi)/length,-dr/length,Math.sin(phi)/length]};
+        normal:[1.24*Math.cos(phi)/length,-dr/length,1.24*Math.sin(phi)/length]};
     }
     const theta=Math.PI*t;
     const wave=1+.018*Math.sin(3*phi+.7)*Math.sin(4*theta)+.010*Math.sin(7*phi-1.1)*Math.cos(5*theta)+.006*Math.sin(13*phi+2*theta);
@@ -44,7 +44,8 @@
     }
     for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){
       const a=y*(lon+1)+x,b=a+lon+1;
-      indices.push(a,a+1,b,b,a+1,b+1);
+      if(kind===7||kind===8)indices.push(a,b,a+1,b,a+1,b+1);
+      else indices.push(a,a+1,b,b,a+1,b+1);
     }
     return {positions:new Float32Array(positions),normals:new Float32Array(normals),uv:new Float32Array(uv),indices:new Uint16Array(indices)};
   }
