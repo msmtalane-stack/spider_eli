@@ -1,4 +1,4 @@
-const CACHE = "eli-audit-cache-20261227-echo-audit-v15";
+const CACHE = "eli-audit-cache-20261227-echo-audit-v16";
 const ASSETS = [
   "./",
   "./index.html",
@@ -14,8 +14,8 @@ const ASSETS = [
   "./eli-execution.js?v=20261226-execution-v1",
   "./eli-mission-orchestrator.js?v=20261226-mission-v1",
   "./eli-mission-planner.js?v=20261226-planner-v1",
-  "./eli-echo-calibration.js?v=20261227-echo-audit-v2",
-  "./app.js?v=20261227-echo-audit-v4",
+  "./eli-echo-calibration.js?v=20261227-echo-audit-v3",
+  "./app.js?v=20261227-echo-audit-v5",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"
