@@ -246,6 +246,12 @@
         <b>اتصالات گوشی</b><small>مدیریت وای‌فای و بلوتوث؛ انتخاب شبکه و دستگاه در تنظیمات امن اندروید</small>
         <button id="openConnectivityWorkspace" class="secondary-button" type="button">بازکردن بخش اتصالات</button>
       </div>
+      <section class="settings-tool-group eli-network-guardian" aria-label="عیب‌یابی شبکه الی">
+        <b>نگهبان شبکه و حالت آفلاین</b>
+        <small>آزمایش اینترنت، هسته ELI، حافظه آفلاین و فضای ذخیره‌سازی؛ بازیابی فقط در محدوده امن و بدون تغییر پنهانی تنظیمات گوشی</small>
+        <button id="runNetworkDiagnostics" class="secondary-button" type="button">عیب‌یابی و تلاش برای رفع امن</button>
+        <div id="networkDiagnosticsResult" class="connectivity-help" aria-live="polite">هنوز آزمایشی اجرا نشده است.</div>
+      </section>
       <section id="eliModuleCenter" class="settings-tool-group eli-module-center" aria-label="مرکز فرماندهی ماژول‌های الی">
         <b>مرکز فرماندهی ماژول‌ها</b>
         <small>وضعیت واقعی قابلیت‌های ثبت‌شده روی این دستگاه؛ بدون اجرای خودکار عملیات</small>
@@ -373,6 +379,7 @@
   <script src="./eli3d.js?v=20261217-3"></script>
   <script src="./eli-capabilities.js?v=20261226-module-state-v2"></script>
   <script src="./eli-intelligence.js?v=20261226-decision-v3"></script>
+  <script src="./eli-network.js?v=20261226-network-guardian-v1"></script>
   <script src="./app.js?v=20261226-decision-v3" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
