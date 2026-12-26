@@ -624,7 +624,7 @@
         headers: { "Accept": "application/json" }
       }, 10000);
       if (!data || data.ok !== true) throw new Error(data?.error || "پاسخ سلامت هسته معتبر نیست.");
-      status(data.configured ? "هسته آماده · Gemini" : "هسته آنلاین · کلید تنظیم نیست");
+      status(data.configured ? "هسته آنلاین · کلید ثبت است" : "هسته آنلاین · کلید تنظیم نیست");
       if (announce) say(data.configured ? "هسته الی آنلاین است." : "هسته آنلاین است، اما کلید Gemini تنظیم نشده است.");
       return Boolean(data.configured);
     } catch (error) {
