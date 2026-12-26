@@ -675,11 +675,10 @@
     }
     return false;
   }
-  function imageFromCamera() {
+  function imageFromCamera(maxWidth = 1280, quality = 0.82) {
     return new Promise((resolve, reject) => {
       if (!stream || !$("cameraVideo").videoWidth) return reject(new Error("دوربین آماده نیست."));
       const video = $("cameraVideo");
-      const maxWidth = 1280;
       const scale = Math.min(1, maxWidth / video.videoWidth);
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
@@ -695,16 +694,27 @@
           for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
           resolve({ mimeType: blob.type || "image/jpeg", data: btoa(binary) });
         } catch (error) { reject(error); }
-      }, "image/jpeg", 0.82);
+      }, "image/jpeg", quality);
     });
   }
-  async function postVision(message, history = getConversationContext()) {
-    const image = await imageFromCamera();
+  async function captureVisionSequence(count = 6, intervalMs = 800) {
+    const frames = [];
+    for (let index = 0; index < count; index++) {
+      if (!stream) throw new Error("دوربین در زمان ثبت توالی خاموش شد.");
+      frames.push(await imageFromCamera(720, 0.58));
+      if (index < count - 1) await new Promise(resolve => setTimeout(resolve, intervalMs));
+    }
+    return frames;
+  }
+  async function postVision(message, history = getConversationContext(), images = null) {
+    const payload = { message, history: history.slice(-10), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies };
+    if (Array.isArray(images) && images.length) payload.images = images;
+    else payload.image = await imageFromCamera();
     const data = await coreRequest("/api/vision", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ message, image, history: history.slice(-10), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies })
-    }, 45000);
+      body: JSON.stringify(payload)
+    }, 60000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
   async function postChat(message, history = getConversationContext()) {
@@ -946,6 +956,25 @@
       return true;
     }
     if (/^(الی )?(دوربین رو ببند|دوربین رو خاموش کن|تصویر رو قطع کن)$/.test(q)) { stopCamera(); say("دوربین خاموش شد."); return true; }
+    if (/^(?:الی )?(?:حرکت رو تحلیل کن|حرکت افراد رو بررسی کن|پنج ثانیه بعد چه حرکتی می کنه|حرکت پنج ثانیه بعد رو تخمین بزن)$/i.test(q)) {
+      if (!stream) { say("اول دوربین را روشن کن."); return true; }
+      say("برای بررسی حرکت، چند فریم طی حدود چهار ثانیه می‌گیرم و بعد تخمین احتمالی پنج ثانیه بعد را می‌دهم.");
+      analyzeFrame(true, "motion");
+      return true;
+    }
+    if (/^(?:الی )?(?:لب خوانی کن|لبخونی کن|حرفش رو از روی لب بخون|گفتار رو از روی لب حدس بزن)$/i.test(q)) {
+      if (!stream) { say("اول دوربین را روشن کن."); return true; }
+      pendingAction = { label: "لب‌خوانی آزمایشی فقط با رضایت و آگاهی فرد مقابل", run: () => analyzeFrame(true, "lips") };
+      updatePendingConfirmation();
+      say("این قابلیت فقط برای فردی است که از لب‌خوانی آگاه است و رضایت داده. اگر رضایت دارد، تأیید کن؛ نتیجه قطعی نیست.");
+      return true;
+    }
+    if (/^(?:الی )?(?:مسیر امن رو بررسی کن|موانع و خطرهای مسیر رو بگو|مسیر قابل دسترس رو پیدا کن|راه امن از اینجا کدومه)$/i.test(q)) {
+      if (!stream) { say("اول دوربین را روشن کن."); return true; }
+      say("چند فریم می‌گیرم تا موانع و مسیرهای عمومی و امنِ قابل مشاهده را بررسی کنم.");
+      analyzeFrame(true, "safety");
+      return true;
+    }
     if (/^(?:الی )?(?:تحلیل کن|همین تصویر رو تحلیل کن|الان بررسی کن|این صحنه رو بررسی کن)$/i.test(q)) {
       if (!stream) { say("اول دوربین را روشن کن؛ بعد فقط همان لحظه‌ای که فرمان دادی تصویر را تحلیل می‌کنم."); return true; }
       say("فقط فریم فعلی را بررسی می‌کنم.");
@@ -1593,7 +1622,7 @@
       $("cameraVideo").style.filter = nightVisionEnabled ? "brightness(1.7) contrast(1.25) saturate(1.1)" : "";
       $("cameraPlaceholder").style.opacity = ".0";
       drawTrackingBox();
-      say("دوربین فعال شد. حالا می‌توانی از من بخواهی محیط را بررسی کنم.");
+      say("دوربین فعال شد؛ تحلیل خودکار خاموش است. هر وقت گفتی «تحلیل کن»، تصویر را بررسی می‌کنم.");
       if (resumeAnalysis) { state.cameraAnalysisEnabled = true; save(); $("analysisToggle").checked = true; startVisionLoop(); }
     } catch (error) { say("دسترسی دوربین داده نشد: " + error.message, false); }
   }
@@ -1632,24 +1661,32 @@
       say("عکس با وضوح اصلی دوربین ثبت شد.");
     } catch (error) { say("ثبت تصویر ناموفق بود: " + error.message, false); }
   }
-  async function analyzeFrame(manual = false) {
+  async function analyzeFrame(manual = false, task = "general") {
     if ((!manual && !state.cameraAnalysisEnabled) || !stream || analyzing || sending) return;
     analyzing = true;
-    $("analysisStatus").textContent = "در حال تحلیل...";
+    $("analysisStatus").textContent = task === "motion" ? "ثبت توالی حرکت..." : "در حال تحلیل...";
     try {
-      const prompt = "این فریم تازه از دوربین زنده است. محیط و اشیای قابل مشاهده را بررسی کن. مشاهده قبلی من: " + (lastObservation || "ندارد") + ". فقط اگر نکته تازه، تغییر مهم یا هشدار قابل مشاهده‌ای وجود دارد، کوتاه و طبیعی به فارسی گزارش بده. اگر تغییر معناداری نیست دقیقاً [NO_CHANGE] بنویس. چیزهای ریز و مهمی را که ممکن است کاربر متوجهشان نشده باشد هم گوشزد کن؛ فقط موارد واقعاً قابل مشاهده را بگو. محدوده کور دوربین، فاصله دقیق، امنیت مسیر یا چیزی خارج از تصویر را قطعی اعلام نکن.";
-      const answer = await postVision(prompt);
+      const taskPrompts = {
+        general: "فریم فعلی دوربین را بررسی کن. محیط، اشیای قابل مشاهده و خطرهای آشکار را کوتاه و دقیق گزارش بده. چیزی خارج از تصویر را قطعی اعلام نکن.",
+        motion: "این تصاویر به ترتیب زمانی و با فاصله تقریبی ۰٫۸ ثانیه ثبت شده‌اند. تغییر مکان اشیا و حرکت قابل مشاهده را مقایسه کن. سپس فقط یک تخمین احتمالی از حرکت ۵ ثانیه آینده بده؛ جهت یا برخورد را قطعی نگو. اگر داده کافی نیست صریحاً بگو. افراد را شناسایی یا ویژگی حساس آنان را حدس نزن.",
+        lips: "این فریم‌های متوالی از ناحیه دهان هستند. فقط اگر فرد از لب‌خوانی آگاه است و رضایت داده، و لب‌ها واضح و پیوسته دیده می‌شوند، واژه‌های قابل تشخیص را با برچسب حدس کم‌اطمینان گزارش کن. کلمات نامطمئن را حدس قطعی نزن و اگر کیفیت کافی نیست بگو قابل خواندن نیست. از این روش برای شناسایی هویت یا استنباط ویژگی‌های شخصی استفاده نکن.",
+        safety: "صحنه را فقط برای ایمنی مسیر بررسی کن: موانع آشکار، سطح لغزنده یا ناپایدار، لبه‌ها، پله‌ها، نرده‌ها، مسیرهای عمومی و دسترسی‌های مجاز. مسیر امن‌تر و قابل دسترس را پیشنهاد بده. برای بالا رفتن از نمای ساختمان، ورود غیرمجاز، عبور از نرده یا صعود خطرناک راهنمایی نده. بخش خارج از دید را قابل ارزیابی اعلام نکن."
+      };
+      const multi = task === "motion" || task === "lips" || task === "safety";
+      const images = multi ? await captureVisionSequence(task === "lips" ? 5 : 6, task === "lips" ? 450 : 800) : null;
+      const prompt = taskPrompts[task] + " مشاهده قبلی: " + (lastObservation || "ندارد") + ". پاسخ کوتاه، فارسی و همراه با میزان اطمینان باشد.";
+      const answer = await postVision(prompt, getConversationContext(), images);
       if (answer.trim() !== "[NO_CHANGE]") {
         lastObservation = answer.slice(0, 700);
         addMessage("assistant", answer);
         say(answer, true, false);
       }
       $("analysisStatus").textContent = manual ? "تحلیل یک‌باره تمام شد" : "تحلیل زنده فعال";
-      if (manual && answer.trim() === "[NO_CHANGE]") say("در فریم فعلی مورد تازه و قابل اتکایی پیدا نکردم.");
+      if (manual && answer.trim() === "[NO_CHANGE]") say("در تصاویر ثبت‌شده مورد تازه و قابل اتکایی پیدا نکردم.");
     } catch (error) {
       $("analysisStatus").textContent = "خطا در تحلیل";
       status("خطا در بینایی");
-      if (/401|403|کلید|GEMINI/.test(error.message)) say("تحلیل تصویر با خطا روبه‌رو شد: " + error.message, false);
+      say("تحلیل دوربین ناموفق بود: " + String(error.message || error), false);
     } finally { analyzing = false; }
   }
   function startVisionLoop() {
