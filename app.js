@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], trainingCoach: null, voiceEnabled: true, handsFreeEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, handsFreeEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -13,6 +13,7 @@
   if (!Array.isArray(state.echoScans)) state.echoScans = [];
   if (!Array.isArray(state.savedLocations)) state.savedLocations = [];
   if (state.trainingCoach && (typeof state.trainingCoach !== "object" || typeof state.trainingCoach.discipline !== "string")) state.trainingCoach = null;
+  if (state.liveWorkshop && typeof state.liveWorkshop !== "object") state.liveWorkshop = null;
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
   if (typeof state.handsFreeEnabled !== "boolean") state.handsFreeEnabled = false;
   if (typeof state.cameraAnalysisEnabled !== "boolean") state.cameraAnalysisEnabled = false;
@@ -662,6 +663,35 @@
       .slice(-24)
       .map(({ role, content }) => ({ role, content }));
   }
+  function handleLiveWorkshopIntent(input) {
+    const raw = String(input || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
+    const start = raw.match(/^(?:الی[، ]*)?(?:حالت زنده|کارگاه زنده|حالت تعمیر|کارگاه تعمیر)(?: رو| را)?\s*(?:روشن کن|فعال کن|شروع کن)$/i)
+      || raw.match(/^(?:الی[، ]*)?(?:این|قطعه|دستگاه)\s+(?:رو|را)?\s*(?:بررسی کن|عیب یابی کن|تعمیرش رو یاد بده|ساختش رو یاد بده)$/i);
+    if (start) {
+      state.liveWorkshop = state.liveWorkshop || { active: true, mode: "diagnose", subject: "", stage: "observe", updatedAt: Date.now() };
+      state.liveWorkshop.active = true;
+      state.liveWorkshop.stage = "observe";
+      state.liveWorkshop.updatedAt = Date.now();
+      save();
+      return { started: true, profile: state.liveWorkshop };
+    }
+    const next = raw.match(/^(?:الی[، ]*)?(?:مرحله بعد|قدم بعد|ادامه تعمیر|ادامه ساخت|بعدش چی کار کنم)$/i);
+    if (next && state.liveWorkshop?.active) {
+      state.liveWorkshop.stage = "next";
+      state.liveWorkshop.updatedAt = Date.now();
+      save();
+      return { next: true, profile: state.liveWorkshop };
+    }
+    const stop = raw.match(/^(?:الی[، ]*)?(?:کارگاه زنده رو متوقف کن|حالت زنده رو خاموش کن|پایان تعمیر|توقف کارگاه)$/i);
+    if (stop && state.liveWorkshop?.active) {
+      state.liveWorkshop.active = false;
+      state.liveWorkshop.stage = "paused";
+      state.liveWorkshop.updatedAt = Date.now();
+      save();
+      return { stopped: true };
+    }
+    return state.liveWorkshop?.active ? { active: true, profile: state.liveWorkshop } : null;
+  }
   function handleTrainingIntent(input) {
     const raw = String(input || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
     const start = raw.match(/^(?:الی[، ]*)?(?:به من )?(.{2,48}?)\s+(?:یاد بده|آموزش بده|رو یاد بده|را یاد بده|رو آموزش بده|را آموزش بده)$/i)
@@ -1299,6 +1329,20 @@
     }
     if (handleMemoryCommand(question)) return;
     if (destination === "main" && runLocalCommand(question)) return;
+    const workshopIntent = destination === "main" ? handleLiveWorkshopIntent(question) : null;
+    if (workshopIntent?.stopped) {
+      say("کارگاه زنده متوقف شد. هر زمان خواستی دوباره شروع می‌کنیم.");
+      return;
+    }
+    if (workshopIntent?.started) {
+      question += "\\n\\nکاربر کارگاه زنده عیب‌یابی و آموزش تعمیر/ساخت را شروع کرده است.";
+    } else if (workshopIntent?.next) {
+      question += "\\n\\nکاربر مرحله بعد کارگاه را درخواست کرده است.";
+    }
+    if (workshopIntent?.profile) {
+      question += "\\n\\nوضعیت کارگاه زنده: " + JSON.stringify(workshopIntent.profile) +
+        ". نقش تو مربی عملیِ عیب‌یابی و ساخت هستی. از تصویر/صوت واقعی موجود فقط چیزهای قابل مشاهده را توصیف کن؛ اگر دوربین/تصویر در این درخواست در دسترس نیست، ادعا نکن چیزی را می‌بینی و از کاربر عکس واضح، برچسب، مدل یا اندازه‌گیری بخواه. اول قطعه/دستگاه و کاربرد احتمالی را شناسایی کن و میزان اطمینان را بگو؛ سپس علائم، علت‌های محتمل را از قطعی جدا کن، از ساده‌ترین بررسی کم‌خطر شروع کن، ابزار و قطعات لازم، مراحل شماره‌دار، تست پس از تعمیر و پیشگیری را شرح بده. هر مرحله را کوتاه کن و قبل از قدم بعدی نتیجه را بپرس. برق شهر، باتری لیتیومی متورم/آسیب‌دیده، خازن ولتاژ بالا، گاز/سوخت، ترمز/فرمان خودرو، تجهیزات پزشکی، سازه باربر و مواد سمی پرخطرند: دستور عملی خطرناک یا کار زنده روی مدار برق‌دار نده؛ خاموش‌کردن و ایمن‌سازی را مقدم بدان و در صورت نیاز تعمیرکار مجاز پیشنهاد کن. هرگز کاربر را به اتصال کوتاه، دورزدن فیوز/حفاظت، تخلیه دستی خازن، دستکاری گاز یا آزمون خطرناک هدایت نکن. برای ساخت، نقشه متنی، فهرست مواد، اندازه‌ها، ابزار، ترتیب مونتاژ و آزمون را متناسب با سطح او بده و استاندارد/ظرفیت واقعی را حدس نزن. کار را به یک گام قابل بررسی تقسیم کن؛ عکس و اندازه‌گیری را قبل از نتیجه قطعی درخواست کن.";
+    }
     const trainingIntent = destination === "main" ? handleTrainingIntent(question) : null;
     if (trainingIntent?.stopped) {
       say("دوره «" + trainingIntent.previous.discipline + "» متوقف شد. هر زمان خواستی می‌توانی دوباره شروع کنی.");
