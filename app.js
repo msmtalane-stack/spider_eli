@@ -3704,7 +3704,7 @@
     for(let n=0;n<pulseCount;n++){
         $("echoStatus").textContent="کالیبراسیون شکل موج · آماده‌سازی پالس "+(n+1)+" از "+pulseCount;
         const stable=await waitForStablePhone();const motionReport={...(waitForStablePhone.lastReport||{}),stable};motionFlags.push(stable);
-        $("echoStatus").textContent="ثبت موج خام و پاسخ همبسته · پالس "+(n+1)+" از ۵";
+        $("echoStatus").textContent="ثبت موج خام و پاسخ همبسته · پالس "+(n+1)+" از "+pulseCount;
         chunks=[];recording=true;
         if(echoContext.state!=="running")await echoContext.resume();
         const player=echoContext.createBufferSource(),gain=echoContext.createGain();
@@ -4361,7 +4361,7 @@
       const unavailableCount=capture.motionFlags.filter(value=>value===null||value===undefined).length;
       $("echoMeterFill").style.width=(result.stability===null?0:result.stability)+"%";
       const resolvedCount=(capture.echoMetrics||[]).filter(item=>item&&item.resolved).length;
-      $("echoReadout").textContent="ثبت کامل شد: "+(result.pulseQuality?.acceptedCount||0)+" پالس معتبر از "+capture.pulseDiagnostics.length · شدت خام RMS میانگین "+(result.rawMean===null?"محاسبه نشد":result.rawMean.toFixed(6))+" · حرکت: "+movingCount+" پالس · ثبات تأییدشده: "+stableCount+" · حسگر ناموجود/نامشخص: "+unavailableCount+" · "+resolvedCount+" بازگشت تأخیریِ کاندیدا. "+(rawDataSaved?"شکل موج خام هر "+capture.rawWaveforms.length+" پالس در حافظه جداگانه ذخیره شد؛":"هشدار: ذخیره شکل موج خام انجام نشد؛")+" ثبات سطح فقط از شدت خام محاسبه می‌شود؛ همبستگی تأخیری شاخصی جداست. هیچ عمق یا جسم داخلی از این اعداد نتیجه نمی‌شود.";
+      $("echoReadout").textContent="ثبت کامل شد: "+(result.pulseQuality?.acceptedCount||0)+" پالس معتبر از "+capture.pulseDiagnostics.length+" · شدت خام RMS میانگین "+(result.rawMean===null?"محاسبه نشد":result.rawMean.toFixed(6))+" · حرکت: "+movingCount+" پالس · ثبات تأییدشده: "+stableCount+" · حسگر ناموجود/نامشخص: "+unavailableCount+" · "+resolvedCount+" بازگشت تأخیریِ کاندیدا. "+(rawDataSaved?"شکل موج خام هر "+capture.rawWaveforms.length+" پالس در حافظه جداگانه ذخیره شد؛":"هشدار: ذخیره شکل موج خام انجام نشد؛")+" ثبات سطح فقط از شدت خام محاسبه می‌شود؛ همبستگی تأخیری شاخصی جداست. هیچ عمق یا جسم داخلی از این اعداد نتیجه نمی‌شود.";
       multiAngleResults[multiAngleIndex]=result.usable?result.rawMean:null;
       multiAngleDelayedResults[multiAngleIndex]=result.usable?result.mean:null;
       const savedScan=state.echoScans[state.echoScans.length-1];
