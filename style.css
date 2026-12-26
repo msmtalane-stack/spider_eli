@@ -856,3 +856,10 @@ body::before{
 
 .echo-mic-meter{height:9px;border-radius:20px;background:#071522;border:1px solid #36576a;overflow:hidden}
 .echo-mic-meter-fill{height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#28a7a1,#8de7bd);transition:width .08s linear}
+
+.echo-pulse-settings{display:grid;grid-template-columns:1fr minmax(100px,.8fr);gap:8px;align-items:center;margin:10px 0}
+.echo-pulse-settings label{font-size:11px;color:var(--muted)}
+.echo-pulse-settings select,.echo-pulse-settings input{width:100%;min-width:0;min-height:40px;border:1px solid #45647a;border-radius:10px;background:#0b1c2a;color:#eef7ff;padding:8px;font:inherit;font-size:12px}
+.echo-folder-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}
+.echo-folder-actions button{min-height:34px;padding:6px 10px;font-size:11px}
+.echo-history-row input{width:100%;box-sizing:border-box;margin-top:8px;min-height:36px;border:1px solid #45647a;border-radius:9px;background:#0b1c2a;color:#eef7ff;padding:7px;font:inherit;font-size:12px}
