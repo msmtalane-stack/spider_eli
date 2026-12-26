@@ -803,3 +803,25 @@ body::before{
 :root.eli-mask-mode .eli-avatar-scene{height:76dvh;max-height:none;min-height:0;flex:1;margin:5px 0}
 :root.eli-mask-mode .eli-avatar-panel .avatar-chat-box{max-height:24dvh;overflow:auto}
 :root.eli-mask-mode .eli-avatar-panel .avatar-privacy{display:none}
+
+/* ELI app control center: compact rows that reuse the existing workspace theme. */
+.connectivity-app-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  margin: 7px 0;
+  border: 1px solid var(--line, rgba(120,140,170,.22));
+  border-radius: 12px;
+  background: var(--panel, rgba(255,255,255,.04));
+}
+.connectivity-app-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.connectivity-app-row button {
+  flex: 0 0 auto;
+  min-width: 82px;
+}
