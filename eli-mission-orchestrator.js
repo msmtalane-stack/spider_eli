@@ -92,11 +92,37 @@
     }
     write(db);return clone(m);
   }
+  function recoverPendingApprovals(){
+    const db=read(),recovered=[];
+    db.missions.forEach(m=>{
+      if(!m.pendingToken)return;
+      const token=m.pendingToken;
+      const stillPending=!!(root.ELIExecution&&typeof root.ELIExecution.cancel==="function"&&root.ELIExecution.cancel(token));
+      if(stillPending)return;
+      const i=m.currentStep,step=m.steps[i];
+      m.pendingToken=null;
+      if(step&&step.status==="awaiting_approval"){
+        step.status="pending";
+        step.preparedAt=null;
+        m.status="ready";
+        m.updatedAt=stamp();
+        m.history.push({at:m.updatedAt,event:"approval_recovered",detail:"درخواست تأیید قبلی پس از بارگذاری دوباره معتبر نبود؛ گام به حالت آماده برگشت و برای اجرا تأیید تازه لازم است."});
+        recovered.push({missionId:m.id,stepIndex:i});
+      }else{
+        m.status="blocked";
+        m.updatedAt=stamp();
+        m.history.push({at:m.updatedAt,event:"approval_recovery_blocked",detail:"توکن تأیید نامعتبر بود و وضعیت گام با آن سازگار نبود؛ مأموریت برای بررسی دستی متوقف شد."});
+      }
+    });
+    if(recovered.length||db.missions.some(m=>m.history.some(h=>h.event==="approval_recovery_blocked"&&h.at===m.updatedAt)))write(db);
+    return recovered;
+  }
   function cancel(id){
     const db=read(),m=getFrom(db,id);if(!m)return false;
     if(m.pendingToken&&root.ELIExecution&&typeof root.ELIExecution.cancel==="function")root.ELIExecution.cancel(m.pendingToken);
     m.pendingToken=null;if(m.status!=="completed")m.status="cancelled";m.updatedAt=stamp();
     m.history.push({at:m.updatedAt,event:"cancelled",detail:"مأموریت به درخواست کاربر لغو شد."});write(db);return true;
   }
-  root.ELIMissionOrchestrator=Object.freeze({version:"1.0.0",list,get,create,prepareNext,confirmStep,verifyStep,cancel});
+  root.ELIMissionOrchestrator=Object.freeze({version:"1.1.0",list,get,create,prepareNext,confirmStep,verifyStep,recoverPendingApprovals,cancel});
+  recoverPendingApprovals();
 })(window);
