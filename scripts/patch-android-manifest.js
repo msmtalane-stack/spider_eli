@@ -6,6 +6,7 @@ if (!fs.existsSync(manifest)) throw new Error('AndroidManifest.xml not found aft
 let xml = fs.readFileSync(manifest, 'utf8');
 const permissions = [
   'android.permission.RECORD_AUDIO',
+  'android.permission.CAMERA',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_MICROPHONE',
