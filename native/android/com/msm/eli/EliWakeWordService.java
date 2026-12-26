@@ -45,6 +45,8 @@ public class EliWakeWordService extends Service {
     private TextToSpeech textToSpeech;
     private PowerManager.WakeLock wakeLock;
     private boolean persianTtsReady = false;
+    // Avoid a tight retry loop when Android's speech provider is offline or busy.
+    private int consecutiveRecognitionErrors = 0;
 
     private final Runnable restartTask = new Runnable() {
         @Override public void run() { startRecognition(); }
@@ -120,15 +122,21 @@ public class EliWakeWordService extends Service {
                     updateNotification("دریافت صدا ناموفق بود؛ دوباره تلاش کن");
                     stopSelf();
                 } else {
-                    scheduleRestart(error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 1400 : 500);
+                    consecutiveRecognitionErrors = Math.min(consecutiveRecognitionErrors + 1, 5);
+                    long retryDelay = error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+                        ? 1400L
+                        : Math.min(8000L, 500L * (1L << (consecutiveRecognitionErrors - 1)));
+                    updateNotification("اتصال گفتار ناپایدار است · تلاش دوباره تا " + (retryDelay / 1000.0) + " ثانیه دیگر");
+                    scheduleRestart(retryDelay);
                 }
             }
             @Override public void onResults(android.os.Bundle results) {
                 listening = false;
+                consecutiveRecognitionErrors = 0;
                 ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if (matches != null && !matches.isEmpty()) handleTranscript(matches.get(0));
                 else if (directMode) stopSelf();
-                if (!directMode && !acknowledgementSpeaking) scheduleRestart(350);
+                if (!directMode && !acknowledgementSpeaking) scheduleRestart(650);
             }
             @Override public void onPartialResults(android.os.Bundle partialResults) {}
             @Override public void onEvent(int eventType, android.os.Bundle params) {}
