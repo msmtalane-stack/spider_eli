@@ -47,6 +47,10 @@
   let mediaRecorder = null;
   let recordedChunks = [];
   let recordingStream = null;
+  let voiceEnrollmentRecorder = null;
+  let voiceEnrollmentStream = null;
+  let voiceEnrollmentChunks = [];
+
   let lastPhotoCanvas = null;
   let cameraDigitalZoom = 1;
   let nightVisionEnabled = false;
@@ -2024,6 +2028,115 @@
     const control = $(id);
     if (control) { control.checked = state[key] !== false; control.addEventListener("change", event => { state[key] = event.target.checked; save(); }); }
   }
+  function renderVoiceEnrollment() {
+    const samples = Array.isArray(state.voiceProfile?.samples) ? state.voiceProfile.samples : [];
+    const confirmed = Boolean(state.voiceProfile?.confirmed && samples.length >= 3);
+    if ($("voiceEnrollmentCount")) $("voiceEnrollmentCount").textContent = samples.length + " از ۳ نمونه ثبت شده";
+    if ($("voiceEnrollmentState")) $("voiceEnrollmentState").textContent = confirmed ? "پروفایل ثبت‌شده" : "در انتظار تکمیل و تأیید";
+    if ($("voiceProfileConfirm")) $("voiceProfileConfirm").disabled = samples.length < 3;
+    if ($("voiceEnrollmentStatus") && !voiceEnrollmentRecorder) {
+      $("voiceEnrollmentStatus").textContent = confirmed
+        ? "پروفایل صوتی روی همین گوشی ذخیره و توسط تو تأیید شده است؛ احراز هویت گوینده هنوز فعال نیست."
+        : samples.length ? "نمونه‌ها ذخیره شدند. برای تکمیل، " + (3-samples.length) + " نمونه دیگر ضبط کن."
+        : "برای شروع، در محیطی نسبتاً ساکت یک نمونه ضبط کن.";
+    }
+  }
+  function voiceSampleFeatures(buffer) {
+    const data = buffer.getChannelData(0), sr = buffer.sampleRate;
+    if (data.length < sr * 0.8) throw new Error("نمونه خیلی کوتاه است؛ حداقل یک ثانیه صحبت کن.");
+    const frames = 20, vector = [];
+    for (let frame = 0; frame < frames; frame++) {
+      const start = Math.floor(frame * data.length / frames);
+      const end = Math.min(data.length, Math.floor((frame + 1) * data.length / frames));
+      let energy = 0, crossings = 0, previous = data[start] || 0;
+      for (let i = start; i < end; i++) {
+        const value = data[i];
+        energy += value * value;
+        if ((value >= 0) !== (previous >= 0)) crossings++;
+        previous = value;
+      }
+      const count = Math.max(1, end - start);
+      vector.push(Math.sqrt(energy / count), crossings / count);
+    }
+    const peak = Math.max(1e-7, ...vector.filter((_,i)=>i%2===0));
+    for (let i=0;i<vector.length;i+=2) vector[i] /= peak;
+    const rms = Math.sqrt(data.reduce((sum,v)=>sum+v*v,0)/data.length);
+    return { vector, durationSeconds: Number((data.length / sr).toFixed(2)), rms: Number(rms.toFixed(5)), sampleRate: sr };
+  }
+  async function startVoiceEnrollmentSample() {
+    if ((state.voiceProfile?.samples || []).length >= 3) {
+      $("voiceEnrollmentStatus").textContent = "سه نمونه ثبت شده است؛ برای ضبط دوباره ابتدا نمونه‌ها را پاک کن.";
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      $("voiceEnrollmentStatus").textContent = "ضبط صدا در این نسخه پشتیبانی نمی‌شود؛ نسخه اندروید یا Chrome به‌روز لازم است.";
+      return;
+    }
+    try {
+      voiceEnrollmentStream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      voiceEnrollmentChunks = [];
+      const mime = ["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(type=>MediaRecorder.isTypeSupported(type));
+      voiceEnrollmentRecorder = mime ? new MediaRecorder(voiceEnrollmentStream,{mimeType:mime}) : new MediaRecorder(voiceEnrollmentStream);
+      voiceEnrollmentRecorder.ondataavailable = event => { if(event.data?.size) voiceEnrollmentChunks.push(event.data); };
+      voiceEnrollmentRecorder.onerror = () => { $("voiceEnrollmentStatus").textContent = "ضبط نمونه با خطا متوقف شد."; stopVoiceEnrollmentStream(); };
+      voiceEnrollmentRecorder.onstop = async () => {
+        try {
+          const blob = new Blob(voiceEnrollmentChunks,{type:voiceEnrollmentRecorder?.mimeType || "audio/webm"});
+          const context = new (window.AudioContext || window.webkitAudioContext)();
+          const audio = await context.decodeAudioData(await blob.arrayBuffer());
+          const feature = voiceSampleFeatures(audio);
+          await context.close();
+          state.voiceProfile = state.voiceProfile || {samples:[],confirmed:false};
+          state.voiceProfile.samples = [...(state.voiceProfile.samples || []),feature].slice(0,3);
+          state.voiceProfile.confirmed = false;
+          state.voiceProfile.updatedAt = new Date().toISOString();
+          save(); renderVoiceEnrollment();
+          $("voiceEnrollmentStatus").textContent = "نمونه " + state.voiceProfile.samples.length + " از ۳ با موفقیت بررسی و به شاخص‌های عددی محلی تبدیل شد؛ فایل خام صدا نگهداری نشد.";
+        } catch(error) {
+          $("voiceEnrollmentStatus").textContent = "تحلیل نمونه ناموفق بود: " + error.message;
+        } finally {
+          stopVoiceEnrollmentStream();
+          voiceEnrollmentRecorder = null;
+          voiceEnrollmentChunks = [];
+          $("voiceSampleStart").disabled = false;
+          $("voiceSampleStop").disabled = true;
+        }
+      };
+      voiceEnrollmentRecorder.start();
+      $("voiceSampleStart").disabled = true;
+      $("voiceSampleStop").disabled = false;
+      $("voiceEnrollmentStatus").textContent = "در حال ضبط؛ حدود ۳ تا ۵ ثانیه با صدای طبیعی صحبت کن.";
+    } catch(error) {
+      stopVoiceEnrollmentStream();
+      $("voiceEnrollmentStatus").textContent = "دسترسی میکروفون داده نشد: " + error.message;
+    }
+  }
+  function stopVoiceEnrollmentStream() {
+    if (voiceEnrollmentStream) voiceEnrollmentStream.getTracks().forEach(track=>track.stop());
+    voiceEnrollmentStream = null;
+  }
+  function stopVoiceEnrollmentSample() {
+    if (voiceEnrollmentRecorder && voiceEnrollmentRecorder.state !== "inactive") voiceEnrollmentRecorder.stop();
+  }
+  $("voiceSampleStart")?.addEventListener("click",startVoiceEnrollmentSample);
+  $("voiceSampleStop")?.addEventListener("click",stopVoiceEnrollmentSample);
+  $("voiceSampleClear")?.addEventListener("click",()=>{
+    if (!confirm("همه نمونه‌های صوتی ذخیره‌شده روی این گوشی پاک شوند؟")) return;
+    state.voiceProfile = {samples:[],confirmed:false};
+    save(); renderVoiceEnrollment();
+    $("voiceEnrollmentStatus").textContent = "نمونه‌ها از حافظه محلی برنامه پاک شدند.";
+  });
+  $("voiceProfileConfirm")?.addEventListener("click",()=>{
+    const samples = state.voiceProfile?.samples || [];
+    if(samples.length < 3) return;
+    if(!confirm("تأیید می‌کنی این سه نمونه متعلق به صدای خودت هستند؟ این تأیید به‌تنهایی احراز هویت امن گوینده نیست.")) return;
+    state.voiceProfile.confirmed = true;
+    state.voiceProfile.confirmedAt = new Date().toISOString();
+    save(); renderVoiceEnrollment();
+    $("voiceEnrollmentStatus").textContent = "پروفایل نمونه صدای تو تأیید و روی همین گوشی ذخیره شد. تشخیص خودکار هویت گوینده هنوز فعال نیست.";
+  });
+  renderVoiceEnrollment();
+
   $("testVoice")?.addEventListener("click", testVoice);
   $("cameraStart").addEventListener("click", startCamera);
   $("cameraStop").addEventListener("click", stopCamera);
