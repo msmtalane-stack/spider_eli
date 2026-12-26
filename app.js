@@ -1759,11 +1759,15 @@
       if (announce) say(messages[error.code] || "خطا در دریافت موقعیت گوشی.", false);
     }, { enableHighAccuracy:true, timeout:20000, maximumAge:10000 });
   }
-  async function routeToDestination(destination) {
+  async function routeToDestination(destination, options = {}) {
+    const showMap = options.showMap !== false;
+    const preference = options.preference || "fastest";
     const place = String(destination || "").trim();
     if (!place) { say("مقصد را بگو یا در کادر مقصد بنویس."); $("eliMapDestination")?.focus(); return false; }
-    const ready = await openMapWorkspace();
-    if (!ready) return false;
+    if (showMap) {
+      const ready = await openMapWorkspace();
+      if (!ready) return false;
+    }
     if (!eliMapPosition) {
       $("eliMapStatus").textContent = "ابتدا موقعیت فعلی را دریافت می‌کنم.";
       const gotPosition = await new Promise(resolve => {
@@ -1778,16 +1782,18 @@
       });
       if (!gotPosition) { say("برای محاسبه مسیر، دسترسی موقعیت را فعال کن و دوباره تلاش کن.", false); return false; }
     }
-    $("eliMapStatus").textContent = "در حال پیدا کردن مقصد و محاسبه مسیرها...";
-    $("eliMapDestination").value = place;
-    clearMapRoutes();
+    if (showMap) {
+      $("eliMapStatus").textContent = "در حال پیدا کردن مقصد و محاسبه مسیرها...";
+      $("eliMapDestination").value = place;
+      clearMapRoutes();
+    }
     try {
       const geo = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(place), { headers:{ "Accept":"application/json" } });
       if (!geo.ok) throw new Error("جستجوی مقصد در دسترس نیست.");
       const results = await geo.json();
       if (!results.length) throw new Error("مقصد پیدا نشد؛ نام یا شهر مقصد را دقیق‌تر بگو.");
       const dest = results[0], toLat = Number(dest.lat), toLon = Number(dest.lon);
-      const routeResp = await fetch("https://router.project-osrm.org/route/v1/driving/" + eliMapPosition.lon + "," + eliMapPosition.lat + ";" + toLon + "," + toLat + "?alternatives=3&overview=full&geometries=geojson&steps=false");
+      const routeResp = await fetch("https://router.project-osrm.org/route/v1/driving/" + eliMapPosition.lon + "," + eliMapPosition.lat + ";" + toLon + "," + toLat + "?alternatives=3&overview=full&geometries=geojson&steps=true");
       if (!routeResp.ok) throw new Error("سرویس محاسبه مسیر پاسخ نداد.");
       const routeData = await routeResp.json();
       if (routeData.code !== "Ok" || !routeData.routes?.length) throw new Error("مسیر قابل محاسبه‌ای پیدا نشد.");
