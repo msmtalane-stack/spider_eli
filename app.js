@@ -161,6 +161,21 @@
       });
     } finally { db.close(); }
   }
+  async function deleteEchoWaveforms(ids) {
+    const targets=[...new Set((Array.isArray(ids)?ids:[ids]).filter(id=>typeof id==="string"&&id))];
+    if(!targets.length)return;
+    const db=await openEchoDatabase();
+    try{
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction(ECHO_DB_STORE,"readwrite"),store=tx.objectStore(ECHO_DB_STORE);
+        targets.forEach(id=>store.delete(id));
+        tx.oncomplete=resolve;
+        tx.onerror=()=>reject(tx.error||new Error("حذف فایل موج خام ناموفق بود."));
+        tx.onabort=()=>reject(tx.error||new Error("حذف فایل موج خام لغو شد."));
+      });
+    }finally{db.close();}
+  }
+
   async function importEchoWaveforms(captures) {
     if (!Array.isArray(captures)) throw new Error("ساختار موج‌های خام پشتیبان معتبر نیست.");
     if (!captures.length) return 0;
@@ -3900,23 +3915,77 @@
       groups.get(key).push(scan);
     });
     const sessions=[...groups.entries()].map(([id,items])=>({id,items,latest:items[items.length-1]}))
-      .sort((a,b)=>String(b.latest?.timestamp||"").localeCompare(String(a.latest?.timestamp||""))).slice(0,8);
+      .sort((a,b)=>String(b.latest?.timestamp||"").localeCompare(String(a.latest?.timestamp||""))).slice(0,20);
     host.textContent="";
-    if(!sessions.length){host.textContent="هنوز سابقه‌ای ثبت نشده است.";return;}
+    if(!sessions.length){host.textContent="هنوز پوشه یا ثبت ذخیره‌شده‌ای وجود ندارد.";return;}
     sessions.forEach(session=>{
-      const row=document.createElement("div");
-      row.className="echo-history-row";
+      const row=document.createElement("div");row.className="echo-history-row";
       const title=document.createElement("b");
       const date=session.latest?.timestamp?new Date(session.latest.timestamp).toLocaleString():"زمان نامشخص";
       const archived=session.items.some(item=>item.archivedAt);
-      title.textContent=(archived?"بایگانی‌شده":"آزمایش جاری")+" · "+date;
+      const folderName=session.items.map(item=>item.folderName).filter(Boolean).slice(-1)[0]||"آزمایش بدون نام";
+      title.textContent=(archived?"بایگانی‌شده":"آزمایش جاری")+" · "+folderName+" · "+date;
       const detail=document.createElement("small");
       const angles=[...new Set(session.items.map(item=>Number(item.angle)).filter(n=>Number.isInteger(n)&&n>=1&&n<=5))].sort((x,y)=>x-y);
       const pulses=session.items.reduce((sum,item)=>sum+(Array.isArray(item.pulseDiagnostics)?item.pulseDiagnostics.length:0),0);
       const raw=session.items.filter(item=>item.rawDataSaved).length;
-      detail.textContent=angles.length+" جهت ثبت‌شده · "+pulses+" پالس تشخیصی · "+raw+" ثبت دارای موج خام ذخیره‌شده";
-      row.append(title,detail);host.append(row);
+      detail.textContent=session.items.length+" ثبت · "+angles.length+" جهت · "+pulses+" پالس · "+raw+" فایل موج خام";
+      const rename=document.createElement("input");rename.type="text";rename.maxLength=40;rename.value=folderName;rename.placeholder="نام پوشه";
+      rename.setAttribute("aria-label","نام پوشه آزمایش");
+      const actions=document.createElement("div");actions.className="echo-folder-actions";
+      const saveName=document.createElement("button");saveName.type="button";saveName.className="secondary-button";saveName.textContent="تغییر نام";
+      saveName.dataset.echoAction="rename";saveName.dataset.sessionId=session.id;
+      const remove=document.createElement("button");remove.type="button";remove.className="secondary-button";remove.textContent="حذف پوشه";
+      remove.dataset.echoAction="delete";remove.dataset.sessionId=session.id;
+      actions.append(saveName,remove);row.append(title,detail,rename,actions);host.append(row);
     });
+  }
+  $("echoHistoryList")?.addEventListener("click",async event=>{
+    const button=event.target.closest("button[data-echo-action]");
+    if(!button)return;
+    const sessionId=button.dataset.sessionId,action=button.dataset.echoAction;
+    const rows=[...$("echoHistoryList").querySelectorAll(".echo-history-row")];
+    const row=rows.find(item=>item.querySelector('[data-session-id="'+sessionId+'"]'));
+    const scans=(state.echoScans||[]).filter(scan=>(scan.sessionId||"echo-legacy-session")===sessionId);
+    if(!scans.length)return;
+    if(action==="rename"){
+      const name=String(row?.querySelector("input")?.value||"").trim().slice(0,40);
+      if(!name){$("echoStatus").textContent="برای پوشه یک نام کوتاه وارد کن.";return;}
+      scans.forEach(scan=>scan.folderName=name);
+      if(sessionId===activeEchoSessionId&&$("echoFolderName"))$("echoFolderName").value=name;
+      save();renderEchoHistory();$("echoStatus").textContent="نام پوشه تغییر کرد؛ فایل‌های خام و گزارش‌ها حفظ شدند.";return;
+    }
+    if(action==="delete"){
+      if(!confirm("این پوشه و تمام ثبت‌ها و فایل‌های موج خام داخل آن حذف شوند؟ این کار قابل بازگشت نیست."))return;
+      const ids=scans.map(scan=>scan.rawDataId).filter(Boolean);
+      state.echoScans=(state.echoScans||[]).filter(scan=>(scan.sessionId||"echo-legacy-session")!==sessionId);
+      if(state.echoCalibrationReference&&ids.includes(state.echoCalibrationReference.rawDataId))state.echoCalibrationReference=null;
+      if(sessionId===activeEchoSessionId){
+        activeEchoSessionId="echo-session-"+Date.now().toString(36);
+        state.activeEchoSessionId=activeEchoSessionId;
+        multiAngleIndex=0;multiAngleResults.fill(null);multiAngleDelayedResults.fill(null);
+      }
+      save();
+      try{await deleteEchoWaveforms(ids);}catch(error){$("echoStatus").textContent="اطلاعات پوشه از تاریخچه حذف شد، اما پاک‌کردن بعضی فایل‌های خام ناموفق بود: "+error.message;}
+      await pruneEchoWaveforms(state.echoScans).catch(()=>{});
+      renderEchoHistory();renderEchoQualitySummary();renderEchoCalibration();
+      updateMultiAngleUI("پوشه حذف شد؛ می‌توانی آزمایش تازه‌ای شروع کنی.");
+      $("echoStatus").textContent="پوشه و ثبت‌های وابسته حذف شدند.";
+    }
+  });
+  const pulseCountControl=$("echoPulseCount");
+  if(pulseCountControl){
+    const savedCount=Math.max(3,Math.min(10,Number(state.echoPulseCount)||5));
+    pulseCountControl.value=String(savedCount);state.echoPulseCount=savedCount;
+    pulseCountControl.addEventListener("change",()=>{
+      state.echoPulseCount=Math.max(3,Math.min(10,Number(pulseCountControl.value)||5));
+      save();$("echoStatus").textContent="تعداد پالس برای ثبت‌های بعدی روی "+state.echoPulseCount+" تنظیم شد.";
+    });
+  }
+  const folderInput=$("echoFolderName");
+  if(folderInput){
+    const current=currentEchoScans().slice(-1)[0];
+    folderInput.value=current?.folderName||"آزمایش جدید";
   }
   async function renderEchoCalibration(){
     const host=$("echoCalibrationReport");if(!host)return;
@@ -4262,7 +4331,7 @@
       } catch(storageError) { console.warn("ELI raw waveform storage:",storageError); }
       const pulseGateUsable=capture.pulseQuality?.usable===true&&Number(capture.pulseQuality?.acceptedCount)>=3;
       const duplicateOf=pulseGateUsable?findDuplicateEchoDirection(orientation):null;
-      const scanRecord={timestamp:scanTimestamp,sessionId:activeEchoSessionId,angle:multiAngleIndex+1,orientation,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,pulseQuality:capture.pulseQuality,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings,directionAccepted:!duplicateOf&&pulseGateUsable,directionDuplicateOf:duplicateOf};
+      const scanRecord={timestamp:scanTimestamp,sessionId:activeEchoSessionId,folderName:String($("echoFolderName")?.value||"آزمایش بدون نام").trim().slice(0,40)||"آزمایش بدون نام",pulseCount:capture.rawWaveforms.length,angle:multiAngleIndex+1,orientation,rawDataId,rawDataSaved,values:capture.values,rawLevels:capture.rawLevels,noiseLevels:capture.noiseLevels,peakLevels:capture.peakLevels,traces:capture.traces,motionFlags:capture.motionFlags,echoMetrics:capture.echoMetrics,pulseDiagnostics:capture.pulseDiagnostics,pulseQuality:capture.pulseQuality,clipRate:capture.clipRate,sampleRate:capture.sampleRate,audioSettings:capture.audioSettings,directionAccepted:!duplicateOf&&pulseGateUsable,directionDuplicateOf:duplicateOf};
       state.echoScans.push(scanRecord);
       state.echoScans=state.echoScans.slice(-50);save();
       try { await pruneEchoWaveforms(state.echoScans); }
