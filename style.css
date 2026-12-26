@@ -812,3 +812,8 @@ body::before{
 
 /* Settings remain reachable on short Android screens: scroll the overlay, not a clipped card. */
 .settings-panel{touch-action:pan-y}.settings-card{flex:0 0 auto}.settings-card>*{min-width:0}
+
+/* ELI self-monitor / self-improvement panel */
+.self-awareness-card{border:1px solid #3b6687;background:linear-gradient(145deg,#102b40,#0a1a29);padding:13px;border-radius:14px;margin:14px 0}
+.self-awareness-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.self-awareness-report{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin-top:10px;padding:10px;border-radius:10px;background:#061421;color:#c9d9e8;font-size:11px;line-height:1.8}
