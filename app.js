@@ -912,7 +912,7 @@
     const missionAPI = window.ELIMissionOrchestrator;
     const environmentMap = window.ELIEnvironmentMap;
     // Natural-language planning is deliberately separate from executable missions.
-    const naturalPlan = q.match(/^(?:الی )?(?:برنامه.?ریزی کن|طرح مأموریت|برای من برنامه بساز)\\s*[:：-]\\s*(.+)$/i);
+    const naturalPlan = q.match(/^(?:الی )?(?:برنامه.?ریزی کن|طرح مأموریت|برای من برنامه بساز)\s*[:：-]\s*(.+)$/i);
     if (naturalPlan) {
       const planner = window.ELIMissionPlanner;
       if (!planner) { say("برنامه‌ریز مأموریت بارگیری نشده است؛ صفحه را تازه‌سازی کن.", false); return true; }
