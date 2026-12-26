@@ -904,6 +904,20 @@
   function runLocalCommand(raw) {
     const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     const taskMemory = window.ELITaskMemory;
+    if (taskMemory && /^(?:الی )?(?:گام جدید|افزودن گام)\s*[:：-]?\s*(.+)$/i.test(q)) {
+      const match=q.match(/^(?:الی )?(?:گام جدید|افزودن گام)\s*[:：-]?\s*(.+)$/i);
+      const tasks=taskMemory.list().filter(t=>!["completed","cancelled"].includes(t.status));
+      if(!tasks.length) say("ابتدا یک مأموریت ثبت کن.");
+      else { try { const task=taskMemory.addStep(tasks[tasks.length-1].id,match[1]); say("گام به مأموریت «"+task.title+"» اضافه شد: "+match[1]+". این گام هنوز اجرا نشده است."); } catch(error){say("افزودن گام ناموفق بود: "+error.message,false);} }
+      return true;
+    }
+    const completedStepMatch=q.match(/^(?:الی )?(?:گام )?(\d+) (?:انجام شد|تکمیل شد)$/i);
+    if(taskMemory&&completedStepMatch){
+      const tasks=taskMemory.list().filter(t=>!["completed","cancelled"].includes(t.status));
+      if(!tasks.length) say("مأموریت بازی برای ثبت پیشرفت وجود ندارد.");
+      else { try { const task=tasks[tasks.length-1],updated=taskMemory.completeStep(task.id,Number(completedStepMatch[1])-1,"تکمیل توسط کاربر اعلام شد."); say("تکمیل گام "+completedStepMatch[1]+" در مأموریت «"+updated.title+"» ثبت شد."); } catch(error){say("ثبت پیشرفت ناموفق بود: "+error.message,false);} }
+      return true;
+    }
     if (taskMemory && /^(?:الی )?(?:گزارش مأموریت ها|گزارش ماموریت ها|مأموریت های من|ماموریت های من)$/i.test(q)) {
       const tasks = taskMemory.list();
       if (!tasks.length) say("هنوز مأموریتی ثبت نشده است. برای ثبت بگو «الی مأموریت جدید: عنوان کار».");
