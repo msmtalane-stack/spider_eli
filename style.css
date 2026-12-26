@@ -843,3 +843,13 @@ body::before{
 .rock-layer-control input[type=range]{width:100%;min-width:0;accent-color:#42c7d8;touch-action:pan-y}
 .rock-layer-control input[type=checkbox]{width:18px;height:18px;flex:0 0 auto;accent-color:#27b8c7}
 @media(max-width:420px){.rock-layer-control{grid-template-columns:minmax(0,1fr)}.rock-layer-control>label:first-child{grid-column:auto}.rock-layer-controls{padding:9px}}
+
+/* ECHO external microphone input module */
+.echo-mic-module{margin:12px 0;padding:13px;border:1px solid #3c7183;border-radius:15px;background:linear-gradient(145deg,#102d3b,#0a1c2a);display:flex;flex-direction:column;gap:8px;min-width:0}
+.echo-mic-title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.echo-mic-title b{font-size:13px;color:#dffaff}
+.echo-mic-title span{font-size:9px;color:#9ce7e1;border:1px solid #397c7c;border-radius:20px;padding:4px 7px}
+.echo-mic-module p,.echo-mic-module small{font-size:10px;line-height:1.9;color:#b8cbd8;margin:0}
+.echo-mic-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.echo-mic-controls select{flex:1;min-width:150px;min-height:40px;padding:7px;border-radius:9px;border:1px solid #42627a;background:#071522;color:#e8f5ff;font:inherit;font-size:11px}
+.echo-mic-controls button{min-height:40px}
