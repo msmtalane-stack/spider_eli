@@ -901,7 +901,7 @@
     return false;
   }
   function runLocalCommand(raw) {
-    // Voice-first controls for the modular capability registry.
+    const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     if (/^(?:الی )?(?:وضعیت ماژول ها|وضعیت ماژول ها رو بگو|چه ماژول هایی فعاله|گزارش قابلیت ها)$/i.test(q)) {
       const entries = window.ELICapabilities?.all?.() || [];
       if (!entries.length) { say("فهرست ماژول‌ها هنوز بارگذاری نشده است."); return true; }
@@ -940,7 +940,6 @@
         .catch(error => say("موقعیت دریافت نشد: " + String(error?.message || error), false));
       return true;
     }
-    const q = String(raw || "").trim().replace(/[\u200c\u200f]/g, " ").replace(/[؟?!.،]/g, " ").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\s+/g, " ");
     if (/^(?:الی )?(?:تصویرت رو بیار|تصویرتو بیار|آواتارت رو نشون بده|چهره ات رو نشون بده|خودت رو نشون بده|تصویر الی رو باز کن)$/i.test(q)) { openAvatar(); say("تصویرم را باز کردم."); return true; }
     if (/^(?:الی )?(?:تصویرت رو ببند|تصویرتو ببند|آواتار رو ببند|چهره ات رو ببند|تصویر الی رو مخفی کن)$/i.test(q)) { closeAvatar(); say("تصویرم بسته شد؛ گفت‌وگو و صدای من فعال می‌ماند."); return true; }
     if (/^(?:الی )?(?:تصویرت رو بیار پس زمینه|تصویرتو شناور کن|آواتارت رو شناور کن|تصویرت رو گوشه صفحه بیار)$/i.test(q)) { setAvatarFloating(true); return true; }
