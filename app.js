@@ -1254,7 +1254,86 @@
       output.textContent = "دریافت فهرست ناموفق بود: " + (error.message || "مجوز بلوتوث لازم است.");
     }
   }
+
   $("loadPairedBluetooth")?.addEventListener("click", loadPairedBluetooth);
+
+  async function scanBluetoothNearby() {
+    const output = $("nearbyBluetoothList");
+    const plugin = connectivityPlugin();
+    if (!output) return;
+    if (!plugin || typeof plugin.scanBluetoothDevices !== "function") {
+      output.textContent = "جست‌وجوی دستگاه‌های اطراف به نسخه اندروید جدید ELI نیاز دارد.";
+      return;
+    }
+    output.textContent = "در حال جست‌وجوی دستگاه‌های بلوتوث اطراف؛ ممکن است تا ۱۴ ثانیه طول بکشد...";
+    try {
+      const result = await plugin.scanBluetoothDevices();
+      const devices = Array.isArray(result.devices) ? result.devices : [];
+      output.replaceChildren();
+      if (!devices.length) {
+        output.textContent = "دستگاهی در این جست‌وجو پیدا نشد. بلوتوث دستگاه مقابل باید روشن و قابل‌کشف باشد.";
+        return;
+      }
+      devices.forEach(device => {
+        const row = document.createElement("div");
+        row.className = "paired-device-row";
+        const name = document.createElement("b");
+        name.textContent = device.name || "دستگاه بلوتوث";
+        const state = document.createElement("small");
+        state.textContent = device.bondState === 12 ? "از قبل جفت‌شده" : "پیدا شد · برای جفت‌سازی از تنظیمات اندروید استفاده کن";
+        row.append(name, state);
+        output.appendChild(row);
+      });
+      if (result.timedOut) {
+        const note = document.createElement("small");
+        note.textContent = "زمان جست‌وجو تمام شد؛ نتایج پیدا‌شده نمایش داده شده‌اند.";
+        output.appendChild(note);
+      }
+    } catch (error) {
+      output.textContent = "جست‌وجوی بلوتوث انجام نشد: " + (error.message || "مجوز لازم است.");
+    }
+  }
+  $("scanBluetoothNearby")?.addEventListener("click", scanBluetoothNearby);
+
+  async function scanWifiNetworks() {
+    const output = $("wifiNetworksList");
+    const plugin = connectivityPlugin();
+    if (!output) return;
+    if (!plugin || typeof plugin.scanWifiNetworks !== "function") {
+      output.textContent = "اسکن شبکه‌های اطراف به نسخه اندروید جدید ELI نیاز دارد.";
+      return;
+    }
+    output.textContent = "در حال اسکن شبکه‌های وای‌فای؛ ممکن است چند ثانیه طول بکشد...";
+    try {
+      const result = await plugin.scanWifiNetworks();
+      const networks = Array.isArray(result.networks) ? result.networks : [];
+      output.replaceChildren();
+      if (!networks.length) {
+        output.textContent = "شبکه‌ای دریافت نشد. روشن‌بودن موقعیت مکانی گوشی و محدودیت اسکن اندروید را بررسی کن.";
+        return;
+      }
+      networks.sort((a, b) => Number(b.level || -100) - Number(a.level || -100));
+      networks.forEach(network => {
+        const row = document.createElement("div");
+        row.className = "paired-device-row";
+        const name = document.createElement("b");
+        name.textContent = network.ssid || "شبکه بدون نام";
+        const signal = document.createElement("small");
+        signal.textContent = "قدرت سیگنال: " + Number(network.level || 0) + " dBm";
+        row.append(name, signal);
+        output.appendChild(row);
+      });
+      if (!result.updated) {
+        const note = document.createElement("small");
+        note.textContent = "اندروید اسکن تازه را نپذیرفت؛ ممکن است این فهرست از نتایج قبلی سیستم باشد.";
+        output.appendChild(note);
+      }
+    } catch (error) {
+      output.textContent = "اسکن وای‌فای انجام نشد: " + (error.message || "مجوز موقعیت مکانی لازم است.");
+    }
+  }
+  $("scanWifiNetworks")?.addEventListener("click", scanWifiNetworks);
+
   function runDeviceTouch(method, args = {}, success = "فرمان به گوشی ارسال شد.") {
     const plugin = nativeDevicePlugin();
     if (!plugin || typeof plugin[method] !== "function") { say("برای کنترل مستقیم گوشی، نسخه اندروید جدید ELI لازم است.", false); return; }
