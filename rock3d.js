@@ -110,7 +110,11 @@ function render(v,s,y,p,z,angles){
  ];
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
  layerSpecs.forEach((layer,index)=>{
-  const state=layerState[index]||layerDefaults[index];if(!state.visible)return;
+  const state=layerState[index]||layerDefaults[index];
+  // Safety gate: phone-acoustic scans currently provide no validated layer segmentation or 3D coordinates.
+  // Never render preset strata as findings, even if a UI control or voice command requests visibility.
+  if(!state.visible)return;
+  return;
   const separated=viewMode==="exploded";
   const x=0;
   // Keep the four schematic strata visibly separated in the normal shell view.
