@@ -2457,6 +2457,38 @@
   $("mapRouteButton")?.addEventListener("click", () => routeToDestination($("eliMapDestination")?.value || ""));
   $("eliMapDestination")?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); $("mapRouteButton")?.click(); } });
   $("openEliMap")?.addEventListener("click", () => { showPanel(false); openMapWorkspace(); });
+  const SITUATION_MAP_KEY = "eli-situation-map-v1";
+  let situationMapMarks = [];
+  try { const saved = JSON.parse(localStorage.getItem(SITUATION_MAP_KEY) || "[]"); if (Array.isArray(saved)) situationMapMarks = saved.slice(-81); } catch (_) {}
+  const situationMarkMeta = {you:{symbol:"●",label:"موقعیت من"},obstacle:{symbol:"■",label:"مانع"},exit:{symbol:"↗",label:"خروجی ثبت‌شده"},hazard:{symbol:"⚠",label:"خطر احتمالی"},unknown:{symbol:"?",label:"نامشخص"},landmark:{symbol:"◆",label:"نشانه"}};
+  function renderSituationMap() {
+    const grid=$("situationMapGrid"); if(!grid) return; grid.textContent="";
+    for(let y=0;y<7;y++) for(let x=0;x<7;x++) {
+      const mark=situationMapMarks.find(item=>item.x===x&&item.y===y);
+      const cell=document.createElement("button"); cell.type="button"; cell.className="situation-map-cell"+(mark?" marked "+mark.type:"");
+      cell.setAttribute("aria-label",mark?(situationMarkMeta[mark.type]?.label||"علامت")+"، ردیف "+(y+1)+" ستون "+(x+1):"ردیف "+(y+1)+" ستون "+(x+1));
+      if(mark){const symbol=document.createElement("b");symbol.textContent=situationMarkMeta[mark.type]?.symbol||"•";cell.appendChild(symbol);if(mark.label){const caption=document.createElement("small");caption.textContent=mark.label;cell.appendChild(caption);}}
+      cell.addEventListener("click",()=>addSituationMapMark(x,y)); grid.appendChild(cell);
+    }
+    const status=$("situationMapStatus"); if(status) status.textContent=situationMapMarks.length+" علامت ثبت شده · موقعیت و مسیرها هنوز مستقل تأیید نشده‌اند.";
+  }
+  function saveSituationMap(){try{localStorage.setItem(SITUATION_MAP_KEY,JSON.stringify(situationMapMarks));}catch(_){if($("situationMapStatus"))$("situationMapStatus").textContent="ذخیره محلی ناموفق بود؛ فضای ذخیره‌سازی را بررسی کن.";}}
+  function addSituationMapMark(x,y){
+    const type=$("situationMapTool")?.value||"unknown", label=String($("situationMapLabel")?.value||"").trim();
+    situationMapMarks=situationMapMarks.filter(item=>item.x!==x||item.y!==y); situationMapMarks.push({x,y,type,label,createdAt:new Date().toISOString()});
+    saveSituationMap();renderSituationMap();
+  }
+  function openSituationMap(){$("situationMapWorkspace")?.classList.remove("hidden");renderSituationMap();}
+  $("openSituationMap")?.addEventListener("click",()=>{showPanel(false);openSituationMap();});
+  $("situationMapBack")?.addEventListener("click",()=>$("situationMapWorkspace")?.classList.add("hidden"));
+  $("situationMapUndo")?.addEventListener("click",()=>{situationMapMarks.pop();saveSituationMap();renderSituationMap();});
+  $("situationMapClear")?.addEventListener("click",()=>{situationMapMarks=[];saveSituationMap();renderSituationMap();});
+  $("situationMapAnalyze")?.addEventListener("click",()=>{
+    if(!situationMapMarks.length){say("اول چند مورد را روی نقشه علامت بزن.");return;}
+    const legend=situationMapMarks.map(m=>({ردیف:m.y+1,ستون:m.x+1,نوع:situationMarkMeta[m.type]?.label||m.type,توضیح:m.label||"بدون توضیح"}));
+    $("situationMapWorkspace")?.classList.add("hidden");
+    ask("الی، این طرح دستی موقعیت را تحلیل کن. این داده‌ها فقط ثبت دستی من هستند و نقشه دقیق یا اندازه‌گیری‌شده نیستند: "+JSON.stringify(legend)+". موارد مشاهده‌شده را از فرضیه جدا کن، نقاط نامعلوم را مشخص کن و چند گزینه امن پیشنهاد بده. هیچ خروجی یا مسیر امنی را بدون شواهد کافی تأیید نکن. اگر وضعیت اضطراری است، اولویت را به کمک فوری و خروج امنِ قابل اطمینان بده.");
+  });
   $("analyzeSituationNow")?.addEventListener("click", () => {
     showPanel(false);
     ask("الی، موقعیت و شرایط فعلی من را تحلیل کن. اگر تصویر زنده دوربین در دسترس است فقط شواهد قابل مشاهده را بررسی کن؛ اگر نیست، صریح بگو و برای ارزیابی دقیق از من اطلاعات لازم را بپرس. چند راهکار امن بده و اگر گزینه اول جواب نداد، برنامه جایگزین ارائه کن.");
