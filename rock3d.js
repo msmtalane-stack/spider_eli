@@ -33,6 +33,8 @@ function mesh(kind,phi0,phi1,lat=52,lon=84){
 const start=0,end=Math.PI*2;
 const shell=mesh(0,start,end), halfShell=mesh(0,start,Math.PI), plainShell=mesh(0,start,end), cavityMesh=mesh(7,0,Math.PI*2,36,52), innerObjectMesh=mesh(8,0,Math.PI*2,36,52), strata=[mesh(1,start,end),mesh(2,start,end),mesh(3,start,end),mesh(4,start,end)];
 let viewMode="transparent";
+const layerDefaults=[{y:.72,rot:0,visible:true},{y:.27,rot:0,visible:true},{y:-.20,rot:0,visible:true},{y:-.63,rot:0,visible:true}];
+let layerState=layerDefaults.map(v=>({...v}));
 const directionMarker=mesh(5,0,Math.PI*2,18,24);
 const anomalyVolume=mesh(6,0,Math.PI*2,28,40);
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
@@ -40,6 +42,7 @@ function persp(f,asp,n,far){const q=1/Math.tan(f/2),z=1/(n-far);return new Float
 function tr(x,y,z){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]);}
 function rx(a){let c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]);}
 function ry(a){let c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]);}
+function rz(a){let c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]);}
 function sc(x,y,z){return new Float32Array([x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1]);}
 function draw(o,model,mvp,color,textured=false,alpha=1){gl.bindBuffer(gl.ARRAY_BUFFER,o.pb);gl.enableVertexAttribArray(L.p);gl.vertexAttribPointer(L.p,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.nb);gl.enableVertexAttribArray(L.n);gl.vertexAttribPointer(L.n,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.ub);gl.enableVertexAttribArray(L.uv);gl.vertexAttribPointer(L.uv,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.sb);gl.vertexAttribPointer(L.sig,1,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(L.sig);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib);gl.uniform1f(L.useTex,textured&&hasPhoto?1:0);gl.activeTexture(gl.TEXTURE0);if(photoTexture)gl.bindTexture(gl.TEXTURE_2D,photoTexture);gl.uniform1i(L.tex,0);gl.uniformMatrix4fv(L.u,false,model);gl.uniformMatrix4fv(L.m,false,mvp);gl.uniform3fv(L.c,color);gl.uniform1f(L.a,alpha);gl.drawElements(gl.TRIANGLES,o.count,gl.UNSIGNED_SHORT,0);}
 function updateSignalMesh(o,values,angles){
@@ -99,14 +102,15 @@ function render(v,s,y,p,z,angles){
  // schematic strata. They are not derived from pulse timing or measured geology.
  if(viewMode==="exploded"){
   const layerSpecs=[
-   {y:.72,scale:[.43,.30,.39],color:[.30,.66,.76]},
-   {y:.27,scale:[.48,.29,.43],color:[.48,.62,.43]},
-   {y:-.20,scale:[.42,.27,.38],color:[.72,.57,.34]},
-   {y:-.63,scale:[.34,.23,.31],color:[.68,.43,.36]}
+   {scale:[.43,.30,.39],color:[.30,.66,.76]},
+   {scale:[.48,.29,.43],color:[.48,.62,.43]},
+   {scale:[.42,.27,.38],color:[.72,.57,.34]},
+   {scale:[.34,.23,.31],color:[.68,.43,.36]}
   ];
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
   layerSpecs.forEach((layer,index)=>{
-   const model=mul(base,mul(tr(-.34+index*.22,layer.y,0),sc(layer.scale[0],layer.scale[1],layer.scale[2])));
+   const state=layerState[index]||layerDefaults[index];if(!state.visible)return;
+   const model=mul(base,mul(tr(-.34+index*.22,state.y,0),mul(rz(state.rot),sc(layer.scale[0],layer.scale[1],layer.scale[2]))));
    draw(strata[index],model,mul(projection,model),layer.color,false,.34);
   });
   gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
@@ -131,7 +135,12 @@ function render(v,s,y,p,z,angles){
  }
  if(fallback)fallback.hidden=true;
 }
+function bindLayerControls(){
+ const root=document.getElementById("rockLayerControls");if(!root||root.dataset.bound)return;root.dataset.bound="1";
+ root.querySelectorAll(".rock-layer-control").forEach(row=>{const index=Number(row.dataset.layer),visible=row.querySelector("[data-layer-visible]"),y=row.querySelector("[data-layer-y]"),rot=row.querySelector("[data-layer-rot]");const update=()=>{layerState[index]={visible:!!visible.checked,y:Number(y.value)/100,rot:Number(rot.value)*Math.PI/180};render(vals,stability,yaw,pitch,zoom,angleValues);};[visible,y,rot].forEach(control=>control.addEventListener("input",update));});
+ const reset=document.getElementById("rockLayersReset");if(reset)reset.addEventListener("click",()=>{layerState=layerDefaults.map(v=>({...v}));root.querySelectorAll(".rock-layer-control").forEach((row,index)=>{row.querySelector("[data-layer-visible]").checked=true;row.querySelector("[data-layer-y]").value=String([72,27,-20,-63][index]);row.querySelector("[data-layer-rot]").value="0";});render(vals,stability,yaw,pitch,zoom,angleValues);});
+}
 window.ELIRock3D={render,setPhoto,setMode(mode){if(["transparent","cutaway","exploded"].includes(mode)){viewMode=mode;render(vals,stability,yaw,pitch,zoom,angleValues);}}};
 ["rockViewTransparent","rockViewCutaway","rockViewExploded"].forEach((id,index)=>{const button=document.getElementById(id);if(button)button.addEventListener("click",()=>window.ELIRock3D.setMode(["transparent","cutaway","exploded"][index]));});
-const imageInput=document.getElementById("rockImageInput");if(imageInput)imageInput.addEventListener("change",()=>{const file=imageInput.files&&imageInput.files[0];if(!file)return;if(!/^image\//.test(file.type)){alert("لطفاً یک فایل تصویری انتخاب کن.");return;}const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result));reader.onerror=()=>{const f=document.getElementById("rock3dFallback");if(f){f.hidden=false;f.textContent="خواندن فایل عکس ناموفق بود.";} };reader.readAsDataURL(file);});window.addEventListener("resize",()=>render(vals,stability,yaw,pitch,zoom));render(vals,0,0,-.18,1);
+const imageInput=document.getElementById("rockImageInput");if(imageInput)imageInput.addEventListener("change",()=>{const file=imageInput.files&&imageInput.files[0];if(!file)return;if(!/^image\//.test(file.type)){alert("لطفاً یک فایل تصویری انتخاب کن.");return;}const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result));reader.onerror=()=>{const f=document.getElementById("rock3dFallback");if(f){f.hidden=false;f.textContent="خواندن فایل عکس ناموفق بود.";} };reader.readAsDataURL(file);});window.addEventListener("resize",()=>render(vals,stability,yaw,pitch,zoom));bindLayerControls();render(vals,0,0,-.18,1);
 })();
