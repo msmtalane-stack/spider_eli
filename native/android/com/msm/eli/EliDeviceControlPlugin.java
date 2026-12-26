@@ -1,6 +1,6 @@
 package com.msm.eli;
 
-import android.app.AlarmClock;
+import android.provider.AlarmClock;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
