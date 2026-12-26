@@ -308,8 +308,10 @@ test("ECHO restores the original three-stone 3D view without the pottery object 
   assert.match(renderer, /stone\(1\.22,-\.18/);
   assert.match(renderer, /draw\(viewMode==="cutaway"\?halfShell:shell/);
   assert.doesNotMatch(renderer, /innerObjectMesh|mesh\(8,/);
-  assert.match(renderer, /layer\.color,false,separated\?\.78:\.62/);
-  assert.match(renderer, /rim\*0\.07/);
+  assert.match(renderer, /layer\.color,false,separated\?\.99:\.96/);
+  assert.match(renderer, /rim\*0\.28/);
+  assert.match(renderer, /function bindInteriorControls\(\)/);
+  assert.match(renderer, /setMode\(mode\)/);
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /rockPointers=new Map\(\)/);
   assert.match(app, /Math\.max\(-1\.55,Math\.min\(1\.55/);
@@ -318,7 +320,11 @@ test("ECHO restores the original three-stone 3D view without the pottery object 
   assert.ok(html.indexOf('class="echo-camera-card"') < html.indexOf('class="echo-control-card"'));
   assert.ok(html.indexOf('class="echo-control-card"') < html.indexOf('class="echo-profile-wrap"'));
   assert.match(html, /echo-control-card/);
-  assert.doesNotMatch(html, /rockInteriorControls/);
+  assert.match(html, /id="rockInteriorControls"/);
+  assert.match(html, /id="rockViewTransparent"/);
+  assert.match(html, /id="rockViewCutaway"/);
+  assert.match(html, /id="rockViewExploded"/);
+  assert.match(html, /data-interior="cavity"/);
 });
 
 test("ECHO refreshes stale microphone streams and prevents overlapping captures", () => {
