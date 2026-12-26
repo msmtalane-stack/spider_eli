@@ -2196,7 +2196,8 @@
     visionTask = requestedTask;
     if (!state.cameraAnalysisEnabled) { $("analysisToggle").checked = false; return; }
     if (!stream) { $("analysisToggle").checked = false; state.cameraAnalysisEnabled = false; save(); say("برای تحلیل زنده ابتدا دوربین را روشن کن."); return; }
-    $("analysisStatus").textContent = "در انتظار اولین فریم";
+    $("analysisToggle").checked = true;
+    $("analysisStatus").textContent = visionTask === "sparring" ? "مربی تمرین فعال · تحلیل دفاعی" : "در انتظار اولین فریم";
     analyzeFrame(false, visionTask);
     const interval = Math.max(6000, Number($("analysisInterval").value) || 8000);
     visionTimer = setInterval(() => analyzeFrame(false, visionTask), interval);
