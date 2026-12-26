@@ -4027,7 +4027,7 @@
     if(!result||!result.valid){host.textContent=refLine+"\nآخرین ثبت: "+(result?.reason||"قابل مقایسه نیست.");return;}
     let report=refLine+"\nتکرارپذیری شاخص‌های ضبط: "+result.score+"٪ · تغییر میانگین RMS: "+result.rmsDrift.toFixed(1)+"٪ · تغییر SNR: "+result.snrDrift.toFixed(1)+" dB"+(result.delayDrift===null?"":" · تغییر تأخیر کاندیدا: "+result.delayDrift.toFixed(2)+" ms");
     if(reference.rawDataId&&latest.rawDataId&&reference.rawDataId!==latest.rawDataId){
-      host.textContent=report+"\nدر حال مقایسه شکل موج خام پنج پالس...";
+      host.textContent=report+"\nدر حال مقایسه شکل موج خام پالس‌های ثبت‌شده...";
       try{
         const captures=await readEchoWaveforms();
         const refCapture=captures.find(item=>item.id===reference.rawDataId),curCapture=captures.find(item=>item.id===latest.rawDataId);
@@ -4184,7 +4184,7 @@
     $("eaAnomaly").textContent=anomaly;
     $("eaBands").textContent=bands.join(" | ");
     $("eaConfidence").textContent=stability+"٪ پایداری ثبت‌ها";
-    $("eaNotice").textContent="این مقایسه فقط اختلاف دو ثبت مرجع و فعلی را در پنجره‌های زمانی نشان می‌دهد؛ پایداری از پراکندگی پنج پالس محاسبه می‌شود، نه تکرارپذیری بین روزها و نه احتمال وجود حفره. صدای مستقیم بلندگو و بازتاب محیط از هم جدا نشده‌اند.";
+    $("eaNotice").textContent="این مقایسه فقط اختلاف دو ثبت مرجع و فعلی را در پنجره‌های زمانی نشان می‌دهد؛ پایداری از پراکندگی پالس‌های معتبر ثبت‌شده محاسبه می‌شود، نه تکرارپذیری بین روزها و نه احتمال وجود حفره. صدای مستقیم بلندگو و بازتاب محیط از هم جدا نشده‌اند.";
     return {signedMean,absMean,stability,pulseDeltas};
   }
 
@@ -4326,7 +4326,7 @@
     const trackSettings=audioSettings&&Object.keys(audioSettings).length?Object.entries(audioSettings).filter(([key])=>["sampleRate","channelCount","echoCancellation","noiseSuppression","autoGainControl"].includes(key)).map(([key,value])=>key+"="+value).join(" · "):"تنظیمات سخت‌افزاری میکروفون گزارش نشد";
     const pulseLines=pulseDiagnostics.map((item,index)=>{
       const q=pulseQuality.pulses[index]||{};
-      return "پالس "+item.pulse+": "+(q.status||item.quality)+" | سیگنال "+Number(item.signalRms).toFixed(5)+" | نویز "+Number(item.noiseRms).toFixed(5)+" | SNR "+Number(item.snrDb).toFixed(1)+" dB | قله "+Number(item.peak).toFixed(3)+" | اشباع "+(Number(item.clipRate)*100).toFixed(2)+"٪"+(q.reasons?.length?" | علت رد: "+q.reasons.join("، "):"")+(q.warnings?.length?" | هشدار: "+q.warnings.join("، "):"");
+      return "پالس "+item.pulse+": "+(q.status||item.quality)+" | سیگنال "+Number(item.signalRms).toFixed(5)+" | نویز "+Number(item.noiseRms).toFixed(5)+" | SNR "+Number(item.snrDb).toFixed(1)+" dB | قله "+Number(item.peak).toFixed(3)+" | اشباع "+(Number(item.clipRate)*100).toFixed(2)+"٪ | هم‌ترازی "+Number(item.captureStartOffsetMs).toFixed(1)+"ms ("+item.timingSource+")"+(q.reasons?.length?" | علت رد: "+q.reasons.join("، "):"")+(q.warnings?.length?" | هشدار: "+q.warnings.join("، "):"");
     }).join("\n");
     const diag=$("eaDiagnostics");if(diag)diag.textContent="تنظیمات ورودی: "+trackSettings+"\n"+pulseQuality.summary+"\nتفسیر: SNR فقط نسبت سطح پنجره فعال به کف نویز است؛ معیار تشخیص جسم نیست. پالس‌های ردشده در میانگین این جهت وارد نمی‌شوند.\n"+(pulseLines||"جزئیات پالس در دسترس نیست.");
     return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings,pulseQuality,usable:qualityUsable};
