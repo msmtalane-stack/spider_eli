@@ -4415,12 +4415,17 @@
     const angleDisplay=eligibleDelayed.map(value=>value!==null&&angleMean>0
       ?Math.max(0,Math.min(100,50+((value-angleMean)/angleMean)*50)):null);
     window.ELIRock3D?.render(rockLastValues,rockLastStability,rockAngle,rockPitch,rockZoom,angleDisplay);
-    const spatialReport=window.ELIEEchoSpatial?.collect(currentEchoScans());
-    window.ELIRock3D?.setSpatialEvidence(spatialReport?.points||[]);
+    const spatialReport=window.ELIEchoSpatial?.collect(currentEchoScans());
+    const spatialPoints=spatialReport?.points||[];
+    window.ELIRock3D?.setSpatialEvidence(spatialPoints);
+    const uncertaintyValues=spatialPoints.map(point=>Number(point.uncertaintyMeters)).filter(value=>Number.isFinite(value)&&value>0);
+    const uncertaintyText=uncertaintyValues.length
+      ?" · عدم‌قطعیت مختصات: "+Math.min(...uncertaintyValues).toFixed(3)+" تا "+Math.max(...uncertaintyValues).toFixed(3)+" متر"
+      :" · عدم‌قطعیت مکانی قابل محاسبه نیست";
     const bins=$("rockTimeBins");
     if(bins) bins.innerHTML=rockLastValues.map((v,i)=>'<span title="بازه '+(i+1)+' · '+Number(v).toFixed(1)+'٪" style="height:'+Math.max(3,Math.min(100,Number(v)||0))+'%"></span>').join("");
     const label=$("rockAnomalyLabel");
-    if(label)label.textContent=(spatialReport?.status||"مختصات فضایی معتبر در دسترس نیست؛ مدل داخلی فقط شماتیک است.")+" شاخص‌های فعلی گوشی به‌تنهایی مکان سه‌بعدی بازتاب را تعیین نمی‌کنند.";
+    if(label)label.textContent=(spatialReport?.status||"مختصات فضایی معتبر در دسترس نیست؛ مدل داخلی فقط شماتیک است.")+uncertaintyText+" شاخص‌های فعلی گوشی به‌تنهایی مکان سه‌بعدی بازتاب را تعیین نمی‌کنند.";
   }
   function changeRockZoom(delta){rockZoom=Math.max(.65,Math.min(1.8,rockZoom+delta));drawRockSection(rockLastValues,rockLastStability);}
   function resetRockView(){rockAngle=0;rockPitch=-.18;rockZoom=1;drawRockSection(rockLastValues,rockLastStability);}
