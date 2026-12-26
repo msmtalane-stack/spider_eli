@@ -65,6 +65,8 @@
   let nightVisionEnabled = false;
   let trackingMode = false;
   let trackingActive = false;
+  let trackingMissCount = 0;
+  const TRACKING_MAX_CONSECUTIVE_MISSES = 5;
   let trackingTimer = null;
   let trackingTemplate = null;
   let trackingBox = null;
@@ -2852,13 +2854,22 @@
     for (let py=Math.floor(y); py<Math.floor(y+h); py+=2) for(let px=Math.floor(x); px<Math.floor(x+w); px+=2) patch.push(frame.gray[py*320+px]);
     trackingTemplate = { values: patch, step:2, w:Math.max(1,Math.floor(w/2)), h:Math.max(1,Math.floor(h/2)) };
     trackingMode = false;
+    trackingMissCount = 0;
     const canvas = trackingOverlay(); if(canvas){canvas.style.pointerEvents="none";canvas.style.cursor="default";}
     drawTrackingBox();
     return true;
   }
   function trackTargetFrame() {
     if (!trackingActive || !trackingTemplate || !trackingBox) return;
-    const frame = cameraCanvasFrame(); if (!frame) return;
+    const frame = cameraCanvasFrame();
+    if (!frame) {
+      trackingMissCount++;
+      if (trackingMissCount >= TRACKING_MAX_CONSECUTIVE_MISSES) {
+        stopTracking();
+        say("ردیابی به‌دلیل قطع یا نامعتبرشدن تصویر متوقف شد؛ دوربین و سوژه را دوباره بررسی و انتخاب کن.", false);
+      }
+      return;
+    }
     const t=trackingTemplate, box=trackingBox;
     const radiusX=Math.max(18,Math.round(box.w*.7)), radiusY=Math.max(18,Math.round(box.h*.7));
     const cx=box.x+box.w/2, cy=box.y+box.h/2;
@@ -2876,19 +2887,26 @@
         if(score<best){best=score;bestX=x;bestY=y;}
       }
     }
-    if(best<62){trackingBox={x:bestX,y:bestY,w:box.w,h:box.h};drawTrackingBox();}
-    else { status("سوژه از دست رفت؛ دوباره در تصویر انتخابش کن"); }
+    if(best<62){trackingMissCount=0;trackingBox={x:bestX,y:bestY,w:box.w,h:box.h};drawTrackingBox();}
+    else {
+      trackingMissCount++;
+      status("سوژه از دست رفت؛ تلاش امن "+trackingMissCount+" از "+TRACKING_MAX_CONSECUTIVE_MISSES);
+      if(trackingMissCount>=TRACKING_MAX_CONSECUTIVE_MISSES){
+        stopTracking();
+        say("سوژه برای چند فریم پیاپی پیدا نشد؛ برای جلوگیری از دنبال‌کردن اشتباه، ردیابی متوقف شد. دوباره سوژه را انتخاب کن.",false);
+      }
+    }
   }
   function startTracking() {
     if (!trackingTemplate || !trackingBox) { enableTargetSelection(); return; }
-    trackingActive = true; trackingMode = false;
+    trackingActive = true; trackingMode = false; trackingMissCount = 0;
     if(trackingTimer) clearInterval(trackingTimer);
     trackingTimer=setInterval(trackTargetFrame,300);
     drawTrackingBox();
     say("ردیابی تصویری شروع شد. برای توقف بگو «ردیابی رو متوقف کن».");
   }
   function stopTracking() {
-    trackingActive=false; trackingMode=false;
+    trackingActive=false; trackingMode=false; trackingMissCount=0;
     if(trackingTimer) clearInterval(trackingTimer);
     trackingTimer=null; trackingTemplate=null; trackingBox=null;
     const canvas=trackingOverlay();
