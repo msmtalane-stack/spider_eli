@@ -38,6 +38,8 @@ jobs:
           node --check eli-echo-calibration.js
           node --check eli-command-normalizer.js
           node --check eli-gps-navigation.js
+          node --check eli-echo-geometry.js
+          node --check rock3d.js
           node --check scripts/prepare-android.js
           node --check scripts/patch-android-manifest.js
           node --input-type=module --check < worker.js
