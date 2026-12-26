@@ -1,6 +1,6 @@
 (function(global){
   "use strict";
-  const finite=v=>Number.isFinite(Number(v))?Number(v):null;
+  const finite=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
   const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
   const cv=a=>{if(a.length<2)return null;const m=mean(a);if(m===null||Math.abs(m)<1e-12)return null;return Math.sqrt(mean(a.map(v=>(v-m)*(v-m))))/Math.abs(m);};
   function summarize(scan){
@@ -78,23 +78,36 @@
       summary:acceptedIndices.length>=3?acceptedIndices.length+" پالس از "+pulses.length+" پالس برای محاسبه پذیرفته شد.": "کمتر از سه پالس معتبر است؛ نتیجه این جهت نباید در میانگین چندجهته وارد شود."};
   }
   function summarizeDirections(scans){
-    const list=Array.isArray(scans)?scans.slice().sort((a,b)=>Number(a.angle)-Number(b.angle)):[];
-    const baseline=list.find(x=>x&&x.orientation&&finite(x.orientation.alpha)!==null);
-    if(!baseline)return {available:false,lines:["حسگر جهت برای هیچ‌کدام از جهت‌ها داده قابل استفاده نداده است؛ ترتیب پنج جهت فقط دستی است."],duplicates:[]};
-    const base=baseline.orientation,lines=[],duplicates=[];
+    const list=Array.isArray(scans)?scans.slice().filter(Boolean).sort((a,b)=>Number(a.angle)-Number(b.angle)):[];
+    const valid=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value));
+    const baseline=list.find(x=>x.orientation&&valid(x.orientation.alpha));
+    if(!baseline)return {available:false,lines:["حسگر جهت برای هیچ‌کدام از جهت‌ها داده قابل استفاده نداده است؛ ترتیب پنج جهت فقط دستی است."],duplicates:[],note:"بدون داده حسگر، استقلال فیزیکی جهت‌ها قابل تأیید نیست."};
+    const lines=[],duplicates=[],accepted=[];
     const wrap=value=>((value+180)%360+360)%360-180;
+    const compareOrientation=(a,b)=>{
+      const x=a&&a.orientation,y=b&&b.orientation;
+      if(!x||!y||!valid(x.alpha)||!valid(y.alpha))return null;
+      const yaw=Math.abs(wrap(Number(x.alpha)-Number(y.alpha)));
+      const tilt=valid(x.beta)&&valid(y.beta)?Math.abs(wrap(Number(x.beta)-Number(y.beta))):null;
+      const roll=valid(x.gamma)&&valid(y.gamma)?Math.abs(wrap(Number(x.gamma)-Number(y.gamma))):null;
+      return {same:yaw<12&&(tilt===null||tilt<15)&&(roll===null||roll<15),yaw,tilt,roll};
+    };
     for(const scan of list){
-      const angle=Number(scan&&scan.angle),o=scan&&scan.orientation;
-      if(!o||finite(o.alpha)===null){lines.push("جهت "+angle+": داده جهت‌سنج موجود نیست.");continue;}
-      const yaw=wrap(Number(o.alpha)-Number(base.alpha));
-      const tilt=finite(o.beta)!==null&&finite(base.beta)!==null?wrap(Number(o.beta)-Number(base.beta)):null;
-      const roll=finite(o.gamma)!==null&&finite(base.gamma)!==null?wrap(Number(o.gamma)-Number(base.gamma)):null;
-      const same=Math.abs(yaw)<12&&(tilt===null||Math.abs(tilt)<15)&&(roll===null||Math.abs(roll)<15);
-      if(scan!==baseline&&same)duplicates.push(angle);
-      lines.push("جهت "+angle+": چرخش نسبی تقریبی "+yaw.toFixed(0)+"°"+(tilt===null?"":" · شیب "+tilt.toFixed(0)+"°")+(roll===null?"":" · رول "+roll.toFixed(0)+"°")+(o.absolute?" · مرجع حسگر مطلق":" · مرجع نسبی گوشی"));
+      const angle=Number(scan.angle),o=scan.orientation;
+      if(!o||!valid(o.alpha)){lines.push("جهت "+angle+": داده جهت‌سنج موجود نیست؛ استقلال این جهت تأیید نشده است.");continue;}
+      let duplicateOf=null,comparison=null;
+      for(const prior of accepted){
+        const result=compareOrientation(scan,prior);
+        if(result&&result.same){duplicateOf=Number(prior.angle)||null;comparison=result;break;}
+      }
+      const yaw=Math.abs(wrap(Number(o.alpha)-Number(baseline.orientation.alpha)));
+      const tilt=valid(o.beta)&&valid(baseline.orientation.beta)?Math.abs(wrap(Number(o.beta)-Number(baseline.orientation.beta))):null;
+      const roll=valid(o.gamma)&&valid(baseline.orientation.gamma)?Math.abs(wrap(Number(o.gamma)-Number(baseline.orientation.gamma))):null;
+      if(duplicateOf!==null){duplicates.push(angle);lines.push("جهت "+angle+": تکراری/نزدیک به جهت "+duplicateOf+"؛ اختلاف افقی "+comparison.yaw.toFixed(0)+"°"+(comparison.tilt===null?"":" · شیب "+comparison.tilt.toFixed(0)+"°")+(comparison.roll===null?"":" · رول "+comparison.roll.toFixed(0)+"°")+".");}
+      else {accepted.push(scan);lines.push("جهت "+angle+": چرخش نسبی نسبت به مرجع "+yaw.toFixed(0)+"°"+(tilt===null?"":" · شیب "+tilt.toFixed(0)+"°")+(roll===null?"":" · رول "+roll.toFixed(0)+"°")+(o.absolute?" · مرجع حسگر مطلق":" · مرجع نسبی گوشی"));}
     }
     return {available:true,baselineAngle:Number(baseline.angle),lines,duplicates,
-      note:"این اختلاف‌ها فقط وضعیت گوشی را توصیف می‌کنند؛ جهت سطح سنگ را اندازه نمی‌گیرند و جای فیکسچر یا کالیبراسیون مکانیکی را نمی‌گیرند."};
+      note:"مقایسه فقط وضعیت گوشی را تخمین می‌زند؛ جهت سطح سنگ، فاصله و ارتفاع را اندازه نمی‌گیرد و جای فیکسچر مکانیکی را نمی‌گیرد."};
   }
   global.ELIEEchoCalibration={summarize,compare,compareWaveforms,evaluatePulses,summarizeDirections};
 })(window);
