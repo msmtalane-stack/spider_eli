@@ -15,7 +15,7 @@ const ASSETS = [
   "./eli-mission-orchestrator.js?v=20261226-mission-v1",
   "./eli-mission-planner.js?v=20261226-planner-v1",
   "./eli-echo-calibration.js?v=20261226-pairwise-null-safe-v2",
-  "./app.js?v=20261226-echo-sensor-retry-null-safe-v6",
+  "./app.js?v=20261226-echo-quaternion-calibration-v12",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"
