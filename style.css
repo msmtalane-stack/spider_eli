@@ -803,3 +803,9 @@ body::before{
 :root.eli-mask-mode .eli-avatar-scene{height:76dvh;max-height:none;min-height:0;flex:1;margin:5px 0}
 :root.eli-mask-mode .eli-avatar-panel .avatar-chat-box{max-height:24dvh;overflow:auto}
 :root.eli-mask-mode .eli-avatar-panel .avatar-privacy{display:none}
+
+/* ELI local voice-profile enrollment */
+.voice-enrollment-progress{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#0a1b2b}
+.voice-enrollment #voiceProfileConfirm{width:100%}
+.voice-enrollment #voiceSampleStop:disabled,.voice-enrollment #voiceProfileConfirm:disabled{opacity:.45;cursor:not-allowed}
+.voice-enrollment #voiceEnrollmentStatus{margin:0;line-height:1.8}
