@@ -153,11 +153,6 @@ public class EliWakeWordService extends Service {
             sendWake(command, true);
             updateNotification("فرمان دریافت شد · دوباره بگو «الی»");
         }
-        try {
-            Intent launch = new Intent(this, MainActivity.class);
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            startActivity(launch);
-        } catch (Exception ignored) {}
     }
 
     private void sendWake(String text, boolean hasCommand) {
@@ -171,6 +166,11 @@ public class EliWakeWordService extends Service {
         event.putExtra("text", text);
         event.putExtra("hasCommand", hasCommand);
         sendBroadcast(event);
+        try {
+            Intent launch = new Intent(this, MainActivity.class);
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            startActivity(launch);
+        } catch (Exception ignored) {}
     }
 
     private Notification buildNotification(String message) {
