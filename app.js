@@ -429,14 +429,39 @@
       $("avatarStatus").textContent = labels[mood];
     }
   }
+  function setEliTheme(theme, announce = true) {
+    const allowed = ["blue","purple","emerald","rose","amber"];
+    const selected = allowed.includes(theme) ? theme : "blue";
+    document.documentElement.dataset.eliTheme = selected;
+    state.theme = selected; save();
+    const names = {blue:"آبی",purple:"بنفش",emerald:"سبز",rose:"صورتی",amber:"کهربایی"};
+    if (announce) say("رنگ برنامه به تم " + names[selected] + " تغییر کرد.");
+  }
+  function setAvatarFloating(floating) {
+    const panel = $("eliAvatarPanel");
+    if (!panel) return;
+    if (floating) {
+      panel.classList.remove("hidden");
+      panel.classList.add("avatar-floating");
+      state.avatarEnabled = true; save();
+      say("تصویر الی به حالت شناور در پس‌زمینه رفت.");
+    } else {
+      panel.classList.remove("avatar-floating");
+      if (panel.classList.contains("hidden")) panel.classList.remove("hidden");
+      say("تصویر الی به حالت بزرگ برگشت.");
+    }
+  }
   function openAvatar() {
     $("eliAvatarPanel")?.classList.remove("hidden");
+    $("eliAvatarPanel")?.classList.remove("avatar-floating");
     $("settingsPanel")?.classList.add("hidden");
     state.avatarEnabled = true; save();
     setAvatarEmotion("الی آماده است");
   }
   function closeAvatar() {
     $("eliAvatarPanel")?.classList.add("hidden");
+    $("eliAvatarPanel")?.classList.remove("avatar-floating");
+    state.avatarEnabled = false; save();
     stopAvatarVision();
   }
   function stopAvatarVision() {
@@ -1200,43 +1225,110 @@
       updateMic();
     }
   }
-  function getCurrentLocation(mapWindow = null) {
-    // Open Maps synchronously when invoked by the visible location button,
-    // before the asynchronous GPS permission/result callback can block popups.
-    if (!mapWindow) {
-      try { mapWindow = window.open("https://www.google.com/maps/", "_blank"); } catch (_) {}
-    }
-    if (!navigator.geolocation) {
-      say("مرورگر این گوشی از GPS یا مکان‌یابی پشتیبانی نمی‌کند.", false);
-      return;
-    }
-    status("در حال دریافت موقعیت GPS...");
-    say("در حال پیدا کردن موقعیت گوشی هستم. اگر پیام مجوز آمد، اجازه بده.", false);
-    navigator.geolocation.getCurrentPosition(async position => {
-      const latitude = position.coords.latitude;
-      const longitude = position.coords.longitude;
-      const accuracy = Math.round(position.coords.accuracy || 0);
-      const mapUrl = "https://www.google.com/maps?q=" + latitude + "," + longitude;
-      const report = "موقعیت فعلی گوشی من: عرض جغرافیایی " + latitude.toFixed(6) +
-        "، طول جغرافیایی " + longitude.toFixed(6) + "، دقت تقریبی " + accuracy +
-        " متر. نقشه: " + mapUrl +
-        ". این مختصات را به عنوان موقعیت فعلی من در نظر بگیر و اگر لازم است درباره آن راهنمایی کن.";
-      status("موقعیت GPS دریافت شد");
-      try {
-        if (mapWindow && !mapWindow.closed) mapWindow.location.href = mapUrl;
-        else window.open(mapUrl, "_blank");
-      } catch (_) {}
-      await ask(report);
-    }, error => {
-      status("دریافت موقعیت ناموفق بود");
-      const messages = {
-        1: "اجازه دسترسی به موقعیت داده نشد. مجوز Location را برای سایت فعال کن.",
-        2: "موقعیت فعلی در دسترس نیست؛ GPS و خدمات مکان‌یابی گوشی را بررسی کن.",
-        3: "زمان دریافت موقعیت تمام شد. دوباره تلاش کن."
-      };
-      say(messages[error.code] || "خطا در دریافت موقعیت گوشی.", false);
-    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 });
+  let eliMap = null, eliMapUserMarker = null, eliMapRouteLayers = [], eliMapPosition = null, leafletPromise = null;
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve(window.L);
+    if (leafletPromise) return leafletPromise;
+    leafletPromise = new Promise((resolve, reject) => {
+      if (!document.querySelector('link[data-eli-leaflet]')) {
+        const link = document.createElement("link"); link.rel = "stylesheet"; link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; link.dataset.eliLeaflet = "1"; document.head.appendChild(link);
+      }
+      const script = document.createElement("script"); script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; script.async = true;
+      script.onload = () => window.L ? resolve(window.L) : reject(new Error("کتابخانه نقشه بارگیری نشد."));
+      script.onerror = () => reject(new Error("کتابخانه نقشه در دسترس نیست؛ اتصال اینترنت را بررسی کن."));
+      document.head.appendChild(script);
+    });
+    return leafletPromise;
   }
+  async function openMapWorkspace() {
+    const panel = $("locationMapWorkspace");
+    if (!panel) { say("بخش نقشه در این نسخه پیدا نشد.", false); return false; }
+    panel.classList.remove("hidden");
+    try {
+      const L = await loadLeaflet();
+      if (!eliMap) {
+        eliMap = L.map("eliMapCanvas", { zoomControl: true }).setView([35.7, 51.4], 5);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(eliMap);
+      }
+      setTimeout(() => eliMap && eliMap.invalidateSize(), 120);
+      return true;
+    } catch (error) {
+      $("eliMapStatus").textContent = error.message || "نقشه بارگیری نشد.";
+      return false;
+    }
+  }
+  function closeMapWorkspace() { $("locationMapWorkspace")?.classList.add("hidden"); }
+  function clearMapRoutes() {
+    if (!eliMap) return;
+    eliMapRouteLayers.forEach(layer => { try { eliMap.removeLayer(layer); } catch (_) {} });
+    eliMapRouteLayers = [];
+    $("eliMapRoutes").replaceChildren();
+  }
+  async function locateOnMap(announce = true) {
+    const ready = await openMapWorkspace();
+    if (!ready) return;
+    if (!navigator.geolocation) { $("eliMapStatus").textContent = "مکان‌یابی در این مرورگر پشتیبانی نمی‌شود."; return; }
+    $("eliMapStatus").textContent = "در حال دریافت موقعیت GPS...";
+    navigator.geolocation.getCurrentPosition(position => {
+      const { latitude, longitude, accuracy } = position.coords;
+      eliMapPosition = { lat: latitude, lon: longitude };
+      const L = window.L;
+      if (eliMapUserMarker) eliMap.removeLayer(eliMapUserMarker);
+      eliMapUserMarker = L.marker([latitude, longitude]).addTo(eliMap).bindPopup("موقعیت فعلی گوشی").openPopup();
+      eliMap.setView([latitude, longitude], 16);
+      $("eliMapStatus").textContent = "موقعیت پیدا شد · دقت تقریبی " + Math.round(accuracy || 0) + " متر";
+      if (announce) say("موقعیتت روی نقشه داخلی ELI نمایش داده شد. دقت تقریبی " + Math.round(accuracy || 0) + " متر است.");
+    }, error => {
+      const messages = {1:"اجازه مکان‌یابی داده نشد؛ مجوز Location را فعال کن.",2:"موقعیت فعلی در دسترس نیست؛ GPS گوشی را بررسی کن.",3:"زمان دریافت GPS تمام شد؛ دوباره تلاش کن."};
+      $("eliMapStatus").textContent = messages[error.code] || "خطا در دریافت موقعیت.";
+      if (announce) say(messages[error.code] || "خطا در دریافت موقعیت گوشی.", false);
+    }, { enableHighAccuracy:true, timeout:20000, maximumAge:10000 });
+  }
+  async function routeToDestination(destination) {
+    const place = String(destination || "").trim();
+    if (!place) { say("مقصد را بگو یا در کادر مقصد بنویس."); $("eliMapDestination")?.focus(); return; }
+    const ready = await openMapWorkspace();
+    if (!ready) return;
+    if (!eliMapPosition) { $("eliMapStatus").textContent = "ابتدا موقعیت فعلی را دریافت می‌کنم."; await locateOnMap(false); }
+    if (!eliMapPosition) { say("برای محاسبه مسیر، ابتدا موقعیت فعلی را روی نقشه بگیر."); return; }
+    $("eliMapStatus").textContent = "در حال پیدا کردن مقصد و محاسبه مسیرها...";
+    $("eliMapDestination").value = place;
+    clearMapRoutes();
+    try {
+      const geo = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(place), { headers:{ "Accept":"application/json" } });
+      if (!geo.ok) throw new Error("جستجوی مقصد در دسترس نیست.");
+      const results = await geo.json();
+      if (!results.length) throw new Error("مقصد پیدا نشد؛ نام یا شهر مقصد را دقیق‌تر بگو.");
+      const dest = results[0], toLat = Number(dest.lat), toLon = Number(dest.lon);
+      const routeResp = await fetch("https://router.project-osrm.org/route/v1/driving/" + eliMapPosition.lon + "," + eliMapPosition.lat + ";" + toLon + "," + toLat + "?alternatives=3&overview=full&geometries=geojson&steps=false");
+      if (!routeResp.ok) throw new Error("سرویس محاسبه مسیر پاسخ نداد.");
+      const routeData = await routeResp.json();
+      if (routeData.code !== "Ok" || !routeData.routes?.length) throw new Error("مسیر قابل محاسبه‌ای پیدا نشد.");
+      const colors = ["#32c8ff","#f6b94a","#8c79ff"];
+      const bounds = [];
+      routeData.routes.slice(0,3).forEach((route,index) => {
+        const layer = window.L.geoJSON(route.geometry, { style:{ color:colors[index], weight:index===0?6:4, opacity:index===0?0.95:0.72, dashArray:index===0:null } }).addTo(eliMap);
+        eliMapRouteLayers.push(layer); bounds.push(layer.getBounds());
+        const card = document.createElement("button"); card.type="button"; card.className="eli-map-route-option";
+        const km = (route.distance/1000).toFixed(1), mins = Math.round(route.duration/60);
+        card.textContent = "مسیر " + (index+1) + " · " + km + " کیلومتر · حدود " + mins + " دقیقه";
+        card.addEventListener("click", () => eliMap.fitBounds(layer.getBounds(), {padding:[24,24]}));
+        $("eliMapRoutes").appendChild(card);
+      });
+      if (eliMapUserMarker) bounds.push(eliMapUserMarker.getLatLng());
+      if (bounds.length) {
+        const all = window.L.latLngBounds([]);
+        bounds.forEach(b => { if (b && b.isValid) all.extend(b); else if (b && b.lat !== undefined) all.extend(b); });
+        if (all.isValid()) eliMap.fitBounds(all, {padding:[28,28]});
+      }
+      $("eliMapStatus").textContent = routeData.routes.length + " مسیر پیشنهادی برای " + (dest.display_name || place) + " نمایش داده شد. مسیرها بر اساس داده سرویس مسیریابی‌اند و ممکن است در ترافیک زنده تغییر کنند.";
+      say(routeData.routes.length + " مسیر روی نقشه داخلی نمایش داده شد.");
+    } catch (error) {
+      $("eliMapStatus").textContent = error.message || "محاسبه مسیر ناموفق بود.";
+      say(error.message || "محاسبه مسیر انجام نشد.", false);
+    }
+  }
+  function getCurrentLocation() { locateOnMap(true); }
   function stopListening() {
     if (nativeWakeActive) {
       const plugin = nativeWakePlugin();
@@ -1517,13 +1609,17 @@
       }
     });
   }
-  $("locationButton").addEventListener("click", () => {
-    let mapWindow = null;
-    try { mapWindow = window.open("https://www.google.com/maps/", "_blank"); } catch (_) {}
-    getCurrentLocation(mapWindow);
-  });
+  $("locationButton").addEventListener("click", () => getCurrentLocation());
+  $("mapWorkspaceBack")?.addEventListener("click", closeMapWorkspace);
+  $("mapLocateButton")?.addEventListener("click", () => locateOnMap(true));
+  $("mapRouteButton")?.addEventListener("click", () => routeToDestination($("eliMapDestination")?.value || ""));
+  $("eliMapDestination")?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); $("mapRouteButton")?.click(); } });
+  $("avatarFloatButton")?.addEventListener("click", () => setAvatarFloating(true));
+  $("avatarExpandButton")?.addEventListener("click", () => setAvatarFloating(false));
   $("stopSpeaking").addEventListener("click", stopSpeaking);
   $("settingsButton").addEventListener("click", () => { $("apiUrl").value = state.apiUrl; showPanel(true); });
+  document.querySelectorAll("[data-eli-theme]").forEach(button => button.addEventListener("click", () => setEliTheme(button.dataset.eliTheme)));
+  setEliTheme(state.theme || "blue", false);
   $("openAvatar")?.addEventListener("click", openAvatar);
   $("avatarChatSend")?.addEventListener("click", () => { const field = $("avatarChatInput"); const value = field?.value || ""; if (field) field.value = ""; ask(value, "avatar"); });
   $("avatarVoiceButton")?.addEventListener("click", startAvatarVoice);
