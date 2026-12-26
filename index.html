@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="stylesheet" href="./style.css?v=20261227-settings-scroll-v2">
+  <link rel="stylesheet" href="./style.css?v=20261227-echo-compact-v3">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -69,33 +69,7 @@
         <button id="echoWorkspaceBack" class="secondary-button" type="button">بازگشت به تنظیمات</button>
         <div><b>پژواک سنگ</b><small>ثبت چندپالسی قابل تنظیم · مستقل از چت و اسکنر جدید</small></div>
       </div>
-      <section class="echo-camera-card" aria-label="دوربین و تحلیل تصویری پژواک">
-        <div class="echo-camera-head"><b>چشم تصویری پژواک</b><small>تصویر زنده برای بررسی دیداری توسط الی</small></div>
-        <div class="echo-camera-stage">
-          <video id="echoVisionVideo" autoplay playsinline muted></video>
-          <div id="echoVisionPlaceholder"><span>◉</span><b>دوربین پژواک خاموش است</b><small>برای شروع، اجازه دسترسی دوربین را بده.</small></div>
-        </div>
-        <div class="echo-camera-actions">
-          <button id="echoCameraStart" type="button" class="secondary-button">روشن‌کردن دوربین</button>
-          <button id="echoAnalyzeImage" type="button" class="primary-button">تحلیل تصویر با الی</button>
-          <button id="echoCameraStop" type="button" class="secondary-button">خاموش‌کردن</button>
-        </div>
-        <div id="echoVisionStatus" class="echo-vision-status" aria-live="polite">برای تحلیل تصویر، دوربین را روشن کن.</div>
-        <div id="echoVisionResult" class="echo-vision-result" aria-live="polite">نتیجه تحلیل تصویری اینجا نمایش داده می‌شود.</div>
-      </section>
-    <section class="echo-mic-module" aria-label="ماژول میکروفون خارجی پژواک">
-      <div class="echo-mic-title"><b>ماژول میکروفون خارجی</b><span>ورودی ۳٫۵ میلی‌متری</span></div>
-      <p>هندزفری سیمی را وصل کن؛ سپس ورودی میکروفون را شناسایی و انتخاب کن. اگر گوشی میکروفون هندزفری را پشتیبانی کند، پژواک از همان ورودی برای ضبط تعداد پالس انتخاب‌شده استفاده می‌کند.</p>
-      <div class="echo-mic-controls">
-        <select id="echoMicSelect" aria-label="انتخاب میکروفون پژواک"><option value="">ورودی پیش‌فرض گوشی</option></select>
-        <button id="echoMicRefresh" type="button" class="secondary-button">شناسایی ورودی‌ها</button>
-      </div>
-      <div class="echo-mic-controls"><button id="echoMicTest" type="button" class="secondary-button">آزمایش میکروفون</button></div>
-      <div id="echoMicMeter" class="echo-mic-meter" hidden><div id="echoMicMeterFill" class="echo-mic-meter-fill"></div></div>
-      <small id="echoMicStatus" aria-live="polite">در حال استفاده از ورودی پیش‌فرض گوشی. برای شناسایی میکروفون هندزفری، آن را وصل کن و دکمه شناسایی را بزن.</small>
-      <small>نکته سازگاری: فیش باید میکروفون‌دار و استاندارد CTIA/TRRS باشد؛ تبدیل‌های ناسازگار یا هندزفری صرفاً خروجی صدا به‌عنوان میکروفون ظاهر نمی‌شوند. انتخاب ورودی از طریق مرورگر و مجوز سیستم انجام می‌شود.</small>
-    </section>
-    <section class="echo-panel" aria-label="آزمایش پژواک ECHO EYE">
+      <section class="echo-control-card" aria-label="ثبت و تنظیمات یکپارچه پژواک"><section class="echo-panel" aria-label="آزمایش پژواک ECHO EYE">
       <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>ثبت تعداد پالس انتخاب‌شده با کنترل لرزش گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
       <p class="echo-warning">این آزمایش فقط شدت و پایداری پاسخ صوتی پالس‌های انتخاب‌شده را در پنج جهت ثبت می‌کند؛ درصد اختلاف، درصد طلا/فلز یا احتمال وجود معدن نیست و ساختار داخلی سنگ را نشان نمی‌دهد.</p>
       <div class="echo-pulse-settings">
@@ -114,9 +88,35 @@
       <div class="echo-meter"><span id="echoMeterFill"></span></div>
       <div class="echo-profile-wrap"><small>نمایه زمانی پالس‌های ثبت‌شده</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار پاسخ پالس‌های صوتی ثبت‌شده"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
       <small id="echoStatus">برای شروع، دکمه ثبت پالس‌ها را لمس کن و اجازه میکروفون بده. داده خام روی حافظه همین گوشی ذخیره می‌شود و در پشتیبان ELI هم قرار می‌گیرد.</small>
-    </section>
+    </section><details class="echo-settings-drawer"><summary><span>تنظیمات دستگاه پژواک</span><small>دوربین، میکروفون و ورودی صدا</small></summary><div class="echo-settings-content"><section class="echo-mic-module" aria-label="ماژول میکروفون خارجی پژواک">
+      <div class="echo-mic-title"><b>ماژول میکروفون خارجی</b><span>ورودی ۳٫۵ میلی‌متری</span></div>
+      <p>هندزفری سیمی را وصل کن؛ سپس ورودی میکروفون را شناسایی و انتخاب کن. اگر گوشی میکروفون هندزفری را پشتیبانی کند، پژواک از همان ورودی برای ضبط تعداد پالس انتخاب‌شده استفاده می‌کند.</p>
+      <div class="echo-mic-controls">
+        <select id="echoMicSelect" aria-label="انتخاب میکروفون پژواک"><option value="">ورودی پیش‌فرض گوشی</option></select>
+        <button id="echoMicRefresh" type="button" class="secondary-button">شناسایی ورودی‌ها</button>
+      </div>
+      <div class="echo-mic-controls"><button id="echoMicTest" type="button" class="secondary-button">آزمایش میکروفون</button></div>
+      <div id="echoMicMeter" class="echo-mic-meter" hidden><div id="echoMicMeterFill" class="echo-mic-meter-fill"></div></div>
+      <small id="echoMicStatus" aria-live="polite">در حال استفاده از ورودی پیش‌فرض گوشی. برای شناسایی میکروفون هندزفری، آن را وصل کن و دکمه شناسایی را بزن.</small>
+      <small>نکته سازگاری: فیش باید میکروفون‌دار و استاندارد CTIA/TRRS باشد؛ تبدیل‌های ناسازگار یا هندزفری صرفاً خروجی صدا به‌عنوان میکروفون ظاهر نمی‌شوند. انتخاب ورودی از طریق مرورگر و مجوز سیستم انجام می‌شود.</small>
+    </section><section class="echo-camera-card" aria-label="دوربین و تحلیل تصویری پژواک">
+        <div class="echo-camera-head"><b>چشم تصویری پژواک</b><small>تصویر زنده برای بررسی دیداری توسط الی</small></div>
+        <div class="echo-camera-stage">
+          <video id="echoVisionVideo" autoplay playsinline muted></video>
+          <div id="echoVisionPlaceholder"><span>◉</span><b>دوربین پژواک خاموش است</b><small>برای شروع، اجازه دسترسی دوربین را بده.</small></div>
+        </div>
+        <div class="echo-camera-actions">
+          <button id="echoCameraStart" type="button" class="secondary-button">روشن‌کردن دوربین</button>
+          <button id="echoAnalyzeImage" type="button" class="primary-button">تحلیل تصویر با الی</button>
+          <button id="echoCameraStop" type="button" class="secondary-button">خاموش‌کردن</button>
+        </div>
+        <div id="echoVisionStatus" class="echo-vision-status" aria-live="polite">برای تحلیل تصویر، دوربین را روشن کن.</div>
+        <div id="echoVisionResult" class="echo-vision-result" aria-live="polite">نتیجه تحلیل تصویری اینجا نمایش داده می‌شود.</div>
+      </section></div></details></section>
+    
+    
 
-    <section class="echo-section-view" aria-label="پروتکل آزمایش حفره و کوزه">
+    <details class="echo-compact-details echo-protocol-details"><summary><span>پروتکل مقایسه و کالیبراسیون</span><small>روش آزمایش کنترل‌شده</small></summary>
       <div class="echo-advanced-head"><b>پروتکل آزمایش · فضای خالی و کوزه</b><small>آزمایش کنترل‌شده؛ بدون حفاری و بدون ادعای کشف</small></div>
       <p>هدف این آزمایش بررسی این فرضیه است: پشت یک مانع سنگی، فضای خالی وجود دارد و درون آن یک کوزه سفالی قرار گرفته است.</p>
       <ol>
@@ -126,7 +126,7 @@
         <li><b>تکرار:</b> هر وضعیت دست‌کم سه بار با تعداد پالس یکسان در هر جهت تکرار شود؛ داده خام و شرایط ثبت مقایسه شوند.</li>
       </ol>
       <p id="echoCavityProtocolNote">محدودیت فعلی: ECHO با بلندگو و میکروفون گوشی، پژواک صوتی و تغییرات نسبی آن را ثبت می‌کند. این روش در نسخه فعلی قادر به تصویربرداری از پشت سنگ یا تشخیص قطعی کوزه نیست. تفاوت A، B و C فقط وقتی قابل بررسی است که در آزمایش کنترل‌شده، تکرارپذیر و فراتر از نویز محیط دیده شود.</p>
-    </section>
+    </details>
 
     <section class="echo-advanced" aria-label="تحلیل پیشرفته پژواک">
       <div class="echo-advanced-head"><b>تحلیل پیشرفته سنگ · ELI</b><small>ابزارهای مقایسه‌ای؛ درصدها فقط شاخص سیگنال هستند، نه عیار یا احتمال کشف ماده</small></div>
@@ -159,18 +159,16 @@
     </section>
 
     <section class="echo-section-view" aria-label="مدل سه‌بعدی سنگ مورد آزمایش">
-      <div class="echo-advanced-head"><b>۷. نمایش سه‌بعدی سنگ و برش لایه‌ای · ELI</b><small>پوسته و اجزای داخلی صرفاً نمایشی؛ بدون بازسازی زیرسطحی</small></div>
-      <div class="rock-view-modes" aria-label="حالت‌های نمایش پوسته و لایه‌های سنگ"><button id="rockViewTransparent" type="button" class="secondary-button">پوسته شفاف</button><button id="rockViewCutaway" type="button" class="secondary-button">برش لایه‌ها</button><button id="rockViewExploded" type="button" class="secondary-button">جداسازی لایه‌ها</button></div>
-      <div id="rockSceneCounts" style="margin:10px 0;padding:10px;border:1px solid rgba(95,190,220,.22);border-radius:12px;background:rgba(8,28,42,.55)">
-        <small>این صحنه هندسه‌ای شماتیک و ثابت است. حسگر جهت‌گیری، در صورت دسترس‌بودن، فقط وضعیت گوشی را بین ثبت‌ها مقایسه می‌کند؛ جهت سطح سنگ یا مختصات داخلی از آن به‌دست نمی‌آید.</small>
-      </div>
+      <div class="echo-advanced-head"><b>نمایش داده‌های پژواک · سه‌بعدی</b><small>نمایه سیگنال‌های ثبت‌شده؛ بدون شکل پیش‌فرض یا جسم حدسی</small></div>
+      
+      <div class="rock-scene-hint"><small>با یک انگشت در همه جهت‌ها بچرخان؛ با دو انگشت زوم کن. چرخش عمودی تا نمای بالا و پایین باز است.</small></div>
       <div class="rock-toolbar" aria-label="کنترل مدل سه‌بعدی">
         <button id="rockZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
         <button id="rockReset" type="button">بازنشانی نما</button>
         <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
       </div>
-      <div id="rockLayerControls" class="rock-layer-controls" aria-label="کنترل مستقل لایه‌های شماتیک"><div class="rock-layer-controls-head"><b>کنترل لایه‌های نمایشی</b><button id="rockLayersReset" type="button" class="secondary-button">بازنشانی لایه‌ها</button></div><small>این کنترل‌ها فقط ظاهر مدل فرضی را تغییر می‌دهند و به داده‌های پژواک دست نمی‌زنند.</small><div class="rock-layer-control" data-layer="0"><label><input type="checkbox" data-layer-visible> لایه 1</label><label>ارتفاع <input type="range" data-layer-y min="-100" max="100" value="72"></label><label>چرخش <input type="range" data-layer-rot min="-180" max="180" value="0"></label></div><div class="rock-layer-control" data-layer="1"><label><input type="checkbox" data-layer-visible> لایه 2</label><label>ارتفاع <input type="range" data-layer-y min="-100" max="100" value="27"></label><label>چرخش <input type="range" data-layer-rot min="-180" max="180" value="0"></label></div><div class="rock-layer-control" data-layer="2"><label><input type="checkbox" data-layer-visible> لایه 3</label><label>ارتفاع <input type="range" data-layer-y min="-100" max="100" value="-20"></label><label>چرخش <input type="range" data-layer-rot min="-180" max="180" value="0"></label></div><div class="rock-layer-control" data-layer="3"><label><input type="checkbox" data-layer-visible> لایه 4</label><label>ارتفاع <input type="range" data-layer-y min="-100" max="100" value="-63"></label><label>چرخش <input type="range" data-layer-rot min="-180" max="180" value="0"></label></div></div><div id="rockInteriorControls" class="rock-layer-controls" aria-label="کنترل فضای داخلی و جسم نمایشی"><div class="rock-layer-controls-head"><b>کنترل اجزای داخلی نمایشی</b><button id="rockInteriorReset" type="button" class="secondary-button">بازنشانی اجزا</button></div><small>حفره و جسم نارنجی صرفاً مدل‌های فرضی رابط‌اند؛ جابه‌جایی و اندازه آن‌ها هیچ داده اسکن یا مکان واقعی را تغییر نمی‌دهد.</small><div class="rock-layer-control" data-interior="cavity"><label><input type="checkbox" data-visible> فضای داخلی فرضی</label><label>X <input type="range" data-axis="x" min="-100" max="100" value="0"></label><label>Y <input type="range" data-axis="y" min="-100" max="100" value="0"></label><label>Z <input type="range" data-axis="z" min="-100" max="100" value="0"></label><label>چرخش X <input type="range" data-axis="rx" min="-180" max="180" value="0"></label><label>چرخش Y <input type="range" data-axis="ry" min="-180" max="180" value="0"></label><label>چرخش Z <input type="range" data-axis="rz" min="-180" max="180" value="0"></label><label>اندازه <input type="range" data-axis="scale" min="30" max="200" value="100"></label></div><div class="rock-layer-control" data-interior="object"><label><input type="checkbox" data-visible> جسم نارنجی نمایشی</label><label>X <input type="range" data-axis="x" min="-100" max="100" value="0"></label><label>Y <input type="range" data-axis="y" min="-100" max="100" value="0"></label><label>Z <input type="range" data-axis="z" min="-100" max="100" value="0"></label><label>چرخش X <input type="range" data-axis="rx" min="-180" max="180" value="0"></label><label>چرخش Y <input type="range" data-axis="ry" min="-180" max="180" value="0"></label><label>چرخش Z <input type="range" data-axis="rz" min="-180" max="180" value="0"></label><label>اندازه <input type="range" data-axis="scale" min="30" max="200" value="100"></label></div></div><label class="rock-image-pick" for="rockImageInput">انتخاب عکس برای بافت نمایشی<input id="rockImageInput" type="file" accept="image/*" hidden></label><canvas id="eaRockSection" width="640" height="360" role="img" aria-label="مدل سه‌بعدی یک سنگ؛ برای چرخش دو محوره بکش"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">نمای شماتیک سنگ؛ هیچ نشانگر مکانی از داده‌های فعلی ساخته نمی‌شود.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-depth-legend" aria-label="راهنمای مدل سه‌بعدی"><span>بافت عکس روی هندسه شماتیک ثابت</span><span>بدون نقشه‌برداری سطح، مختصات فضایی یا بازسازی عمق؛ فقط شاخص‌های صوتی ثبت‌شده</span></div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">نشانگر صوتی فقط وقتی نمایش داده می‌شود که چند پاسخ تأخیریِ کاندیدا از کنترل کیفیت عبور کنند؛ این نشانگر محل جسم یا حفره را مشخص نمی‌کند. هندسه این صحنه ثابت و شماتیک است؛ عکس فقط بافت نمایشی است. هیچ شکل سه‌بعدی واقعی، عمق، ترک، لایه یا حفره داخلی از تصویر یا صدا بازسازی نمی‌شود.</small>
-      <p>این نمایش عکس را فقط به‌عنوان بافت روی یک پوسته هندسی ثابت قرار می‌دهد؛ هندسه از عکس استخراج نشده و اندازه، پشت جسم، لایه‌ها یا فضای داخلی را بازسازی نمی‌کند. پوسته، حفره و جسم جداشده در این صحنه نمونه‌های شماتیک برای نمایش رابط هستند، نه یافته‌های اسکن.</p>
+      <details id="rockLayerControls" class="echo-compact-details rock-layer-details"><summary><span>تنظیمات رنگ و لایه‌های نمایشی</span><small>لایه‌های شماتیک؛ مستقل از داده خام</small></summary><div class="rock-layer-details-body"><div class="rock-layer-controls-head"><b>کنترل لایه‌های نمایشی</b><button id="rockLayersReset" type="button" class="secondary-button">بازنشانی لایه‌ها</button></div><small>این کنترل‌ها فقط ظاهر مدل فرضی را تغییر می‌دهند و به داده‌های پژواک دست نمی‌زنند.</small><div class="rock-layer-control" data-layer="0"><label><input type="checkbox" data-layer-visible> لایه 1</label><label>ارتفاع <input type="range" data-layer-y min="-100" max="100" value="72"></label><label>چرخش <input type="range" data-layer-rot min="-180" max="180" value="0"></label></div><div class="rock-layer-control" data-layer="1"><label><input type="checkbox" data-layer-visible> لایه 2</label><label>ارتفاع <input type="range" data-layer-y min="-100" max="100" value="27"></label><label>چرخش <input type="range" data-layer-rot min="-180" max="180" value="0"></label></div><div class="rock-layer-control" data-layer="2"><label><input type="checkbox" data-layer-visible> لایه 3</label><label>ارتفاع <input type="range" data-layer-y min="-100" max="100" value="-20"></label><label>چرخش <input type="range" data-layer-rot min="-180" max="180" value="0"></label></div><div class="rock-layer-control" data-layer="3"><label><input type="checkbox" data-layer-visible> لایه 4</label><label>ارتفاع <input type="range" data-layer-y min="-100" max="100" value="-63"></label><label>چرخش <input type="range" data-layer-rot min="-180" max="180" value="0"></label></div></div></details><canvas id="eaRockSection" width="640" height="360" role="img" aria-label="نمای سه‌بعدی داده پژواک؛ با یک انگشت بچرخان و با دو انگشت زوم کن"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">نمای شماتیک سنگ؛ هیچ نشانگر مکانی از داده‌های فعلی ساخته نمی‌شود.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">نشانگر صوتی فقط وقتی نمایش داده می‌شود که چند پاسخ تأخیریِ کاندیدا از کنترل کیفیت عبور کنند؛ این نشانگر محل جسم یا حفره را مشخص نمی‌کند. هندسه این صحنه ثابت و شماتیک است؛ عکس فقط بافت نمایشی است. هیچ شکل سه‌بعدی واقعی، عمق، ترک، لایه یا حفره داخلی از تصویر یا صدا بازسازی نمی‌شود.</small>
+      <p>ستون‌ها شدت سیگنال را در ۱۲ بازه زمانی نشان می‌دهند. این نمایش، عمق یا شکل داخلی سنگ را حدس نمی‌زند.</p>
     </section>
 
     </section>
@@ -434,7 +432,7 @@
   </script>
   <script src="./eli-echo-geometry.js?v=20261227-parametric-v1"></script>
   <script src="./eli-echo-spatial.js?v=20261227-spatial-gate-v1"></script>
-  <script src="./rock3d.js?v=20261227-parametric-v7"></script>
+  <script src="./rock3d.js?v=20261227-echo-touch-v8"></script>
   <script src="./eli3d.js?v=20261217-3"></script>
   <script src="./eli-capabilities.js?v=20261226-module-state-v2"></script>
   <script src="./eli-intelligence.js?v=20261226-decision-v3"></script>
@@ -448,6 +446,6 @@
   <script src="./eli-echo-calibration.js?v=20261227-echo-audit-v4"></script>
   <script src="./eli-command-normalizer.js?v=20261227-persian-commands-v2"></script>
   <script src="./eli-gps-navigation.js?v=20261227-gps-v1"></script>
-  <script src="./app.js?v=20261227-mission-voice-v6" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261227-echo-touch-v8" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>

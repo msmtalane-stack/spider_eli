@@ -4390,7 +4390,7 @@
 
 
   // Native WebGL 3D rock renderer. Signal bins remain temporal evidence.
-  let rockAngle=0,rockPitch=-0.18,rockZoom=1,rockLastValues=Array(12).fill(0),rockLastStability=0,rockPointer=null;
+  let rockAngle=0,rockPitch=-0.18,rockZoom=1,rockLastValues=Array(12).fill(0),rockLastStability=0,rockPointer=null,rockPointers=new Map(),rockPinch=null;
   function drawRockSection(values,stability){
     rockLastValues=Array.isArray(values)?values.slice(0,12):Array(12).fill(0);
     rockLastStability=Number(stability)||0;
@@ -4431,19 +4431,39 @@
     const label=$("rockAnomalyLabel");
     if(label)label.textContent=(spatialReport?.status||"مختصات فضایی معتبر در دسترس نیست؛ مدل داخلی فقط شماتیک است.")+uncertaintyText+" شاخص‌های فعلی گوشی به‌تنهایی مکان سه‌بعدی بازتاب را تعیین نمی‌کنند.";
   }
-  function changeRockZoom(delta){rockZoom=Math.max(.65,Math.min(1.8,rockZoom+delta));drawRockSection(rockLastValues,rockLastStability);}
+  function changeRockZoom(delta){rockZoom=Math.max(.55,Math.min(2.4,rockZoom+delta));drawRockSection(rockLastValues,rockLastStability);}
   function resetRockView(){rockAngle=0;rockPitch=-.18;rockZoom=1;drawRockSection(rockLastValues,rockLastStability);}
   function initRockControls(){
     const canvas=$("eaRockSection");if(!canvas||canvas.dataset.controlsReady)return;
     canvas.dataset.controlsReady="1";canvas.style.touchAction="none";
-    canvas.addEventListener("pointerdown",e=>{rockPointer={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);});
+    canvas.addEventListener("pointerdown",e=>{
+      canvas.setPointerCapture(e.pointerId);
+      rockPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(rockPointers.size===2){
+        const points=[...rockPointers.values()];
+        rockPinch={distance:Math.max(1,Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y)),zoom:rockZoom};
+        rockPointer=null;
+      }else if(rockPointers.size===1){rockPointer={x:e.clientX,y:e.clientY,id:e.pointerId};}
+    });
     canvas.addEventListener("pointermove",e=>{
+      if(!rockPointers.has(e.pointerId))return;
+      rockPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(rockPointers.size>=2&&rockPinch){
+        const points=[...rockPointers.values()];
+        const distance=Math.max(1,Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y));
+        rockZoom=Math.max(.55,Math.min(2.4,rockPinch.zoom*distance/rockPinch.distance));
+        drawRockSection(rockLastValues,rockLastStability);return;
+      }
       if(!rockPointer||rockPointer.id!==e.pointerId)return;
       rockAngle+=(e.clientX-rockPointer.x)*.009;
-      rockPitch=Math.max(-1.25,Math.min(1.25,rockPitch+(e.clientY-rockPointer.y)*.009));
+      rockPitch=Math.max(-1.55,Math.min(1.55,rockPitch+(e.clientY-rockPointer.y)*.009));
       rockPointer={x:e.clientX,y:e.clientY,id:e.pointerId};drawRockSection(rockLastValues,rockLastStability);
     });
-    const finish=()=>{rockPointer=null;};
+    const finish=e=>{
+      if(e&&e.pointerId!==undefined)rockPointers.delete(e.pointerId);
+      rockPinch=null;rockPointer=null;
+      if(rockPointers.size===1){const [id,p]=[...rockPointers.entries()][0];rockPointer={x:p.x,y:p.y,id};}
+    };
     canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish);canvas.addEventListener("lostpointercapture",finish);
     canvas.addEventListener("wheel",e=>{e.preventDefault();changeRockZoom(e.deltaY < 0 ? 0.07 : -0.07);},{passive:false});
     $("rockZoomIn")?.addEventListener("click",()=>changeRockZoom(.12));

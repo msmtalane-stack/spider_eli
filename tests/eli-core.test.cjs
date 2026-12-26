@@ -301,25 +301,24 @@ test("GPS route deviation uses an accuracy-aware corridor", () => {
   assert.match(app, /routeToDestination\(active.destination, \{ showMap: true, preference: active.preference \}\)/);
   assert.match(app, /pagehide.*stopEliGpsTracking/);
 });
-test("ECHO 3D geometry separates cavity and vessel from the rock shell", () => {
+test("ECHO 3D viewer removes default vessel props and supports full touch rotation", () => {
   const { window } = load("eli-echo-geometry.js");
   const geometry = window.ELIEchoGeometry;
-  const cavityOuter = geometry.vertex(7, 0, 0).position;
-  const cavityInner = geometry.vertex(7, 0.5, 0).position;
-  assert.ok(Math.hypot(...cavityOuter) > Math.hypot(...cavityInner));
-  const bodyRadius = geometry.profileRadius(0.5);
-  const neckRadius = geometry.profileRadius(0.86);
-  assert.ok(bodyRadius > neckRadius * 1.7);
-  const jar = geometry.generate(8, 0, Math.PI * 2, 24, 32);
-  const torus = geometry.generate(7, 0, Math.PI * 2, 24, 32);
-  assert.ok(jar.positions.length > 1000 && torus.positions.length > 1000);
-  assert.ok(jar.indices.length > 1000 && torus.indices.length > 1000);
-  for (const value of [...jar.positions, ...jar.normals, ...torus.positions, ...torus.normals]) assert.ok(Number.isFinite(value));
+  for (const kind of [1, 2, 3, 4]) {
+    const mesh = geometry.generate(kind, 0, Math.PI * 2, 24, 32);
+    assert.ok(mesh.positions.length > 1000 && mesh.indices.length > 1000);
+    for (const value of [...mesh.positions, ...mesh.normals]) assert.ok(Number.isFinite(value));
+  }
   const renderer = fs.readFileSync("rock3d.js", "utf8");
   assert.match(renderer, /ELIEchoGeometry\.generate\(kind,phi0,phi1,lat,lon\)/);
-  assert.match(renderer, /viewMode==="exploded"\?1\.70:0/);
+  assert.doesNotMatch(renderer, /innerObjectMesh|cavityMesh|mesh\(8,/);
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /rockPointers=new Map\(\)/);
+  assert.match(app, /Math\.max\(-1\.55,Math\.min\(1\.55/);
   const html = fs.readFileSync("index.html", "utf8");
   assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
+  assert.match(html, /echo-control-card/);
+  assert.doesNotMatch(html, /rockInteriorControls/);
 });
 test("ECHO refreshes stale microphone streams and prevents overlapping captures", () => {
   const app = fs.readFileSync("app.js", "utf8");

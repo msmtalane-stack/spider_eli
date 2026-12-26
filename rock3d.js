@@ -14,7 +14,7 @@ canvas.addEventListener("webglcontextrestored",()=>{
  if(fallback){fallback.hidden=false;fallback.textContent="شتاب‌دهنده برگشته است؛ برای ساخت دوباره منابع سه‌بعدی، صفحه را تازه‌سازی کن.";}
 });
 const vs=`attribute vec3 aPosition;attribute vec3 aNormal;attribute vec2 aUV;attribute float aSignal;uniform mat4 uMVP;uniform mat4 uModel;varying vec3 vNormal;varying vec3 vPos;varying vec2 vUV;varying float vSignal;void main(){vNormal=mat3(uModel)*aNormal;vPos=aPosition;vUV=aUV;vSignal=aSignal;gl_Position=uMVP*vec4(aPosition,1.0);}`;
-const fs=`precision mediump float;uniform vec3 uColor;uniform float uAlpha;uniform float uUseTexture;uniform sampler2D uTexture;varying vec3 vNormal;varying vec3 vPos;varying vec2 vUV;varying float vSignal;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-0.45,0.8,0.9));float d=max(dot(n,light),0.0);float grain=0.94+0.06*sin(vPos.x*48.0+sin(vPos.y*31.0)*2.0)*sin(vPos.z*39.0);float rim=pow(1.0-max(dot(n,normalize(vec3(0.0,0.0,1.0))),0.0),2.0);vec3 c=uColor*grain*(0.27+0.73*d)+vec3(0.08,0.34,0.43)*rim*0.28;vec3 photo=texture2D(uTexture,vUV).rgb; c=mix(c,photo*(0.72+0.28*d),uUseTexture);if(vSignal < -0.5){float hatch=step(0.5,fract((vUV.x+vUV.y)*34.0));c=mix(c,vec3(0.16,0.24,0.30),0.22+0.12*hatch);}else{c=mix(c,vec3(0.20,0.72,0.86),0.07+0.12*clamp(vSignal,0.0,1.0));}gl_FragColor=vec4(c,uAlpha);}`;
+const fs=`precision mediump float;uniform vec3 uColor;uniform float uAlpha;uniform float uUseTexture;uniform sampler2D uTexture;varying vec3 vNormal;varying vec3 vPos;varying vec2 vUV;varying float vSignal;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-0.45,0.8,0.9));float d=max(dot(n,light),0.0);float grain=0.97+0.03*sin(vPos.x*48.0+sin(vPos.y*31.0)*2.0)*sin(vPos.z*39.0);float rim=pow(1.0-max(dot(n,normalize(vec3(0.0,0.0,1.0))),0.0),2.0);vec3 c=uColor*grain*(0.55+0.45*d)+vec3(0.08,0.34,0.43)*rim*0.14;vec3 photo=texture2D(uTexture,vUV).rgb; c=mix(c,photo*(0.72+0.28*d),uUseTexture);if(vSignal < -0.5){float hatch=step(0.5,fract((vUV.x+vUV.y)*34.0));c=mix(c,vec3(0.16,0.24,0.30),0.22+0.12*hatch);}else{c=mix(c,vec3(0.20,0.72,0.86),0.07+0.12*clamp(vSignal,0.0,1.0));}gl_FragColor=vec4(c,uAlpha);}`;
 function shader(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x;}
 let program;
 try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));}
@@ -33,12 +33,10 @@ function mesh(kind,phi0,phi1,lat=52,lon=84){
   return{pb,nb,ub,sb,ib,count:data.indices.length,lat,lon,phi0,phi1,kind};
 }
 const start=0,end=Math.PI*2;
-const shell=mesh(0,start,end), halfShell=mesh(0,start,Math.PI), plainShell=mesh(0,start,end), cavityMesh=mesh(7,0,Math.PI*2,36,52), innerObjectMesh=mesh(8,0,Math.PI*2,36,52), strata=[mesh(1,start,end),mesh(2,start,end),mesh(3,start,end),mesh(4,start,end)];
+const shell=mesh(0,start,end),strata=[mesh(1,start,end),mesh(2,start,end),mesh(3,start,end),mesh(4,start,end)];
 let viewMode="transparent";
 const layerDefaults=[{y:.72,rot:0,visible:false},{y:.27,rot:0,visible:false},{y:-.20,rot:0,visible:false},{y:-.63,rot:0,visible:false}];
 let layerState=layerDefaults.map(v=>({...v}));
-const interiorDefaults={cavity:{visible:false,x:0,y:0,z:0,rx:0,ry:0,rz:0,scale:1},object:{visible:false,x:0,y:0,z:0,rx:0,ry:0,rz:0,scale:1}};
-let interiorState=JSON.parse(JSON.stringify(interiorDefaults));
 const directionMarker=mesh(0,0,Math.PI*2,18,24);
 let spatialEvidence=[];
 const anomalyVolume=mesh(6,0,Math.PI*2,28,40);
@@ -123,17 +121,9 @@ function render(v,s,y,p,z,angles){
   const y=separated?state.y*1.32:.12+state.y*.035;
   const scale=separated?layer.scale:layer.scale.map(value=>value*(.78+index*.045));
   const model=mul(base,mul(tr(x,y,innerShift),mul(rz(state.rot),sc(scale[0],scale[1],scale[2]))));
-  draw(strata[index],model,mul(projection,model),layer.color,false,separated?.72:.48);
+  draw(strata[index],model,mul(projection,model),layer.color,false,separated?.99:.96);
  });
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
- const cavity=interiorState.cavity;
- const cavityModel=mul(base,mul(tr(innerShift+cavity.x,.12+cavity.y,.035+cavity.z),mul(rx(cavity.rx),mul(ry(cavity.ry),mul(rz(cavity.rz),sc(.48*cavity.scale,.27*cavity.scale,.39*cavity.scale))))));
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
- if(cavity.visible)draw(cavityMesh,cavityModel,mul(projection,cavityModel),[.02,.30,.62],false,.72);
- gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
- const object=interiorState.object;
- const objectModel=mul(base,mul(tr(innerShift+.055+object.x,.12+object.y,-.14+object.z),mul(rx(object.rx),mul(ry(object.ry),mul(rz(object.rz),sc(.205*object.scale,.155*object.scale,.245*object.scale))))));
- if(object.visible)draw(innerObjectMesh,objectModel,mul(projection,objectModel),[1.00,.48,.04],false,.98);
  spatialEvidence.forEach(point=>{
   // Coordinates are normalized rock-local positions, while uncertaintyMeters is metric.
   // Keep those units separate: use a fixed locator marker and report metric uncertainty in diagnostics.
@@ -148,20 +138,10 @@ function render(v,s,y,p,z,angles){
  // No directional markers are drawn from array positions alone.
  if(fallback)fallback.hidden=true;
 }
-function bindInteriorControls(){
- const root=document.getElementById("rockInteriorControls");if(!root||root.dataset.bound)return;root.dataset.bound="1";
- root.querySelectorAll("[data-interior]").forEach(row=>{const key=row.dataset.interior,visible=row.querySelector("[data-visible]");const update=()=>{const next={visible:!!visible.checked};row.querySelectorAll("[data-axis]").forEach(input=>{const axis=input.dataset.axis,value=Number(input.value);next[axis]=axis==="scale"?value/100:axis==="rx"||axis==="ry"||axis==="rz"?value*Math.PI/180:value/100;});interiorState[key]=next;render(vals,stability,yaw,pitch,zoom,angleValues);};row.querySelectorAll("input").forEach(input=>input.addEventListener("input",update));});
- const reset=document.getElementById("rockInteriorReset");if(reset)reset.addEventListener("click",()=>{interiorState=JSON.parse(JSON.stringify(interiorDefaults));root.querySelectorAll("[data-interior]").forEach(row=>{row.querySelector("[data-visible]").checked=false;row.querySelectorAll("[data-axis]").forEach(input=>input.value=input.dataset.axis==="scale"?"100":"0");});render(vals,stability,yaw,pitch,zoom,angleValues);});
-}
 function bindLayerControls(){
  const root=document.getElementById("rockLayerControls");if(!root||root.dataset.bound)return;root.dataset.bound="1";
  root.querySelectorAll(".rock-layer-control").forEach(row=>{const index=Number(row.dataset.layer),visible=row.querySelector("[data-layer-visible]"),y=row.querySelector("[data-layer-y]"),rot=row.querySelector("[data-layer-rot]");const update=()=>{layerState[index]={visible:!!visible.checked,y:Number(y.value)/100,rot:Number(rot.value)*Math.PI/180};render(vals,stability,yaw,pitch,zoom,angleValues);};[visible,y,rot].forEach(control=>control.addEventListener("input",update));});
  const reset=document.getElementById("rockLayersReset");if(reset)reset.addEventListener("click",()=>{layerState=layerDefaults.map(v=>({...v}));root.querySelectorAll(".rock-layer-control").forEach((row,index)=>{row.querySelector("[data-layer-visible]").checked=false;row.querySelector("[data-layer-y]").value=String([72,27,-20,-63][index]);row.querySelector("[data-layer-rot]").value="0";});render(vals,stability,yaw,pitch,zoom,angleValues);});
-}
-function syncInteriorRow(key){
- const row=document.querySelector('#rockInteriorControls [data-interior="'+key+'"]');if(!row)return;
- const item=interiorState[key];const visible=row.querySelector("[data-visible]");if(visible)visible.checked=item.visible;
- row.querySelectorAll("[data-axis]").forEach(input=>{const axis=input.dataset.axis;const value=item[axis];input.value=axis==="scale"?String(Math.round(value*100)):axis==="rx"||axis==="ry"||axis==="rz"?String(Math.round(value*180/Math.PI)):String(Math.round(value*100));});
 }
 function syncLayerRow(index){
  const row=document.querySelector('#rockLayerControls .rock-layer-control[data-layer="'+index+'"]');if(!row)return;
@@ -173,10 +153,7 @@ window.ELIRock3D={
  setSpatialEvidence(points){spatialEvidence=Array.isArray(points)?points.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)):[];render(vals,stability,yaw,pitch,zoom,angleValues);return spatialEvidence.length;},
  setMode(mode){if(["transparent","cutaway","exploded"].includes(mode)){viewMode=mode;render(vals,stability,yaw,pitch,zoom,angleValues);}},
  setLayer(index,patch){if(index<0||index>=layerState.length)return false;layerState[index]={...layerState[index],...patch};syncLayerRow(index);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
- setInterior(key,patch){if(!interiorState[key])return false;interiorState[key]={...interiorState[key],...patch};syncInteriorRow(key);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
- rotateInterior(key,axis,delta){if(!interiorState[key]||!["rx","ry","rz"].includes(axis))return false;interiorState[key][axis]+=delta;syncInteriorRow(key);render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
  resetLayers(){layerState=layerDefaults.map(v=>({...v}));layerState.forEach((_,i)=>syncLayerRow(i));render(vals,stability,yaw,pitch,zoom,angleValues);},
- resetInterior(){interiorState=JSON.parse(JSON.stringify(interiorDefaults));Object.keys(interiorState).forEach(syncInteriorRow);render(vals,stability,yaw,pitch,zoom,angleValues);}
 };
 ["rockViewTransparent","rockViewCutaway","rockViewExploded"].forEach((id,index)=>{const button=document.getElementById(id);if(button)button.addEventListener("click",()=>window.ELIRock3D.setMode(["transparent","cutaway","exploded"][index]));});
 const imageInput=document.getElementById("rockImageInput");if(imageInput)imageInput.addEventListener("change",()=>{const file=imageInput.files&&imageInput.files[0];if(!file)return;if(!/^image\//.test(file.type)){alert("لطفاً یک فایل تصویری انتخاب کن.");return;}const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result));reader.onerror=()=>{const f=document.getElementById("rock3dFallback");if(f){f.hidden=false;f.textContent="خواندن فایل عکس ناموفق بود.";} };reader.readAsDataURL(file);});let lastCssWidth=0,lastCssHeight=0;
@@ -190,5 +167,5 @@ if(typeof ResizeObserver!=="undefined"){
  const canvasObserver=new ResizeObserver(refreshCanvasSize);
  canvasObserver.observe(canvas);
 }
-bindLayerControls();bindInteriorControls();render(vals,0,0,-.18,1);
+bindLayerControls();render(vals,0,0,-.18,1);
 })();

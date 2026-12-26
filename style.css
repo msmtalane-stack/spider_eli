@@ -899,3 +899,40 @@ body::before{
     border-bottom:1px solid #ffffff18;
   }
 }
+
+
+/* ECHO compact unified recording + settings layout */
+.echo-control-card{margin:12px 0;padding:10px;border:1px solid #31516c;border-radius:16px;background:linear-gradient(145deg,#10283a,#0a1927);display:grid;gap:8px;min-width:0}
+.echo-control-card .echo-panel{margin:0;padding:10px;border:0;background:transparent}
+.echo-control-card .echo-warning{margin:7px 0;font-size:9px;line-height:1.65}
+.echo-control-card .echo-readout{padding:8px;font-size:10px;line-height:1.7}
+.echo-control-card .echo-profile-wrap{margin-top:8px;padding:8px}
+.echo-control-card .echo-profile-wrap canvas{height:82px}
+.echo-control-card .echo-steps{grid-template-columns:1fr}
+.echo-control-card .echo-steps button{min-height:40px}
+.echo-settings-drawer,.echo-compact-details{min-width:0;border:1px solid #31516c;border-radius:12px;background:#0b1c2b;color:#eaf3ff;overflow:hidden}
+.echo-settings-drawer>summary,.echo-compact-details>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;padding:9px 11px;cursor:pointer;list-style:none;font-size:11px;font-weight:700}
+.echo-settings-drawer>summary::-webkit-details-marker,.echo-compact-details>summary::-webkit-details-marker{display:none}
+.echo-settings-drawer>summary:after,.echo-compact-details>summary:after{content:'＋';color:#6ee6ee;font-size:14px}
+.echo-settings-drawer[open]>summary:after,.echo-compact-details[open]>summary:after{content:'−'}
+.echo-settings-drawer summary small,.echo-compact-details summary small{font-size:9px;color:#8fb4c9;font-weight:400;text-align:left}
+.echo-settings-content{display:grid;gap:8px;padding:0 8px 8px}
+.echo-settings-content .echo-mic-module,.echo-settings-content .echo-camera-card{margin:0;padding:9px;border-radius:10px}
+.echo-settings-content .echo-mic-module p,.echo-settings-content .echo-mic-module small{font-size:9px;line-height:1.65}
+.echo-settings-content .echo-camera-stage{height:150px;min-height:120px}
+.echo-settings-content .echo-camera-actions{gap:5px;flex-wrap:wrap}
+.echo-settings-content .echo-camera-actions button{min-height:32px;padding:7px 9px;font-size:10px}
+.echo-settings-content .echo-vision-result,.echo-settings-content .echo-vision-status{font-size:9px;line-height:1.6}
+.echo-protocol-details{margin:10px 0;padding:0}
+.echo-protocol-details> :not(summary){margin-left:10px;margin-right:10px}
+.rock-layer-details{margin:8px 0}
+.rock-layer-details-body{padding:0 8px 8px}
+.rock-layer-details .rock-layer-controls{margin:0;padding:8px;border:0;background:transparent}
+.rock-layer-details .rock-layer-control{padding:8px;gap:6px}
+.rock-scene-hint{margin:7px 0;padding:7px 9px;border:1px solid #31516c;border-radius:9px;background:#081827;color:#a8c9dc;font-size:9px;line-height:1.7}
+.rock-toolbar{gap:5px;margin:5px 0}
+.rock-toolbar button{min-width:32px;min-height:29px;padding:3px 8px;border-radius:8px;font-size:10px}
+.echo-section-view #eaRockSection{height:clamp(340px,64vh,560px);min-height:340px;width:100%;aspect-ratio:auto;margin:5px auto;background:radial-gradient(ellipse at 50% 45%,#174b62,#06111e 74%);touch-action:none;overscroll-behavior:contain}
+.echo-section-view .rock-time-bins{height:34px;gap:3px}
+.echo-section-view .rock-time-label{margin:6px 0 3px}
+@media(max-width:480px){.echo-control-card{padding:8px;gap:7px}.echo-control-card .echo-panel{padding:7px}.echo-settings-content .echo-camera-stage{height:125px}.echo-section-view #eaRockSection{height:58vh;min-height:330px;max-height:520px}.rock-toolbar button{min-width:30px;min-height:28px}}
