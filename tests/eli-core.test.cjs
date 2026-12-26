@@ -179,6 +179,24 @@ test("echo calibration rejects weak captures and accepts three usable pulses", (
   });
   assert.equal(summary?.count, 5);
 });
+
+test("mission commands accept natural Persian voice variants while keeping approval and verification gates", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /مأموریت بساز\|مأموریت جدید/);
+  assert.match(app, /مأموریت‌هام\|مأموریت هام/);
+  assert.match(app, /گام بعدی\|ادامه مأموریت/);
+  assert.match(app, /نتیجه گام/);
+  assert.match(app, /pendingAction = \{/);
+  assert.match(app, /updatePendingConfirmation\(\)/);
+  assert.match(app, /راستی.?آزمایی موفق/);
+  assert.match(app, /گام بعدی تا آن زمان قفل است/);
+  const normalizer = load("eli-command-normalizer.js").window.ELICommandNormalizer;
+  assert.equal(normalizer.normalize("الی مأموریت‌هام رو بگو"), "الی مأموریت هام رو بگو");
+  assert.equal(normalizer.normalize("ادامه مأموریت"), "ادامه مأموریت");
+  assert.equal(normalizer.normalize("نتیجه گام موفق توضیح نتیجه"), "نتیجه گام موفق توضیح نتیجه");
+  assert.equal(normalizer.normalize("مأموریت بساز بررسی دوربین"), "مأموریت بساز بررسی دوربین");
+});
+
 test("Persian command normalizer handles script variants and preserves mission syntax", () => {
   const { window } = load("eli-command-normalizer.js");
   const normalize = window.ELICommandNormalizer.normalize;
