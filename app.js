@@ -663,7 +663,7 @@
     const raw = String(input || "").trim().replace(/[؟?!.،]/g, " ").replace(/\s+/g, " ");
     const normalize = value => String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("fa");
     if (/^(?:الی[، ]*)?(?:حافظه(?:ات)?|خاطرات)(?: رو| را)? پاک کن$/.test(raw)) {
-      pendingAction = { label: "پاک‌کردن حافظه الی", run: () => { state.memories = []; save(); say("حافظه محلی پاک شد."); } };
+      pendingAction = { requiresBiometric: true, label: "پاک‌کردن حافظه الی", run: () => { state.memories = []; save(); say("حافظه محلی پاک شد."); } };
       updatePendingConfirmation();
       say("پاک‌کردن همه خاطرات ذخیره‌شده را تأیید می‌کنی؟ بگو «تأیید» یا «لغو»، یا دکمه‌های روی صفحه را لمس کن.");
       return true;
@@ -817,7 +817,7 @@
       const target=clickTarget[1].trim();
       const risky=/(حذف|پاک|پرداخت|خرید|ارسال|تأیید|تایید|ثبت نهایی|لغو اشتراک|delete|pay|purchase|send|confirm)/i.test(target);
       const execute=()=>plugin.accessibilityCommand({action:"clickText",text:target});
-      if(risky){pendingAction={label:"لمس گزینه «"+target+"»",run:execute};updatePendingConfirmation();say("این گزینه ممکن است عملیات مهمی انجام دهد. برای ادامه تأیید کن یا لغو بگو.");}
+      if(risky){pendingAction={requiresBiometric:risky,label:"لمس گزینه «"+target+"»",run:execute};updatePendingConfirmation();say("این گزینه ممکن است عملیات مهمی انجام دهد. برای ادامه تأیید کن یا لغو بگو.");}
       else run(execute(),"درخواست لمس گزینه ارسال شد.");
       return true;
     }
@@ -946,7 +946,7 @@
     if (callMatch) {
       const number = callMatch[1].replace(/[\s().-]/g, "");
       if (!/^\+?\d{7,15}$/.test(number)) { say("شماره تلفن معتبر نیست؛ شماره را با کد کشور بفرست."); return true; }
-      pendingAction = { label: "بازکردن شماره‌گیر برای " + number, run: () => {
+      pendingAction = { requiresBiometric: true, label: "بازکردن شماره‌گیر برای " + number, run: () => {
         say("شماره‌گیر گوشی را باز می‌کنم. برای شروع تماس، دکمه تماس را خودت بزن.", false);
         window.location.href = "tel:" + number;
       }};
@@ -1057,6 +1057,28 @@
     return false;
   }
 
+  async function authenticateOwnerForAction(action) {
+    if (!action?.requiresBiometric) return true;
+    const plugin = window.Capacitor?.Plugins?.EliBiometric;
+    if (!plugin?.authenticate) {
+      say("تأیید هویت امن فقط در نسخه اندرویدِ دارای قابلیت زیستی فعال است؛ عملیات اجرا نشد.", false);
+      return false;
+    }
+    try {
+      const result = await plugin.authenticate({ reason: action.label || "تأیید عملیات حساس" });
+      if (!result?.authenticated) {
+        say(result?.available === false
+          ? "قفل امن یا اثر انگشت روی گوشی تنظیم نیست؛ عملیات حساس اجرا نشد."
+          : "احراز هویت لغو شد؛ عملیات اجرا نشد.", false);
+        return false;
+      }
+      return true;
+    } catch (error) {
+      say("احراز هویت امن ناموفق بود؛ عملیات اجرا نشد: " + String(error?.message || error).slice(0, 160), false);
+      return false;
+    }
+  }
+
   function updatePendingConfirmation() {
     const panel = $("pendingConfirmation");
     const title = $("pendingConfirmationTitle");
@@ -1082,6 +1104,7 @@
       const decision = question.replace(/[؟?!.،]/g, "").trim();
       if (/^(تأیید|تایید|آره|اره|بله|اجرا کن|انجام بده)$/i.test(decision)) {
         const action = pendingAction;
+        if (!(await authenticateOwnerForAction(action))) return;
         pendingAction = null;
         updatePendingConfirmation();
         status("در حال اجرای درخواست: " + action.label);
