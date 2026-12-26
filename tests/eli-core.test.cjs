@@ -151,6 +151,16 @@ test("Persian command normalizer handles script variants and preserves mission s
   assert.match(app, /handleEchoVoiceCommand\(normalizedQuestion\)/);
   assert.match(app, /تأیید/);
 });
+
+test("visual target tracking stops safely after repeated lost or unavailable frames", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /TRACKING_MAX_CONSECUTIVE_MISSES = 5/);
+  assert.match(app, /if \(trackingMissCount >= TRACKING_MAX_CONSECUTIVE_MISSES\)/);
+  assert.match(app, /برای جلوگیری از دنبال‌کردن اشتباه، ردیابی متوقف شد/);
+  assert.match(app, /if \(!frame\)[\s\S]{0,500}trackingMissCount\+\+/);
+  assert.match(app, /function stopTracking\(\)[\s\S]{0,180}trackingMissCount=0/);
+});
+
 test("GPS navigation validates fixes, freshness, bearing, distance and direction", () => {
   const { window } = load("eli-gps-navigation.js");
   const gps = window.ELIGPSNavigation;
