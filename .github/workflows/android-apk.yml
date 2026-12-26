@@ -6,6 +6,9 @@ on:
     paths:
       - 'app.js'
       - 'worker.js'
+      - 'sw.js'
+      - 'manifest.webmanifest'
+      - 'icon.svg'
       - 'index.html'
       - 'style.css'
       - 'rock3d.js'
