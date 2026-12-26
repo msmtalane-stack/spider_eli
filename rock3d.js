@@ -76,10 +76,10 @@ function updateSignalMesh(o,values,angles){
  gl.bindBuffer(gl.ARRAY_BUFFER,o.ub);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv),gl.STATIC_DRAW);
  gl.bindBuffer(gl.ARRAY_BUFFER,o.sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sig),gl.DYNAMIC_DRAW);
  const count=valid.length;
- window.ELIRock3DPattern=count===5?"پوشش پنج‌جهته":count?"پوشش محدود · "+count+" جهت از ۵":"بدون داده جهت‌دار";
+ window.ELIRock3DPattern=count===5?"پنج جایگاه ترتیبی · بدون bearing":count?"جایگاه‌های ثبت · "+count+" جهت از ۵":"بدون داده جهت‌دار";
  canvas.dataset.pattern=window.ELIRock3DPattern;
  canvas.dataset.observedDirections=String(count);
- canvas.setAttribute("aria-label","مدل سه‌بعدی سنگ؛ بخش رنگی فقط جهت‌های ثبت‌شده و بخش هاشورخورده ناحیه بدون داده را نشان می‌دهد؛ بدون بازسازی عمق داخلی");
+ canvas.setAttribute("aria-label","مدل سه‌بعدی سنگ؛ بخش رنگی فقط جایگاه‌های ترتیبی ثبت‌ها را نشان می‌دهد؛ این جایگاه‌ها جهت جغرافیایی یا مختصات واقعی نیستند و عمق داخلی بازسازی نمی‌شود");
 }
 function resize(){const d=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.floor(canvas.clientWidth*d)),h=Math.max(1,Math.floor(canvas.clientHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);}
 let yaw=0,pitch=-.18,zoom=1,vals=Array(12).fill(0),stability=0,angleValues=[];
@@ -109,7 +109,7 @@ function render(v,s,y,p,z,angles){
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
  const label=document.getElementById("rockAnomalyLabel");
  const count=angleValues.filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).length;
- if(label)label.textContent="چهار سنگ مستقل؛ پوسته شفاف و فضای داخلی نمایشی. جسم نارنجی یک نمونه فرضیِ جداشده است و از داده صوتی کشف یا مکان‌یابی نشده. "+(count?count+" جهت ثبت‌شده؛ پوشش سطحی محدود به داده‌ها.":"هنوز داده جهت‌داری ثبت نشده است.")+" رنگ سطح فقط اختلاف نسبی پاسخ ثبت‌ها را نشان می‌دهد؛ عمق و شکل داخلی اندازه‌گیری نشده‌اند.";
+ if(label)label.textContent="پوسته و اجزای داخلی شماتیک‌اند؛ جسم نارنجی نمونه نمایشیِ جداشده است و از داده صوتی کشف یا مکان‌یابی نشده. "+(count?count+" جهت ثبت‌شده؛ پوشش سطحی محدود به داده‌ها.":"هنوز داده جهت‌داری ثبت نشده است.")+" رنگ سطح فقط اختلاف نسبی پاسخ ثبت‌ها را نشان می‌دهد؛ عمق و شکل داخلی اندازه‌گیری نشده‌اند.";
  if(count){
   angleValues.forEach((value,i)=>{if(!Number.isFinite(Number(value)))return;const strength=Math.max(0,Math.min(1,Number(value)/100));const theta=-Math.PI/2+i*Math.PI*2/5;const x=Math.cos(theta)*.91,z=Math.sin(theta)*.79;const size=.035+.035*strength;const marker=mul(base,mul(tr(x,.12,z),sc(size,size,size)));draw(directionMarker,marker,mul(projection,marker),strength>.55?[1,.34,.08]:[.08,.82,.92]);});
  }
