@@ -206,6 +206,34 @@ public class EliWakeWordPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void pauseForReply(PluginCall call) {
+        try {
+            Intent intent = new Intent(getContext(), EliWakeWordService.class);
+            intent.setAction(EliWakeWordService.ACTION_PAUSE_FOR_REPLY);
+            getContext().startService(intent);
+            JSObject result = new JSObject();
+            result.put("paused", true);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("مکث میکروفون هنگام پاسخ ممکن نشد: " + error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
+    public void resumeAfterReply(PluginCall call) {
+        try {
+            Intent intent = new Intent(getContext(), EliWakeWordService.class);
+            intent.setAction(EliWakeWordService.ACTION_RESUME_AFTER_REPLY);
+            getContext().startService(intent);
+            JSObject result = new JSObject();
+            result.put("resumed", true);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("فعال‌سازی دوباره شنود ممکن نشد: " + error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
     public void getStatus(PluginCall call) {
         boolean active = false;
         try {
