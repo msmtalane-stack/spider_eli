@@ -29,7 +29,10 @@ const assets = [
 
 for (const name of assets) {
   const source = path.join(root, name);
-  if (fs.existsSync(source)) fs.copyFileSync(source, path.join(out, name));
+  if (!fs.existsSync(source)) {
+    throw new Error('Required ELI Android asset is missing: ' + name);
+  }
+  fs.copyFileSync(source, path.join(out, name));
 }
 
 const nativeSource = path.join(root, 'native', 'android', 'com', 'msm', 'eli');
