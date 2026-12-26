@@ -3664,6 +3664,13 @@
       if(quality.usable)validDirections++;
       if(!quality.usable)redoDirections++;
       warningPulses+=quality.pulses.filter(p=>p.warnings?.length).length;
+      const orientation=scan.orientation||{};
+      const validOrientation=["alpha","beta","gamma"].every(key=>orientation[key]!==null&&orientation[key]!==undefined&&orientation[key]!==""&&Number.isFinite(Number(orientation[key])));
+      const orientationText=!validOrientation
+        ?" · جهت‌سنج: داده کامل موجود نیست"
+        :(orientation.absolute===true
+          ?" · جهت‌سنج: سه محور ثبت شد؛ مرجع مطلق گزارش شده"
+          :" · جهت‌سنج: سه محور نسبی ثبت شد؛ شمال/سمت واقعی تأیید نشده");
       const rejected=quality.pulses.filter(p=>!p.accepted);
       const warnings=quality.pulses.filter(p=>p.accepted&&p.warnings?.length);
       const reasons=[...new Set(rejected.flatMap(p=>p.reasons||[]))];
@@ -3672,12 +3679,16 @@
       lines.push("جهت "+angle+" از ۵: "+quality.acceptedCount+"/۵ پالس معتبر · "+action+
         (reasons.length?" · علت‌ها: "+reasons.join("، "):"")+
         (cautions.length?" · هشدارها: "+cautions.join("، "):"")+
+        orientationText+
         (scan.rawDataSaved?" · موج خام ذخیره است":" · هشدار: موج خام ذخیره نشده"));
     }
     const done=byAngle.size;
+    const orientationScans=[...byAngle.values()].filter(scan=>["alpha","beta","gamma"].every(key=>scan.orientation&&scan.orientation[key]!==null&&scan.orientation[key]!==undefined&&scan.orientation[key]!==""&&Number.isFinite(Number(scan.orientation[key]))));
+    const absoluteCount=orientationScans.filter(scan=>scan.orientation.absolute===true).length;
+    const orientationSummary="کالیبراسیون جهت‌سنج: "+orientationScans.length+" از "+done+" ثبت، هر سه محور چرخش را دارند؛ "+absoluteCount+" ثبت مرجع مطلق را گزارش کرده‌اند. این داده‌ها وضعیت قرارگیری گوشی را توصیف می‌کنند، نه جهت جسم یا مختصات هدف.";
     const headline="خلاصه این آزمایش: "+validDirections+" جهت از ۵ جهت، حداقل سه پالس معتبر دارند؛ "+done+" جهت ثبت شده و "+(5-done)+" جهت هنوز ثبت نشده است.";
     const next=redoDirections?"گام پیشنهادی: ابتدا جهت‌هایی را که کمتر از سه پالس معتبر دارند دوباره ثبت کن.":"گام پیشنهادی: جهت‌های ثبت‌نشده را کامل کن؛ اگر پالس هشدار‌دار داری، برای دقت بیشتر تکرار همان جهت مفید است.";
-    host.textContent=headline+"\n"+lines.join("\n")+"\n"+next+"\nاین گزارش فقط کیفیت و تکرارپذیری ضبط را ارزیابی می‌کند؛ محل، عمق یا وجود جسم داخل سنگ را مشخص نمی‌کند.";
+    host.textContent=headline+"\\n"+orientationSummary+"\\n"+lines.join("\\n")+"\\n"+next+"\\nاین گزارش فقط کیفیت ضبط و وضعیت حسگر جهت‌سنج را ارزیابی می‌کند؛ از آن مکان‌یابی، عمق یا وجود جسم داخل سنگ نتیجه نمی‌شود.";
   }
   function renderEchoHistory(){
     const host=$("echoHistoryList");
@@ -4020,15 +4031,17 @@
   }
   function findDuplicateEchoDirection(orientation){
     const valid=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value));
-    if(!orientation||!valid(orientation.alpha))return null;
+    // Compare all three Euler axes. One matching alpha value is not enough
+    // to reject a direction when the other orientation axes are unavailable.
+    if(!orientation||!["alpha","beta","gamma"].every(key=>valid(orientation[key])))return null;
     const wrap=value=>((value+180)%360+360)%360-180;
-    const prior=currentEchoScans().filter(scan=>scan&&scan.directionAccepted!==false&&scan.orientation&&valid(scan.orientation.alpha));
+    const prior=currentEchoScans().filter(scan=>scan&&scan.directionAccepted!==false&&scan.orientation&&["alpha","beta","gamma"].every(key=>valid(scan.orientation[key])));
     for(const scan of prior){
       const old=scan.orientation;
       const yaw=Math.abs(wrap(Number(orientation.alpha)-Number(old.alpha)));
-      const beta=valid(orientation.beta)&&valid(old.beta)?Math.abs(wrap(Number(orientation.beta)-Number(old.beta))):null;
-      const gamma=valid(orientation.gamma)&&valid(old.gamma)?Math.abs(wrap(Number(orientation.gamma)-Number(old.gamma))):null;
-      if(yaw<12&&(beta===null||beta<15)&&(gamma===null||gamma<15))return Number(scan.angle)||null;
+      const beta=Math.abs(wrap(Number(orientation.beta)-Number(old.beta)));
+      const gamma=Math.abs(wrap(Number(orientation.gamma)-Number(old.gamma)));
+      if(yaw<12&&beta<15&&gamma<15)return Number(scan.angle)||null;
     }
     return null;
   }
