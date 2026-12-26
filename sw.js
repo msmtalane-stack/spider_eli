@@ -1,5 +1,5 @@
-const CACHE = "eli-camera-agent-20261226-11";
-const ASSETS = ["./", "./index.html", "./style.css", "./app.js?v=20261226-camera-agent-v1", "./rock3d.js?v=20261225-three-stone-restore-v14", "./eli3d.js", "./manifest.webmanifest"];
+const CACHE = "eli-command-center-20261226-12";
+const ASSETS = ["./", "./index.html", "./style.css", "./app.js?v=20261226-eli-command-center-v1", "./rock3d.js?v=20261225-three-stone-restore-v14", "./eli3d.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
