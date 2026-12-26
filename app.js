@@ -3702,8 +3702,8 @@
       const stop=Math.min(maxLag,directIndex+Math.ceil(.04*sr/decimation));
       let delayed=0,delayedIndex=-1;
       for(let lag=directIndex+guard;lag<=stop;lag++){if(scores[lag]>delayed){delayed=scores[lag];delayedIndex=lag;}}
-      const resolved=delayedIndex>=0&&delayed>=.12&&delayed>=direct*.16;
-      return {direct,delayed:resolved?delayed:0,delayMs:resolved?(delayedIndex-directIndex)*decimation/sr*1000:null,resolved};
+      const resolved=direct>=.12&&delayedIndex>=0&&delayed>=.12&&delayed>=direct*.16;
+      return {direct,delayed:resolved?delayed:0,delayMs:resolved?(delayedIndex-directIndex)*decimation/sr*1000:null,directOffsetErrorMs:(directIndex-expectedIndex)*decimation/sr*1000,resolved};
     }
     const values=[],rawLevels=[],noiseLevels=[],peakLevels=[],traces=[],motionFlags=[],echoMetrics=[],pulseDiagnostics=[],rawWaveforms=[];let clippedSamples=0,totalSamples=0;
     try{
