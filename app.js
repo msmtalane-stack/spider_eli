@@ -3529,8 +3529,8 @@
         else {echoInputDeviceId="";select.value="";}
       }
       if(statusEl)statusEl.textContent=inputs.length
-        ? inputs.length+" ورودی صوتی شناسایی شد. پس از وصل‌کردن هندزفری، دوباره «شناسایی ورودی‌ها» را بزن."
-        : "هنوز ورودی صوتی شناسایی نشد؛ مجوز میکروفون و اتصال هندزفری را بررسی کن.";
+        ? inputs.length+" ورودی صوتی در مرورگر دیده شد. از فهرست، ورودی موردنظر را انتخاب کن؛ نام ورودی فعال هنگام ثبت نمایش داده می‌شود."
+        : "هنوز ورودی صوتی شناسایی نشد؛ هندزفری را کامل وصل کن، مجوز میکروفون را بده و دوباره شناسایی کن.";
       return inputs;
     }catch(error){
       if(statusEl)statusEl.textContent="شناسایی میکروفون ناموفق بود: "+error.message;
@@ -3552,7 +3552,30 @@
     if(!navigator.mediaDevices?.getUserMedia) throw new Error("دسترسی میکروفون پشتیبانی نمی‌شود.");
     if(!echoContext) echoContext=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
     await echoContext.resume();
-    if(!echoStream){const audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1};if(echoInputDeviceId)audio.deviceId={exact:echoInputDeviceId};echoStream=await navigator.mediaDevices.getUserMedia({audio});await refreshEchoAudioInputs(false);}
+    if(echoStream&&!echoStream.getAudioTracks().some(track=>track.readyState==="live")){echoStream.getTracks().forEach(track=>track.stop());echoStream=null;}
+    if(!echoStream){
+      const audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1};
+      if(echoInputDeviceId)audio.deviceId={exact:echoInputDeviceId};
+      try{echoStream=await navigator.mediaDevices.getUserMedia({audio});}
+      catch(error){
+        const selected=!!echoInputDeviceId;
+        if(selected&&(error.name==="OverconstrainedError"||error.name==="NotFoundError"||error.name==="DevicesNotFoundError")){
+          throw new Error("میکروفون انتخاب‌شده در دسترس نیست. هندزفری را بررسی کن و «شناسایی ورودی‌ها» را دوباره بزن؛ ورودی دیگری خودکار جایگزین نمی‌شود.");
+        }
+        if(error.name==="NotAllowedError"||error.name==="PermissionDeniedError")throw new Error("مجوز میکروفون برای ELI رد شده است؛ از تنظیمات سایت/مرورگر اجازه Microphone را فعال کن.");
+        if(error.name==="NotReadableError"||error.name==="TrackStartError")throw new Error("میکروفون در برنامه دیگری مشغول است؛ برنامه‌های تماس یا ضبط صدا را ببند و دوباره تلاش کن.");
+        throw error;
+      }
+      await refreshEchoAudioInputs(false);
+    }
+    const activeMic=echoStream.getAudioTracks()[0];
+    if(!activeMic)throw new Error("ورودی میکروفون فعال پیدا نشد.");
+    const activeMicSettings=activeMic.getSettings?.()||{};
+    const micStatus=$("echoMicStatus");
+    if(micStatus)micStatus.textContent="ورودی فعال در این ثبت: "+(activeMic.label||"میکروفون انتخاب‌شده")+
+      (activeMicSettings.sampleRate?" · "+activeMicSettings.sampleRate+" Hz":"")+
+      (activeMicSettings.channelCount?" · "+activeMicSettings.channelCount+" کانال":"")+".";
+
     if(!echoContext.createScriptProcessor) throw new Error("ضبط هم‌زمان شکل موج در این مرورگر پشتیبانی نمی‌شود؛ اندازه‌گیری سطح ساده به‌جای آن انجام نمی‌شود.");
     const source=echoContext.createMediaStreamSource(echoStream),processor=echoContext.createScriptProcessor(4096,1,1),mute=echoContext.createGain();
     mute.gain.value=0;
