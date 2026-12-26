@@ -63,6 +63,7 @@ jobs:
           node --check eli-mission-planner.js
           node --check eli-echo-calibration.js
           node --check scripts/prepare-android.js
+          node --check scripts/patch-android-manifest.js
           node --input-type=module --check < worker.js
       - name: Set up Java
         uses: actions/setup-java@v4
