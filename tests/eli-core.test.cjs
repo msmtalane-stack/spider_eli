@@ -66,6 +66,32 @@ test("mission orchestrator locks next step until explicit verification", async (
   assert.equal(updated.currentStep, 1);
 });
 
+
+test("mission orchestrator recovers expired in-memory approvals after reload without executing", () => {
+  const first = load("eli-mission-orchestrator.js");
+  first.window.ELIExecution = {
+    prepare: () => ({ token: "volatile-token", summary: "prepared" }),
+    confirm: async () => { throw new Error("must not execute during recovery"); },
+    cancel: () => true
+  };
+  const mission = first.window.ELIMissionOrchestrator.create("recover safely", [
+    { title: "inspect camera", capability: "camera.live", operation: "start" }
+  ]);
+  first.window.ELIMissionOrchestrator.prepareNext(mission.id);
+  const persisted = first.store.get("eli-mission-orchestrator-v1");
+  const second = load("eli-mission-orchestrator.js");
+  second.store.set("eli-mission-orchestrator-v1", persisted);
+  second.window.ELIExecution = { cancel: () => false };
+  vm.runInNewContext(fs.readFileSync("eli-mission-orchestrator.js", "utf8"), {
+    window: second.window, Date, Math, Object, String, Error, Map, JSON
+  });
+  const recovered = second.window.ELIMissionOrchestrator.get(mission.id);
+  assert.equal(recovered.status, "ready");
+  assert.equal(recovered.pendingToken, null);
+  assert.equal(recovered.steps[0].status, "pending");
+  assert.equal(recovered.history.at(-1).event, "approval_recovered");
+});
+
 test("mission planner creates a non-executable plan", () => {
   const { window } = load("eli-mission-planner.js");
   const plan = window.ELIMissionPlanner.build("دوربین و محیط را بررسی کن");
