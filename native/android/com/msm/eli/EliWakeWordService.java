@@ -32,6 +32,7 @@ public class EliWakeWordService extends Service {
     private long commandDeadline = 0L;
     private boolean localRecognition = false;
     private boolean directMode = false;
+    private boolean conversationMode = false;
     private boolean acknowledgementSpeaking = false;
     private TextToSpeech textToSpeech;
     private boolean persianTtsReady = false;
@@ -72,9 +73,20 @@ public class EliWakeWordService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        directMode = intent != null && intent.getBooleanExtra("direct_mode", false);
+        if (intent != null) {
+            if (intent.hasExtra("conversation_mode")) {
+                conversationMode = intent.getBooleanExtra("conversation_mode", false);
+                getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit().putBoolean("conversation_mode", conversationMode).apply();
+            }
+            directMode = intent.getBooleanExtra("direct_mode", false) && !conversationMode;
+        }
         if (recognizer == null) createRecognizer();
-        startRecognition();
+        if (intent != null && intent.getBooleanExtra("resume_listening", false)) {
+            handler.removeCallbacks(restartTask);
+            startRecognition();
+        } else {
+            startRecognition();
+        }
         return START_STICKY;
     }
 
@@ -111,7 +123,7 @@ public class EliWakeWordService extends Service {
                 ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if (matches != null && !matches.isEmpty()) handleTranscript(matches.get(0));
                 else if (directMode) stopSelf();
-                if (!directMode && !acknowledgementSpeaking) scheduleRestart(350);
+                if (!directMode && !conversationMode && !acknowledgementSpeaking) scheduleRestart(350);
             }
             @Override public void onPartialResults(android.os.Bundle partialResults) {}
             @Override public void onEvent(int eventType, android.os.Bundle params) {}
@@ -167,6 +179,11 @@ public class EliWakeWordService extends Service {
             stopSelf();
             return;
         }
+        if (conversationMode) {
+            sendWake(text, true);
+            updateNotification("جلسه مکالمه فعال است · الی پاسخ می‌دهد");
+            return;
+        }
         long now = System.currentTimeMillis();
 
         if (awaitingCommand && now <= commandDeadline) {
@@ -219,7 +236,9 @@ public class EliWakeWordService extends Service {
         event.setPackage(getPackageName());
         event.putExtra("text", text);
         event.putExtra("hasCommand", hasCommand);
+        event.putExtra("id", id);
         sendBroadcast(event);
+        if (conversationMode) return;
         try {
             Intent launch = new Intent(this, MainActivity.class);
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -270,6 +289,7 @@ public class EliWakeWordService extends Service {
             textToSpeech = null;
         }
         listening = false;
+        getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit().putBoolean("conversation_mode", false).apply();
         super.onDestroy();
     }
 
