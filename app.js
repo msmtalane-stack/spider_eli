@@ -32,6 +32,8 @@
 
   let stream = null;
   let facing = "environment";
+  let selectedCameraDeviceId = "";
+  let availableCameraDevices = [];
   let visionTimer = null;
   let visionTask = "general";
   let visionEpoch = 0;
@@ -1372,6 +1374,11 @@
       else { pendingAction = { label: "روشن‌کردن دوربین", run: () => startCamera() }; updatePendingConfirmation(); say("اجازه می‌دهی دوربین روشن شود؟ بگو «تأیید» یا «لغو»، یا دکمه‌های روی صفحه را لمس کن."); }
       return true;
     }
+    if (/^(?:الی )?(?:فهرست دوربین ها|فهرست دوربین‌ها|دوربین های در دسترس|دوربین‌های در دسترس|دوربین ها رو پیدا کن|دوربین‌ها را پیدا کن)$/.test(q)) {
+      refreshCameraDevices(true); return true;
+    }
+    const cameraChoice = q.match(/^(?:الی )?دوربین شماره (\\d+) رو وصل کن$/);
+    if (cameraChoice) { requestCameraDevice(cameraChoice[1]); return true; }
     if (/^(?:الی )?(?:عکس بگیر|یه عکس بگیر|یک عکس بگیر|تصویر بگیر|از این عکس بگیر|همین الان عکس بگیر|ثبت عکس کن)$/.test(q)) {
       if (!stream) { say("برای عکس گرفتن اول دوربین را با دکمه روشن‌کردن دوربین فعال کن."); return true; }
       takePhoto(); return true;
@@ -2498,20 +2505,71 @@
     }
     const stop=$("voiceRecordStop");if(stop)stop.hidden=true;
   }
+  async function refreshCameraDevices(announce = true) {
+    if (!navigator.mediaDevices?.enumerateDevices) {
+      if (announce) say("فهرست دوربین‌های این دستگاه در این مرورگر در دسترس نیست.", false);
+      return [];
+    }
+    try {
+      availableCameraDevices = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === "videoinput");
+      const select = $("cameraDeviceSelect");
+      if (select) {
+        const previous = selectedCameraDeviceId || select.value;
+        select.innerHTML = "";
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "دوربین پیش‌فرض گوشی";
+        select.appendChild(placeholder);
+        availableCameraDevices.forEach((device, index) => {
+          const option = document.createElement("option");
+          option.value = device.deviceId;
+          option.textContent = device.label || ("دوربین " + (index + 1));
+          select.appendChild(option);
+        });
+        select.value = availableCameraDevices.some(device => device.deviceId === previous) ? previous : "";
+      }
+      if (announce) say(availableCameraDevices.length
+        ? "تعداد " + availableCameraDevices.length + " دوربین در دسترس این دستگاه پیدا شد. برای اتصال، شماره دوربین را بگو یا از فهرست لمسی انتخاب کن."
+        : "هیچ دوربین قابل دسترسی پیدا نشد.", availableCameraDevices.length > 0);
+      return availableCameraDevices;
+    } catch (error) {
+      if (announce) say("خواندن فهرست دوربین‌ها ناموفق بود: " + error.message, false);
+      return [];
+    }
+  }
+  function requestCameraDevice(index) {
+    const number = Number(index);
+    const device = availableCameraDevices[number - 1];
+    if (!device) {
+      say("این شماره دوربین در فهرست فعلی وجود ندارد. اول بگو «الی فهرست دوربین‌ها را پیدا کن».", false);
+      return;
+    }
+    pendingAction = {
+      label: "اتصال به " + (device.label || ("دوربین " + number)),
+      run: async () => {
+        selectedCameraDeviceId = device.deviceId;
+        await startCamera();
+      }
+    };
+    updatePendingConfirmation();
+    say("برای اتصال الی به " + (device.label || ("دوربین " + number)) + " تأیید می‌کنی؟ بگو تأیید یا لغو، یا دکمه را لمس کن.");
+  }
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) { say("مرورگر این دستگاه از دوربین پشتیبانی نمی‌کند."); return; }
     try {
       state.cameraAnalysisEnabled = false;
       save();
       stopCamera();
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      const videoConstraints = selectedCameraDeviceId ? { deviceId: { exact: selectedCameraDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } : { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } };
+      stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
       $("cameraVideo").srcObject = stream;
       await $("cameraVideo").play().catch(() => {});
       $("cameraVideo").style.opacity = "1";
       $("cameraVideo").style.filter = nightVisionEnabled ? "brightness(1.7) contrast(1.25) saturate(1.1)" : "";
       $("cameraPlaceholder").style.opacity = ".0";
       drawTrackingBox();
-      window.ELICapabilities?.setState("camera.live", "ready", { available: true });
+      await refreshCameraDevices(false);
+      window.ELICapabilities?.setState("camera.live", "ready", { available: true, selectedDevice: selectedCameraDeviceId || "default" });
       say("دوربین فعال شد؛ تحلیل خودکار خاموش است. هر وقت گفتی «تحلیل کن»، تصویر را بررسی می‌کنم.");
     } catch (error) { window.ELICapabilities?.setState("camera.live", "error", { error: error.message }); say("دسترسی دوربین داده نشد: " + error.message, false); }
   }
@@ -2858,7 +2916,17 @@
   $("testVoice")?.addEventListener("click", testVoice);
   $("cameraStart").addEventListener("click", startCamera);
   $("cameraStop").addEventListener("click", stopCamera);
-  $("cameraSwitch").addEventListener("click", () => { facing = facing === "environment" ? "user" : "environment"; startCamera(); });
+  $("cameraSwitch").addEventListener("click", () => { selectedCameraDeviceId = ""; facing = facing === "environment" ? "user" : "environment"; startCamera(); });
+  $("cameraDevicesRefresh")?.addEventListener("click", () => refreshCameraDevices(true));
+  $("cameraDeviceSelect")?.addEventListener("change", event => {
+    const id = event.target.value;
+    if (!id) { selectedCameraDeviceId = ""; return; }
+    const device = availableCameraDevices.find(item => item.deviceId === id);
+    if (!device) return;
+    pendingAction = { label: "اتصال به " + (device.label || "دوربین انتخاب‌شده"), run: async () => { selectedCameraDeviceId = id; await startCamera(); } };
+    updatePendingConfirmation();
+    say("برای اتصال به دوربین انتخاب‌شده تأیید کن یا لغو بگو.");
+  });
   $("takePhoto").addEventListener("click", takePhoto);
   $("voiceRecordStart")?.addEventListener("click", startVoiceRecording);
   $("voiceRecordStop")?.addEventListener("click", () => stopVoiceRecording(true));
