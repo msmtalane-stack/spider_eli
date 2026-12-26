@@ -1,4 +1,4 @@
-const CACHE = "eli-audit-fixes-20261226-18";
+const CACHE = "eli-audit-fixes-20261226-19";
 const ASSETS = [
   "./", "./index.html",
   "./style.css?v=20261226-eli-command-center-v1",
@@ -20,21 +20,24 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  event.respondWith(fetch(request).then(response => {
-    if (response && response.ok) {
-      const copy = response.clone();
-      event.waitUntil(caches.open(CACHE).then(cache => cache.put(request, copy)));
+  event.respondWith((async () => {
+    try {
+      const response = await fetch(request);
+      if (response && response.ok) {
+        const cache = await caches.open(CACHE);
+        await cache.put(request, response.clone());
+      }
+      return response;
+    } catch (_) {
+      const cached = await caches.match(request, { ignoreSearch: true });
+      if (cached) return cached;
+      if (request.mode === "navigate") {
+        const shell = await caches.match("./index.html");
+        if (shell) return shell;
+      }
+      return new Response("این بخش در حالت آفلاین در حافظه موجود نیست.", {
+        status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+      });
     }
-    return response;
-  }).catch(async () => {
-    const cached = await caches.match(request, { ignoreSearch: true });
-    if (cached) return cached;
-    if (request.mode === "navigate") {
-      const shell = await caches.match("./index.html");
-      if (shell) return shell;
-    }
-    return new Response("این بخش در حالت آفلاین در حافظه موجود نیست.", {
-      status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
-    });
-  }));
+  })());
 });
