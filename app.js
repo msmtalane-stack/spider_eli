@@ -1875,8 +1875,7 @@
           const reply = await postChat(String(item.question || ""), getConversationContext());
           if (!reply.trim()) throw new Error("پاسخ خالی دریافت شد");
           state.offlineQueue = state.offlineQueue.filter(entry => entry.id !== item.id);
-          addMessage("assistant", "پاسخِ درخواست ذخیره‌شده:
-" + reply);
+          addMessage("assistant", "پاسخِ درخواست ذخیره‌شده:\n" + reply);
           syncNativeConversationContext();
           recovered++;
           save();
