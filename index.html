@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="stylesheet" href="./style.css?v=20261227-echo-mic-test-v3">
+  <link rel="stylesheet" href="./style.css?v=20261227-echo-pulse-folders-v1">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -96,8 +96,8 @@
       <small>نکته سازگاری: فیش باید میکروفون‌دار و استاندارد CTIA/TRRS باشد؛ تبدیل‌های ناسازگار یا هندزفری صرفاً خروجی صدا به‌عنوان میکروفون ظاهر نمی‌شوند. انتخاب ورودی از طریق مرورگر و مجوز سیستم انجام می‌شود.</small>
     </section>
     <section class="echo-panel" aria-label="آزمایش پژواک ECHO EYE">
-      <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>ثبت پنج پالس متوالی با کنترل لرزش گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
-      <p class="echo-warning">این آزمایش فقط شدت و پایداری پاسخ صوتی پنج پالس را در پنج جهت ثبت می‌کند؛ درصد اختلاف، درصد طلا/فلز یا احتمال وجود معدن نیست و ساختار داخلی سنگ را نشان نمی‌دهد.</p>
+      <div class="echo-heading"><div><b>ECHO EYE · آزمایش پژواک</b><small>ثبت تعداد پالس انتخاب‌شده با کنترل لرزش گوشی</small></div><span class="echo-tag">آزمایشی</span></div>
+      <p class="echo-warning">این آزمایش فقط شدت و پایداری پاسخ صوتی پالس‌های انتخاب‌شده را در پنج جهت ثبت می‌کند؛ درصد اختلاف، درصد طلا/فلز یا احتمال وجود معدن نیست و ساختار داخلی سنگ را نشان نمی‌دهد.</p>
       <div class="echo-pulse-settings">
         <label for="echoPulseCount">تعداد پالس در هر جهت</label>
         <select id="echoPulseCount" aria-label="تعداد پالس در هر جهت">
@@ -110,9 +110,9 @@
       <div class="echo-steps">
         <button id="echoBaseline" class="primary-button">شروع ثبت پالس‌ها</button>
       </div>
-      <div class="echo-readout" id="echoReadout">برای ثبت مقایسه‌ای، گوشی را با بلندگو و میکروفون رو به سنگ و در فاصله‌ای ثابت و بدون تماس با سنگ نگه دار. بین گوشی و سنگ بالش یا پارچه قرار نده؛ سطح زیر سنگ و گوشی ثابت باشد. پنج پالس ثبت می‌شود؛ این آزمون شدت صوت دریافتی را می‌سنجد، نه ساختار داخلی سنگ.</div>
+      <div class="echo-readout" id="echoReadout">برای ثبت مقایسه‌ای، گوشی را با بلندگو و میکروفون رو به سنگ و در فاصله‌ای ثابت و بدون تماس با سنگ نگه دار. بین گوشی و سنگ بالش یا پارچه قرار نده؛ سطح زیر سنگ و گوشی ثابت باشد. تعداد پالس انتخاب‌شده ثبت می‌شود؛ این آزمون شدت صوت دریافتی را می‌سنجد، نه ساختار داخلی سنگ.</div>
       <div class="echo-meter"><span id="echoMeterFill"></span></div>
-      <div class="echo-profile-wrap"><small>نمایه زمانی پنج پالس</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار پاسخ پنج پالس صوتی"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
+      <div class="echo-profile-wrap"><small>نمایه زمانی پالس‌های ثبت‌شده</small><canvas id="echoProfile" width="320" height="120" aria-label="نمودار پاسخ پنج پالس صوتی"></canvas><small>این نمودار تصویر داخل سنگ نیست.</small></div>
       <small id="echoStatus">برای شروع، دکمه ثبت پنج‌پالسی را لمس کن و اجازه میکروفون بده. داده خام روی حافظه همین گوشی ذخیره می‌شود و در پشتیبان ELI هم قرار می‌گیرد.</small>
     </section>
 
@@ -139,7 +139,7 @@
         <article><b>۶. ثبات سطح پنج پالس</b><strong id="eaConfidence">—</strong><small>یکنواختی نسبی همین ثبت؛ نه تکرارپذیری اسکن‌های جداگانه</small></article>
       </div>
       <p id="eaNotice">در هر جهت، سنگ را دست‌نخورده نگه دار و یک ثبت پنج‌پالسی بگیر. برای پوشش چندجهته، گوشی را پیرامون سنگ بچرخان.</p>
-      <details class="echo-diagnostics"><summary>گزارش تشخیصی پنج پالس</summary><pre id="eaDiagnostics" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font:12px/1.8 Tahoma,sans-serif">پس از ثبت جهت اول، جزئیات هر پالس اینجا نمایش داده می‌شود.</pre></details>
+      <details class="echo-diagnostics"><summary>گزارش تشخیصی پالس‌ها</summary><pre id="eaDiagnostics" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font:12px/1.8 Tahoma,sans-serif">پس از ثبت جهت اول، جزئیات هر پالس اینجا نمایش داده می‌شود.</pre></details>
       <div class="multi-angle-actions" aria-label="خروجی داده‌های آزمایش">
         <button id="echoExportRaw" type="button" class="primary-button">خروجی موج خام JSON</button>
         <button id="echoExportCsv" type="button" class="secondary-button">خروجی گزارش CSV</button>
@@ -443,7 +443,7 @@
   <script src="./eli-execution.js?v=20261226-execution-v1"></script>
   <script src="./eli-mission-orchestrator.js?v=20261226-mission-v1"></script>
   <script src="./eli-mission-planner.js?v=20261226-planner-v1"></script>
-  <script src="./eli-echo-calibration.js?v=20261227-failclosed-analysis-v4"></script>
-  <script src="./app.js?v=20261227-echo-playback-confirm-v9" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./eli-echo-calibration.js?v=20261227-variable-pulses-v1"></script>
+  <script src="./app.js?v=20261227-echo-pulse-folders-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
