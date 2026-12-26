@@ -14,6 +14,35 @@ public class EliAccessibilityService extends AccessibilityService {
     @Override public void onInterrupt() {}
     @Override public void onDestroy() { if (instance == this) instance = null; super.onDestroy(); }
 
+    public String readVisibleText() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "";
+        StringBuilder output = new StringBuilder();
+        collectVisibleText(root, output, 0);
+        return output.toString().trim();
+    }
+
+    private void collectVisibleText(AccessibilityNodeInfo node, StringBuilder output, int depth) {
+        if (node == null || node.isPassword() || depth > 16 || output.length() >= 10000) return;
+        CharSequence text = node.getText();
+        CharSequence description = node.getContentDescription();
+        appendVisibleValue(output, text);
+        appendVisibleValue(output, description);
+        for (int i = 0; i < node.getChildCount() && output.length() < 10000; i++) {
+            collectVisibleText(node.getChild(i), output, depth + 1);
+        }
+    }
+
+    private void appendVisibleValue(StringBuilder output, CharSequence value) {
+        if (value == null) return;
+        String clean = value.toString().replaceAll("\\s+", " ").trim();
+        if (clean.isEmpty() || clean.length() > 1000) return;
+        String existing = output.toString();
+        if (existing.contains(clean)) return;
+        if (output.length() > 0) output.append("\\n");
+        output.append(clean);
+    }
+
     public boolean clickText(String text) {
         if (text == null || text.trim().isEmpty()) return false;
         AccessibilityNodeInfo root = getRootInActiveWindow();
