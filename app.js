@@ -807,7 +807,7 @@
     if(/^(?:الی )?(?:سایت نزدیک|نزدیک) (?:رو )?(?:باز کن|برو داخلش)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:"https://msmtalane-stack.github.io/Nazdik/"}),"سایت نزدیک در مرورگر گوشی باز شد.");return true;}
     const urlMatch=q.match(/^(?:الی )?(?:این آدرس رو باز کن|وب سایت رو باز کن) (https?:\/\/\S+)$/i);
     if(urlMatch){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:urlMatch[1]}),"نشانی وب در مرورگر گوشی باز شد.");return true;}
-    const appOpen=q.match(/^(?:الی )?(?:برنامه )(.+?)(?: رو| را)? (?:باز کن|اجرا کن)$/i);
+    const appOpen=q.match(/^(?:الی )?(?:(?:برنامه|اپلیکیشن) )?(.+?)(?: رو| را)? (?:باز کن|اجرا کن)$/i);
     if(appOpen){if(!plugin){unavailable();return true;}run(plugin.openApp({name:appOpen[1].trim()}),"درخواست بازکردن برنامه ارسال شد.");return true;}
     const fieldText=q.match(/^(?:الی )?(?:داخل فیلد|در قسمت|داخل کادر) (.+?) بنویس (.+)$/i);
     if(fieldText){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"setText",text:fieldText[1].trim(),value:fieldText[2].trim()}),"متن برای فیلد انتخاب‌شده ارسال شد.");return true;}
@@ -867,6 +867,14 @@
     }
     if (/^(?:الی )?(?:دسترسی صوتی اندروید|تنظیمات دسترس پذیری|ویس اکسس) رو (?:باز کن|فعال کن|بیار)$/i.test(q)) {
       runDeviceTouch("openAccessibilitySettings", {}, "تنظیمات دسترس‌پذیری اندروید باز شد. برای کنترل کاملاً صوتی ماسک، قابلیت Voice Access اندروید را یک‌بار فعال و راه‌اندازی کن.");
+      return true;
+    }
+    if (/^(?:الی )?(?:برنامه های نصب شده|فهرست برنامه ها|لیست برنامه ها) رو (?:نشون بده|نمایش بده|بخون)$/i.test(q)) {
+      $("openAppControlWorkspace")?.click();
+      return true;
+    }
+    if (/^(?:الی )?(?:برنامه فعلی|این برنامه|اپ فعلی) رو (?:ببند|خارج شو)$/i.test(q)) {
+      runDeviceTouch("accessibilityCommand", {action:"home"}, "از برنامه خارج شدم و به صفحه اصلی گوشی برگشتم. اندروید بستن اجباری برنامه‌ها را جداگانه مدیریت می‌کند.");
       return true;
     }
     if (/^(?:الی )?(?:مرکز برنامه ها|مرکز کنترل برنامه ها|برنامه های گوشی) رو (?:باز کن|بیار|نمایش بده)$/i.test(q)) {
