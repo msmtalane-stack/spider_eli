@@ -48,6 +48,12 @@
               <select id="analysisInterval"><option value="6000">۶ ثانیه</option><option value="8000" selected>۸ ثانیه</option><option value="12000">۱۲ ثانیه</option></select>
             </label>
           </section>
+          <section class="vision-controls camera-device-controls" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <label for="cameraDeviceSelect">منبع دوربین</label>
+            <select id="cameraDeviceSelect" aria-label="انتخاب دوربین"><option value="">دوربین پیش‌فرض گوشی</option></select>
+            <button id="cameraDevicesRefresh" type="button" class="secondary-button">فهرست دوربین‌ها</button>
+            <small>اتصال هر دوربین فقط پس از انتخاب تو و تأیید مجوز سیستم انجام می‌شود.</small>
+          </section>
           <section class="vision-controls" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
             <button id="voiceRecordStart" type="button" class="secondary-button">🎙 ضبط ویس</button>
             <button id="voiceRecordStop" type="button" class="secondary-button" hidden>■ توقف و ذخیره ویس</button>
@@ -397,6 +403,6 @@
   <script src="./eli-network.js?v=20261226-network-guardian-v1"></script>
   <script src="./eli-task-memory.js?v=20261226-task-memory-v2"></script>
   <script src="./eli-environment-map.js?v=20261226-environment-map-v1"></script>
-  <script src="./app.js?v=20261226-voice-reconnect-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261226-camera-device-consent-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
