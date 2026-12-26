@@ -182,6 +182,46 @@ test("ECHO 3D geometry separates cavity and vessel from the rock shell", () => {
   const html = fs.readFileSync("index.html", "utf8");
   assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
 });
+test("ECHO spatial evidence accepts only calibrated multi-sensor coordinates", () => {
+  const { window } = load("eli-echo-spatial.js");
+  const collect = window.ELIEEchoSpatial.collect;
+  const base = {
+    directionAccepted: true,
+    pulseQuality: { usable: true, acceptedCount: 4 },
+    spatialEvidence: {
+      method: "multi-sensor-tdoa",
+      coordinateFrame: "rock-local-calibrated-v1",
+      calibrationId: "cal-verified-01",
+      localPosition: { x: 0.2, y: -0.1, z: 0.4 },
+      uncertaintyMeters: 0.02
+    }
+  };
+  const accepted = collect([base]);
+  assert.equal(accepted.available, true);
+  assert.equal(accepted.points.length, 1);
+  assert.equal(accepted.points[0].x, 0.2);
+  assert.equal(accepted.points[0].uncertaintyMeters, 0.02);
+  const phoneOnly = collect([{
+    directionAccepted: true,
+    pulseQuality: { usable: true, acceptedCount: 5 },
+    echoMetrics: [{ resolved: true, delayMs: 8 }]
+  }]);
+  assert.equal(phoneOnly.available, false);
+  assert.match(phoneOnly.status, /مختصات فضایی معتبر موجود نیست/);
+  const invalid = collect([{ ...base, spatialEvidence: {
+    ...base.spatialEvidence, localPosition: { x: 1.4, y: 0, z: 0 }
+  }}]);
+  assert.equal(invalid.available, false);
+  assert.equal(invalid.rejectedCount, 1);
+  const insufficient = collect([{ ...base, pulseQuality: { usable: true, acceptedCount: 2 } }]);
+  assert.equal(insufficient.available, false);
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /ELIEEchoSpatial\?\.collect\(currentEchoScans\(\)\)/);
+  assert.match(app, /setSpatialEvidence\(spatialReport\?\.points\|\|\[\]\)/);
+  const renderer = fs.readFileSync("rock3d.js", "utf8");
+  assert.match(renderer, /setSpatialEvidence\(points\)/);
+  assert.match(renderer, /spatialEvidence\.forEach/);
+});
 test("Android GPS manifest declares foreground coarse and fine location only", () => {
   const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
   const lines = patch.split("\n");
