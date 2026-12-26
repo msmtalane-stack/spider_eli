@@ -3566,6 +3566,11 @@
       echoStream=acquired;
       const track=echoStream.getAudioTracks()[0];
       if(!track)throw new Error("هیچ ورودی میکروفونی فعال نشد.");
+      track.addEventListener("ended",()=>{
+        if(token!==echoMicTestToken)return;
+        stopEchoMicTest();
+        if(statusEl)statusEl.textContent="اتصال میکروفون قطع شد یا مجوز آن لغو شد؛ ورودی را دوباره بررسی کن.";
+      },{once:true});
       const settings=track.getSettings?.()||{};
       if(statusEl)statusEl.textContent="آزمایش فعال: "+(track.label||"میکروفون انتخاب‌شده")+(settings.sampleRate?" · "+settings.sampleRate+" Hz":"")+". چند کلمه صحبت کن یا آرام ضربه بزن.";
       echoMicTestSource=echoContext.createMediaStreamSource(echoStream);
