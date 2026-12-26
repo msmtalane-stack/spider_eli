@@ -321,6 +321,14 @@ test("ECHO 3D geometry separates cavity and vessel from the rock shell", () => {
   const html = fs.readFileSync("index.html", "utf8");
   assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
 });
+test("ECHO refreshes stale microphone streams and prevents overlapping captures", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /echoCaptureBusy=false/);
+  assert.match(app, /if\(echoCaptureBusy\)return/);
+  assert.match(app, /!echoStream\.active\|\|!echoStream\.getAudioTracks\(\)\.some\(track=>track\.readyState==="live"&&!track\.muted\)/);
+  assert.match(app, /برای تلاش بعدی، اتصال میکروفون و بافر صوتی تازه‌سازی شد/);
+  assert.match(app, /echoCaptureBusy=false;/);
+});
 test("ECHO captures the selected pulse batch automatically and reports live progress", () => {
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /async function captureEchoLevel\(onPulseProgress\)/);
