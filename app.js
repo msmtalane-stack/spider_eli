@@ -809,6 +809,17 @@
     if(urlMatch){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:urlMatch[1]}),"نشانی وب در مرورگر گوشی باز شد.");return true;}
     const appOpen=q.match(/^(?:الی )?(?:(?:برنامه|اپلیکیشن) )?(.+?)(?: رو| را)? (?:باز کن|اجرا کن)$/i);
     if(appOpen){if(!plugin){unavailable();return true;}run(plugin.openApp({name:appOpen[1].trim()}),"درخواست بازکردن برنامه ارسال شد.");return true;}
+    if (/^(?:الی )?(?:متن صفحه|محتوای صفحه|چیزی که روی صفحه است) رو (?:بخون|برام بخون|بلند بخون)$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      Promise.resolve(plugin.accessibilityCommand({action:"readText"}))
+        .then(result => {
+          const visible = String(result?.text || "").trim();
+          if (!visible) say("متن قابل‌خواندنی در صفحه پیدا نکردم؛ مطمئن شو برنامه باز است و دسترسی‌پذیری ELI فعال شده.");
+          else say(visible.slice(0, 1800));
+        })
+        .catch(error => say("خواندن محتوای قابل‌مشاهده ممکن نشد: " + (error?.message || "خطای اندروید"), false));
+      return true;
+    }
     const fieldText=q.match(/^(?:الی )?(?:داخل فیلد|در قسمت|داخل کادر) (.+?) بنویس (.+)$/i);
     if(fieldText){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"setText",text:fieldText[1].trim(),value:fieldText[2].trim()}),"متن برای فیلد انتخاب‌شده ارسال شد.");return true;}
     const clickTarget=q.match(/^(?:الی )?(?:روی متن|روی دکمه|دکمه) (.+?) (?:بزن|کلیک کن)$/i);
