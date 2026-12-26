@@ -62,6 +62,9 @@
       const rms=finite(p&&p.signalRms),snr=finite(p&&p.snrDb),clip=finite(p&&p.clipRate),samples=finite(p&&p.sampleCount),peak=finite(p&&p.peak);
       if(rms===null||snr===null||clip===null)reasons.push("شاخص‌های اصلی ناقص");
       if(samples===null||samples<256)reasons.push("تعداد نمونه صوتی نامشخص یا ناکافی");
+      if(finite(p&&p.chunkCount)!==null&&finite(p.chunkCount)<2)reasons.push("قطعه‌های ضبط کافی دریافت نشد");
+      if(finite(p&&p.captureDurationMs)!==null&&finite(p.captureDurationMs)<250)reasons.push("پنجره ضبط کوتاه یا ناقص بود");
+      if(p&&p.playbackCompleted===false)reasons.push("پخش پالس بلندگو کامل نشد");
       if(rms!==null&&rms<=1e-5)reasons.push("سیگنال نزدیک کف نویز");
       if(snr!==null&&snr<6)reasons.push("تفکیک ضعیف از نویز");
       if(clip!==null&&clip>=.01)reasons.push("اشباع بیش از یک درصد");
