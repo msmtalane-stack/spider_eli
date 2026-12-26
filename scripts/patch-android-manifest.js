@@ -30,4 +30,16 @@ const stringsFile = path.join(valuesDir, 'strings.xml');
 let strings = fs.existsSync(stringsFile) ? fs.readFileSync(stringsFile, 'utf8') : '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n';
 if (!strings.includes('eli_accessibility_description')) strings = strings.replace('</resources>', '    <string name="eli_accessibility_description">سرویس اختیاری ELI برای اجرای فرمان‌های مجاز و درخواستی کاربر در رابط گوشی؛ محتوا فقط هنگام اجرای فرمان خوانده می‌شود.</string>\n</resources>');
 fs.writeFileSync(stringsFile, strings);
+const appGradle = path.join(root, 'android', 'app', 'build.gradle');
+if (fs.existsSync(appGradle)) {
+  let gradle = fs.readFileSync(appGradle, 'utf8');
+  if (!gradle.includes('androidx.biometric:biometric')) {
+    if (!gradle.includes('dependencies {')) throw new Error('Android app dependencies block not found.');
+    gradle = gradle.replace('dependencies {', 'dependencies {\n    // ELI biometric owner verification
+    implementation 'androidx.biometric:biometric:1.1.0'');
+    fs.writeFileSync(appGradle, gradle);
+  }
+} else {
+  throw new Error('Android app build.gradle not found after Capacitor sync.');
+}
 console.log('ELI Android permissions and accessibility service configured.');
