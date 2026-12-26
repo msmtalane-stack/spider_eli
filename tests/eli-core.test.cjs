@@ -119,6 +119,36 @@ test("Persian command normalizer handles script variants and preserves mission s
   assert.match(app, /handleEchoVoiceCommand\(normalizedQuestion\)/);
   assert.match(app, /تأیید/);
 });
+test("GPS navigation validates fixes, freshness, bearing, distance and direction", () => {
+  const { window } = load("eli-gps-navigation.js");
+  const gps = window.ELIGPSNavigation;
+  const now = 1800000000000;
+  const fix = gps.normalizePosition({
+    timestamp: now,
+    coords: { latitude: 0, longitude: 0, accuracy: 8, heading: 370, speed: 5, altitude: 12 }
+  }, now);
+  assert.equal(fix.quality, "high");
+  assert.equal(fix.heading, 10);
+  assert.equal(fix.speed, 5);
+  assert.equal(gps.isFresh(fix, 60000, now + 30000), true);
+  assert.equal(gps.isFresh(fix, 60000, now + 90000), false);
+  assert.equal(gps.compassDirection(90), "شرق");
+  assert.ok(Math.abs(gps.distanceMeters(fix, { latitude: 0, longitude: 1 }) - 111195) < 500);
+  assert.ok(Math.abs(gps.bearingDegrees(fix, { latitude: 0, longitude: 1 }) - 90) < 0.1);
+  assert.throws(() => gps.normalizePosition({ latitude: 91, longitude: 0, accuracy: 5, timestamp: now }), /مختصات GPS معتبر/);
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /ELIGPSNavigation\.isFresh\(eliGpsLastPosition, 60000\)/);
+  assert.match(app, /ارسال مختصات مبدأ و مقصد/);
+  assert.match(app, /به سرویس‌های نقشه Nominatim و OSRM ارسال می‌شود/);
+  assert.match(app, /جهت و سرعت حرکت من رو بگو/);
+  assert.match(app, /distanceMeters\(eliGpsLastPosition, directTarget\)/);
+});
+test("Android GPS manifest declares foreground coarse and fine location only", () => {
+  const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
+  assert.match(patch, /android\.permission\.ACCESS_COARSE_LOCATION/);
+  assert.match(patch, /android\.permission\.ACCESS_FINE_LOCATION/);
+  assert.doesNotMatch(patch, /android\.permission\.ACCESS_BACKGROUND_LOCATION/);
+});
 test("Android voice session supports Persian wake, one-shot input, reply handoff and recovery", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   const plugin = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
