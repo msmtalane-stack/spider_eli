@@ -185,11 +185,11 @@
     } catch (error) { $("echoStatus").textContent = "خروجی JSON ناموفق بود: " + error.message; }
   }
   function exportEchoDiagnosticsCsv() {
-    const rows = [["scan_timestamp","session_id","archived_at","angle","orientation_alpha_deg","orientation_beta_deg","orientation_gamma_deg","orientation_absolute","pulse","sample_rate_hz","sample_count","signal_rms","noise_rms","active_rms","peak","snr_db","clip_rate","motion_stable","quality","delayed_correlation","delay_ms"]];
+    const rows = [["scan_timestamp","session_id","archived_at","angle","orientation_alpha_deg","orientation_beta_deg","orientation_gamma_deg","orientation_absolute","pulse","sample_rate_hz","sample_count","signal_rms","noise_rms","active_rms","peak","snr_db","clip_rate","motion_stable","quality","gate_status","gate_reasons","gate_warnings","angle_usable","delayed_correlation","delay_ms"]];
     (state.echoScans || []).forEach(scan => (scan.pulseDiagnostics || []).forEach((pulse, index) => {
       const metric = (scan.echoMetrics || [])[index] || {};
       const orientation=scan.orientation||{};
-      rows.push([scan.timestamp||"",scan.sessionId||"",scan.archivedAt||"",scan.angle??"",orientation.alpha??"",orientation.beta??"",orientation.gamma??"",orientation.absolute??"",pulse.pulse??index+1,scan.sampleRate||"",pulse.sampleCount||"",pulse.signalRms??"",pulse.noiseRms??"",pulse.activeRms??"",pulse.peak??"",pulse.snrDb??"",pulse.clipRate??"",pulse.motionStable??"",pulse.quality||"",metric.delayed??"",metric.delayMs??""]);
+      const gate=scan.pulseQuality?.pulses?.[index]||{};rows.push([scan.timestamp||"",scan.sessionId||"",scan.archivedAt||"",scan.angle??"",orientation.alpha??"",orientation.beta??"",orientation.gamma??"",orientation.absolute??"",pulse.pulse??index+1,scan.sampleRate||"",pulse.sampleCount??"",pulse.signalRms??"",pulse.noiseRms??"",pulse.activeRms??"",pulse.peak??"",pulse.snrDb??"",pulse.clipRate??"",pulse.motionStable??"",pulse.quality||"",gate.status||"",Array.isArray(gate.reasons)?gate.reasons.join(" | "):"",Array.isArray(gate.warnings)?gate.warnings.join(" | "):"",scan.pulseQuality?.usable??"",metric.delayed??"",metric.delayMs??""]);
     }));
     const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
     downloadEchoFile("eli-echo-diagnostics-" + new Date().toISOString().replace(/[:.]/g, "-") + ".csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
@@ -3448,6 +3448,37 @@
         : "هنوز اسکن چندجهته‌ای ثبت نشده است.";
     }
   }
+  function renderEchoQualitySummary(sessionId=activeEchoSessionId){
+    const host=$("echoQualitySummary");if(!host)return;
+    const scans=(Array.isArray(state.echoScans)?state.echoScans:[]).filter(scan=>scan&&scan.sessionId===sessionId);
+    if(!scans.length){host.textContent="هنوز جهتی در این آزمایش ثبت نشده است.";return;}
+    const byAngle=new Map();
+    scans.forEach(scan=>{const angle=Number(scan.angle);if(Number.isInteger(angle)&&angle>=1&&angle<=5)byAngle.set(angle,scan);});
+    let validDirections=0,redoDirections=0,warningPulses=0;
+    const lines=[];
+    for(let angle=1;angle<=5;angle++){
+      const scan=byAngle.get(angle);
+      if(!scan){lines.push("جهت "+angle+" از ۵: ثبت نشده؛ هنوز اندازه‌گیری نشده است.");continue;}
+      const quality=window.ELIEEchoCalibration?.evaluatePulses(scan.pulseDiagnostics)||scan.pulseQuality;
+      if(!quality){lines.push("جهت "+angle+" از ۵: داده کیفیت موجود نیست؛ گزارش قطعی ممکن نیست.");redoDirections++;continue;}
+      if(quality.usable)validDirections++;
+      if(!quality.usable)redoDirections++;
+      warningPulses+=quality.pulses.filter(p=>p.warnings?.length).length;
+      const rejected=quality.pulses.filter(p=>!p.accepted);
+      const warnings=quality.pulses.filter(p=>p.accepted&&p.warnings?.length);
+      const reasons=[...new Set(rejected.flatMap(p=>p.reasons||[]))];
+      const cautions=[...new Set(warnings.flatMap(p=>p.warnings||[]))];
+      let action=!quality.usable?"نیازمند ثبت دوباره":rejected.length?"قابل استفاده؛ تکرار برای بهبود پیشنهاد می‌شود":warnings.length?"قابل استفاده با هشدار":"قابل قبول";
+      lines.push("جهت "+angle+" از ۵: "+quality.acceptedCount+"/۵ پالس معتبر · "+action+
+        (reasons.length?" · علت‌ها: "+reasons.join("، "):"")+
+        (cautions.length?" · هشدارها: "+cautions.join("، "):"")+
+        (scan.rawDataSaved?" · موج خام ذخیره است":" · هشدار: موج خام ذخیره نشده"));
+    }
+    const done=byAngle.size;
+    const headline="خلاصه این آزمایش: "+validDirections+" جهت از ۵ جهت، حداقل سه پالس معتبر دارند؛ "+done+" جهت ثبت شده و "+(5-done)+" جهت هنوز ثبت نشده است.";
+    const next=redoDirections?"گام پیشنهادی: ابتدا جهت‌هایی را که کمتر از سه پالس معتبر دارند دوباره ثبت کن.":"گام پیشنهادی: جهت‌های ثبت‌نشده را کامل کن؛ اگر پالس هشدار‌دار داری، برای دقت بیشتر تکرار همان جهت مفید است.";
+    host.textContent=headline+"\n"+lines.join("\n")+"\n"+next+"\nاین گزارش فقط کیفیت و تکرارپذیری ضبط را ارزیابی می‌کند؛ محل، عمق یا وجود جسم داخل سنگ را مشخص نمی‌کند.";
+  }
   function renderEchoHistory(){
     const host=$("echoHistoryList");
     if(!host)return;
@@ -3531,6 +3562,7 @@
     state.activeEchoSessionId=activeEchoSessionId;
     save();
     renderEchoHistory();
+    renderEchoQualitySummary();
     renderEchoCalibration();
     rockLastValues=Array(12).fill(0);
     rockLastStability=0;
@@ -3800,6 +3832,7 @@
       }
       save();
       renderEchoHistory();
+      renderEchoQualitySummary();
       renderEchoCalibration();
       drawRockSection(result.normalized,result.stability);
       if(multiAngleIndex<multiAngleCount-1){
@@ -3829,6 +3862,7 @@
     if(latest&&Array.isArray(latest.traces))drawEchoProfile(latest.traces);
   }
   renderEchoHistory();
+  renderEchoQualitySummary();
   updateMultiAngleUI(multiAngleIndex>=multiAngleCount
     ?"پنج جهت ثبت‌شده از حافظه بازیابی شد؛ برای آزمایش تازه، اسکن را بازنشانی کن."
     :multiAngleResults.some(hasMeasuredValue)
