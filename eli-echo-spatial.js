@@ -24,5 +24,5 @@
       status:points.length?"مختصات کالیبره‌شده چندحسگری موجود است؛ نشانگرها فقط محدوده عدم‌قطعیت را نمایش می‌دهند."
         :"مختصات فضایی معتبر موجود نیست؛ ثبت‌های فعلی گوشی به‌تنهایی مکان حفره یا جسم داخل سنگ را تعیین نمی‌کنند."};
   }
-  global.ELIEchoSpatial=Object.freeze({collect});
+  global.ELIEEchoSpatial=Object.freeze({collect});
 })(window);
