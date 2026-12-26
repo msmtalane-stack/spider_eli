@@ -20,8 +20,7 @@ import com.getcapacitor.PermissionState;
 @CapacitorPlugin(
     name = "EliWakeWord",
     permissions = {
-        @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO }),
-        @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
+        @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
     }
 )
 public class EliWakeWordPlugin extends Plugin {
@@ -54,30 +53,13 @@ public class EliWakeWordPlugin extends Plugin {
             requestPermissionForAlias("microphone", call, "microphonePermissionCallback");
             return;
         }
-        continueAfterMicrophone(call);
+        startService(call);
     }
 
     @PermissionCallback
     private void microphonePermissionCallback(PluginCall call) {
         if (getPermissionState("microphone") != PermissionState.GRANTED) {
             call.reject("برای بیدارباش الی باید مجوز میکروفون را فعال کنی.");
-            return;
-        }
-        continueAfterMicrophone(call);
-    }
-
-    private void continueAfterMicrophone(PluginCall call) {
-        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
-            requestPermissionForAlias("notifications", call, "notificationPermissionCallback");
-            return;
-        }
-        startService(call);
-    }
-
-    @PermissionCallback
-    private void notificationPermissionCallback(PluginCall call) {
-        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
-            call.reject("برای شفافیت شنود، اجازه اعلان دائمی ELI لازم است.");
             return;
         }
         startService(call);
