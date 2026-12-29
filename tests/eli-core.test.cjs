@@ -44,6 +44,22 @@ test("app launching works from browser links when native Capacitor plugin is una
   assert.match(app, /plugin\.openApp\(\{ name: appName \}\)/);
 });
 
+test("background voice routing exposes broad opt-in Accessibility controls", () => {
+  const wake = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  const access = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java", "utf8");
+  const config = fs.readFileSync("native/android/res/xml/eli_accessibility_service.xml", "utf8");
+  assert.match(wake, /GLOBAL_ACTION_BACK/);
+  assert.match(wake, /GLOBAL_ACTION_HOME/);
+  assert.match(wake, /GLOBAL_ACTION_RECENTS/);
+  assert.match(wake, /accessibility\.clickText\(target\)/);
+  assert.match(wake, /accessibility\.setText\(target, value\)/);
+  assert.match(wake, /accessibility\.swipe\(code\)/);
+  assert.match(wake, /Settings\.ACTION_ACCESSIBILITY_SETTINGS/);
+  assert.match(access, /dispatchGesture/);
+  assert.match(config, /android:canRetrieveWindowContent="true"/);
+  assert.match(config, /android:canPerformGestures="true"/);
+});
+
 test("native accessibility exposes visible screen text for permission prompts", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java", "utf8");
   const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
