@@ -661,3 +661,19 @@ test("Gemini quota responses preserve HTTP 429 for chat and speech", () => {
   assert.match(worker, /const retryable=\[500,502,503,504\]\.includes\(response\.status\)/);
   assert.doesNotMatch(worker, /response\.status===429&&Boolean\(response\.headers\.get\("Retry-After"\)\)/);
 });
+
+test("Worker exposes sanitized Gemini quota metadata for diagnosis", () => {
+  const worker = read("worker.js");
+  assert.match(worker, /function quotaDiagnostics\\(error,response\\)/);
+  assert.match(worker, /quotaViolations:violations/);
+  assert.match(worker, /retryDelay:String\\(retry\\?\\.retryDelay/);
+  assert.match(worker, /requestId:String\\(response\\?\\.headers/);
+  assert.match(worker, /\.\.\.quotaDiagnostics\\(data\.error,upstream\\)/);
+  assert.match(worker, /\.\.\.quotaDiagnostics\\(result\.error,upstream\\)/);
+});
+test("Core client preserves safe quota diagnostic fields", () => {
+  const app = read("app.js");
+  assert.match(app, /error\.quotaViolations = Array\.isArray\(data\.quotaViolations\)/);
+  assert.match(app, /error\.retryDelay = String\(data\.retryDelay/);
+  assert.match(app, /error\.requestId = String\(data\.requestId/);
+});
