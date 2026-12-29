@@ -19,6 +19,7 @@ import android.provider.ContactsContract;
 import android.database.Cursor;
 import android.content.ActivityNotFoundException;
 import com.getcapacitor.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
 import android.provider.Settings.SettingNotFoundException;
 import android.view.KeyEvent;
 import android.net.Uri;
@@ -140,8 +141,8 @@ public class EliDeviceControlPlugin extends Plugin {
 
 
     @PluginMethod public void pickContact(PluginCall call) {
-        Intent intent = new Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI);
-        intent.setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE);
+        Intent intent = new Intent(Intent.ACTION_PICK);
+        intent.setDataAndType(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE);
         startActivityForResult(call, intent, "handlePickedContact");
     }
 
