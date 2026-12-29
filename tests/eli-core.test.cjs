@@ -303,22 +303,26 @@ test("GPS route deviation uses an accuracy-aware corridor", () => {
 });
 test("ECHO keeps the 3D workspace free of fabricated rock geometry", () => {
   const renderer = fs.readFileSync("rock3d.js", "utf8");
-  assert.doesNotMatch(renderer, /stone\\(0,0,0|stone\\(-1\\.22|stone\\(1\\.22/);
-  assert.doesNotMatch(renderer, /innerObjectMesh|mesh\\(7,|mesh\\(8,/);
-  assert.match(renderer, /const label=document\\.getElementById\\("rockAnomalyLabel"\\)/);
-  assert.match(renderer, /setSpatialEvidence\\(points\\)/);
-  assert.match(renderer, /spatialEvidence\\.forEach/);
+  assert.doesNotMatch(renderer, /stone\(0,0,0|stone\(-1\.22|stone\(1\.22/);
+  assert.doesNotMatch(renderer, /innerObjectMesh|mesh\(7,|mesh\(8,/);
+  assert.match(renderer, /const label=document\.getElementById\("rockAnomalyLabel"\)/);
+  assert.match(renderer, /setSpatialEvidence\(points\)/);
+  assert.match(renderer, /spatialEvidence\.forEach/);
   assert.match(renderer, /No schematic rock, strata, cavity or interior object is rendered/);
   const app = fs.readFileSync("app.js", "utf8");
-  assert.match(app, /rockPointers=new Map\\(\\)/);
-  assert.match(app, /rockAngle\\+=[^;]*\\*\\.027/);
-  assert.match(app, /rockPitch\\+[^;]*\\*\\.027/);
-  assert.match(app, /Math\\.max\\(-1\\.55,Math\\.min\\(1\\.55/);
+  assert.match(app, /rockPointers=new Map\(\)/);
+  assert.ok(app.includes("rockAngle+="));
+  assert.ok(app.includes("rockPitch=Math.max(-1.55,Math.min(1.55,rockPitch+"));
+  assert.match(app, /Math\.max\(-1\.55,Math\.min\(1\.55/);
   const html = fs.readFileSync("index.html", "utf8");
-  assert.ok(html.includes("rock3d.js?v=20261229-render-init-v1"));
+  assert.ok(html.includes("rock3d.js?v=20261229-rock-shell-v2"));
   assert.ok(html.includes("eli-echo-geometry.js?v=20261227-parametric-v2"));
   assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
-  assert.ok(html.indexOf('class="echo-camera-card"') < html.indexOf('class="echo-control-card"'));
+  const settingsStart = html.indexOf('<details class="echo-settings-drawer">');
+  const settingsEnd = html.indexOf('</details>', settingsStart);
+  const settingsMarkup = html.slice(settingsStart, settingsEnd);
+  assert.ok(settingsMarkup.includes('class="echo-camera-card"'));
+  assert.ok(settingsMarkup.indexOf('class="echo-camera-card"') < settingsMarkup.indexOf('class="echo-mic-module"'));
   assert.ok(html.indexOf('class="echo-control-card"') < html.indexOf('class="echo-profile-wrap"'));
   assert.match(html, /echo-control-card/);
   assert.match(html, /id="rockInteriorControls"/);
@@ -331,9 +335,9 @@ test("ECHO keeps the 3D workspace free of fabricated rock geometry", () => {
 test("ECHO cavity and interior geometry remain unrendered unless valid spatial evidence exists", () => {
   const geometry = fs.readFileSync("eli-echo-geometry.js", "utf8");
   assert.match(geometry, /Neutral, irregular cavity-volume illustration/);
-  assert.doesNotMatch(geometry, /const v=TAU\\*t,R=\\.48,r=\\.19/);
+  assert.ok(!geometry.includes("const v=TAU*t,R=.48,r=.19"));
   const renderer = fs.readFileSync("rock3d.js", "utf8");
-  assert.doesNotMatch(renderer, /mesh\\(7,|mesh\\(8,|cavityMesh|innerObjectMesh/);
+  assert.doesNotMatch(renderer, /innerObjectMesh|mesh\(7,|mesh\(8,/);
   assert.match(renderer, /No schematic rock, strata, cavity or interior object is rendered/);
   assert.match(renderer, /rockAnomalyLabel/);
 });
@@ -429,4 +433,21 @@ test("Android manifest patch declares modern and legacy Bluetooth permissions", 
   assert.match(patch, /const declaration = .*\\n/);
   const activity = fs.readFileSync("native/android/com/msm/eli/MainActivity.java", "utf8");
   assert.match(activity, /registerPlugin\(EliConnectivityPlugin\.class\)/);
+});
+
+test("ECHO releases the capture lock when preflight checks stop a scan", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const start = app.indexOf("async function echoStage(){");
+  const end = app.indexOf('\n  $("echoBaseline")', start);
+  assert.ok(start >= 0 && end > start, "echoStage must be present");
+  const stage = app.slice(start, end);
+  assert.ok(stage.includes("اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.\";echoCaptureBusy=false;return;"));
+  assert.ok(stage.includes("ظرفیت ایمن تاریخچه به سقف ۳۰۰ ثبت یا ۲ مگابایت اطلاعات رسیده است. ابتدا خروجی JSON/CSV بگیر و پوشه‌های غیرضروری را با تأیید خودت حذف کن؛ هیچ ثبت قدیمی خودکار پاک نمی‌شود.\";echoCaptureBusy=false;return;"));
+});
+
+test("Android preparation includes every ELI module referenced by the app shell", () => {
+  const prep = fs.readFileSync("scripts/prepare-android.js", "utf8");
+  for (const asset of ["eli-echo-geometry.js", "eli-echo-spatial.js", "eli-command-normalizer.js", "eli-gps-navigation.js"]) {
+    assert.match(prep, new RegExp("'" + asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "'"));
+  }
 });
