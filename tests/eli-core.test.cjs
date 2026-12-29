@@ -698,5 +698,5 @@ test("background voice commands use a native low-risk allowlist instead of a sus
   assert.match(service, /GLOBAL_ACTION_RECENTS/);
   assert.match(service, /if \(!isUiVisible\(\) && executeSafeBackgroundCommand\(text\)\)/);
   assert.match(service, /Text entry, taps, sending, deletion and payments stay gated/);
-  assert.match(service, /This command requires opening ELI/);
+  assert.match(service, /این فرمان برای اجرای امن به بازشدن برنامه ELI نیاز دارد/);
 });
