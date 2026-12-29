@@ -464,7 +464,7 @@ test("main voice chat supports interim Persian barge-in, echo filtering and fina
   assert.match(voice, /transcript\.length >= 8/);
   assert.match(voice, /queueVoiceTranscript\(transcript\)/);
   assert.match(voice, /lastVoiceTranscriptAt < 1800/);
-  assert.match(voice, /current\.stop\(\)/);
+  assert.match(app, /recognition\.stop\(\)/);
   assert.match(voice, /return false/);
 });
 
