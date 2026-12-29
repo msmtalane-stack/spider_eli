@@ -541,6 +541,15 @@ public class EliWakeWordService extends Service {
                 ? "صفحه به بالا پیمایش شد" : "پیمایش بالا ممکن نشد؛ دسترس‌پذیری یا صفحه قابل پیمایش نیست");
             return true;
         }
+        Matcher swipe = Pattern.compile("^(?:صفحه را |صفحه رو |)به (بالا|پایین|چپ|راست) بکش$").matcher(command);
+        if (swipe.matches()) {
+            String direction = swipe.group(1);
+            String code = direction.equals("بالا") ? "up" : direction.equals("پایین") ? "down"
+                : direction.equals("چپ") ? "left" : "right";
+            updateNotification(accessibility != null && accessibility.swipe(code)
+                ? "حرکت لمسی به " + direction + " اجرا شد" : "حرکت لمسی ممکن نشد؛ دسترس‌پذیری ELI را بررسی کن");
+            return true;
+        }
         Matcher tap = Pattern.compile("^(?:روی|روى) (.+?) (?:بزن|کلیک کن|انتخاب کن)$").matcher(command);
         if (tap.matches()) {
             String target = tap.group(1).trim();
