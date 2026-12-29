@@ -364,12 +364,17 @@ public class EliWakeWordService extends Service {
                     return;
                 }
             }
-            // Route commands to the app bridge even when another app is foreground.
+            // Handle the same safe allowlist in conversation mode when the WebView
+            // is backgrounded; do not rely on a suspended JavaScript listener.
+            if (!isUiVisible() && executeSafeBackgroundCommand(text)) {
+                externalReplyPending = false;
+                return;
+            }
             externalReplyPending = true;
             sendWake(text, true);
             updateNotification(isUiVisible()
                 ? "گفتگوی پیوسته · نوبت جدید دریافت شد"
-                : "فرمان در پس‌زمینه دریافت شد · در حال اجرا");
+                : "این فرمان برای اجرای امن به بازشدن برنامه ELI نیاز دارد");
             return;
         }
         // Prefer a small native allowlist when the WebView is backgrounded. This avoids
