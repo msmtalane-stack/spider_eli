@@ -15,7 +15,8 @@
   if (!Array.isArray(state.offlineQueue)) state.offlineQueue = [];
   if (state.trainingCoach && (typeof state.trainingCoach !== "object" || typeof state.trainingCoach.discipline !== "string")) state.trainingCoach = null;
   if (state.liveWorkshop && typeof state.liveWorkshop !== "object") state.liveWorkshop = null;
-  if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;\n  if (typeof state.ownerBiometricRequired !== "boolean") state.ownerBiometricRequired = false;
+  if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
+  if (typeof state.ownerBiometricRequired !== "boolean") state.ownerBiometricRequired = false;
   if (typeof state.voiceQuotaBlocked !== "boolean") state.voiceQuotaBlocked = false;
   if (!Number.isFinite(Number(state.voiceQuotaNextProbeAt))) state.voiceQuotaNextProbeAt = 0;
   if (typeof state.silentExecutionEnabled !== "boolean") state.silentExecutionEnabled = true;
@@ -4244,7 +4245,7 @@
   $("openOwnerVoiceSettings")?.addEventListener("click", () => {
     $("ownerVoiceSettings")?.scrollIntoView({behavior:"smooth",block:"start"});
   });
-  $("ownerVoiceBack")?.addEventListener("click", () => $("ownerVoiceSettings")?.scrollIntoView({behavior:"smooth",block:"start"}));
+  $("ownerVoiceBack")?.addEventListener("click", () => $("settingsCard")?.scrollTo({top:0,behavior:"smooth"}));
   $("ownerVoiceVerify")?.addEventListener("click", async () => {
     const node = $("ownerVoiceStatus");
     const plugin = window.Capacitor?.Plugins?.EliBiometric;
