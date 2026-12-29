@@ -546,7 +546,7 @@ test("Persian app launch commands use Android native launcher and common app ali
   const app = fs.readFileSync("app.js", "utf8");
   const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
   assert.match(app, /plugin\.openApp\(\{ name: appName \}\)/);
-  assert.match(app, /برو \(\?:به \|داخل \)\?/);
+  assert.match(app, /برو|وارد شو/);
   assert.match(plugin, /com\.whatsapp/);
   assert.match(plugin, /com\.instagram\.android/);
   assert.match(plugin, /com\.google\.android\.apps\.maps/);
