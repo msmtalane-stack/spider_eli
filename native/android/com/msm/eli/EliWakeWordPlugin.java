@@ -410,7 +410,10 @@ public class EliWakeWordPlugin extends Plugin {
                 // schedule will check again after the next 15-minute window.
                 return Result.success();
             } catch (Exception error) {
-                return Result.retry();
+                // Avoid WorkManager's short retry backoff on network failures.
+                // The next periodic window will retry, preventing rapid endpoint calls
+                // while connectivity is unstable.
+                return Result.success();
             } finally {
                 if (connection != null) connection.disconnect();
             }
