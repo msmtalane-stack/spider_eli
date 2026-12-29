@@ -2295,6 +2295,31 @@
     nativeWakeQueue.push(event);
     await drainNativeWakeQueue();
   }
+  let drainingStoredCommands = false;
+  async function drainStoredNativeCommands(plugin) {
+    if (drainingStoredCommands || !plugin || typeof plugin.consumePendingCommand !== "function") return;
+    drainingStoredCommands = true;
+    try {
+      // Process FIFO commands in order. A prepared approval pauses the queue.
+      for (let count = 0; count < 10; count++) {
+        const item = await plugin.consumePendingCommand();
+        if (!item || !item.available) break;
+        const command = String(item.text || "").trim();
+        if (!command) continue;
+        status("در حال بررسی فرمان ذخیره‌شده " + (count + 1));
+        await ask(command);
+        if (pendingAction) {
+          status("صف فرمان‌ها پشت تأیید کاربر متوقف شد");
+          break;
+        }
+      }
+    } catch (error) {
+      status("بازیابی صف فرمان‌ها ناموفق بود: " + String(error?.message || error).slice(0, 140));
+    } finally {
+      drainingStoredCommands = false;
+    }
+  }
+
   async function bindNativeWake(plugin) {
     if (!nativeWakeListener) nativeWakeListener = await plugin.addListener("wake", handleNativeWake);
     if (!nativeBargeInListener) nativeBargeInListener = await plugin.addListener("bargeIn", handleNativeBargeIn);
@@ -2302,6 +2327,7 @@
       const pending = await plugin.consumePendingWake();
       if (pending && Number(pending.id) > 0) await handleNativeWake(pending);
     } catch (_) {}
+    await drainStoredNativeCommands(plugin);
   }
   async function startNativeHandsFree() {
     const plugin = nativeWakePlugin();
