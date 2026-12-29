@@ -75,6 +75,46 @@ public class EliWakeWordPlugin extends Plugin {
         }
     }
 
+    private volatile boolean persianModelInstallRunning = false;
+
+    @PluginMethod
+    public void installPersianModel(PluginCall call) {
+        if (EliVoskModelManager.isInstalled(getContext())) {
+            JSObject ready = new JSObject();
+            ready.put("installed", true);
+            ready.put("message", "مدل آفلاین فارسی از قبل نصب است.");
+            call.resolve(ready);
+            return;
+        }
+        synchronized (this) {
+            if (persianModelInstallRunning) {
+                call.reject("دریافت مدل فارسی در حال انجام است؛ کمی صبر کن.");
+                return;
+            }
+            persianModelInstallRunning = true;
+        }
+        final Context appContext = getContext().getApplicationContext();
+        new Thread(() -> {
+            try {
+                EliVoskModelManager.install(appContext, percent -> {
+                    JSObject progress = new JSObject();
+                    progress.put("percent", percent);
+                    getActivity().runOnUiThread(() -> notifyListeners("persianModelProgress", progress));
+                });
+                JSObject result = new JSObject();
+                result.put("installed", EliVoskModelManager.isInstalled(appContext));
+                result.put("message", "موتور تشخیص پیوسته فارسی نصب شد؛ برای فعال‌شدن آن، شنود الی را یک بار خاموش و روشن کن.");
+                getActivity().runOnUiThread(() -> call.resolve(result));
+            } catch (Exception error) {
+                JSObject failure = new JSObject();
+                failure.put("message", error.getMessage() == null ? "نصب مدل فارسی ناموفق بود." : error.getMessage());
+                getActivity().runOnUiThread(() -> call.reject(failure.getString("message"), error));
+            } finally {
+                persianModelInstallRunning = false;
+            }
+        }, "ELI-Persian-Model-Install").start();
+    }
+
     @PluginMethod
     public void start(PluginCall call) {
         if (getPermissionState("microphone") != PermissionState.GRANTED) {
