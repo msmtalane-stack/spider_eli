@@ -2307,28 +2307,48 @@
   }
 
   async function runNetworkGuardian(announce = false) {
-    if (!window.ELINetworkGuardian) { say("ماژول عیب‌یابی شبکه هنوز بارگذاری نشده است.", false); return; }
+    const output = $("networkDiagnosticsResult");
+    const button = $("runNetworkDiagnostics");
+    const showResult = value => {
+      if (output) output.textContent = String(value || "نتیجه‌ای برای نمایش وجود ندارد.");
+    };
+    if (!window.ELINetworkGuardian || typeof window.ELINetworkGuardian.inspect !== "function") {
+      const message = "ماژول عیب‌یابی شبکه بارگذاری نشده است. صفحه را تازه‌سازی کن؛ اگر مشکل ماند، نسخه فایل‌ها با هم هماهنگ نیست.";
+      status("ماژول عیب‌یابی در دسترس نیست");
+      showResult(message);
+      if (announce) say(message, false);
+      return null;
+    }
     status("در حال عیب‌یابی شبکه و هسته");
+    showResult("در حال آزمایش اینترنت، هسته، حافظه آفلاین و فضای ذخیره‌سازی...");
+    if (button) { button.disabled = true; button.textContent = "در حال بررسی..."; }
     try {
       let report = await window.ELINetworkGuardian.inspect();
+      if (!report || !Array.isArray(report.checks)) throw new Error("گزارش عیب‌یابی ساختار معتبر ندارد.");
       let repair = null;
-      if (!report.coreOnline && report.online) {
+      if (!report.coreOnline && report.online && typeof window.ELINetworkGuardian.safeRepair === "function") {
         repair = await window.ELINetworkGuardian.safeRepair();
         report = await window.ELINetworkGuardian.inspect();
+        if (!report || !Array.isArray(report.checks)) throw new Error("گزارش بررسی دوباره معتبر نیست.");
       }
-      const failed = report.checks.filter(item => !item.ok);
-      const lines = report.checks.map(item => (item.ok ? "✓ " : "✗ ") + item.label + ": " + item.detail);
-      if (repair?.actions?.length) lines.push("بازیابی امن: " + repair.actions.map(item => (item.ok ? "✓ " : "✗ ") + item.detail).join("؛ "));
-      const summary = report.coreOnline ? "هسته الی پاسخ می‌دهد. " : (!report.online ? "اینترنت دستگاه قطع است. " : "هسته هنوز پاسخ سالم نمی‌دهد. ");
-      const result = summary + (failed.length ? "موارد نیازمند توجه: " + failed.map(item => item.label).join("، ") + ". " : "آزمون‌های اصلی موفق بودند. ") + lines.join("\n");
-      status(report.coreOnline ? "عیب‌یابی کامل · هسته آنلاین" : "عیب‌یابی کامل · محدودیت شبکه");
-      const output = $("networkDiagnosticsResult");
-      if (output) output.textContent = result;
+      const failed = report.checks.filter(item => !item || !item.ok);
+      const lines = report.checks.map(item => ((item && item.ok) ? "✓ " : "✗ ") + (item?.label || item?.id || "آزمون نامشخص") + ": " + (item?.detail || "جزئیات دریافت نشد"));
+      if (repair?.actions?.length) lines.push("بازیابی امن: " + repair.actions.map(item => (item.ok ? "✓ " : "✗ ") + (item.detail || item.id || "اقدام نامشخص")).join("؛ "));
+      const summary = report.coreOnline ? "هسته الی پاسخ می‌دهد. " : (!report.online ? "اتصال شبکه دستگاه برقرار نیست. " : "اینترنت دستگاه گزارش شده، اما هسته پاسخ سالم نمی‌دهد. ");
+      const result = summary + (failed.length ? "موارد نیازمند توجه: " + failed.map(item => item?.label || item?.id || "آزمون نامشخص").join("، ") + ". " : "آزمون‌های ثبت‌شده موفق بودند. ") + lines.join("\n");
+      status(report.coreOnline ? "عیب‌یابی کامل · هسته آنلاین" : "عیب‌یابی کامل · مشکل اتصال هسته");
+      showResult(result);
       if (announce) say(result, !report.coreOnline);
       return report;
     } catch (error) {
+      const detail = String(error?.message || error || "خطای ناشناخته");
+      const message = "عیب‌یابی شبکه کامل نشد: " + detail;
       status("عیب‌یابی شبکه ناموفق بود");
-      if (announce) say("عیب‌یابی شبکه کامل نشد: " + String(error?.message || error), false);
+      showResult(message);
+      if (announce) say(message, false);
+      return null;
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "عیب‌یابی و تلاش برای رفع امن"; }
     }
   }
   $("runNetworkDiagnostics")?.addEventListener("click", () => runNetworkGuardian(true));
