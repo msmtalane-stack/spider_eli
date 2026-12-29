@@ -210,7 +210,7 @@ public class EliWakeWordService extends Service {
                     handleTranscript(matches.get(0), confidence);
                 }
                 else if (directMode) stopSelf();
-                if (!directMode && !acknowledgementSpeaking && !externalReplyPending) scheduleRestart(650);
+                if (!directMode && !acknowledgementSpeaking && !externalReplyPending) scheduleRestart(awaitingCommand ? 180 : 650);
             }
             @Override public void onPartialResults(android.os.Bundle partialResults) {
                 if (!conversationMode || !replyMonitoring || bargeInSignaled) return;
