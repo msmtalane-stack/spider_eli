@@ -210,7 +210,8 @@ public class EliWakeWordService extends Service {
                 ArrayList<String> partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if (partial == null || partial.isEmpty()) return;
                 String heard = normalize(partial.get(0));
-                if (heard.length() < 10 || isLikelyTtsEcho(heard)) return;
+                boolean shortInterruption = heard.matches("(نه|بس کن|صبر کن|ساکت شو|قطع کن)");
+                if ((!shortInterruption && heard.length() < 8) || isLikelyTtsEcho(heard)) return;
                 bargeInSignaled = true;
                 replyMonitoring = false;
                 if (!isUiVisible()) stopBackgroundPlayback();
