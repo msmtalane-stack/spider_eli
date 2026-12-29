@@ -4245,7 +4245,7 @@
   $("openOwnerVoiceSettings")?.addEventListener("click", () => {
     $("ownerVoiceSettings")?.scrollIntoView({behavior:"smooth",block:"start"});
   });
-  $("ownerVoiceBack")?.addEventListener("click", () => $("settingsCard")?.scrollTo({top:0,behavior:"smooth"}));
+  $("ownerVoiceBack")?.addEventListener("click", () => showPanel(false));
   $("ownerVoiceVerify")?.addEventListener("click", async () => {
     const node = $("ownerVoiceStatus");
     const plugin = window.Capacitor?.Plugins?.EliBiometric;
