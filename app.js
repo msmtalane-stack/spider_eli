@@ -1717,20 +1717,40 @@
       const appName = String(launchMatch[1] || launchMatch[2] || "").trim();
       if (/^(?:پایین|بالا|عقب|جلو|خانه|صفحه اصلی|تنظیمات|داخل صفحه|بیرون)$/i.test(appName)) return false;
       const plugin = nativeDevicePlugin();
-      if (!plugin || typeof plugin.openApp !== "function") {
-        say("برای بازکردن برنامه‌های گوشی، نسخه اندروید ELI لازم است؛ نسخه وب فقط می‌تواند نشانی‌های وب را باز کند.", false);
+      const webTargets = {
+        "تلگرام": "https://t.me/", "telegram": "https://t.me/",
+        "واتساپ": "https://wa.me/", "واتس اپ": "https://wa.me/", "whatsapp": "https://wa.me/",
+        "واتساپ بیزینس": "https://www.whatsapp.com/business/",
+        "اینستاگرام": "https://www.instagram.com/", "اینستا": "https://www.instagram.com/", "instagram": "https://www.instagram.com/",
+        "یوتیوب": "https://www.youtube.com/", "youtube": "https://www.youtube.com/",
+        "گوگل مپس": "https://maps.google.com/", "نقشه": "https://maps.google.com/",
+        "کروم": "https://www.google.com/chrome/", "مرورگر": "https://www.google.com/",
+        "جیمیل": "https://mail.google.com/", "gmail": "https://mail.google.com/",
+        "فیسبوک": "https://www.facebook.com/", "facebook": "https://www.facebook.com/",
+        "تیک تاک": "https://www.tiktok.com/", "تیک‌تاک": "https://www.tiktok.com/"
+      };
+      if (plugin && typeof plugin.openApp === "function") {
+        status("درخواست بازکردن برنامه " + appName + " به اندروید سپرده شد");
+        Promise.resolve(plugin.openApp({ name: appName }))
+          .then(result => {
+            status("درخواست بازکردن " + appName + " به اندروید تحویل شد");
+            say(result?.message || "درخواست بازکردن " + appName + " به اندروید تحویل شد.");
+          })
+          .catch(error => {
+            const target = webTargets[appName.toLowerCase()];
+            if (!target) { status("بازکردن " + appName + " ناموفق بود"); say("برنامه «" + appName + "» باز نشد: " + (error?.message || "برنامه نصب نیست یا اندروید اجازه اجرا نداد."), false); return; }
+            status("بازکردن پیوند " + appName);
+            window.location.href = target;
+          });
         return true;
       }
-      status("درخواست بازکردن برنامه " + appName + " به اندروید سپرده شد");
-      Promise.resolve(plugin.openApp({ name: appName }))
-        .then(result => {
-          status("درخواست بازکردن " + appName + " به اندروید تحویل شد");
-          say(result?.message || "درخواست بازکردن " + appName + " به اندروید تحویل شد.");
-        })
-        .catch(error => {
-          status("بازکردن " + appName + " ناموفق بود");
-          say("برنامه «" + appName + "» باز نشد: " + (error?.message || "برنامه نصب نیست یا اندروید اجازه اجرا نداد."), false);
-        });
+      const webTarget = webTargets[appName.toLowerCase()];
+      if (webTarget) {
+        status("بازکردن " + appName + " از مسیر پیوند امن");
+        window.location.href = webTarget;
+        return true;
+      }
+      say("این نسخهٔ وب فقط می‌تواند برنامه‌های شناخته‌شده را از پیوند رسمی باز کند. برای اجرای مستقیم برنامه‌های نصب‌شده با نام دلخواه، نسخهٔ اندروید ELI لازم است.", false);
       return true;
     }
     if (/^(الی )?(صفحه رو )?(خالی کن|صفحه خالی|صفحه رو سیاه کن|نمایش رو خاموش کن)$/.test(q)) { setBlankMode(true); return true; }
