@@ -3896,7 +3896,24 @@
   $("voiceEnabled").addEventListener("change", event => setVoiceEnabled(event.target.checked));
   for (const [id, key] of [["conciseReplies","conciseReplies"],["proactiveStart","proactiveStart"],["appLaunchEnabled","appLaunchEnabled"]]) {
     const control = $(id);
-    if (control) { control.checked = state[key] !== false; control.addEventListener("change", event => { state[key] = event.target.checked; save(); }); }
+    if (control) {
+      control.checked = state[key] !== false;
+      if (key === "appLaunchEnabled") {
+        const wakePlugin = nativeWakePlugin();
+        if (wakePlugin && typeof wakePlugin.setAppLaunchEnabled === "function") {
+          Promise.resolve(wakePlugin.setAppLaunchEnabled({ enabled: state.appLaunchEnabled !== false })).catch(() => {});
+        }
+      }
+      control.addEventListener("change", event => {
+        state[key] = event.target.checked; save();
+        if (key === "appLaunchEnabled") {
+          const wakePlugin = nativeWakePlugin();
+          if (wakePlugin && typeof wakePlugin.setAppLaunchEnabled === "function") {
+            Promise.resolve(wakePlugin.setAppLaunchEnabled({ enabled: event.target.checked })).catch(() => {});
+          }
+        }
+      });
+    }
   }
   $("testVoice")?.addEventListener("click", testVoice);
   $("cameraStart").addEventListener("click", startCamera);
