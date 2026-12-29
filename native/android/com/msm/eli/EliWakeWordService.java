@@ -510,6 +510,53 @@ public class EliWakeWordService extends Service {
         String command = normalizeBackgroundCommand(rawCommand);
         if (command.isEmpty()) return false;
 
+        // Accessibility-backed interaction with the foreground app. The user must
+        // explicitly enable ELI's Accessibility service in Android Settings first.
+        EliAccessibilityService accessibility = EliAccessibilityService.getInstance();
+        if (command.matches("(برگرد عقب|عقب برگرد|بازگشت|صفحه قبل|برو عقب)")) {
+            if (accessibility == null) updateNotification("برای کنترل صفحه، دسترس‌پذیری ELI را در تنظیمات اندروید فعال کن");
+            else updateNotification(accessibility.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+                ? "بازگشت انجام شد" : "بازگشت در این صفحه ممکن نشد");
+            return true;
+        }
+        if (command.matches("(برو خانه|صفحه اصلی|صفحه خانه|برو صفحه اصلی)")) {
+            if (accessibility == null) updateNotification("برای کنترل صفحه، دسترس‌پذیری ELI را در تنظیمات اندروید فعال کن");
+            else updateNotification(accessibility.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
+                ? "به صفحه اصلی برگشتم" : "رفتن به صفحه اصلی ممکن نشد");
+            return true;
+        }
+        if (command.matches("(برنامه های اخیر|برنامه‌های اخیر|نمایش برنامه های باز|برنامه های باز)")) {
+            if (accessibility == null) updateNotification("برای کنترل صفحه، دسترس‌پذیری ELI را در تنظیمات اندروید فعال کن");
+            else updateNotification(accessibility.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS)
+                ? "برنامه‌های اخیر نمایش داده شدند" : "نمایش برنامه‌های اخیر ممکن نشد");
+            return true;
+        }
+        if (command.matches("(برو پایین|اسکرول پایین|صفحه رو پایین ببر|صفحه را پایین ببر)")) {
+            updateNotification(accessibility != null && accessibility.scroll(true)
+                ? "صفحه به پایین پیمایش شد" : "پیمایش پایین ممکن نشد؛ دسترس‌پذیری یا صفحه قابل پیمایش نیست");
+            return true;
+        }
+        if (command.matches("(برو بالا|اسکرول بالا|صفحه رو بالا ببر|صفحه را بالا ببر)")) {
+            updateNotification(accessibility != null && accessibility.scroll(false)
+                ? "صفحه به بالا پیمایش شد" : "پیمایش بالا ممکن نشد؛ دسترس‌پذیری یا صفحه قابل پیمایش نیست");
+            return true;
+        }
+        Matcher tap = Pattern.compile("^(?:روی|روى) (.+?) (?:بزن|کلیک کن|انتخاب کن)$").matcher(command);
+        if (tap.matches()) {
+            String target = tap.group(1).trim();
+            updateNotification(accessibility != null && accessibility.clickText(target)
+                ? "روی «" + target + "» زدم" : "گزینه «" + target + "» پیدا نشد یا قابل انتخاب نیست؛ دسترس‌پذیری ELI را بررسی کن");
+            return true;
+        }
+        Matcher type = Pattern.compile("^(?:داخل|توی) (.+?) بنویس (.+)$").matcher(command);
+        if (type.matches()) {
+            String target = type.group(1).trim();
+            String value = type.group(2).trim();
+            updateNotification(accessibility != null && accessibility.setText(target, value)
+                ? "متن در فیلد انتخاب‌شده وارد شد" : "فیلد متنی پیدا نشد یا قابل ویرایش نیست");
+            return true;
+        }
+
         if (command.matches("(الی )?(شنود را خاموش کن|شنود رو خاموش کن|گوش دادن را متوقف کن|گفتگو را ببند|گفتگو رو ببند)")) {
             getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit()
                 .putBoolean("conversation_mode_active", false).apply();
