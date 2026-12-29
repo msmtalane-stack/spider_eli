@@ -19,7 +19,7 @@ import android.provider.Settings;
 import android.provider.ContactsContract;
 import android.database.Cursor;
 import android.content.ActivityNotFoundException;
-import com.getcapacitor.ActivityResult;
+import androidx.activity.result.ActivityResult;
 import com.getcapacitor.annotation.ActivityCallback;
 import android.provider.Settings.SettingNotFoundException;
 import android.view.KeyEvent;
