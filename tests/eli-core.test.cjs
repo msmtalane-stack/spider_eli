@@ -626,8 +626,8 @@ test("voice synthesis and native recognition enforce Persian-only output and pau
   const java = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   assert.match(worker, /exclusively in natural Iranian Persian/);
   assert.match(worker, /Do not speak English or any other language/);
-  assert.match(java, /EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 950/);
-  assert.match(java, /EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 700/);
+  assert.match(java, /EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500/);
+  assert.match(java, /EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1100/);
 });
 
 test("core health reports reachability without claiming the Gemini model was tested", () => {
