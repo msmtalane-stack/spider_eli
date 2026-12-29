@@ -723,8 +723,8 @@ test("WhatsApp voice aliases launch the installed Android app instead of a Googl
 test("native voice conversation accepts speech without repeating the ELI wake word", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   assert.match(service, /else if \(conversationMode\) \{\s*\/\/ A user-started continuous voice session[\s\S]*?text = text\.trim\(\);/);
-  assert.match(service, /if \(isUiVisible\(\)\) \{[\s\S]*?sendWake\(text, true\);[\s\S]*?\} else \{[\s\S]*?answerInBackground\(text\);/);
-  assert.match(service, /if \(!isUiVisible\(\)\) \{\s*answerInBackground\(text\);/);
+  assert.match(service, /if \(isUiVisible\(\)\) \{[\s\S]*?sendWake\(text, true\);[\s\S]*?\} else if \(!tryHandleBackgroundDeviceCommand\(text\)\) \{\s*answerInBackground\(text\);/);
+  assert.match(service, /if \(!isUiVisible\(\)\) \{\s*if \(!tryHandleBackgroundDeviceCommand\(text\)\) answerInBackground\(text\);/);
 });
 
 
