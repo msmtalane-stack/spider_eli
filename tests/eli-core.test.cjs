@@ -525,14 +525,19 @@ test("voice capture waits through short pauses and commits buffered final segmen
   assert.match(app, /if \(!result\.isFinal\)/);
 });
 
-test("TTS quota exhaustion switches output to text-only without affecting displayed replies", () => {
+test("TTS quota exhaustion switches to text and notifies when voice returns", () => {
   const app = fs.readFileSync("app.js", "utf8");
-      assert.match(app, /quota\|rate\.\?limit\|resource\.\?exhausted\|429\|billing/i);
-  assert.match(app, /setVoiceEnabled\(false\)/);
+  assert.match(app, /quota\|rate\.\?limit\|resource\.\?exhausted\|429\|billing/i);
+  assert.match(app, /state\.voiceQuotaBlocked = true/);
+  assert.match(app, /voiceQuotaNextProbeAt = Date\.now\(\) \+ 15 \* 60 \* 1000/);
+  assert.match(app, /notifyNativeVoiceQuota\(false\)/);
+  assert.match(app, /notifyNativeVoiceQuota\(true\)/);
   assert.match(app, /پاسخ‌ها تا زمان فعال‌شدن دوباره سهمیه، فقط به‌صورت متنی نمایش داده می‌شوند/);
-  assert.match(app, /speechActive = false;[\s\S]{0,180}currentSpeechText = ""/);
-  assert.match(app, /if \(listeningWanted && !nativeWakeActive && !recognition && !recognitionRetryTimer\) startRecognition\(\)/);
   assert.match(app, /if \(display\) setMessage\(text\)/);
+  const native = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
+  assert.match(native, /setVoiceQuotaState/);
+  assert.match(native, /eli_voice_quota/);
+  assert.match(native, /صدای فارسی دوباره فعال شد/);
 });
 
 test("voice synthesis and native recognition enforce Persian-only output and pause tolerance", () => {
