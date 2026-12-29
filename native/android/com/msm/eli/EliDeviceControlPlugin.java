@@ -464,6 +464,7 @@ public class EliDeviceControlPlugin extends Plugin {
         if (service == null) { call.reject("سرویس دسترس‌پذیری ELI فعال نیست."); return; }
         JSObject out = new JSObject();
         out.put("text", service.getActiveScreenContext());
+        out.put("packageName", service.getActivePackageName());
         call.resolve(out);
     }
 
