@@ -470,6 +470,13 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   assert.match(plugin, /public void setConversationContext\(PluginCall call\)/);
   assert.match(plugin, /public void pauseForReply\(PluginCall call\)/);
   assert.match(plugin, /public void resumeAfterReply\(PluginCall call\)/);
+  assert.match(service, /tryHandleBackgroundDeviceCommand\(text\)/);
+  assert.match(service, /launchInstalledApp\(appName\)/);
+  assert.match(service, /AudioManager\.ADJUST_RAISE/);
+  assert.match(service, /app_launch_enabled/);
+  assert.match(plugin, /public void setAppLaunchEnabled\(PluginCall call\)/);
+  assert.match(app, /setAppLaunchEnabled\(\{ enabled: event\.target\.checked \}\)/);
+
   assert.match(prepare, /'EliWakeWordService\.java'/);
   assert.match(manifestPatch, /android\.permission\.FOREGROUND_SERVICE_MICROPHONE/);
   assert.match(manifestPatch, /android\.permission\.WAKE_LOCK/);
