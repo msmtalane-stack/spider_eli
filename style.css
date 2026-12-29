@@ -943,3 +943,36 @@ body::before{
 .rock-interior-details{margin:8px 0 12px}
 .rock-interior-details .rock-layer-details-body{display:grid;gap:9px}
 @media(max-width:380px){.rock-view-modes{grid-template-columns:1fr 1fr}.rock-view-modes button:last-child{grid-column:1/-1}}
+
+
+/* ELI live voice conversation: central listening orb, speech captions and always-available text fallback */
+.avatar-live-chat{padding:12px;background:radial-gradient(ellipse at 50% 12%,#12304a,#061321 68%);border-color:#3c85a8}
+.avatar-live-chat .avatar-chat-heading{margin-bottom:10px}
+.avatar-voice-stage{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 4px 14px;text-align:center}
+.avatar-voice-orb{width:142px;height:142px;position:relative;display:grid;place-items:center;isolation:isolate;margin:3px auto 4px}
+.avatar-voice-ring{position:absolute;inset:9px;border:1px solid #53d7ff70;border-radius:50%;box-shadow:0 0 24px #31c9ff1a;transition:transform .3s,opacity .3s}
+.avatar-voice-ring.ring-two{inset:-3px;border-style:dashed;opacity:.38;animation:eli-orb-rotate 18s linear infinite}
+.avatar-voice-core{width:86px;height:86px;border:1px solid #78e5ffb0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:radial-gradient(circle at 50% 35%,#236b91,#0b2037 72%);box-shadow:0 0 30px #27bfff55,inset 0 0 20px #49d7ff25;color:#e8fbff;z-index:1}
+.avatar-voice-core b{font-size:18px;letter-spacing:3px}
+.voice-bars{height:16px;display:flex;align-items:center;gap:3px}
+.voice-bars u{display:block;width:3px;height:5px;border-radius:4px;background:#77eaff;text-decoration:none;opacity:.75}
+.avatar-voice-mode{font-size:12px;color:#d9f6ff}
+.avatar-voice-caption{width:100%;min-height:43px;max-height:92px;overflow:auto;padding:9px 11px;border:1px solid #3b6b85;border-radius:11px;background:#03101ddd;color:#e8f7ff;font-size:11px;line-height:1.8;text-align:center;overflow-wrap:anywhere}
+.avatar-voice-start{min-height:43px;padding:10px 22px;border:1px solid #47b9df;border-radius:24px;background:linear-gradient(120deg,#126a98,#174d8d);color:#fff;font-size:12px;font-weight:bold;box-shadow:0 0 22px #1a9bd833}
+.avatar-voice-start.listening{background:linear-gradient(120deg,#812b43,#a33b55);border-color:#ff7894;box-shadow:0 0 0 4px #ff66851e,0 0 24px #ff668544}
+.avatar-voice-orb[data-mode="listening"] .avatar-voice-ring,.avatar-voice-orb[data-mode="reconnecting"] .avatar-voice-ring{animation:eli-orb-pulse 1.8s ease-out infinite}
+.avatar-voice-orb[data-mode="listening"] .ring-two,.avatar-voice-orb[data-mode="reconnecting"] .ring-two{animation:eli-orb-rotate 7s linear infinite,eli-orb-pulse 2.2s ease-out infinite}
+.avatar-voice-orb[data-mode="thinking"] .avatar-voice-ring{transform:scale(.88);opacity:.85}
+.avatar-voice-orb[data-mode="speaking"] .avatar-voice-core{box-shadow:0 0 38px #56e7ff99,inset 0 0 25px #49d7ff55}
+.avatar-voice-orb[data-mode="listening"] .voice-bars u,.avatar-voice-orb[data-mode="speaking"] .voice-bars u{animation:eli-wave-bars .7s ease-in-out infinite alternate}
+.voice-bars u:nth-child(2){animation-delay:.12s}.voice-bars u:nth-child(3){animation-delay:.24s}.voice-bars u:nth-child(4){animation-delay:.36s}.voice-bars u:nth-child(5){animation-delay:.48s}
+.avatar-chat-transcript{margin-top:8px;border-top:1px solid #ffffff14;padding-top:7px}
+.avatar-chat-transcript summary{font-size:10px;color:#91bfd5;cursor:pointer;padding:5px}
+.avatar-chat-transcript .avatar-chat-history{height:125px;max-height:23svh;margin-top:6px}
+.avatar-live-chat .avatar-chat-composer{margin-top:9px}
+.avatar-live-chat .avatar-chat-composer button{min-width:84px;min-height:39px}
+@keyframes eli-orb-pulse{0%{transform:scale(.9);opacity:.25}65%{transform:scale(1.13);opacity:.85}100%{transform:scale(1.22);opacity:0}}
+@keyframes eli-orb-rotate{to{transform:rotate(360deg)}}
+@keyframes eli-wave-bars{from{height:4px;opacity:.55}to{height:15px;opacity:1}}
+@media(max-width:420px){.avatar-voice-orb{width:126px;height:126px}.avatar-voice-core{width:76px;height:76px}.avatar-voice-caption{font-size:10px}.avatar-live-chat{padding:9px}}
+@media(prefers-reduced-motion:reduce){.avatar-voice-ring,.voice-bars u{animation:none!important}}
