@@ -3015,6 +3015,7 @@
           if (entry) {
             const transcript = entry.parts.join("").trim();
             if (transcript && entry.source === "model") addMessage("assistant",transcript);
+            else if (transcript && entry.source === "user") addMessage("user",transcript);
             realtimeLiveTranscripts.delete(data.transcript_id);
           }
         } else if (type === "output.audio.start") {
