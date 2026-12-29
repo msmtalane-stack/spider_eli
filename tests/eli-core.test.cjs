@@ -421,6 +421,20 @@ test("Persian voice command opens the paired Bluetooth device list", () => {
   const plugin = fs.readFileSync("native/android/com/msm/eli/EliConnectivityPlugin.java", "utf8");
   assert.match(plugin, /public void getPairedDevices\(PluginCall call\)/);
 });
+test("background Android voice executes safe app and focused-field commands silently", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  const access = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java", "utf8");
+  assert.match(service, /executeBackgroundDeviceCommand\(command\)/);
+  assert.match(service, /getLaunchIntentForPackage\(pkg\)/);
+  assert.match(service, /packageForSpokenApp/);
+  assert.match(service, /explicitlyRequestsSpokenReply/);
+  assert.match(service, /enqueueBackgroundCommand\(command\)/);
+  assert.match(service, /فرمان در صف امن ذخیره شد/);
+  assert.match(access, /typeIntoFocusedField/);
+  assert.match(access, /FOCUS_INPUT/);
+  assert.match(access, /pending_text_to_type/);
+});
+
 test("Android manifest patch declares modern and legacy Bluetooth permissions", () => {
   const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
   assert.match(patch, /android\.permission\.BLUETOOTH_CONNECT/);
@@ -540,4 +554,53 @@ test("voice synthesis and native recognition enforce Persian-only output and pau
   assert.match(worker, /Do not speak English or any other language/);
   assert.match(java, /EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1900/);
   assert.match(java, /EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200/);
+});
+
+test("native accessibility bridge exposes generic, bounded and privacy-conscious app controls", () => {
+  const access = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java", "utf8");
+  const wake = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  const config = fs.readFileSync("native/android/res/xml/eli_accessibility_service.xml", "utf8");
+  assert.match(access, /getActiveWindowSummary/);
+  assert.match(access, /MAX_SNAPSHOT_NODES = 180/);
+  assert.match(access, /node\.isPassword\(\) \|\| node\.isEditable\(\)/);
+  assert.match(access, /clickTarget\(String target\)/);
+  assert.match(access, /setText\(String target, String value\)/);
+  assert.match(access, /scroll\(boolean down, String target\)/);
+  assert.match(access, /findScrollableDescendant\(AccessibilityNodeInfo node, int depth\)/);
+  assert.match(access, /current\.getParent\(\)/);
+  assert.match(access, /scrollable\.performAction\(action\)/);
+  assert.match(access, /GLOBAL_ACTION_BACK/);
+  assert.match(wake, /getInstalledApplications\(PackageManager\.GET_META_DATA\)/);
+  assert.match(wake, /summarizeSnapshot\(snapshot\)/);
+  assert.match(wake, /isSensitiveControlLabel\(target\)/);
+  assert.match(wake, /last_accessibility_snapshot/);
+  assert.match(config, /typeViewFocused/);
+  assert.match(wake, /\.setContentIntent\(pending\)/);
+  assert.match(wake, /enqueueBackgroundCommand\(String command\)/);
+  assert.match(wake, /pending_command_queue/);
+  assert.match(wake, /while \(queue\.length\(\) >= 20\)/);
+  const wakePlugin = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
+  assert.match(wakePlugin, /consumePendingCommand\(PluginCall call\)/);
+  assert.match(wakePlugin, /pending_command_queue/);
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /drainStoredNativeCommands\(plugin\)/);
+  assert.match(app, /صف فرمان‌ها پشت تأیید کاربر متوقف شد/);
+  assert.match(app, /while \(sending && waitCount\+\+ < 100\)/);
+  assert.match(app, /await drainStoredNativeCommands\(nativeWakePlugin\(\)\)/);
+});
+
+test("background command queue uses peek and explicit head acknowledgement to avoid losing interrupted commands", () => {
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(plugin, /public void peekPendingCommand\(PluginCall call\)/);
+  assert.match(plugin, /public void ackPendingCommand\(PluginCall call\)/);
+  assert.match(plugin, /expectedId\.equals\(queue\.getJSONObject\(0\)\.optString\("id", ""\)\)/);
+  assert.match(plugin, /Backward-compatible destructive read/);
+  const drain = app.slice(app.indexOf("async function drainStoredNativeCommands"), app.indexOf("async function bindNativeWake"));
+  assert.match(drain, /plugin\.peekPendingCommand\(\)/);
+  assert.match(drain, /await ask\(command\)/);
+  assert.match(drain, /plugin\.ackPendingCommand\(\{ id: String\(item\.id \|\| ""\) \}\)/);
+  assert.ok(drain.indexOf("await ask(command)") < drain.indexOf("await plugin.ackPendingCommand"));
+  assert.match(drain, /فرمان حذف نشد/);
+  assert.doesNotMatch(drain, /consumePendingCommand/);
 });

@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
@@ -33,6 +35,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -395,9 +398,223 @@ public class EliWakeWordService extends Service {
             .getBoolean("ui_visible", true);
     }
 
+    // Execute safe, explicitly requested device commands natively so they keep working
+    // when the WebView is paused or the ELI screen is not visible.
+    private boolean executeBackgroundDeviceCommand(String raw) {
+        String command = normalize(raw);
+        EliAccessibilityService access = EliAccessibilityService.getInstance();
+
+        if (command.matches(".*(برگرد|بازگشت|برگرد عقب)$")) {
+            boolean ok = access != null && access.goBack();
+            updateNotification(ok ? "به صفحه قبل برگشتم" : "بازگشت انجام نشد · دسترس‌پذیری ELI را فعال کن");
+            return true;
+        }
+        if (command.matches(".*(برو خانه|صفحه اصلی|هوم)$")) {
+            boolean ok = access != null && access.goHome();
+            updateNotification(ok ? "به صفحه اصلی برگشتم" : "رفتن به خانه انجام نشد · دسترس‌پذیری ELI را فعال کن");
+            return true;
+        }
+
+        // A user-requested, bounded snapshot; editable and password contents are omitted.
+        if (command.matches(".*(صفحه رو بخون|صفحه را بخوان|روی صفحه چی هست|محتوای صفحه رو بگو|وضعیت صفحه رو بگو)$")) {
+            if (access == null) {
+                updateNotification("برای خواندن صفحه، دسترس‌پذیری ELI را فعال کن");
+            } else {
+                JSONObject snapshot = access.getActiveWindowSummary();
+                getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit()
+                    .putString("last_accessibility_snapshot", snapshot.toString())
+                    .putLong("last_accessibility_snapshot_at", System.currentTimeMillis()).apply();
+                updateNotification(summarizeSnapshot(snapshot));
+            }
+            return true;
+        }
+
+        Matcher namedField = Pattern.compile("^(?:در|توی)\\s*(?:کادر|فیلد)\\s+(.+?)\\s+(?:بنویس|وارد کن)\\s+(.+)$").matcher(command);
+        if (namedField.matches()) {
+            String field = namedField.group(1).trim();
+            String value = namedField.group(2).trim();
+            boolean ok = access != null && access.setText(field, value);
+            updateNotification(ok ? "متن در فیلد انتخاب‌شده نوشته شد · ارسال انجام نشد"
+                : "فیلد موردنظر پیدا نشد یا قابل ویرایش نیست");
+            return true;
+        }
+
+        Matcher click = Pattern.compile("^(?:روی|روى)\\s*(.+?)\\s+(?:رو|را)?\\s*(?:بزن|لمس کن|انتخاب کن)$").matcher(command);
+        if (click.matches()) {
+            String target = click.group(1).trim();
+            if (isSensitiveControlLabel(target)) {
+                updateNotification("این دکمه حساس است · برای ادامه تأیید صریح داخل ELI لازم است");
+                return true;
+            }
+            boolean ok = access != null && access.clickTarget(target);
+            updateNotification(ok ? "کنترل «" + target + "» انتخاب شد"
+                : "کنترل پیدا نشد یا قابل لمس نیست");
+            return true;
+        }
+
+        if (command.matches(".*(پایین برو|اسکرول پایین|صفحه رو پایین ببر)$")
+            || command.matches(".*(بالا برو|اسکرول بالا|صفحه رو بالا ببر)$")) {
+            boolean down = !command.matches(".*(بالا برو|اسکرول بالا|صفحه رو بالا ببر)$");
+            boolean ok = access != null && access.scroll(down, "");
+            updateNotification(ok ? (down ? "صفحه پایین رفت" : "صفحه بالا رفت")
+                : "ناحیه قابل پیمایش پیدا نشد");
+            return true;
+        }
+
+        Matcher type = Pattern.compile("^(?:الی\\s*)?(?:(?:در کادر(?: پیام)?|در|توی)\\s*(?:تلگرام|واتساپ|اینستاگرام|پیام)?\\s*)?(?:بنویس|تایپ کن|وارد کن)\\s+(.+)$").matcher(command);
+        if (type.matches()) {
+            String value = type.group(1).trim();
+            boolean ok = access != null && access.typeIntoFocusedField(value);
+            if (ok) updateNotification("متن در کادر فعال نوشته شد · برای ارسال، خودت تأیید کن");
+            else {
+                getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit().putString("pending_text_to_type", value).apply();
+                updateNotification(access == null ? "برای تایپ در برنامه‌ها، دسترس‌پذیری ELI را فعال کن" : "کادر متن را لمس کن تا متن وارد شود");
+            }
+            return true;
+        }
+
+        Matcher open = Pattern.compile("^(?:الی\\s*)?(?:برنامه\\s+)?(.+?)(?:\\s+(?:را|رو))?\\s+(?:باز کن|اجرا کن)$").matcher(command);
+        if (open.matches()) {
+            String app = open.group(1).trim();
+            String pkg = packageForSpokenApp(app);
+            if (pkg == null) {
+                updateNotification("برنامه پیدا نشد یا نام آن مبهم است");
+                return true;
+            }
+            try {
+                Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (launch == null) {
+                    updateNotification("این برنامه نصب نیست یا اجازه اجرا ندارد");
+                    return true;
+                }
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                startActivity(launch);
+                updateNotification("برنامه باز شد · فرمان بعدی را بگو");
+            } catch (Exception error) {
+                updateNotification("بازکردن برنامه ناموفق بود");
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private boolean isSensitiveControlLabel(String target) {
+        String value = normalize(target);
+        return value.matches(".*(ارسال|فرستادن|تماس|زنگ|خرید|پرداخت|حذف|پاک کردن|تأیید|تایید|ثبت نهایی|انتشار|اشتراک گذاری|خروج از حساب).*");
+    }
+
+    private String summarizeSnapshot(JSONObject snapshot) {
+        if (snapshot == null || !snapshot.optBoolean("available", false)) return "صفحه فعال قابل‌خواندن نیست";
+        org.json.JSONArray nodes = snapshot.optJSONArray("nodes");
+        if (nodes == null || nodes.length() == 0) return "صفحه باز است اما متن قابل‌دسترسی ندارد";
+        StringBuilder summary = new StringBuilder("محتوای قابل‌دسترسی صفحه: ");
+        int added = 0;
+        for (int i = 0; i < nodes.length() && added < 4; i++) {
+            JSONObject node = nodes.optJSONObject(i);
+            if (node == null) continue;
+            String label = node.optString("text", "");
+            if (label.isEmpty()) label = node.optString("description", "");
+            if (label.isEmpty() || label.length() > 90) continue;
+            if (added > 0) summary.append("، ");
+            summary.append(label);
+            added++;
+        }
+        return added == 0 ? "صفحه باز است؛ متن قابل‌خواندن پیدا نشد" : summary.toString();
+    }
+
+    /** Resolve the user's spoken app name against installed launcher labels, not a fixed app list. */
+    private String packageForSpokenApp(String app) {
+        String name = normalize(app).replaceAll("[،,.!?؟]", "").trim();
+        if (name.equals("کروم")) name = "chrome";
+        if (name.equals("مرورگر")) name = "browser";
+        if (name.equals("واتس اپ")) name = "واتساپ";
+        if (name.equals("ایکس")) name = "x";
+        String known = null;
+        if (name.equals("تلگرام")) known = "org.telegram.messenger";
+        else if (name.equals("واتساپ")) known = "com.whatsapp";
+        else if (name.equals("اینستاگرام")) known = "com.instagram.android";
+        else if (name.equals("کروم") || name.equals("chrome")) known = "com.android.chrome";
+        else if (name.equals("یوتیوب")) known = "com.google.android.youtube";
+        else if (name.equals("اسپاتیفای")) known = "com.spotify.music";
+        else if (name.equals("جیمیل")) known = "com.google.android.gm";
+        if (known != null && getPackageManager().getLaunchIntentForPackage(known) != null) return known;
+
+        PackageManager pm = getPackageManager();
+        List<ApplicationInfo> installed;
+        try {
+            installed = pm.getInstalledApplications(PackageManager.GET_META_DATA);
+        } catch (Exception error) {
+            return null;
+        }
+        String exactPackage = null;
+        String exactLabel = null;
+        ArrayList<String> partialMatches = new ArrayList<>();
+        for (ApplicationInfo info : installed) {
+            if (info == null || info.packageName == null || pm.getLaunchIntentForPackage(info.packageName) == null) continue;
+            String label;
+            try { label = normalize(pm.getApplicationLabel(info).toString()); }
+            catch (Exception ignored) { label = ""; }
+            String packageName = normalize(info.packageName);
+            if (name.equals(label) || name.equals(packageName)) {
+                if (exactPackage != null && !exactPackage.equals(info.packageName)) return null;
+                exactPackage = info.packageName;
+                exactLabel = label;
+            } else if (label.contains(name) || name.contains(label) || packageName.contains(name)) {
+                if (!label.isEmpty() && !partialMatches.contains(info.packageName)) partialMatches.add(info.packageName);
+            }
+        }
+        if (exactPackage != null) return exactPackage;
+        return partialMatches.size() == 1 ? partialMatches.get(0) : null;
+    }
+
+    private boolean explicitlyRequestsSpokenReply(String command) {
+        String value = normalize(command);
+        return value.matches(".*(با صدا جواب بده|جواب صوتی بده|بلند جواب بده|حرف بزن|صحبت کن|جوابم رو بده|پاسخ بده|توضیح بده).*");
+    }
+
+    /** Persist background commands in a bounded FIFO until the foreground app reviews them. */
+    private void enqueueBackgroundCommand(String command) {
+        SharedPreferences prefs = getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
+        org.json.JSONArray queue;
+        try { queue = new org.json.JSONArray(prefs.getString("pending_command_queue", "[]")); }
+        catch (Exception ignored) { queue = new org.json.JSONArray(); }
+        try {
+            // Keep the newest 20 commands; never silently overwrite the entire queue.
+            while (queue.length() >= 20) {
+                org.json.JSONArray trimmed = new org.json.JSONArray();
+                for (int i = 1; i < queue.length(); i++) trimmed.put(queue.getJSONObject(i));
+                queue = trimmed;
+            }
+            org.json.JSONObject item = new org.json.JSONObject();
+            item.put("id", System.currentTimeMillis() + "-" + java.util.UUID.randomUUID().toString());
+            item.put("text", command == null ? "" : command.trim().substring(0, Math.min(2000, command.trim().length())));
+            item.put("receivedAt", System.currentTimeMillis());
+            queue.put(item);
+            prefs.edit().putString("pending_command_queue", queue.toString()).apply();
+            updateNotification("فرمان در صف امن ذخیره شد · با بازکردن ELI بررسی می‌شود");
+        } catch (Exception ignored) {
+            updateNotification("ذخیره فرمان ناموفق بود · برنامه ELI را باز کن");
+        }
+    }
+
     // Background voice replies are conversational only. Device actions and sensitive
     // operations remain in the foreground app, where the normal approval flow applies.
     private void answerInBackground(String command) {
+        if (executeBackgroundDeviceCommand(command)) {
+            acknowledgementSpeaking = false;
+            scheduleRestart(500);
+            return;
+        }
+        // Default is silent execution. Only conversational requests explicitly asking
+        // for an answer may use the cloud chat/speech path while ELI is backgrounded.
+        if (!explicitlyRequestsSpokenReply(command)) {
+            enqueueBackgroundCommand(command);
+            getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit()
+                .putLong("last_silent_command_at", System.currentTimeMillis()).apply();
+            acknowledgementSpeaking = false;
+            scheduleRestart(500);
+            return;
+        }
         acknowledgementSpeaking = true;
         updateNotification("الی در حال آماده‌کردن پاسخ صوتی است");
         new Thread(() -> {

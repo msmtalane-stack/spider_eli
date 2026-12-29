@@ -1881,12 +1881,15 @@
           status("اجرای درخواست ناموفق بود");
           say("اجرای «" + action.label + "» ناموفق بود: " + detail, false);
         }
+        await drainStoredNativeCommands(nativeWakePlugin());
         return;
       }
       if (/^(لغو|نه|خیر|بیخیال|بی خیال|انصراف)$/i.test(decision)) {
         if (pendingAction.gatewayToken) window.ELIExecution?.cancel?.(pendingAction.gatewayToken);
         if (typeof pendingAction.cancel === "function") { try { pendingAction.cancel(); } catch (_) {} }
-        pendingAction = null; updatePendingConfirmation(); say("درخواست لغو شد."); return;
+        pendingAction = null; updatePendingConfirmation(); say("درخواست لغو شد.");
+        await drainStoredNativeCommands(nativeWakePlugin());
+        return;
       }
       say("برای «" + pendingAction.label + "» بگو «تأیید» یا «لغو»، یا از دکمه‌های روی صفحه استفاده کن.");
       return;
@@ -2295,6 +2298,55 @@
     nativeWakeQueue.push(event);
     await drainNativeWakeQueue();
   }
+  let drainingStoredCommands = false;
+  async function drainStoredNativeCommands(plugin) {
+    if (drainingStoredCommands || !plugin ||
+        typeof plugin.peekPendingCommand !== "function" ||
+        typeof plugin.ackPendingCommand !== "function") return;
+    drainingStoredCommands = true;
+    try {
+      // Do not dequeue while another operation is awaiting the user's decision.
+      if (pendingAction) {
+        status("صف فرمان‌ها پشت تأیید کاربر متوقف شد");
+        return;
+      }
+      let waitCount = 0;
+      while (sending && waitCount++ < 100) await new Promise(resolve => setTimeout(resolve, 100));
+      if (sending) return;
+      // Peek first; the item remains durable until ask() has completed successfully.
+      for (let count = 0; count < 10; count++) {
+        if (pendingAction) {
+          status("صف فرمان‌ها پشت تأیید کاربر متوقف شد");
+          break;
+        }
+        const item = await plugin.peekPendingCommand();
+        if (!item || !item.available) break;
+        const command = String(item.text || "").trim();
+        if (command) {
+          status("در حال بررسی فرمان ذخیره‌شده " + (count + 1));
+          await ask(command);
+          // ask() returns early when another request owns the send lock; retain this item.
+          if (sending) {
+            status("فرمان در صف باقی ماند؛ درخواست قبلی هنوز در حال اجراست");
+            break;
+          }
+        }
+        const acknowledged = await plugin.ackPendingCommand({ id: String(item.id || "") });
+        if (!acknowledged || acknowledged.acknowledged !== true) {
+          throw new Error("تأیید دریافت فرمان از صف انجام نشد");
+        }
+        if (pendingAction) {
+          status("صف فرمان‌ها پشت تأیید کاربر متوقف شد");
+          break;
+        }
+      }
+    } catch (error) {
+      status("بازیابی صف فرمان‌ها ناموفق بود؛ فرمان حذف نشد: " + String(error?.message || error).slice(0, 140));
+    } finally {
+      drainingStoredCommands = false;
+    }
+  }
+
   async function bindNativeWake(plugin) {
     if (!nativeWakeListener) nativeWakeListener = await plugin.addListener("wake", handleNativeWake);
     if (!nativeBargeInListener) nativeBargeInListener = await plugin.addListener("bargeIn", handleNativeBargeIn);
@@ -2302,6 +2354,7 @@
       const pending = await plugin.consumePendingWake();
       if (pending && Number(pending.id) > 0) await handleNativeWake(pending);
     } catch (_) {}
+    await drainStoredNativeCommands(plugin);
   }
   async function startNativeHandsFree() {
     const plugin = nativeWakePlugin();
