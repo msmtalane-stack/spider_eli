@@ -451,6 +451,7 @@
     for (const chunk of splitSpeechText(spokenText)) {
       if (token !== speechToken) return;
       currentSpeechText = chunk;
+      if (nativeConversationActive || avatarListeningWanted) updateAvatarVoiceUi("speaking", "الی: " + chunk);
       if (nativeConversationActive) {
         const plugin = nativeWakePlugin();
         if (plugin && typeof plugin.monitorReply === "function") {
@@ -2709,8 +2710,10 @@
       status("پخش پاسخ بیش از حد طول کشید؛ شنود دوباره فعال می‌شود");
     }
     if (!nativeBargeInDetected && !speechActive && nativeWakeActive && plugin && typeof plugin.resumeAfterReply === "function") {
-      try { await plugin.resumeAfterReply(); }
-      catch (error) { status("فعال‌سازی دوباره شنود ناموفق بود: " + (error?.message || "خطا")); }
+      try {
+        await plugin.resumeAfterReply();
+        if (nativeConversationActive) updateAvatarVoiceUi("listening", "الی آماده شنیدن ادامه حرفت است.");
+      } catch (error) { status("فعال‌سازی دوباره شنود ناموفق بود: " + (error?.message || "خطا")); }
     }
   }
   function handleNativeBargeIn(event) {
