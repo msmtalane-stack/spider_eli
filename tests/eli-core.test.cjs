@@ -702,3 +702,16 @@ test("native voice conversation accepts speech without repeating the ELI wake wo
   assert.match(service, /if \(isUiVisible\(\)\) \{[\s\S]*?sendWake\(text, true\);[\s\S]*?\} else \{[\s\S]*?answerInBackground\(text\);/);
   assert.match(service, /if \(!isUiVisible\(\)\) \{\s*answerInBackground\(text\);/);
 });
+
+
+test("ELI refreshes the browser command cache and keeps microphone notifications silent", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const sw = fs.readFileSync("sw.js", "utf8");
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(html, /app\\.js\\?v=20261230-voice-cache-fix-v4/);
+  assert.match(sw, /eli-command-router-20261230-v9/);
+  assert.match(sw, /app\\.js\\?v=20261230-voice-cache-fix-v4/);
+  assert.match(service, /eli_wake_listener_silent_v2/);
+  assert.match(service, /channel\\.setSound\\(null, null\\)/);
+  assert.match(service, /channel\\.enableVibration\\(false\\)/);
+});
