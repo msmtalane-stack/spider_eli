@@ -587,6 +587,18 @@ test("voice capture waits through short pauses and commits buffered final segmen
   assert.match(app, /if \(!result\.isFinal\)/);
 });
 
+test("Gemini chat quota exhaustion preserves the request and schedules a safe retry", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /state\.offlineQueue\.push\(queued\)/);
+  assert.match(app, /status: isVisionQuotaFailure \? "waiting_for_manual_retry" : "waiting_for_quota"/);
+  assert.match(app, /AI_QUOTA_RETRY_MS = 15 \* 60 \* 1000/);
+  assert.match(app, /scheduleAiQuotaRetry\(AI_QUOTA_RETRY_MS\)/);
+  assert.match(app, /سهمیه پاسخ‌گویی هوش مصنوعی فعلاً تمام شده است/);
+  assert.match(app, /state\.aiQuotaBlocked = false/);
+  assert.match(app, /سهمیه برگشت · پاسخ درخواست ذخیره‌شده دریافت شد/);
+  assert.match(app, /document\.visibilityState === "visible"/);
+});
+
 test("TTS quota exhaustion switches to text and notifies when voice returns", () => {
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /quota\|rate\.\?limit\|resource\.\?exhausted\|429\|billing/i);
