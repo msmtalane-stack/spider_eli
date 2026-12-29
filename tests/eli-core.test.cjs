@@ -450,6 +450,7 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   const plugin = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
   const prepare = fs.readFileSync("scripts/prepare-android.js", "utf8");
   const manifestPatch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
+  const modelManager = fs.readFileSync("native/android/com/msm/eli/EliVoskModelManager.java", "utf8");
   assert.match(service, /RecognizerIntent\.EXTRA_LANGUAGE, "fa-IR"/);
   assert.match(service, /SpeechRecognizer\.createSpeechRecognizer\(this\)/);
   assert.doesNotMatch(service, /SpeechRecognizer\.createOnDeviceSpeechRecognizer/);
@@ -472,6 +473,17 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   assert.match(prepare, /'EliWakeWordService\.java'/);
   assert.match(manifestPatch, /android\.permission\.FOREGROUND_SERVICE_MICROPHONE/);
   assert.match(manifestPatch, /android\.permission\.WAKE_LOCK/);
+  assert.match(service, /new SpeechService\(voskRecognizer, 16000\.0f\)/);
+  assert.match(service, /voskSpeechService\.startListening/);
+  assert.match(service, /voskSpeechService\.setPause\(false\)/);
+  assert.match(service, /Vosk owns one long-lived AudioRecord stream/);
+  assert.match(plugin, /public void installPersianModel\(PluginCall call\)/);
+  assert.match(plugin, /persianModelInstalled/);
+  assert.match(modelManager, /MAX_ARCHIVE_BYTES/);
+  assert.match(modelManager, /extractSafely/);
+  assert.match(prepare, /'EliVoskModelManager\.java'/);
+  assert.match(manifestPatch, /com\.alphacephei:vosk-android:0\.3\.75/);
+
 });
 test("Persian app launch commands use Android native launcher and common app aliases", () => {
   const app = fs.readFileSync("app.js", "utf8");
