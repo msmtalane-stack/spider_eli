@@ -47,6 +47,8 @@ public class EliWakeWordService extends Service {
     private long followUpDeadline = 0L;
     private boolean localRecognition = false;
     private boolean directMode = false;
+    // Persistent voice session: accept natural follow-up turns until the user closes voice.
+    private boolean sessionMode = false;
     private boolean acknowledgementSpeaking = false;
     private boolean externalReplyPending = false;
     private TextToSpeech textToSpeech;
@@ -123,7 +125,17 @@ public class EliWakeWordService extends Service {
             return START_STICKY;
         }
         directMode = intent != null && intent.getBooleanExtra("direct_mode", false);
+        SharedPreferences sessionPrefs = getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
+        if (intent != null) {
+            sessionMode = !directMode && intent.getBooleanExtra("session_mode", false);
+            sessionPrefs.edit().putBoolean("session_mode", sessionMode).apply();
+        } else {
+            sessionMode = !directMode && sessionPrefs.getBoolean("session_mode", false);
+        }
         if (recognizer == null) createRecognizer();
+        updateNotification(sessionMode
+            ? "مکالمه صوتی پیوسته فعال است · برای بستن بگو «ویس را ببند»"
+            : "بیدارباش صوتی فعال است");
         startRecognition();
         return START_STICKY;
     }
@@ -177,9 +189,11 @@ public class EliWakeWordService extends Service {
             @Override public void onPartialResults(android.os.Bundle partialResults) {}
             @Override public void onEvent(int eventType, android.os.Bundle params) {}
         });
-        updateNotification(localRecognition
-            ? "شنود محلی فعال است · بگو «الی»"
-            : "شنود فعال است · تشخیص گفتار ممکن است به سرویس آنلاین گوشی وابسته باشد");
+        updateNotification(sessionMode
+            ? "مکالمه صوتی پیوسته فعال است · برای بستن بگو «ویس را ببند»"
+            : (localRecognition
+                ? "بیدارباش صوتی آماده است · بگو «الی»"
+                : "بیدارباش صوتی فعال است · تشخیص فارسی ممکن است به سرویس گفتار گوشی وابسته باشد"));
     }
 
     private void resetRecognizer() {
@@ -242,6 +256,28 @@ public class EliWakeWordService extends Service {
         }
         long now = System.currentTimeMillis();
 
+        // In a user-started voice session, every utterance is a turn; no wake word,
+        // repeated button press, or spoken activation acknowledgement is required.
+        if (sessionMode) {
+            if (isVoiceStopCommand(text)) {
+                getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE).edit()
+                    .putBoolean("session_mode", false).apply();
+                updateNotification("نشست صوتی بسته شد");
+                stopSelf();
+                return;
+            }
+            if (text.equals("الی") || text.equals("ایلی") || text.equals("eli")) return;
+            followUpMode = false;
+            if (isUiVisible()) {
+                externalReplyPending = true;
+                sendWake(text, true);
+                updateNotification("فرمان دریافت شد · الی در حال پاسخ‌گویی است");
+            } else {
+                answerInBackground(text);
+            }
+            return;
+        }
+
         // Voice-chat style follow-up: after Eli finishes a reply, accept the next
         // sentence directly for 30 seconds. No repeated "Eli" prefix is needed.
         if (followUpMode && now <= followUpDeadline) {
@@ -288,14 +324,7 @@ public class EliWakeWordService extends Service {
             commandDeadline = now + 9000L;
             if (isUiVisible()) sendWake("", false);
             updateNotification("الی بیدار شد · فرمانت را بگو");
-            if (persianTtsReady && textToSpeech != null) {
-                acknowledgementSpeaking = true;
-                int speechResult = textToSpeech.speak("جانم؟", TextToSpeech.QUEUE_FLUSH, null, "eli-wake-ack");
-                if (speechResult == TextToSpeech.ERROR) {
-                    acknowledgementSpeaking = false;
-                    scheduleRestart(350);
-                }
-            }
+            // No spoken activation chime: the session stays quiet until a real reply is needed.
         } else if (isUiVisible()) {
             externalReplyPending = true;
             sendWake(command, true);
@@ -303,6 +332,13 @@ public class EliWakeWordService extends Service {
         } else {
             answerInBackground(command);
         }
+    }
+
+    private boolean isVoiceStopCommand(String text) {
+        return text.equals("ویس را ببند") || text.equals("ویس رو ببند")
+            || text.equals("مکالمه صوتی را ببند") || text.equals("مکالمه صوتی رو ببند")
+            || text.equals("شنود را خاموش کن") || text.equals("گوش دادن را خاموش کن")
+            || text.equals("دیگر گوش نده") || text.equals("دیگه گوش نده");
     }
 
     private boolean isUiVisible() {
@@ -318,6 +354,7 @@ public class EliWakeWordService extends Service {
         new Thread(() -> {
             HttpURLConnection connection = null;
             String reply;
+            SharedPreferences contextPrefs = getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
             try {
                 URL endpoint = new URL("https://eli-core.msmtalane.workers.dev/api/chat");
                 connection = (HttpURLConnection) endpoint.openConnection();
@@ -333,7 +370,6 @@ public class EliWakeWordService extends Service {
                     "هیچ فرمانی روی گوشی اجرا نکن، پیام یا محتوایی ارسال نکن، چیزی را حذف یا تغییر نده، " +
                     "و هرگز ادعا نکن عملی انجام شده است. اگر کاربر اجرای عملی می‌خواهد، توضیح بده برای " +
                     "اجرای امن آن باید برنامه ELI باز شود و تأیید لازم انجام شود.\\n\\nپیام کاربر: " + command);
-                SharedPreferences contextPrefs = getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
                 org.json.JSONArray savedHistory;
                 org.json.JSONArray savedMemories;
                 try {
@@ -368,13 +404,48 @@ public class EliWakeWordService extends Service {
                 reply = result.optString("reply", "").trim();
                 if (reply.isEmpty()) throw new IllegalStateException("پاسخ خالی از هسته دریافت شد.");
             } catch (Exception error) {
-                reply = "الان نتوانستم به هسته وصل شوم. اتصال اینترنت را بررسی کن و دوباره بگو.";
+                reply = buildOfflineReply(command, contextPrefs);
             } finally {
                 if (connection != null) connection.disconnect();
             }
             final String spokenReply = reply;
             handler.post(() -> speakBackgroundReply(spokenReply));
         }, "ELI-background-chat").start();
+    }
+
+    // A deterministic fallback keeps local memory useful when the cloud is unreachable.
+    // It is not presented as an offline language model and never runs device actions.
+    private String buildOfflineReply(String command, SharedPreferences prefs) {
+        String q = normalize(command);
+        if (q.contains("چی از من یادت") || q.contains("حافظه ات چیه")
+            || q.contains("چه چیزهایی یادت") || q.contains("چی یادت") || q.contains("منو میشناسی")) {
+            try {
+                org.json.JSONArray memories = new org.json.JSONArray(prefs.getString("conversation_memories", "[]"));
+                if (memories.length() == 0) return "اینترنت قطع است و هنوز یادداشت ذخیره‌شده‌ای برای بازیابی در دسترسم نیست.";
+                StringBuilder out = new StringBuilder("این موارد را از حافظه محلی دارم: ");
+                int count = Math.min(memories.length(), 8);
+                for (int i = 0; i < count; i++) {
+                    String item = String.valueOf(memories.opt(i));
+                    if (item != null && !item.trim().isEmpty()) {
+                        if (out.length() > 38) out.append("؛ ");
+                        out.append(item.trim());
+                    }
+                }
+                return out.toString();
+            } catch (Exception ignored) {
+                return "حافظه محلی در حال حاضر قابل خواندن نیست؛ اطلاعات قبلی را حذف نکرده‌ام.";
+            }
+        }
+        if (q.contains("ساعت چنده") || q.equals("ساعت") || q.contains("ساعت الان")) {
+            return "ساعت محلی گوشی " + new java.text.SimpleDateFormat("HH:mm", new Locale("fa", "IR")).format(new java.util.Date()) + " است.";
+        }
+        if (q.contains("امروز چندمه") || q.contains("تاریخ امروز")) {
+            return "تاریخ ثبت‌شده روی گوشی " + new java.text.SimpleDateFormat("yyyy/MM/dd", new Locale("fa", "IR")).format(new java.util.Date()) + " است.";
+        }
+        if (q.contains("آفلاین") || q.contains("اینترنت قطع")) {
+            return "حالت آفلاین فعال است. می‌توانم بعضی یادداشت‌های ذخیره‌شده و اطلاعات محلی را بازیابی کنم؛ پاسخ هوشمند ابری، جست‌وجوی زنده و اجرای فرمان‌های دستگاه در پس‌زمینه در این حالت آماده نیست.";
+        }
+        return "اینترنت در دسترس نیست. حافظه محلی و نشست صوتی حفظ شده‌اند، اما برای این درخواست هنوز پاسخ آفلاین قابل اتکایی ندارم. هیچ فرمانی روی گوشی اجرا نشده است.";
     }
 
     private void speakBackgroundReply(String reply) {
