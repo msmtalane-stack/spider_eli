@@ -629,6 +629,22 @@ test("avatar voice chat remains conversational after one microphone activation",
   assert.match(voice, /ask\(finalTranscript, "avatar"\)/);
 });
 
+test("avatar live voice chat exposes a captioned orb, text fallback and native continuous routing", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  const css = fs.readFileSync("style.css", "utf8");
+  assert.match(html, /id="avatarVoiceOrb"/);
+  assert.match(html, /id="avatarVoiceCaption"/);
+  assert.match(html, /id="avatarChatInput"/);
+  assert.match(html, /id="avatarChatSend"/);
+  assert.match(app, /const nativeStarted = await startNativeConversation\(\)/);
+  assert.match(app, /const started = startAvatarRecognition\(\)/);
+  assert.match(app, /ask\(command, nativeConversationActive \? "avatar" : "main"\)/);
+  assert.match(app, /updateAvatarVoiceUi\("speaking"/);
+  assert.match(css, /\.avatar-voice-orb/);
+  assert.match(css, /\.avatar-voice-caption/);
+});
+
 test("voice test button exercises the same cloud-first speech pipeline as actual replies", () => {
   const app = fs.readFileSync("app.js", "utf8");
   const start = app.indexOf("  function testVoice()");
