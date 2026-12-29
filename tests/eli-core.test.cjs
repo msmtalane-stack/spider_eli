@@ -617,7 +617,7 @@ test("background voice replies request the same Persian cloud voice as foregroun
   assert.match(service, /speakBackgroundReplyWithSystemTts/);
 });
 
-test("avatar voice chat remains conversational after one microphone activation", () => {
+test("standalone voice chat remains conversational after one microphone activation", () => {
   const app = fs.readFileSync("app.js", "utf8");
   const start = app.indexOf("  function scheduleAvatarRecognitionRestart");
   const end = app.indexOf("  function renderConversation()", start);
@@ -626,10 +626,10 @@ test("avatar voice chat remains conversational after one microphone activation",
   assert.match(voice, /current\.continuous = true/);
   assert.match(voice, /current\.interimResults = true/);
   assert.match(voice, /scheduleAvatarRecognitionRestart/);
-  assert.match(voice, /ask\(finalTranscript, "avatar"\)/);
+  assert.match(voice, /Promise\.resolve\(ask\(finalTranscript\)\)/);\n  assert.doesNotMatch(voice, /current\.stop\(\)/);
 });
 
-test("avatar live voice chat exposes a captioned orb, text fallback and native continuous routing", () => {
+test("standalone live voice workspace exposes a captioned orb, text fallback and native continuous routing", () => {
   const app = fs.readFileSync("app.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
   const css = fs.readFileSync("style.css", "utf8");
@@ -639,7 +639,7 @@ test("avatar live voice chat exposes a captioned orb, text fallback and native c
   assert.match(html, /id="avatarChatSend"/);
   assert.match(app, /const nativeStarted = await startNativeConversation\(\)/);
   assert.match(app, /const started = startAvatarRecognition\(\)/);
-  assert.match(app, /ask\(command, nativeConversationActive \? "avatar" : "main"\)/);
+  assert.match(app, /await ask\(command, "main"\)/);\n  assert.match(app, /\$\("voiceButton"\)\.addEventListener\("click", openVoiceConversation\)/);\n  assert.match(html, /id="voiceConversationWorkspace"/);\n  assert.doesNotMatch(html.slice(html.indexOf("<aside id=\"eliAvatarPanel\""), html.indexOf("<div id=\"blankScreen\"")), /avatar-live-chat/);
   assert.match(app, /updateAvatarVoiceUi\("speaking"/);
   assert.match(css, /\.avatar-voice-orb/);
   assert.match(css, /\.avatar-voice-caption/);
