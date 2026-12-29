@@ -18,6 +18,17 @@ test("spoken permission decisions support allow, deny and wait while reducing co
 });
 
 
+
+test("background voice commands ignore nearby speech unless addressed to ELI", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(service, /MIN_COMMAND_CONFIDENCE = 0\.52f/);
+  assert.match(service, /confidence < MIN_COMMAND_CONFIDENCE/);
+  assert.match(service, /if \(wakeAt < 0\) return;/);
+  assert.match(service, /Wake phrase is required for every background turn/);
+  assert.match(service, /handleTranscript\(matches\.get\(0\), confidence\)/);
+  assert.match(service, /CONFIDENCE_SCORES/);
+});
+
 test("app launching works from browser links when native Capacitor plugin is unavailable", () => {
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /https:\/\/t\.me\//);
