@@ -19,6 +19,14 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import com.getcapacitor.PermissionState;
 
+import androidx.work.Constraints;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
+import androidx.work.Worker;
+import androidx.work.WorkerParameters;
+
 @CapacitorPlugin(
     name = "EliWakeWord",
     permissions = {
@@ -304,6 +312,8 @@ public class EliWakeWordPlugin extends Plugin {
 
     @PluginMethod
     public void setVoiceQuotaState(PluginCall call) {
+        boolean available = call.getBoolean("available", false);
+        scheduleQuotaProbe(getContext(), !available);
         if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
             requestPermissionForAlias("notifications", call, "voiceQuotaNotificationPermissionCallback");
             return;
@@ -321,6 +331,103 @@ public class EliWakeWordPlugin extends Plugin {
             return;
         }
         postVoiceQuotaState(call);
+    }
+
+    private static final String QUOTA_PROBE_WORK = "eli_voice_quota_probe";
+
+    private static void scheduleQuotaProbe(Context context, boolean enabled) {
+        if (!enabled) {
+            WorkManager.getInstance(context).cancelUniqueWork(QUOTA_PROBE_WORK);
+            return;
+        }
+        Constraints constraints = new Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build();
+        PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(
+            QuotaProbeWorker.class, 15, java.util.concurrent.TimeUnit.MINUTES)
+            .setConstraints(constraints)
+            .build();
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            QUOTA_PROBE_WORK, ExistingPeriodicWorkPolicy.KEEP, request);
+    }
+
+    /**
+     * Runs only while ELI has recorded a blocked speech quota. A tiny Persian
+     * TTS probe is sent no more often than WorkManager's 15-minute periodic
+     * minimum. A successful response proves speech is available again.
+     */
+    public static class QuotaProbeWorker extends Worker {
+        public QuotaProbeWorker(Context context, WorkerParameters params) {
+            super(context, params);
+        }
+
+        @Override
+        public Result doWork() {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL("https://eli-core.msmtalane.workers.dev/api/speech");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(12000);
+                connection.setReadTimeout(35000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                byte[] body = "{\\"text\\":\\"آزمایش\\",\\"voice\\":\\"Kore\\"}".getBytes(StandardCharsets.UTF_8);
+                connection.setFixedLengthStreamingMode(body.length);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(body);
+                }
+                int status = connection.getResponseCode();
+                if (status == HttpURLConnection.HTTP_OK) {
+                    try (InputStream input = connection.getInputStream()) {
+                        byte[] buffer = new byte[2048];
+                        while (input.read(buffer) != -1) { /* drain tiny probe response */ }
+                    }
+                    postQuotaRestoredNotification(getApplicationContext());
+                    WorkManager.getInstance(getApplicationContext()).cancelUniqueWork(QUOTA_PROBE_WORK);
+                }
+                // A denied quota probe is not retried immediately; the periodic
+                // schedule will check again after the next 15-minute window.
+                return Result.success();
+            } catch (Exception error) {
+                return Result.retry();
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }
+
+        private static void postQuotaRestoredNotification(Context context) {
+            try {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+                final String channelId = "eli_voice_quota";
+                NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (manager == null) return;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    NotificationChannel channel = new NotificationChannel(
+                        channelId, "ELI voice availability", NotificationManager.IMPORTANCE_DEFAULT);
+                    channel.setDescription("اعلان بازگشت پاسخ صوتی فارسی ELI");
+                    manager.createNotificationChannel(channel);
+                }
+                Intent open = new Intent(context, MainActivity.class);
+                open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                PendingIntent pending = PendingIntent.getActivity(context, 7110, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT |
+                    (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+                Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(context, channelId)
+                    : new Notification.Builder(context);
+                String message = "سهمیه دوباره در دسترس است؛ پاسخ صوتی فارسی ELI آماده استفاده است.";
+                Notification notification = builder
+                    .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                    .setContentTitle("ELI · صدای فارسی دوباره فعال شد")
+                    .setContentText(message)
+                    .setContentIntent(pending)
+                    .setAutoCancel(true)
+                    .build();
+                manager.notify(7111, notification);
+            } catch (Exception ignored) {}
+        }
     }
 
     private void postVoiceQuotaState(PluginCall call) {
