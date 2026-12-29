@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, handsFreeEnabled: false, voiceConversationEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, handsFreeEnabled: false, voiceConversationEnabled: false, silentExecutionEnabled: true, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -68,6 +68,7 @@
   let speechToken = 0;
   let currentSpeechText = "";
   let sending = false;
+  let currentRequestWantsResponse = false;
   let pendingAction = null;
   let blankMode = false;
   let mediaRecorder = null;
@@ -476,6 +477,8 @@
   }
   function say(value, speak = true, display = true) {
     const text = String(value || "");
+    // Silent execution is the default: suppress routine success chatter, never explicit replies or errors/confirmations.
+    if (state.silentExecutionEnabled !== false && !currentRequestWantsResponse && speak) return;
     setAvatarEmotion(text);
     if (display) setMessage(text);
     if (!speak || !state.voiceEnabled || !text.trim()) return;
@@ -1830,10 +1833,16 @@
     return false;
   }
 
+  function isExplicitResponseRequest(value) {
+    const q = normalizeEliCommand(value);
+    return /[؟?]$/.test(q) || /^(?:الی )?(?:با من (?:حرف بزن|صحبت کن)|بیا صحبت کنیم|گفتگو کنیم|جواب بده|پاسخ بده|توضیح بده|شرح بده|گزارش بده|گزارش رو بگو|نظرت چیه|چی فکر می کنی|چرا|چطور|چه طور|چگونه|چیست|کی|کجا|چه کسی|آیا|چقدر|چند)\b/i.test(q);
+  }
+
   async function ask(input, destination = "main") {
     const question = String(input || "").trim();
     const normalizedQuestion = normalizeEliCommand(question);
     if (!question || sending) return;
+    currentRequestWantsResponse = destination === "avatar" || isExplicitResponseRequest(question);
     syncChatMessage("user", question, destination === "avatar" ? "avatar" : "chat");
     if (/^(الی )?(ساکت شو|دیگه با ویس حرف نزن|پاسخ صوتی رو خاموش کن|صداتو (?:قطع کن|ببند|خاموش کن)|قطع صدا|بس کن|خاموش شو)$/i.test(normalizedQuestion)) {
       setVoiceEnabled(false);
@@ -1981,16 +1990,21 @@
       const answer = wantsVision ? await postVision(enrichedQuestion, conversationHistory) : await postChat(enrichedQuestion, conversationHistory);
       if (answer.trim() === "[NO_CHANGE]") {
         const noChangeText = "این درخواست پاسخ تازه‌ای برنگرداند؛ دوباره امتحان کن یا درخواستت را کمی دقیق‌تر بگو.";
-        if (destination === "avatar") addAvatarMessage("assistant", noChangeText);
-        else addMessage("assistant", noChangeText);
+        if (currentRequestWantsResponse) {
+          if (destination === "avatar") addAvatarMessage("assistant", noChangeText);
+          else addMessage("assistant", noChangeText);
+          say(noChangeText, false);
+        }
         status("هسته پاسخ تازه‌ای برنگرداند");
         return;
       }
       syncChatMessage("assistant", answer, destination === "avatar" ? "avatar" : (wantsVision ? "vision" : "chat"));
-      if (destination === "avatar") addAvatarMessage("assistant", answer);
-      else addMessage("assistant", answer);
-      say(answer, true, false);
-      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "پاسخ آماده است · الی با صدا جواب می‌دهد.";
+      if (currentRequestWantsResponse) {
+        if (destination === "avatar") addAvatarMessage("assistant", answer);
+        else addMessage("assistant", answer);
+        say(answer, true, false);
+      }
+      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = currentRequestWantsResponse ? "پاسخ آماده است." : "فرمان پردازش شد.";
       status(stream ? "متصل · بینایی فعال" : "متصل · Gemini");
     } catch (error) {
       status("خطا در دریافت پاسخ");
@@ -2010,6 +2024,7 @@
       }
     } finally {
       sending = false;
+      currentRequestWantsResponse = false;
       $("sendButton").disabled = false;
       if (listeningWanted && !speechActive && !recognition && !recognitionRetryTimer) startRecognition();
     }
