@@ -23,7 +23,7 @@ test("background voice commands ignore nearby speech unless addressed to ELI", (
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   assert.match(service, /MIN_COMMAND_CONFIDENCE = 0\.52f/);
   assert.match(service, /confidence < MIN_COMMAND_CONFIDENCE/);
-  assert.match(service, /if \(wakeAt < 0\) return;/);
+  assert.match(service, /if \(wakeAt < 0 \|\| wakeAt > 12\) return;/);
   assert.match(service, /Wake phrase is required for every background turn/);
   assert.match(service, /handleTranscript\(matches\.get\(0\), confidence\)/);
   assert.match(service, /CONFIDENCE_SCORES/);
