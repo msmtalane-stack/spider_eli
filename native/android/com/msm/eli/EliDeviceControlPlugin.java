@@ -48,15 +48,22 @@ public class EliDeviceControlPlugin extends Plugin {
     }
 
     @PluginMethod public void openApp(PluginCall call) {
-        String name = call.getString("name", "").toLowerCase();
+        String name = call.getString("name", "").trim().toLowerCase(java.util.Locale.ROOT)
+            .replace("برنامه ", "").replace("اپلیکیشن ", "").trim();
         String pkg = name;
         if (name.equals("موسیقی") || name.equals("آهنگ") || name.equals("music")) pkg = "com.google.android.music";
-        else if (name.equals("یوتیوب موزیک")) pkg = "com.google.android.apps.youtube.music";
-        else if (name.equals("اسپاتیفای")) pkg = "com.spotify.music";
-        else if (name.equals("تلگرام")) pkg = "org.telegram.messenger";
-        else if (name.equals("واتساپ")) pkg = "com.whatsapp";
-        else if (name.equals("اینستاگرام")) pkg = "com.instagram.android";
-        else if (name.equals("کروم") || name.equals("مرورگر")) pkg = "com.android.chrome";
+        else if (name.equals("یوتیوب موزیک") || name.equals("youtube music")) pkg = "com.google.android.apps.youtube.music";
+        else if (name.equals("اسپاتیفای") || name.equals("spotify")) pkg = "com.spotify.music";
+        else if (name.equals("تلگرام") || name.equals("telegram")) pkg = "org.telegram.messenger";
+        else if (name.equals("واتساپ") || name.equals("واتس اپ") || name.equals("whatsapp")) pkg = "com.whatsapp";
+        else if (name.equals("واتساپ بیزینس") || name.equals("whatsapp business")) pkg = "com.whatsapp.w4b";
+        else if (name.equals("اینستاگرام") || name.equals("اینستا") || name.equals("instagram")) pkg = "com.instagram.android";
+        else if (name.equals("یوتیوب") || name.equals("youtube")) pkg = "com.google.android.youtube";
+        else if (name.equals("گوگل مپس") || name.equals("نقشه") || name.equals("google maps") || name.equals("maps")) pkg = "com.google.android.apps.maps";
+        else if (name.equals("کروم") || name.equals("مرورگر") || name.equals("chrome") || name.equals("browser")) pkg = "com.android.chrome";
+        else if (name.equals("جیمیل") || name.equals("gmail")) pkg = "com.google.android.gm";
+        else if (name.equals("فیسبوک") || name.equals("facebook")) pkg = "com.facebook.katana";
+        else if (name.equals("تیک تاک") || name.equals("تیک‌تاک") || name.equals("tiktok")) pkg = "com.zhiliaoapp.musically";
         PackageManager pm = getContext().getPackageManager();
         Intent i = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
         if (i == null && !(name.equals("موسیقی") || name.equals("آهنگ") || name.equals("music"))) {
