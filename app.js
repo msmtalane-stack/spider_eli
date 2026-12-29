@@ -460,22 +460,8 @@
     const sample = "سلام، من الی هستم. صدای من فعاله و آماده‌ام باهات صحبت کنم.";
     setMessage(sample);
     setAvatarEmotion(sample);
-    const token = ++speechToken;
-    speechActive = true;
-    currentSpeechText = sample;
-    // Start the phone's speech engine directly inside the tap gesture first.
-    nativeSpeak(sample, token).then(ok => {
-      if (token !== speechToken) return;
-      if (ok) {
-        speechActive = false;
-        currentSpeechText = "";
-        $("eliAvatarScene")?.classList.remove("is-speaking");
-        if ($("avatarStatus")) $("avatarStatus").textContent = "صدای گوشی فعال است.";
-      } else {
-        speechActive = false;
-        speakText(sample);
-      }
-    });
+    // Exercise the exact same cloud-first Persian voice pipeline used in real replies.
+    speakText(sample);
   }
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
