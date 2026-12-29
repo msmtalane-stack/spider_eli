@@ -2357,8 +2357,21 @@
         nativeOneShotActive = true;
         status("الی گوش می‌دهد؛ جمله‌ات را بگو");
       } catch (error) {
-        nativeOneShotActive = false; listeningWanted = false; updateMic();
-        say("شروع دریافت صدا ناموفق بود: " + (error?.message || "مجوز میکروفون یا سرویس گفتار را بررسی کن."), false);
+        // Native Android speech may be unavailable on some devices/providers.
+        // Keep the touch flow alive and fall back to browser dictation when possible.
+        nativeOneShotActive = false;
+        listeningWanted = true;
+        updateMic();
+        const fallbackStarted = startRecognition();
+        if (fallbackStarted !== false && recognition) {
+          status("شنود اندرویدی در دسترس نبود؛ دریافت صدا از مرورگر ادامه دارد.");
+        } else {
+          listeningWanted = false;
+          updateMic();
+          status("فرمان صوتی در دسترس نیست؛ از کادر پیام و دکمه‌های لمسی استفاده کن.");
+          const composer = $("messageInput") || $("message");
+          composer?.focus?.();
+        }
       }
     } else {
       startRecognition();
