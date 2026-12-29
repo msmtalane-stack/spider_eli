@@ -54,6 +54,7 @@ if (fs.existsSync(manifestPath)) {
     'android.permission.RECORD_AUDIO',
     'android.permission.FOREGROUND_SERVICE',
     'android.permission.FOREGROUND_SERVICE_MICROPHONE',
+    'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
     'android.permission.POST_NOTIFICATIONS',
     'android.permission.ACCESS_WIFI_STATE',
     'android.permission.ACCESS_COARSE_LOCATION',
@@ -61,6 +62,8 @@ if (fs.existsSync(manifestPath)) {
     'android.permission.BLUETOOTH_CONNECT',
     'android.permission.VIBRATE'
   ];
+  const launcherQueries = '    <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent></queries>\\n';
+  if (!xml.includes('<queries>')) xml = xml.replace('<application', launcherQueries + '    <application');
   const additions = permissions
     .filter(permission => !xml.includes('name="' + permission + '"'))
     .map(permission => '    <uses-permission android:name="' + permission + '" />')
