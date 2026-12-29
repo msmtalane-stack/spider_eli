@@ -1,4 +1,4 @@
-const CACHE = "eli-command-router-20261230-v5";
+const CACHE = "eli-command-router-20261230-v6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -16,7 +16,7 @@ const ASSETS = [
   "./eli-mission-planner.js?v=20261226-planner-v1",
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
   "./eli-command-normalizer.js?v=20261227-persian-commands-v2",
-  "./app.js?v=20261230-chat-recovery-v3",
+  "./app.js?v=20261230-quota-diagnostics-v1",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"
