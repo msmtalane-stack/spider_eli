@@ -454,6 +454,13 @@ public class EliWakeWordPlugin extends Plugin {
         boolean available = call.getBoolean("available", false);
         if (available) getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
             .edit().putBoolean("quota_recovered_signal", false).apply();
+        if (call.getBoolean("silent", false)) {
+            JSObject result = new JSObject();
+            result.put("posted", false);
+            result.put("available", available);
+            call.resolve(result);
+            return;
+        }
         try {
             final String channelId = "eli_voice_quota";
             if (Build.VERSION.SDK_INT >= 26) {
