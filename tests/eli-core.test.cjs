@@ -783,10 +783,40 @@ test("ELI refreshes the browser command cache and keeps microphone notifications
   const html = fs.readFileSync("index.html", "utf8");
   const sw = fs.readFileSync("sw.js", "utf8");
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.match(html, /app\.js\?v=20261230-device-command-center-v9/);
-  assert.match(sw, /eli-command-router-20261230-v14/);
-  assert.match(sw, /app\.js\?v=20261230-device-command-center-v9/);
+  assert.match(html, /app\.js\?v=20261230-device-command-center-v10/);
+  assert.match(sw, /eli-command-router-20261230-v15/);
+  assert.match(sw, /app\.js\?v=20261230-device-command-center-v10/);
   assert.match(service, /eli_wake_listener_silent_v2/);
   assert.match(service, /channel\.setSound\(null, null\)/);
   assert.match(service, /channel\.enableVibration\(false\)/);
+});
+
+
+test("ELI exposes explicit contact, dial, SMS, file-picker and opt-in notification operations", () => {
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
+  const listener = fs.readFileSync("native/android/com/msm/eli/EliNotificationListener.java", "utf8");
+  const prepare = fs.readFileSync("scripts/prepare-android.js", "utf8");
+  const manifestPatch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(plugin, /public void pickContact/);
+  assert.match(plugin, /ACTION_PICK/);
+  assert.match(plugin, /public void dialNumber/);
+  assert.match(plugin, /ACTION_DIAL/);
+  assert.match(plugin, /public void composeSms/);
+  assert.match(plugin, /ACTION_SENDTO/);
+  assert.match(plugin, /public void openFilePicker/);
+  assert.match(plugin, /ACTION_OPEN_DOCUMENT/);
+  assert.match(plugin, /public void openSelectedFile/);
+  assert.match(plugin, /ACTION_NOTIFICATION_LISTENER_SETTINGS/);
+  assert.match(plugin, /public void getRecentNotifications/);
+  assert.match(listener, /extends NotificationListenerService/);
+  assert.match(listener, /MAX_ITEMS = 30/);
+  assert.match(listener, /eli_notification_store/);
+  assert.match(prepare, /EliNotificationListener.java/);
+  assert.match(prepare, /BIND_NOTIFICATION_LISTENER_SERVICE/);
+  assert.match(manifestPatch, /NotificationListenerService/);
+  assert.match(app, /plugin\.pickContact\(\)/);
+  assert.match(app, /plugin\.composeSms\(/);
+  assert.match(app, /plugin\.openFilePicker\(\)/);
+  assert.match(app, /plugin\.getRecentNotifications\(\)/);
 });
