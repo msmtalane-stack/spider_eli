@@ -421,6 +421,19 @@ test("Persian voice command opens the paired Bluetooth device list", () => {
   const plugin = fs.readFileSync("native/android/com/msm/eli/EliConnectivityPlugin.java", "utf8");
   assert.match(plugin, /public void getPairedDevices\(PluginCall call\)/);
 });
+test("background Android voice executes safe app and focused-field commands silently", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  const access = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java", "utf8");
+  assert.match(service, /executeBackgroundDeviceCommand\(command\)/);
+  assert.match(service, /getLaunchIntentForPackage\(pkg\)/);
+  assert.match(service, /packageForSpokenApp/);
+  assert.match(service, /explicitlyRequestsSpokenReply/);
+  assert.match(service, /حالت اجرای بی‌صدا فعال است/);
+  assert.match(access, /typeIntoFocusedField/);
+  assert.match(access, /FOCUS_INPUT/);
+  assert.match(access, /pending_text_to_type/);
+});
+
 test("Android manifest patch declares modern and legacy Bluetooth permissions", () => {
   const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
   assert.match(patch, /android\.permission\.BLUETOOTH_CONNECT/);
