@@ -234,7 +234,8 @@ public class EliWakeWordService extends Service {
         if (!replyMonitoring || bargeInSignaled) return;
         String heard = normalize(partialText);
         boolean shortInterruption = heard.matches("(نه|بس کن|صبر کن|ساکت شو|قطع کن)");
-        if ((!shortInterruption && heard.length() < 8) || isLikelyTtsEcho(heard)) return;
+        // Explicit stop phrases always win, even if the spoken reply contains the same short word.
+        if (!shortInterruption && (heard.length() < 8 || isLikelyTtsEcho(heard))) return;
         bargeInSignaled = true;
         replyMonitoring = false;
         if (!isUiVisible()) stopBackgroundPlayback();
@@ -432,14 +433,17 @@ public class EliWakeWordService extends Service {
         boolean commandAfterWake = awaitingCommand && now <= commandDeadline;
         if (awaitingCommand && !commandAfterWake) awaitingCommand = false;
         int wakeAt = text.indexOf("الی");
+        boolean explicitWakePhrase = false;
         int wakeLength = 3;
         if (wakeAt < 0) { wakeAt = text.indexOf("ایلی"); wakeLength = 4; }
         if (wakeAt < 0) { wakeAt = text.indexOf("eli"); wakeLength = 3; }
         if (wakeAt >= 0) {
             if (wakeAt > 12) return;
+            explicitWakePhrase = true;
             text = (text.substring(0, wakeAt) + " " + text.substring(wakeAt + wakeLength)).trim();
             text = text.replaceFirst("^[،,\\s]+", "").trim();
         } else if (commandAfterWake) {
+            explicitWakePhrase = true;
             // After the user explicitly says ELI, accept the next utterance for
             // nine seconds without forcing them to repeat the wake word.
             awaitingCommand = false;
@@ -479,9 +483,11 @@ public class EliWakeWordService extends Service {
                 externalReplyPending = true;
                 sendWake(text, true);
                 updateNotification("گفتگوی پیوسته · نوبت جدید دریافت شد");
+            } else if (!explicitWakePhrase) {
+                // Until a real enrolled speaker-verification model is installed, background
+                // device actions in continuous mode still require the explicit ELI wake phrase.
+                answerInBackground(text);
             } else if (!tryHandleBackgroundDeviceCommand(text)) {
-                // Ordinary chat remains available in the background. Safe, explicit
-                // device commands are handled by the native allowlist above this fallback.
                 answerInBackground(text);
             }
             return;
@@ -606,6 +612,10 @@ public class EliWakeWordService extends Service {
         Matcher tap = Pattern.compile("^(?:روی|روى) (.+?) (?:بزن|کلیک کن|انتخاب کن)$").matcher(command);
         if (tap.matches()) {
             String target = tap.group(1).trim();
+            if (target.matches("(?i).*(ارسال|فرستادن|پرداخت|خرید|حذف|پاک کردن|تأیید|تایید|ثبت نهایی|انتشار|send|pay|purchase|delete|confirm).*")) {
+                updateNotification("این گزینه حساس است؛ برای جلوگیری از اجرای ناخواسته، برنامه ELI را باز کن و عملیات را با تأیید امن انجام بده.");
+                return true;
+            }
             updateNotification(accessibility != null && accessibility.clickText(target)
                 ? "روی «" + target + "» زدم" : "گزینه «" + target + "» پیدا نشد یا قابل انتخاب نیست؛ دسترس‌پذیری ELI را بررسی کن");
             return true;
