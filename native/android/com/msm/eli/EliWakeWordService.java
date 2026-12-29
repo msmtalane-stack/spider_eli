@@ -325,7 +325,7 @@ public class EliWakeWordService extends Service {
         int wakeLength = 3;
         if (wakeAt < 0) { wakeAt = text.indexOf("ایلی"); wakeLength = 4; }
         if (wakeAt < 0) { wakeAt = text.indexOf("eli"); wakeLength = 3; }
-        if (wakeAt < 0) return;
+        if (wakeAt < 0 || wakeAt > 12) return;
         text = (text.substring(0, wakeAt) + " " + text.substring(wakeAt + wakeLength)).trim();
         text = text.replaceFirst("^[،,\\s]+", "").trim();
         if (text.isEmpty()) {
