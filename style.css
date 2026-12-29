@@ -943,3 +943,29 @@ body::before{
 .rock-interior-details{margin:8px 0 12px}
 .rock-interior-details .rock-layer-details-body{display:grid;gap:9px}
 @media(max-width:380px){.rock-view-modes{grid-template-columns:1fr 1fr}.rock-view-modes button:last-child{grid-column:1/-1}}
+
+
+/* Dedicated ELI live voice conversation screen */
+.realtime-voice-panel{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;min-height:100dvh;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom);background:radial-gradient(ellipse at 50% 42%,#143c5c 0,#081827 48%,#030912 100%);color:#eff9ff}
+.realtime-voice-panel.hidden{display:none}
+.realtime-voice-header{display:flex;align-items:center;justify-content:space-between;width:min(100%,620px);margin:0 auto;padding:14px 0;border-bottom:1px solid #ffffff18}
+.realtime-voice-header b,.realtime-voice-header small{display:block}.realtime-voice-header b{font-size:15px;letter-spacing:1px}.realtime-voice-header small{margin-top:4px;color:#91b3ca;font-size:11px}
+.realtime-voice-header button{width:42px;height:42px;border:1px solid #ffffff25;border-radius:50%;background:#10283d;color:#eaf8ff;font-size:18px}
+.realtime-voice-stage{position:relative;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+.realtime-voice-orb{position:relative;z-index:2;display:grid;place-items:center;width:min(62vw,270px);height:min(62vw,270px);min-width:190px;min-height:190px;border:1px solid #74dfff88;border-radius:50%;background:radial-gradient(circle,#1d648b 0,#103653 48%,#091a2b 72%);box-shadow:0 0 35px #36c7ff30,inset 0 0 35px #66dfff20;transition:transform .25s ease,box-shadow .25s ease}
+.realtime-voice-core{display:grid;place-items:center;width:68%;height:68%;border:1px solid #a6efff99;border-radius:50%;background:radial-gradient(circle at 38% 30%,#66dff4,#1879a7 42%,#092c4a 78%);box-shadow:0 0 35px #4bdcff75,inset 0 0 24px #d4fbff45;color:#fff;font-size:34px;font-weight:700;letter-spacing:5px}
+.realtime-voice-orbit{position:absolute;width:min(76vw,330px);height:min(76vw,330px);border:1px solid #5cccfb25;border-radius:50%;pointer-events:none}
+.realtime-voice-orbit.orbit-a{animation:eliVoiceOrbit 12s linear infinite}.realtime-voice-orbit.orbit-b{width:min(90vw,390px);height:min(90vw,390px);border-style:dashed;opacity:.5;animation:eliVoiceOrbit 22s linear infinite reverse}
+.realtime-voice-status{z-index:2;margin-top:38px;font-size:17px;text-align:center}.realtime-voice-hint{z-index:2;margin-top:10px;color:#a5bed0;font-size:11px;text-align:center;line-height:1.8}
+.realtime-voice-footer{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,620px);margin:0 auto;padding:14px 0 22px}
+.realtime-voice-action{min-width:190px;min-height:46px;padding:10px 24px;border:1px solid #5ad7f2;border-radius:24px;background:linear-gradient(135deg,#126b91,#214e9d);color:white;font-weight:700}
+.realtime-voice-footer small{color:#8eabc0;font-size:10px;text-align:center}
+#realtimeVoicePanel[data-state="listening"] .realtime-voice-orb{animation:eliVoicePulse 1.8s ease-in-out infinite;box-shadow:0 0 55px #39d9ff70,inset 0 0 35px #8befff45}
+#realtimeVoicePanel[data-state="thinking"] .realtime-voice-core{animation:eliVoiceThink 1.1s ease-in-out infinite}
+#realtimeVoicePanel[data-state="speaking"] .realtime-voice-orb{animation:eliVoiceSpeak .75s ease-in-out infinite alternate;box-shadow:0 0 65px #49e8ff99,inset 0 0 45px #a5f8ff65}
+#realtimeVoicePanel[data-state="speaking"] .realtime-voice-core{background:radial-gradient(circle at 38% 30%,#8df5ff,#2586c3 48%,#092c4a 80%)}
+@keyframes eliVoicePulse{0%,100%{transform:scale(.97)}50%{transform:scale(1.035)}}
+@keyframes eliVoiceSpeak{from{transform:scale(.97)}to{transform:scale(1.06)}}
+@keyframes eliVoiceThink{0%,100%{filter:hue-rotate(0deg);transform:scale(.96)}50%{filter:hue-rotate(35deg);transform:scale(1.04)}}
+@keyframes eliVoiceOrbit{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.realtime-voice-orbit,.realtime-voice-orb,.realtime-voice-core{animation:none!important;transition:none}}
