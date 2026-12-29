@@ -221,7 +221,9 @@ public class EliWakeWordService extends Service {
                 if ((!shortInterruption && heard.length() < 8) || isLikelyTtsEcho(heard)) return;
                 bargeInSignaled = true;
                 replyMonitoring = false;
-                if (!isUiVisible()) stopBackgroundPlayback();
+                // Stop native speech output immediately on every interruption.
+                // The foreground WebView also receives ACTION_BARGE_IN and stops its own audio.
+                stopBackgroundSpeechOutput();
                 Intent event = new Intent(ACTION_BARGE_IN);
                 event.setPackage(getPackageName());
                 event.putExtra("text", partial.get(0));
@@ -530,10 +532,10 @@ public class EliWakeWordService extends Service {
 
     private String persianSpeechOnly(String value) {
         if (value == null) return "";
-        return value.replaceAll("https?://\\\\S+", " ")
-            .replaceAll("\\\\b[A-Za-z][A-Za-z0-9._+/#:-]*\\\\b", " ")
+        return value.replaceAll("https?://\\S+", " ")
+            .replaceAll("\\b[A-Za-z][A-Za-z0-9._+/#:-]*\\b", " ")
             .replaceAll("[_*#~]+", " ")
-            .replaceAll("\\\\s+", " ")
+            .replaceAll("\\s+", " ")
             .trim();
     }
 
@@ -631,6 +633,14 @@ public class EliWakeWordService extends Service {
             backgroundPlayer = null;
         }
         cleanupBackgroundAudio(new ArrayList<>(backgroundAudioFiles));
+        acknowledgementSpeaking = false;
+    }
+
+    private void stopBackgroundSpeechOutput() {
+        stopBackgroundPlayback();
+        if (textToSpeech != null) {
+            try { textToSpeech.stop(); } catch (Exception ignored) {}
+        }
         acknowledgementSpeaking = false;
     }
 
