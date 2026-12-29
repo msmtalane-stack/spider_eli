@@ -2369,7 +2369,7 @@
           listeningWanted = false;
           updateMic();
           status("فرمان صوتی در دسترس نیست؛ از کادر پیام و دکمه‌های لمسی استفاده کن.");
-          const composer = $("messageInput") || $("message");
+          const composer = $("commandInput");
           composer?.focus?.();
         }
       }
