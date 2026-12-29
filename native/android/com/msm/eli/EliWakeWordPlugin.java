@@ -390,10 +390,14 @@ public class EliWakeWordPlugin extends Plugin {
                 }
                 int status = connection.getResponseCode();
                 if (status == HttpURLConnection.HTTP_OK) {
+                    String responseText;
                     try (InputStream input = connection.getInputStream()) {
-                        byte[] buffer = new byte[2048];
-                        while (input.read(buffer) != -1) { /* drain tiny probe response */ }
+                        responseText = new String(input.readAllBytes(), StandardCharsets.UTF_8);
                     }
+                    org.json.JSONObject responseJson = new org.json.JSONObject(responseText);
+                    if (!responseJson.has("audio") || responseJson.optString("audio").isEmpty()) return Result.success();
+                    getApplicationContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
+                        .edit().putBoolean("quota_recovered_signal", true).apply();
                     postQuotaRestoredNotification(getApplicationContext());
                     WorkManager.getInstance(getApplicationContext()).cancelUniqueWork(QUOTA_PROBE_WORK);
                 }
@@ -443,6 +447,8 @@ public class EliWakeWordPlugin extends Plugin {
 
     private void postVoiceQuotaState(PluginCall call) {
         boolean available = call.getBoolean("available", false);
+        if (available) getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
+            .edit().putBoolean("quota_recovered_signal", false).apply();
         try {
             final String channelId = "eli_voice_quota";
             if (Build.VERSION.SDK_INT >= 26) {
@@ -500,6 +506,8 @@ public class EliWakeWordPlugin extends Plugin {
         } catch (Exception ignored) {}
         JSObject result = new JSObject();
         result.put("active", active);
+        result.put("quotaRecovered", getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
+            .getBoolean("quota_recovered_signal", false));
         result.put("conversationMode", getContext()
             .getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
             .getBoolean("conversation_mode_active", false));
