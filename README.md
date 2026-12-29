@@ -7,7 +7,7 @@
 
 ## Cloudflare configuration
 
-The deployed Worker already has a Secret binding named `GEMINI_API_KEY`. The secret value must remain in Cloudflare and must never be copied into GitHub or the app. Optional text variable: `GEMINI_MODEL=gemini-2.5-flash`.
+The deployed Worker already has a Secret binding named `GEMINI_API_KEY`. The secret value must remain in Cloudflare and must never be copied into GitHub or the app. Active text model variable: `GEMINI_MODEL=gemini-3.5-flash-lite`. Active speech model fallback: `GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts`.
 
 The Worker source in this folder is aligned with the currently deployed `eli-core` Gemini Worker. Do not replace the deployed Worker unless you intentionally need to redeploy it. If redeploying, preserve the existing `GEMINI_API_KEY` Secret binding.
 
