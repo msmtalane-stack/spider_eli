@@ -1967,16 +1967,25 @@
     status("در حال تحلیل درخواست");
     try {
       const conversationHistory = getConversationContext();
-      const answer = stream ? await postVision(enrichedQuestion, conversationHistory) : await postChat(enrichedQuestion, conversationHistory);
-      if (answer.trim() === "[NO_CHANGE]") return;
-      syncChatMessage("assistant", answer, destination === "avatar" ? "avatar" : (stream ? "vision" : "chat"));
+      // A camera stream being open must not silently route every ordinary voice message
+      // through image analysis. Use vision only when the user explicitly asks about an image/camera.
+      const wantsVision = Boolean(stream && /تصویر|عکس|دوربین|چه می ?بینی|نگاه کن|این رو بررسی کن/i.test(question));
+      const answer = wantsVision ? await postVision(enrichedQuestion, conversationHistory) : await postChat(enrichedQuestion, conversationHistory);
+      if (answer.trim() === "[NO_CHANGE]") {
+        const noChangeText = "این درخواست پاسخ تازه‌ای برنگرداند؛ دوباره امتحان کن یا درخواستت را کمی دقیق‌تر بگو.";
+        if (destination === "avatar") addAvatarMessage("assistant", noChangeText);
+        else addMessage("assistant", noChangeText);
+        status("هسته پاسخ تازه‌ای برنگرداند");
+        return;
+      }
+      syncChatMessage("assistant", answer, destination === "avatar" ? "avatar" : (wantsVision ? "vision" : "chat"));
       if (destination === "avatar") addAvatarMessage("assistant", answer);
       else addMessage("assistant", answer);
       say(answer, true, false);
       if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "پاسخ آماده است · الی با صدا جواب می‌دهد.";
       status(stream ? "متصل · بینایی فعال" : "متصل · Gemini");
     } catch (error) {
-      status("خطا در تحلیل");
+      status("خطا در دریافت پاسخ");
       const offline = window.ELINetworkGuardian && (!navigator.onLine || error instanceof TypeError || /ارتباط شبکه|CORS|پاسخ هسته|زمان تعیین شده/i.test(String(error?.message||"")));
       if (offline && destination === "main") {
         const answer = window.ELINetworkGuardian.offlineReply(question, state);
@@ -1989,7 +1998,7 @@
       } else {
         const errorText = "الی نتوانست پاسخ بدهد: " + error.message;
         if (destination === "avatar") { addAvatarMessage("assistant", errorText); if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "ارسال ناموفق بود."; }
-        else say(errorText, false);
+        else { addMessage("assistant", errorText, "error"); say(errorText, false); }
       }
     } finally {
       sending = false;
@@ -2363,8 +2372,13 @@
   function commitVoiceTranscript() {
     if (recognitionCommitTimer) { clearTimeout(recognitionCommitTimer); recognitionCommitTimer = null; }
     const commandText = recognitionCaptureParts.join(" ").replace(/\s+/g, " ").trim();
+    if (!commandText) { recognitionCaptureParts = []; recognitionLastSegment = ""; return; }
+    // Never discard a completed voice command just because another request is still in flight.
+    if (sending) {
+      recognitionCommitTimer = setTimeout(() => commitVoiceTranscript(), 700);
+      return;
+    }
     recognitionCaptureParts = []; recognitionLastSegment = "";
-    if (!commandText || sending) return;
     const normalizedFinal = normalizeSpeech(commandText), now = Date.now();
     if (normalizedFinal && normalizedFinal === lastVoiceTranscript && now - lastVoiceTranscriptAt < 1800) return;
     lastVoiceTranscript = normalizedFinal; lastVoiceTranscriptAt = now;
