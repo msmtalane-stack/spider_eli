@@ -565,6 +565,9 @@ test("native accessibility bridge exposes generic, bounded and privacy-conscious
   assert.match(access, /clickTarget\(String target\)/);
   assert.match(access, /setText\(String target, String value\)/);
   assert.match(access, /scroll\(boolean down, String target\)/);
+  assert.match(access, /findScrollableDescendant\(AccessibilityNodeInfo node, int depth\)/);
+  assert.match(access, /current\.getParent\(\)/);
+  assert.match(access, /scrollable\.performAction\(action\)/);
   assert.match(access, /GLOBAL_ACTION_BACK/);
   assert.match(wake, /getInstalledApplications\(PackageManager\.GET_META_DATA\)/);
   assert.match(wake, /summarizeSnapshot\(snapshot\)/);
