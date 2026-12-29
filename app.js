@@ -2300,7 +2300,9 @@
   }
   let drainingStoredCommands = false;
   async function drainStoredNativeCommands(plugin) {
-    if (drainingStoredCommands || !plugin || typeof plugin.consumePendingCommand !== "function") return;
+    if (drainingStoredCommands || !plugin ||
+        typeof plugin.peekPendingCommand !== "function" ||
+        typeof plugin.ackPendingCommand !== "function") return;
     drainingStoredCommands = true;
     try {
       // Do not dequeue while another operation is awaiting the user's decision.
@@ -2308,29 +2310,38 @@
         status("صف فرمان‌ها پشت تأیید کاربر متوقف شد");
         return;
       }
-      // Wait for any foreground response to finish before consuming a queued command.
       let waitCount = 0;
       while (sending && waitCount++ < 100) await new Promise(resolve => setTimeout(resolve, 100));
       if (sending) return;
-      // Process FIFO commands in order. A prepared approval pauses the queue.
+      // Peek first; the item remains durable until ask() has completed successfully.
       for (let count = 0; count < 10; count++) {
         if (pendingAction) {
           status("صف فرمان‌ها پشت تأیید کاربر متوقف شد");
           break;
         }
-        const item = await plugin.consumePendingCommand();
+        const item = await plugin.peekPendingCommand();
         if (!item || !item.available) break;
         const command = String(item.text || "").trim();
-        if (!command) continue;
-        status("در حال بررسی فرمان ذخیره‌شده " + (count + 1));
-        await ask(command);
+        if (command) {
+          status("در حال بررسی فرمان ذخیره‌شده " + (count + 1));
+          await ask(command);
+          // ask() returns early when another request owns the send lock; retain this item.
+          if (sending) {
+            status("فرمان در صف باقی ماند؛ درخواست قبلی هنوز در حال اجراست");
+            break;
+          }
+        }
+        const acknowledged = await plugin.ackPendingCommand({ id: String(item.id || "") });
+        if (!acknowledged || acknowledged.acknowledged !== true) {
+          throw new Error("تأیید دریافت فرمان از صف انجام نشد");
+        }
         if (pendingAction) {
           status("صف فرمان‌ها پشت تأیید کاربر متوقف شد");
           break;
         }
       }
     } catch (error) {
-      status("بازیابی صف فرمان‌ها ناموفق بود: " + String(error?.message || error).slice(0, 140));
+      status("بازیابی صف فرمان‌ها ناموفق بود؛ فرمان حذف نشد: " + String(error?.message || error).slice(0, 140));
     } finally {
       drainingStoredCommands = false;
     }
