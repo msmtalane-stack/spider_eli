@@ -16,6 +16,9 @@ import android.media.session.MediaSessionManager;
 import android.os.Build;
 import android.provider.Settings;
 import android.provider.ContactsContract;
+import android.database.Cursor;
+import android.content.ActivityNotFoundException;
+import com.getcapacitor.ActivityResult;
 import android.provider.Settings.SettingNotFoundException;
 import android.view.KeyEvent;
 import android.net.Uri;
@@ -133,6 +136,96 @@ public class EliDeviceControlPlugin extends Plugin {
         String email = call.getString("email", "");
         if (!email.isEmpty()) i.putExtra(ContactsContract.Intents.Insert.EMAIL, email);
         launch(call, i);
+    }
+
+
+    @PluginMethod public void pickContact(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI);
+        intent.setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE);
+        startActivityForResult(call, intent, "handlePickedContact");
+    }
+
+    @ActivityCallback
+    private void handlePickedContact(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.reject("انتخاب مخاطب لغو شد."); return;
+        }
+        Cursor cursor = null;
+        try {
+            cursor = getContext().getContentResolver().query(result.getData().getData(),
+                new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER},
+                null, null, null);
+            if (cursor == null || !cursor.moveToFirst()) { call.reject("اطلاعات مخاطب خوانده نشد."); return; }
+            JSObject out = new JSObject();
+            out.put("name", cursor.getString(0));
+            out.put("number", cursor.getString(1));
+            call.resolve(out);
+        } catch (Exception e) { call.reject("خواندن مخاطب انتخاب‌شده ناموفق بود: " + e.getMessage(), e); }
+        finally { if (cursor != null) cursor.close(); }
+    }
+
+    @PluginMethod public void dialNumber(PluginCall call) {
+        String number = call.getString("number", "").replaceAll("[^+0-9]", "");
+        if (!number.matches("\\+?[0-9]{7,15}")) { call.reject("شماره تلفن معتبر نیست."); return; }
+        launch(call, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))));
+    }
+
+    @PluginMethod public void composeSms(PluginCall call) {
+        String number = call.getString("number", "").replaceAll("[^+0-9]", "");
+        String body = call.getString("body", "");
+        if (!number.matches("\\+?[0-9]{7,15}") || body.trim().isEmpty()) { call.reject("شماره یا متن پیام معتبر نیست."); return; }
+        Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number)));
+        intent.putExtra("sms_body", body);
+        launch(call, intent);
+    }
+
+    @PluginMethod public void openFilePicker(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        startActivityForResult(call, intent, "handlePickedFile");
+    }
+
+    @ActivityCallback
+    private void handlePickedFile(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.reject("انتخاب فایل لغو شد."); return;
+        }
+        Uri uri = result.getData().getData();
+        String name = "فایل انتخاب‌شده";
+        Cursor cursor = null;
+        try {
+            cursor = getContext().getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
+        } catch (Exception ignored) {} finally { if (cursor != null) cursor.close(); }
+        JSObject out = new JSObject();
+        out.put("uri", uri.toString());
+        out.put("name", name);
+        out.put("mimeType", getContext().getContentResolver().getType(uri));
+        out.put("readGranted", true);
+        call.resolve(out);
+    }
+
+    @PluginMethod public void openNotificationAccessSettings(PluginCall call) {
+        Intent intent = new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS");
+        launch(call, intent);
+    }
+
+    @PluginMethod public void getRecentNotifications(PluginCall call) {
+        try {
+            String raw = getContext().getSharedPreferences("eli_notification_store", android.content.Context.MODE_PRIVATE)
+                .getString("items", "[]");
+            JSArray items = new JSArray(raw);
+            JSObject out = new JSObject(); out.put("items", items); call.resolve(out);
+        } catch (Exception e) { call.reject("خواندن اعلان‌ها ناموفق بود: " + e.getMessage(), e); }
+    }
+
+    @PluginMethod public void clearRecentNotifications(PluginCall call) {
+        getContext().getSharedPreferences("eli_notification_store", android.content.Context.MODE_PRIVATE)
+            .edit().putString("items", "[]").apply();
+        JSObject out = new JSObject(); out.put("cleared", true); call.resolve(out);
     }
 
     @PluginMethod public void createReminder(PluginCall call) {
