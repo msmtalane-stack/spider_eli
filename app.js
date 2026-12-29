@@ -1148,6 +1148,17 @@
       }).catch(error => say("انتخاب مخاطب ناموفق بود: " + (error?.message || "خطای اندروید"), false));
       return true;
     }
+    const contactSms=q.match(/^(?:الی )?به مخاطب پیام بده متن (.+)$/i);
+    if (contactSms) {
+      if (!plugin) { unavailable(); return true; }
+      plugin.pickContact().then(contact => {
+        if (!contact?.number) { say("مخاطبی انتخاب نشد."); return; }
+        pendingAction = { requiresBiometric: true, label: "آماده‌سازی پیامک برای " + (contact.name || contact.number), run: () => plugin.composeSms({number:contact.number,body:contactSms[1].trim()}) };
+        updatePendingConfirmation();
+        say("متن پیام برای " + (contact.name || "مخاطب انتخاب‌شده") + " آماده است. تأیید کن تا برنامه پیامک باز شود؛ ارسال نهایی با خودت است.");
+      }).catch(error => say("انتخاب مخاطب ناموفق بود: " + (error?.message || "خطای اندروید"), false));
+      return true;
+    }
     const smsCommand=q.match(/^(?:الی )?به شماره ([+۰-۹٠-٩0-9 -]{7,}) پیامک بفرست متن (.+)$/i);
     if (smsCommand) {
       if (!plugin) { unavailable(); return true; }
@@ -1832,7 +1843,14 @@
     }
     const namedCall = q.match(/^(?:الی )?(?:به )?(.{2,40}) زنگ بزن$/i);
     if (namedCall && !/[+\d]/.test(namedCall[1])) {
-      say("برای تماس با مخاطب، فعلاً به شماره تلفنش نیاز دارم؛ دسترسی مستقیم به دفترچه مخاطبین از نسخه وب فعال نیست.");
+      const devicePlugin = nativeDevicePlugin();
+      if (!devicePlugin) { say("برای انتخاب مخاطب، نسخه اندروید ELI لازم است.", false); return true; }
+      devicePlugin.pickContact().then(contact => {
+        if (!contact?.number) { say("مخاطبی انتخاب نشد."); return; }
+        pendingAction = { requiresBiometric: true, label: "تماس با " + (contact.name || namedCall[1]), run: () => devicePlugin.dialNumber({number:contact.number}) };
+        updatePendingConfirmation();
+        say("مخاطب انتخاب‌شده: " + (contact.name || namedCall[1]) + ". برای بازکردن شماره‌گیر تأیید کن؛ تماس را خودت آغاز می‌کنی.");
+      }).catch(error => say("انتخاب مخاطب ناموفق بود: " + (error?.message || "خطای اندروید"), false));
       return true;
     }
     const launchMatch = q.match(/^(?:(?:الی|علی) )?(?:(?:برنامه |اپلیکیشن )?(.{2,50}?) رو باز کن|برو (?:به |داخل )?(.{2,50}?))$/i);
