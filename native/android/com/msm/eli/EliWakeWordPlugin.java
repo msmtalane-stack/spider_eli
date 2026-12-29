@@ -125,6 +125,9 @@ public class EliWakeWordPlugin extends Plugin {
         try {
             Intent intent = new Intent(getContext(), EliWakeWordService.class);
             intent.putExtra("direct_mode", oneShot);
+            intent.putExtra("session_mode", !oneShot);
+            getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
+                .edit().putBoolean("session_mode", !oneShot).apply();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 getContext().startForegroundService(intent);
             } else {
@@ -141,6 +144,8 @@ public class EliWakeWordPlugin extends Plugin {
 
     @PluginMethod
     public void stop(PluginCall call) {
+        getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
+            .edit().putBoolean("session_mode", false).apply();
         getContext().stopService(new Intent(getContext(), EliWakeWordService.class));
         JSObject result = new JSObject();
         result.put("active", false);
