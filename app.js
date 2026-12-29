@@ -612,7 +612,7 @@
       say("تصویر الی به حالت بزرگ برگشت.");
     }
   }
-  function openAvatar() {
+  function openVoiceConversation() {\n    const workspace = $("voiceConversationWorkspace");\n    if (!workspace) return;\n    if (!workspace.classList.contains("hidden")) { closeVoiceConversation(); return; }\n    workspace.classList.remove("hidden");\n    document.body.classList.add("voice-conversation-open");\n    startAvatarVoice().catch(error => {\n      updateAvatarVoiceUi("text", "راه‌اندازی میکروفون ناموفق بود؛ می‌توانی پیام متنی بفرستی.");\n      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "راه‌اندازی صوتی ناموفق بود: " + (error?.message || "خطا");\n    });\n  }\n  function closeVoiceConversation() {\n    const workspace = $("voiceConversationWorkspace");\n    if (avatarListeningWanted || nativeConversationActive) startAvatarVoice().catch(() => {});\n    if (workspace) workspace.classList.add("hidden");\n    document.body.classList.remove("voice-conversation-open");\n  }\n\n  function openAvatar() {
     $("eliAvatarPanel")?.classList.remove("hidden");
     $("eliAvatarPanel")?.classList.remove("avatar-floating");
     $("settingsPanel")?.classList.add("hidden");
@@ -745,7 +745,7 @@
         lastAvatarVoiceTranscriptAt = now;
         stopSpeaking();
         current.stop();
-        ask(finalTranscript, "avatar");
+        ask(finalTranscript);
       };
       current.onerror = event => {
         if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
@@ -823,7 +823,7 @@
   function renderAvatarConversation() {
     const root = $("avatarChatHistory");
     if (!root) return;
-    const messages = state.avatarMessages.slice(-30);
+    const messages = state.messages.slice(-30);
     root.innerHTML = messages.length ? messages.map(message =>
       `<div class="bubble ${message.role === "user" ? "user" : "eli"}"><small>${message.role === "user" ? "تو" : "الی"}</small><div>${escapeHtml(message.content)}</div></div>`
     ).join("") : '<div class="avatar-chat-empty">گفتگو را با نوشتن پیام شروع کن.</div>';
@@ -2404,7 +2404,7 @@
         else addMessage("assistant", answer);
         say(answer, true, false);
       }
-      if (destination === "avatar") updateAvatarVoiceUi(avatarListeningWanted || nativeConversationActive ? "listening" : "idle", "الی: " + answer);
+      if (destination === "avatar" || avatarListeningWanted || nativeConversationActive) updateAvatarVoiceUi(avatarListeningWanted || nativeConversationActive ? "listening" : "idle", "الی: " + answer);
       if ($("avatarChatStatus")) $("avatarChatStatus").textContent = currentRequestWantsResponse ? "پاسخ آماده است." : "فرمان پردازش شد.";
       status(stream ? "متصل · بینایی فعال" : "متصل · Gemini");
     } catch (error) {
@@ -2700,7 +2700,7 @@
     nativeBargeInDetected = false;
     stopSpeaking();
     if (nativeConversationActive) updateAvatarVoiceUi("thinking", "تو: " + command);
-    await ask(command, nativeConversationActive ? "avatar" : "main");
+    await ask(command, "main");
     // Native recognition stays active during speech and filters acoustic echoes.
     // If speech is disabled or no reply was produced, explicitly resume listening.
     const speechDeadline = Date.now() + 90000;
@@ -3851,7 +3851,7 @@
 
   $("sendButton").addEventListener("click", () => ask($("commandInput").value));
   $("commandInput").addEventListener("keydown", event => { if (event.key === "Enter") ask($("commandInput").value); });
-  $("voiceButton").addEventListener("click", listenToggle);
+  $("voiceButton").addEventListener("click", openVoiceConversation);
   const persianVoiceModelButton = $("installPersianVoiceModel");
   if (persianVoiceModelButton) {
     persianVoiceModelButton.addEventListener("click", async () => {
@@ -3917,13 +3917,13 @@
   document.querySelectorAll("[data-eli-theme]").forEach(button => button.addEventListener("click", () => setEliTheme(button.dataset.eliTheme)));
   setEliTheme(state.theme || "blue", false);
   $("openAvatar")?.addEventListener("click", openAvatar);
-  $("avatarChatSend")?.addEventListener("click", () => { const field = $("avatarChatInput"); const value = field?.value || ""; if (field) field.value = ""; ask(value, "avatar"); });
-  $("avatarVoiceButton")?.addEventListener("click", () => { startAvatarVoice().catch(error => {
+  $("avatarChatSend")?.addEventListener("click", () => { const field = $("avatarChatInput"); const value = field?.value || ""; if (field) field.value = ""; ask(value); });
+  $("closeVoiceConversation")?.addEventListener("click", closeVoiceConversation);\n  $("avatarVoiceButton")?.addEventListener("click", () => { startAvatarVoice().catch(error => {
     updateAvatarVoiceUi("text", "راه‌اندازی میکروفون ناموفق بود؛ پیام متنی را استفاده کن.");
     if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "راه‌اندازی صوتی ناموفق بود: " + (error?.message || "خطا");
   }); });
   $("avatarChatInput")?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); $("avatarChatSend")?.click(); } });
-  $("avatarChatClear")?.addEventListener("click", () => { state.avatarMessages = []; save(); renderAvatarConversation(); if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "گفتگوی هولوگرام پاک شد."; });
+  
   $("closeAvatar")?.addEventListener("click", () => { if (avatarRecognition) { const current = avatarRecognition; avatarRecognition = null; try { current.onend = null; current.stop(); } catch (_) {} } closeAvatar(); });
   renderAvatarConversation();
   $("avatarVisionButton")?.addEventListener("click", startAvatarVision);
