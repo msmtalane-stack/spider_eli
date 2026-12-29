@@ -1087,6 +1087,33 @@
     const digits = value => String(value).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const run = (promise, success) => Promise.resolve(promise).then(result => say(result?.message || success)).catch(error => say("اجرای فرمان ناموفق بود: " + (error?.message || "خطای اندروید"), false));
     const unavailable = () => say("این فرمان به نسخه اندروید به‌روز ELI نیاز دارد؛ نسخه وب امکان کنترل مستقیم گوشی را ندارد.", false);
+    const permissionRequest = q.match(/^(?:الی )?(?:مجوز|دسترسی) (میکروفون|دوربین|مکان|موقعیت|اعلان(?:ها)?|بلوتوث) (?:رو )?(?:درخواست کن|فعال کن|بگیر)$/i);
+    if (permissionRequest) {
+      if (!plugin || typeof plugin.requestRuntimePermission !== "function") { unavailable(); return true; }
+      const permissionMap = { "میکروفون": "microphone", "دوربین": "camera", "مکان": "location", "موقعیت": "location", "اعلان": "notifications", "اعلانها": "notifications", "اعلان ها": "notifications", "بلوتوث": "bluetoothConnect" };
+      const alias = permissionMap[permissionRequest[1].replace(/\\s/g, "")] || permissionMap[permissionRequest[1]];
+      if (!alias) { say("نوع مجوز را متوجه نشدم."); return true; }
+      const permissionLabels = { microphone: "میکروفون", camera: "دوربین", location: "موقعیت مکانی", notifications: "اعلان‌ها", bluetoothConnect: "بلوتوث" };
+      run(plugin.requestRuntimePermission({ alias }).then(result => ({
+        message: result?.granted
+          ? "مجوز " + permissionLabels[alias] + " صادر شده است."
+          : "مجوز " + permissionLabels[alias] + " صادر نشد. اگر قبلاً چند بار رد شده باشد، باید از تنظیمات برنامه آن را فعال کنی."
+      })), "درخواست مجوز به اندروید ارسال شد.");
+      return true;
+    }
+    if (/^(?:الی )?(?:وضعیت مجوزها|مجوزهای گوشی|دسترسی های گوشی)(?: رو)? بگو$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      run(plugin.getDeviceStatus().then(s => ({
+        message: "وضعیت مجوزها: میکروفون " + (s.microphonePermission ? "مجاز" : "نیازمند اجازه") +
+          "، دوربین " + (s.cameraPermission ? "مجاز" : "نیازمند اجازه") +
+          "، موقعیت مکانی " + (s.locationPermission ? "مجاز" : "نیازمند اجازه") +
+          "، بلوتوث " + (s.bluetooth === "permission_required" ? "نیازمند اجازه" : "قابل بررسی") +
+          "، اعلان‌ها " + (s.notificationsEnabled && s.notificationPermission ? "فعال" : "نیازمند بررسی") +
+          "، دسترسی ویژه تغییر تنظیمات " + (s.writeSettingsAllowed ? "مجاز" : "غیرفعال") +
+          "، دسترس‌پذیری " + (s.accessibilityEnabled ? "فعال" : "غیرفعال") + "."
+      })), "وضعیت مجوزها دریافت شد.");
+      return true;
+    }
     const media = q.match(/^(?:الی )?(?:آهنگ|موسیقی) (?:رو )?(پخش کن|ادامه بده|متوقف کن|مکث کن|بعدی|قبلی)$/i);
     if (media) {
       if (!plugin) { unavailable(); return true; }
