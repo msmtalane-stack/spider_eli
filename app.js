@@ -1749,7 +1749,7 @@
       // Persian speech providers sometimes append the word «گوگل» after an app name.
       // Treat that suffix as recognition noise only for an exact supported WhatsApp alias.
       const appName = /^(?:(?:گوگل )?(?:واتساپ|واتس اپ|whatsapp)(?: گوگل)?)$/i.test(requestedAppName)
-        ? requestedAppName.replace(/^گوگل\\s+/i, "").replace(/\\s+گوگل$/i, "") : requestedAppName;
+        ? requestedAppName.replace(/^گوگل\s+/i, "").replace(/\s+گوگل$/i, "") : requestedAppName;
       if (/^(?:پایین|بالا|عقب|جلو|خانه|صفحه اصلی|تنظیمات|داخل صفحه|بیرون)$/i.test(appName)) return false;
       const plugin = nativeDevicePlugin();
       const webTargets = {
