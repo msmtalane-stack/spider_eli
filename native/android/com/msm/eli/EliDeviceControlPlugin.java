@@ -31,8 +31,17 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import com.getcapacitor.PermissionState;
 
-@CapacitorPlugin(name = "EliDeviceControl")
+@CapacitorPlugin(name = "EliDeviceControl", permissions = {
+    @Permission(alias = "camera", strings = { Manifest.permission.CAMERA }),
+    @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO }),
+    @Permission(alias = "location", strings = { Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION }),
+    @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }),
+    @Permission(alias = "bluetoothConnect", strings = { Manifest.permission.BLUETOOTH_CONNECT })
+})
 public class EliDeviceControlPlugin extends Plugin {
     private void launch(PluginCall call, Intent intent) {
         try {
@@ -280,6 +289,40 @@ public class EliDeviceControlPlugin extends Plugin {
             }
             launch(call, new Intent(Intent.ACTION_VIEW, uri));
         } catch (Exception e) { call.reject("بازکردن نشانی وب ناموفق بود: " + e.getMessage(), e); }
+    }
+
+    @PluginMethod public void requestRuntimePermission(PluginCall call) {
+        String alias = call.getString("alias", "").trim();
+        boolean supported = alias.equals("camera") || alias.equals("microphone") ||
+            alias.equals("location") || alias.equals("notifications") || alias.equals("bluetoothConnect");
+        if (!supported) { call.reject("نوع مجوز درخواست‌شده پشتیبانی نمی‌شود."); return; }
+        if (alias.equals("notifications") && Build.VERSION.SDK_INT < 33) {
+            JSObject out = new JSObject(); out.put("alias", alias); out.put("granted", true);
+            out.put("state", "granted"); out.put("runtimePromptRequired", false); call.resolve(out); return;
+        }
+        if (alias.equals("bluetoothConnect") && Build.VERSION.SDK_INT < 31) {
+            JSObject out = new JSObject(); out.put("alias", alias); out.put("granted", true);
+            out.put("state", "granted"); out.put("runtimePromptRequired", false); call.resolve(out); return;
+        }
+        if (getPermissionState(alias) == PermissionState.GRANTED) {
+            JSObject out = new JSObject(); out.put("alias", alias); out.put("granted", true);
+            out.put("state", "granted"); out.put("runtimePromptRequired", false); call.resolve(out); return;
+        }
+        requestPermissionForAlias(alias, call, "runtimePermissionCallback");
+    }
+
+    @PermissionCallback
+    private void runtimePermissionCallback(PluginCall call) {
+        if (call == null) return;
+        String alias = call.getString("alias", "");
+        PermissionState permissionState = getPermissionState(alias);
+        boolean granted = permissionState == PermissionState.GRANTED;
+        JSObject out = new JSObject();
+        out.put("alias", alias);
+        out.put("granted", granted);
+        out.put("state", permissionState == null ? "unknown" : permissionState.toString().toLowerCase(java.util.Locale.ROOT));
+        out.put("runtimePromptRequired", true);
+        call.resolve(out);
     }
 
     @PluginMethod public void getDeviceStatus(PluginCall call) {
