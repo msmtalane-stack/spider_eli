@@ -856,3 +856,17 @@ test("Android permission manager requests only named runtime permissions and rep
   assert.match(app, /وضعیت مجوزها/);
   assert.match(app, /مجوز/);
 });
+
+
+test("Android app launcher resolves exact labels, refuses ambiguous partial matches, and avoids arbitrary substring launches", () => {
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(plugin, /queryIntentActivities\(query, 0\)/);
+  assert.match(plugin, /candidate\.equals\(name\)/);
+  assert.match(plugin, /exact\.size\(\) == 1/);
+  assert.match(plugin, /partial\.size\(\) == 1/);
+  assert.match(plugin, /چند برنامه با این نام پیدا شد/);
+  assert.match(plugin, /out\.put\("appName", resolvedLabel/);
+  assert.match(app, /برو\|وارد شو/);
+  assert.match(app, /result\?\.opened/);
+});
