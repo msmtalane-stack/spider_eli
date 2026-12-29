@@ -1070,7 +1070,13 @@ public class EliWakeWordService extends Service {
             scheduleRestart(500);
             return;
         }
-        int result = textToSpeech.speak(reply, TextToSpeech.QUEUE_FLUSH, null,
+        if (lastSpokenText.isEmpty()) {
+            acknowledgementSpeaking = false;
+            updateNotification("پاسخ قابل پخش فارسی نبود؛ متن پاسخ در برنامه باقی می‌ماند");
+            scheduleRestart(500);
+            return;
+        }
+        int result = textToSpeech.speak(lastSpokenText, TextToSpeech.QUEUE_FLUSH, null,
             "eli-background-fallback-" + System.currentTimeMillis());
         if (result == TextToSpeech.ERROR) {
             acknowledgementSpeaking = false;
