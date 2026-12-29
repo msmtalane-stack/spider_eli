@@ -743,9 +743,14 @@
         if (normalized && normalized === lastAvatarVoiceTranscript && now - lastAvatarVoiceTranscriptAt < 1800) return;
         lastAvatarVoiceTranscript = normalized;
         lastAvatarVoiceTranscriptAt = now;
+        if (sending) {
+          updateAvatarVoiceUi("thinking", "الی در حال پاسخ‌دادن است؛ می‌توانی بعد از پاسخ ادامه بدهی.");
+          return;
+        }
         stopSpeaking();
-        current.stop();
-        ask(finalTranscript);
+        // Keep the continuous browser recognizer alive while ELI answers.
+        // Stopping it for every sentence caused the microphone to visibly close and reopen.
+        Promise.resolve(ask(finalTranscript)).catch(() => {});
       };
       current.onerror = event => {
         if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
@@ -760,8 +765,9 @@
       current.onend = () => {
         if (avatarRecognition === current) avatarRecognition = null;
         if (avatarListeningWanted) {
-          updateAvatarVoiceUi("reconnecting", "میکروفون مکث کرد؛ دارم اتصال را دوباره برقرار می‌کنم.");
-          scheduleAvatarRecognitionRestart(650);
+          // A normal browser recognition turn can end by itself; keep the UI in
+          // listening mode and use a slower recovery only when the engine stops.
+          scheduleAvatarRecognitionRestart(1100);
         } else if ($("avatarChatStatus") && !sending) {
           $("avatarChatStatus").textContent = "آماده گفت‌وگو با صدا یا متن.";
           updateAvatarVoiceUi("idle");
