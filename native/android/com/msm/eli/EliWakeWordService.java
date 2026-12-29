@@ -47,6 +47,8 @@ public class EliWakeWordService extends Service {
     private long followUpDeadline = 0L;
     private boolean localRecognition = false;
     private boolean directMode = false;
+    // Foreground voice-chat session: every utterance is a turn until the user stops it.
+    private boolean conversationMode = false;
     private boolean acknowledgementSpeaking = false;
     private boolean externalReplyPending = false;
     private TextToSpeech textToSpeech;
@@ -123,6 +125,8 @@ public class EliWakeWordService extends Service {
             return START_STICKY;
         }
         directMode = intent != null && intent.getBooleanExtra("direct_mode", false);
+        conversationMode = intent != null && intent.getBooleanExtra("conversation_mode", false);
+        followUpMode = false;
         if (recognizer == null) createRecognizer();
         startRecognition();
         return START_STICKY;
@@ -238,6 +242,16 @@ public class EliWakeWordService extends Service {
             sendWake(text, true);
             updateNotification("فرمان صوتی دریافت شد");
             stopSelf();
+            return;
+        }
+        if (conversationMode) {
+            if (isUiVisible()) {
+                externalReplyPending = true;
+                sendWake(text, true);
+                updateNotification("گفتگوی پیوسته · نوبت جدید دریافت شد");
+            } else {
+                answerInBackground(text);
+            }
             return;
         }
         long now = System.currentTimeMillis();
