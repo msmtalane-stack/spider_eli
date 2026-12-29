@@ -1,5 +1,6 @@
 package com.msm.eli;
 
+import android.Manifest;
 import android.provider.AlarmClock;
 import android.os.BatteryManager;
 import android.os.PowerManager;
@@ -229,7 +230,7 @@ public class EliDeviceControlPlugin extends Plugin {
         try {
             String raw = getContext().getSharedPreferences("eli_notification_store", android.content.Context.MODE_PRIVATE)
                 .getString("items", "[]");
-            JSArray items = new JSArray(raw);
+            org.json.JSONArray items = new org.json.JSONArray(raw);
             JSObject out = new JSObject(); out.put("items", items); call.resolve(out);
         } catch (Exception e) { call.reject("خواندن اعلان‌ها ناموفق بود: " + e.getMessage(), e); }
     }
