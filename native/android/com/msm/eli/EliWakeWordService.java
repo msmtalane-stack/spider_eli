@@ -647,8 +647,8 @@ public class EliWakeWordService extends Service {
         }
     }
 
-    // Background voice replies are conversational only. Device actions and sensitive
-    // operations remain in the foreground app, where the normal approval flow applies.
+    // This fallback is chat-only. Actions outside the native safe allowlist and all
+    // sensitive operations stay in the foreground app, where explicit approval applies.
     private void answerInBackground(String command) {
         acknowledgementSpeaking = true;
         updateNotification("الی در حال آماده‌کردن پاسخ صوتی است");
