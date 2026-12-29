@@ -688,3 +688,15 @@ test("Core client presents Gemini quota category and retry hints", () => {
   assert.match(app, /زمان پیشنهادی گوگل برای تلاش دوباره/);
   assert.match(app, /quotaViolations,/);
 });
+
+test("background voice commands use a native low-risk allowlist instead of a suspended WebView", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(service, /executeSafeBackgroundCommand\(String command\)/);
+  assert.match(service, /getLaunchIntentForPackage\(pkg\)/);
+  assert.match(service, /GLOBAL_ACTION_BACK/);
+  assert.match(service, /GLOBAL_ACTION_HOME/);
+  assert.match(service, /GLOBAL_ACTION_RECENTS/);
+  assert.match(service, /if \(!isUiVisible\(\) && executeSafeBackgroundCommand\(text\)\)/);
+  assert.match(service, /Text entry, taps, sending, deletion and payments stay gated/);
+  assert.match(service, /This command requires opening ELI/);
+});
