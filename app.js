@@ -477,13 +477,13 @@
       } catch (error) {
         const detail = String(error?.message || error || "");
         console.warn("ELI cloud TTS fallback:", error);
-        if (/quota|rate.?limit|resource.?exhausted|429|billing/i.test(detail)) {
+        if (isQuotaOrRateLimitError(error)) {
           const firstQuotaFailure = state.voiceQuotaBlocked !== true;
           state.voiceQuotaBlocked = true;
           state.voiceQuotaNextProbeAt = Date.now() + 15 * 60 * 1000;
           save();
           if (firstQuotaFailure) notifyNativeVoiceQuota(false);
-          const notice = "سهمیه پاسخ صوتی الی فعلاً تمام شده است. پاسخ‌ها تا زمان فعال‌شدن دوباره سهمیه، فقط به‌صورت متنی نمایش داده می‌شوند.";
+          const notice = "سرویس گفتار درخواست را با محدودیت نرخ یا سهمیه رد کرده است؛ پاسخ متنی فعال می‌ماند تا سرویس دوباره اجازه پاسخ بدهد.";
           status(notice);
           if ($("avatarStatus")) $("avatarStatus").textContent = "پاسخ متنی فعال است؛ منتظر بازگشت سهمیه صدا.";
           clearSpeechAfterQuota();
@@ -809,6 +809,8 @@
         if (!response.ok) {
           const error = new Error(data.error || data.message || ("HTTP " + response.status));
           error.status = response.status;
+          error.code = String(data.code || "");
+          error.upstreamStatus = Number(data.upstreamStatus || 0) || 0;
           if (!(maxAttempts > 1 && attempt + 1 < maxAttempts && [502, 503, 504].includes(response.status))) throw error;
           lastError = error;
         } else return data;
@@ -833,8 +835,8 @@
         headers: { "Accept": "application/json" }
       }, 10000);
       if (!data || data.ok !== true) throw new Error(data?.error || "پاسخ سلامت هسته معتبر نیست.");
-      status(data.configured ? "هسته در دسترس · کلید ثبت است؛ مدل هنوز آزموده نشده" : "هسته در دسترس · کلید تنظیم نیست");
-      if (announce) say(data.configured ? "هسته در دسترس است؛ آزمون پاسخ مدل هنوز انجام نشده." : "هسته در دسترس است، اما کلید Gemini تنظیم نشده است.");
+      status(data.configured ? "هسته فعال است · اتصال برقرار؛ کلید ثبت؛ مدل هنوز آزموده نشده" : "هسته فعال است · اتصال برقرار؛ کلید تنظیم نیست");
+      if (announce) say(data.configured ? "هسته فعال است؛ اتصال برقرار است، اما پاسخ مدل هنوز آزمایش نشده." : "هسته فعال است، اما کلید Gemini تنظیم نشده است.");
       return Boolean(data.configured);
     } catch (error) {
       const reason = error?.message || "خطای ناشناخته";
@@ -1935,6 +1937,14 @@
     return false;
   }
 
+  function isQuotaOrRateLimitError(error) {
+    const code = String(error?.code || "").trim().toUpperCase();
+    const statusCode = Number(error?.status || 0);
+    const upstreamStatus = Number(error?.upstreamStatus || 0);
+    return statusCode === 429 || upstreamStatus === 429
+      || ["GEMINI_429", "TTS_UPSTREAM_429", "GEMINI_UPSTREAM_429", "RESOURCE_EXHAUSTED", "QUOTA_EXCEEDED", "RATE_LIMIT_EXCEEDED"].includes(code);
+  }
+
   let aiQuotaRetryTimer = null;
   const AI_QUOTA_RETRY_MS = 15 * 60 * 1000;
   function scheduleAiQuotaRetry(delayMs = AI_QUOTA_RETRY_MS) {
@@ -2164,7 +2174,7 @@
       status(stream ? "متصل · بینایی فعال" : "متصل · Gemini");
     } catch (error) {
       const errorDetail = String(error?.message || error || "");
-      if (/quota|rate.?limit|resource.?exhausted|429|billing/i.test(errorDetail)) {
+      if (isQuotaOrRateLimitError(error)) {
         const isVisionQuotaFailure = /تصویر|عکس|دوربین|چه می ?بینی|نگاه کن|این رو بررسی کن/i.test(question) && Boolean(stream);
         const queued = {
           id: "quota-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
@@ -2179,13 +2189,13 @@
         state.aiQuotaNextProbeAt = Date.now() + AI_QUOTA_RETRY_MS;
         save();
         const quotaText = isVisionQuotaFailure
-          ? "سهمیه هوش مصنوعی تمام شده است. متن درخواستت ذخیره شد، اما برای بررسی دوباره تصویر باید دوربین را دوباره فعال کنی و درخواست را تکرار کنی."
-          : "سهمیه پاسخ‌گویی هوش مصنوعی فعلاً تمام شده است. درخواستت روی همین گوشی محفوظ ماند؛ الی هر ۱۵ دقیقه، وقتی برنامه باز و اینترنت وصل باشد، دوباره امتحان می‌کند و پس از برگشت سهمیه نتیجه را نشان می‌دهد.";
+          ? "سرویس هوش مصنوعی درخواست را با محدودیت نرخ یا سهمیه رد کرده است. متن درخواست ذخیره شد؛ برای بررسی دوباره تصویر، دوربین را دوباره فعال کن و درخواست را تکرار کن."
+          : "سرویس هوش مصنوعی فعلاً درخواست را با محدودیت نرخ یا سهمیه رد کرده است؛ این به‌تنهایی ثابت نمی‌کند سهمیه مصرف شده باشد. درخواستت روی همین گوشی محفوظ ماند؛ الی هر ۱۵ دقیقه، وقتی برنامه باز و اینترنت وصل باشد، دوباره امتحان می‌کند.";
         if (destination === "avatar") addAvatarMessage("assistant", quotaText);
         else addMessage("assistant", quotaText, "error");
         setMessage(quotaText);
         if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "سهمیه محدود است؛ درخواست محفوظ ماند.";
-        status("محدودیت سهمیه Gemini · درخواست محفوظ شد");
+        status("محدودیت سرویس Gemini · درخواست محفوظ شد");
         if (!isVisionQuotaFailure) scheduleAiQuotaRetry(AI_QUOTA_RETRY_MS);
       } else {
       status("خطا در دریافت پاسخ");
