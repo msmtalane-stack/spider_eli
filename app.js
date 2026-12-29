@@ -1715,6 +1715,7 @@
     if (launchMatch) {
       if (!state.appLaunchEnabled) { say("اجازه بازکردن برنامه‌ها در تنظیمات خاموش است.", false); return true; }
       const appName = String(launchMatch[1] || launchMatch[2] || "").trim();
+      if (/^(?:پایین|بالا|عقب|جلو|خانه|صفحه اصلی|تنظیمات|داخل صفحه|بیرون)$/i.test(appName)) return false;
       const plugin = nativeDevicePlugin();
       if (!plugin || typeof plugin.openApp !== "function") {
         say("برای بازکردن برنامه‌های گوشی، نسخه اندروید ELI لازم است؛ نسخه وب فقط می‌تواند نشانی‌های وب را باز کند.", false);
