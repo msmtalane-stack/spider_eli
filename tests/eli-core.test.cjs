@@ -497,3 +497,19 @@ test("voice test button exercises the same cloud-first speech pipeline as actual
   assert.match(voiceTest, /speakText\(sample\)/);
   assert.doesNotMatch(voiceTest, /nativeSpeak\(sample/);
 });
+
+test("native voice chat supports barge-in with echo filtering while ELI speaks", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(app, /plugin\.monitorReply\(\{ text: chunk \}\)/);
+  assert.match(app, /addListener\("bargeIn", handleNativeBargeIn\)/);
+  assert.match(app, /nativeBargeInDetected = true/);
+  assert.match(plugin, /notifyListeners\("bargeIn", data\)/);
+  assert.match(plugin, /public void monitorReply\(PluginCall call\)/);
+  assert.match(service, /ACTION_MONITOR_REPLY/);
+  assert.match(service, /ACTION_BARGE_IN/);
+  assert.match(service, /isLikelyTtsEcho/);
+  assert.match(service, /EXTRA_PARTIAL_RESULTS, true/);
+  assert.match(service, /stopBackgroundPlayback\(\)/);
+});
