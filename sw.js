@@ -1,4 +1,4 @@
-const CACHE = "eli-command-router-20261229-v2";
+const CACHE = "eli-command-router-20261230-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,7 +7,7 @@ const ASSETS = [
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
-  "./eli-network.js?v=20261226-network-guardian-v1",
+  "./eli-network.js?v=20261230-quota-state-v2",
   "./eli-task-memory.js?v=20261226-task-memory-v2",
   "./eli-environment-map.js?v=20261226-environment-map-v1",
   "./eli-guardian.js?v=20261227-guardian-lifecycle-v2",
@@ -16,7 +16,7 @@ const ASSETS = [
   "./eli-mission-planner.js?v=20261226-planner-v1",
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
   "./eli-command-normalizer.js?v=20261227-persian-commands-v2",
-  "./app.js?v=20261229-network-diagnostics-v2",
+  "./app.js?v=20261230-chat-recovery-v1",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"
