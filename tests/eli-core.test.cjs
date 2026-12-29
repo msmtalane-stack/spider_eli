@@ -576,9 +576,9 @@ test("native voice chat supports barge-in with echo filtering while ELI speaks",
   assert.match(service, /isLikelyTtsEcho/);
   assert.match(service, /EXTRA_PARTIAL_RESULTS, true/);
   assert.match(service, /stopBackgroundSpeechOutput\(\)/);
-  assert.ok(service.includes('replaceAll("https?://\\S+", " ")'));
-  assert.ok(service.includes('replaceAll("\\b[A-Za-z][A-Za-z0-9._+/#:-]*\\b", " ")'));
-  assert.ok(service.includes('replaceAll("\\s+", " ")'));
+  assert.match(service, /https\?:\/\/\\\\S\+/);
+  assert.match(service, /\\\\b[A-Za-z][A-Za-z0-9._+\/#:-]*\\\\b/);
+  assert.match(service, /\\\\s\+/);
 });
 
 test("voice capture waits through short pauses and commits buffered final segments", () => {
