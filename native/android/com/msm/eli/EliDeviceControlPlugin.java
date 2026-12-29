@@ -1,6 +1,12 @@
 package com.msm.eli;
 
 import android.provider.AlarmClock;
+import android.os.BatteryManager;
+import android.os.PowerManager;
+import android.net.wifi.WifiManager;
+import android.bluetooth.BluetoothAdapter;
+import android.location.LocationManager;
+import com.getcapacitor.JSArray;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -170,6 +176,78 @@ public class EliDeviceControlPlugin extends Plugin {
         } catch (Exception e) { call.reject("بازکردن نشانی وب ناموفق بود: " + e.getMessage(), e); }
     }
 
+    @PluginMethod public void getDeviceStatus(PluginCall call) {
+        JSObject out = new JSObject();
+        try {
+            BatteryManager battery = (BatteryManager) getContext().getSystemService(android.content.Context.BATTERY_SERVICE);
+            out.put("batteryPercent", battery == null ? -1 : battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY));
+            PowerManager power = (PowerManager) getContext().getSystemService(android.content.Context.POWER_SERVICE);
+            out.put("screenInteractive", power != null && power.isInteractive());
+            out.put("ignoringBatteryOptimizations", power != null && Build.VERSION.SDK_INT >= 23 && power.isIgnoringBatteryOptimizations(getContext().getPackageName()));
+            WifiManager wifi = (WifiManager) getContext().getApplicationContext().getSystemService(android.content.Context.WIFI_SERVICE);
+            out.put("wifiState", wifi == null ? "unknown" : wifi.getWifiState());
+            String bluetooth = "unknown";
+            try {
+                BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+                if (adapter == null) bluetooth = "unsupported";
+                else if (Build.VERSION.SDK_INT >= 31 && getContext().checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) bluetooth = "permission_required";
+                else bluetooth = adapter.isEnabled() ? "on" : "off";
+            } catch (SecurityException ignored) { bluetooth = "permission_required"; }
+            out.put("bluetooth", bluetooth);
+            try {
+                LocationManager location = (LocationManager) getContext().getSystemService(android.content.Context.LOCATION_SERVICE);
+                out.put("gpsEnabled", location != null && location.isProviderEnabled(LocationManager.GPS_PROVIDER));
+            } catch (Exception ignored) { out.put("gpsEnabled", false); }
+            call.resolve(out);
+        } catch (Exception e) { call.reject("خواندن وضعیت گوشی ممکن نشد: " + e.getMessage(), e); }
+    }
+
+    @PluginMethod public void listLaunchableApps(PluginCall call) {
+        try {
+            Intent query = new Intent(Intent.ACTION_MAIN, null);
+            query.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<android.content.pm.ResolveInfo> matches = getContext().getPackageManager().queryIntentActivities(query, 0);
+            JSArray apps = new JSArray();
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            for (android.content.pm.ResolveInfo info : matches) {
+                if (info.activityInfo == null || !seen.add(info.activityInfo.packageName)) continue;
+                JSObject app = new JSObject();
+                app.put("name", info.loadLabel(getContext().getPackageManager()).toString());
+                app.put("packageName", info.activityInfo.packageName);
+                apps.put(app);
+            }
+            JSObject out = new JSObject(); out.put("apps", apps); call.resolve(out);
+        } catch (Exception e) { call.reject("فهرست برنامه‌های قابل اجرا دریافت نشد: " + e.getMessage(), e); }
+    }
+
+    @PluginMethod public void openAppDetails(PluginCall call) {
+        String packageName = call.getString("packageName", "").trim();
+        if (packageName.isEmpty() || packageName.contains(" ")) { call.reject("شناسه برنامه معتبر نیست."); return; }
+        launch(call, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + packageName)));
+    }
+
+    @PluginMethod public void openNotificationSettings(PluginCall call) {
+        Intent intent;
+        if (Build.VERSION.SDK_INT >= 26) {
+            intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            intent.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+        } else {
+            intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+        }
+        launch(call, intent);
+    }
+
+    @PluginMethod public void requestBatteryOptimizationExemption(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 23) {
+            JSObject out = new JSObject(); out.put("alreadyAllowed", true); call.resolve(out); return;
+        }
+        PowerManager power = (PowerManager) getContext().getSystemService(android.content.Context.POWER_SERVICE);
+        if (power != null && power.isIgnoringBatteryOptimizations(getContext().getPackageName())) {
+            JSObject out = new JSObject(); out.put("alreadyAllowed", true); call.resolve(out); return;
+        }
+        launch(call, new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getContext().getPackageName())));
+    }
+
     @PluginMethod public void openAccessibilitySettings(PluginCall call) {
         launch(call, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
     }
@@ -194,6 +272,10 @@ public class EliDeviceControlPlugin extends Plugin {
         else if (action.equals("setText")) ok = service.setText(call.getString("text", ""), call.getString("value", ""));
         else if (action.equals("scrollDown")) ok = service.scroll(true);
         else if (action.equals("scrollUp")) ok = service.scroll(false);
+        else if (action.equals("swipeUp")) ok = service.swipe("up");
+        else if (action.equals("swipeDown")) ok = service.swipe("down");
+        else if (action.equals("swipeLeft")) ok = service.swipe("left");
+        else if (action.equals("swipeRight")) ok = service.swipe("right");
         JSObject out = new JSObject(); out.put("success", ok); call.resolve(out);
     }
 }
