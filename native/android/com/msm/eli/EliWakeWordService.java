@@ -72,7 +72,7 @@ public class EliWakeWordService extends Service {
     private int consecutiveRecognitionErrors = 0;
     // Noise guard: background commands must include ELI wake phrase; low-confidence
     // recognition is discarded instead of risking another speaker triggering an action.
-    private static final float MIN_COMMAND_CONFIDENCE = 0.52f;
+    private static final float MIN_COMMAND_CONFIDENCE = 0.62f;
 
     private final Runnable restartTask = new Runnable() {
         @Override public void run() { startRecognition(); }
