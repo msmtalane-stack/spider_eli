@@ -1085,7 +1085,7 @@
       setTimeout(inspect, 450);
     };
     const digits = value => String(value).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-    const run = (promise, success) => Promise.resolve(promise).then(result => say(result?.message || success)).catch(error => say("اجرای فرمان ناموفق بود: " + (error?.message || "خطای اندروید"), false));
+    const run = (promise, success) => Promise.resolve(promise).then(result => { if (result && (result.success === false || result.opened === false)) throw new Error(result.message || "عملیات در برنامه فعال انجام نشد یا نتیجه آن تأیید نشد."); say(result?.message || success); }).catch(error => say("اجرای فرمان ناموفق بود: " + (error?.message || "خطای اندروید"), false));
     const unavailable = () => say("این فرمان به نسخه اندروید به‌روز ELI نیاز دارد؛ نسخه وب امکان کنترل مستقیم گوشی را ندارد.", false);
     const permissionRequest = q.match(/^(?:الی )?(?:مجوز|دسترسی) (میکروفون|دوربین|مکان|موقعیت|اعلان(?:ها)?|بلوتوث) (?:رو )?(?:درخواست کن|فعال کن|بگیر)$/i);
     if (permissionRequest) {
