@@ -1735,7 +1735,7 @@
       say("برای تماس با مخاطب، فعلاً به شماره تلفنش نیاز دارم؛ دسترسی مستقیم به دفترچه مخاطبین از نسخه وب فعال نیست.");
       return true;
     }
-    const launchMatch = q.match(/^(?:الی )?(?:(?:برنامه |اپلیکیشن )?(.{2,50}?) رو باز کن|برو (?:به |داخل )?(.{2,50}?))$/i);
+    const launchMatch = q.match(/^(?:(?:الی|علی) )?(?:(?:برنامه |اپلیکیشن )?(.{2,50}?) رو باز کن|برو (?:به |داخل )?(.{2,50}?))$/i);
     if (launchMatch) {
       if (!state.appLaunchEnabled) { say("اجازه بازکردن برنامه‌ها در تنظیمات خاموش است.", false); return true; }
       const appName = String(launchMatch[1] || launchMatch[2] || "").trim();
@@ -2049,8 +2049,31 @@
       return;
     }
     if (handleMemoryCommand(normalizedQuestion)) return;
-    if (destination === "main" && runLocalCommand(normalizedQuestion)) return;
+    // Voice transcription may prepend a hearing-check phrase or confuse ELI with "Ali".
+    // Strip that harmless prefix before routing device commands locally.
+    const localCommand = normalizedQuestion
+      .replace(/^(?:(?:الی|علی) )?(?:صدامو می شنوی|صدای منو می شنوی|صدای من رو می شنوی|منو می شنوی|من رو می شنوی)[، ]+/i, "")
+      .replace(/^(?:الی|علی) /i, "");
+    if (destination === "main" && runLocalCommand(localCommand)) return;
     if (destination === "main" && handleEchoVoiceCommand(normalizedQuestion)) return;
+    // Open a circuit breaker after Gemini quota/rate-limit errors. Local commands above
+    // still work; ordinary chat stays on-device instead of generating repeated 429s.
+    if (destination === "main" && state.aiQuotaBlocked) {
+      const offlineText = window.ELINetworkGuardian
+        ? window.ELINetworkGuardian.offlineReply(question, state)
+        : "سرویس هوش مصنوعی هنوز محدود است؛ فرمان‌های محلی در دسترس‌اند و گفت‌وگوی آزاد پس از بازگشت سهمیه ادامه پیدا می‌کند.";
+      const alreadyQueued = (state.offlineQueue || []).some(item => item && item.status === "waiting_for_quota" && item.question === question);
+      if (!alreadyQueued && !state.offlineQueue.some(item => item && item.status === "waiting_for_quota")) {
+        state.offlineQueue.push({ id: "quota-local-" + Date.now(), question, destination, createdAt: Date.now(), status: "waiting_for_quota", httpStatus: 429, errorCode: "GEMINI_429" });
+        state.offlineQueue = state.offlineQueue.slice(-30);
+        save();
+      }
+      addMessage("assistant", offlineText);
+      setMessage(offlineText);
+      say(offlineText, true, false);
+      status("حالت محدودیت سهمیه · فرمان‌های محلی فعال‌اند؛ درخواست ابری ارسال نشد");
+      return;
+    }
     const workshopIntent = destination === "main" ? handleLiveWorkshopIntent(question) : null;
     if (workshopIntent?.stopped) {
       say("کارگاه زنده متوقف شد. هر زمان خواستی دوباره شروع می‌کنیم.");
@@ -5303,6 +5326,11 @@
     }, 2500);
   }
   checkConnection(false);
+  // Resume the quota probe after a page reload; do not spam Gemini on every utterance.
+  if (state.aiQuotaBlocked && (state.offlineQueue || []).some(item => item && item.status === "waiting_for_quota")) {
+    const remaining = Math.max(1000, Number(state.aiQuotaNextProbeAt || 0) - Date.now());
+    scheduleAiQuotaRetry(remaining);
+  }
   // Restore the native Android wake-word foreground service; browser speech recognition
   // cannot keep listening reliably when the app is backgrounded or the screen is locked.
   if (state.handsFreeEnabled || state.voiceConversationEnabled) {
