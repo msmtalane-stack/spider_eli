@@ -256,9 +256,10 @@ public class EliWakeWordService extends Service {
             intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
             intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-            // A short thinking pause must not terminate the user's sentence.
-            intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 950);
-            intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 700);
+            // Give natural Persian pauses more room so a sentence is less likely
+            // to be split into several tiny recognition turns.
+            intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500);
+            intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1100);
             intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 350);
             // Android 11 devices often have no Persian offline model. Allow the installed
             // speech service to use its online Persian recognizer on API 30.
@@ -353,7 +354,8 @@ public class EliWakeWordService extends Service {
             scheduleRestart(180);
             return;
         }
-        // Wake phrase is required for every background turn, including follow-ups.
+        // Continuous conversation mode accepts normal turns; wake-word mode still
+        // requires the explicit ELI phrase before routing a background command.
         followUpMode = false;
         awaitingCommand = false;
         if (conversationMode) {
