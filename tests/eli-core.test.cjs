@@ -310,15 +310,19 @@ test("ECHO keeps the 3D workspace free of fabricated rock geometry", () => {
   assert.match(renderer, /spatialEvidence\.forEach/);
   assert.match(renderer, /No schematic rock, strata, cavity or interior object is rendered/);
   const app = fs.readFileSync("app.js", "utf8");
-  assert.match(app, /rockPointers=new Map\\(\\)/);
+  assert.match(app, /rockPointers=new Map\(\)/);
   assert.match(app, /rockAngle\\+=[^;]*\\*\\.027/);
   assert.match(app, /rockPitch\\+[^;]*\\*\\.027/);
-  assert.match(app, /Math\\.max\\(-1\\.55,Math\\.min\\(1\\.55/);
+  assert.match(app, /Math\.max\(-1\.55,Math\.min\(1\.55/);
   const html = fs.readFileSync("index.html", "utf8");
-  assert.ok(html.includes("rock3d.js?v=20261229-render-init-v1"));
+  assert.ok(html.includes("rock3d.js?v=20261229-rock-shell-v2"));
   assert.ok(html.includes("eli-echo-geometry.js?v=20261227-parametric-v2"));
   assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
-  assert.ok(html.indexOf('class="echo-camera-card"') < html.indexOf('class="echo-control-card"'));
+  const settingsStart = html.indexOf('<details class="echo-settings-drawer">');
+  const settingsEnd = html.indexOf('</details>', settingsStart);
+  const settingsMarkup = html.slice(settingsStart, settingsEnd);
+  assert.ok(settingsMarkup.includes('class="echo-camera-card"'));
+  assert.ok(settingsMarkup.indexOf('class="echo-camera-card"') < settingsMarkup.indexOf('class="echo-mic-module"'));
   assert.ok(html.indexOf('class="echo-control-card"') < html.indexOf('class="echo-profile-wrap"'));
   assert.match(html, /echo-control-card/);
   assert.match(html, /id="rockInteriorControls"/);
@@ -331,7 +335,7 @@ test("ECHO keeps the 3D workspace free of fabricated rock geometry", () => {
 test("ECHO cavity and interior geometry remain unrendered unless valid spatial evidence exists", () => {
   const geometry = fs.readFileSync("eli-echo-geometry.js", "utf8");
   assert.match(geometry, /Neutral, irregular cavity-volume illustration/);
-  assert.doesNotMatch(geometry, /const v=TAU\\*t,R=\\.48,r=\\.19/);
+  assert.doesNotMatch(geometry, /const v=TAU\*t,R=\.48,r=\.19/);
   const renderer = fs.readFileSync("rock3d.js", "utf8");
   assert.doesNotMatch(renderer, /innerObjectMesh|mesh\(7,|mesh\(8,/);
   assert.match(renderer, /No schematic rock, strata, cavity or interior object is rendered/);
