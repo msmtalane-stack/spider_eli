@@ -391,7 +391,7 @@ test("Android GPS manifest declares foreground coarse and fine location only", (
   assert.equal(patch.includes("\\n  { name: 'android.permission.ACCESS_COARSE_LOCATION'"), false);
   assert.doesNotMatch(patch, /ACCESS_BACKGROUND_LOCATION/);
 });
-test("Android voice session supports Persian wake, one-shot input, reply handoff and recovery", () => {
+test("Android voice session stays open until the user explicitly closes it", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   const plugin = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
   const prepare = fs.readFileSync("scripts/prepare-android.js", "utf8");
@@ -406,7 +406,14 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   assert.ok(service.includes("followUpMode = true"));
   assert.ok(service.includes("followUpDeadline = System.currentTimeMillis() + 30000L"));
   assert.ok(service.includes("ادامه گفتگوی صوتی"));
+  assert.match(service, /sessionMode = !directMode && intent\.getBooleanExtra\("session_mode", false\)/);
+  assert.match(service, /if \(sessionMode\) \{/);
+  assert.match(service, /isVoiceStopCommand\(text\)/);
+  assert.doesNotMatch(service, /textToSpeech\.speak\("جانم\?"/);
+  assert.match(plugin, /intent\.putExtra\("session_mode", !oneShot\)/);
   const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /async function listenToggle\(\)[\s\S]{0,800}await startNativeHandsFree\(\)/);
+  assert.match(app, /ویس را ببند\|ویس رو ببند/);
   assert.ok(app.includes("if (nativeWakeActive && plugin && typeof plugin.resumeAfterReply"));
   assert.ok(app.includes("await plugin.resumeAfterReply();"));
   assert.match(service, /wakeLock\.release\(\)/);
