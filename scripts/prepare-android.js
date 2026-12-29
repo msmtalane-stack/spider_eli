@@ -8,7 +8,7 @@ fs.mkdirSync(out, { recursive: true });
 
 const assets = [
   'index.html',
-  'app.js',
+  'eli-echo-geometry.js',\n  'eli-echo-spatial.js',\n  'eli-command-normalizer.js',\n  'eli-gps-navigation.js',\n  'app.js',
   'style.css',
   'rock3d.js',
   'eli3d.js',
