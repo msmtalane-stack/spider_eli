@@ -572,6 +572,31 @@ public class EliWakeWordService extends Service {
         return value.matches(".*(با صدا جواب بده|جواب صوتی بده|بلند جواب بده|حرف بزن|صحبت کن|جوابم رو بده|پاسخ بده|توضیح بده).*");
     }
 
+    /** Persist background commands in a bounded FIFO until the foreground app reviews them. */
+    private void enqueueBackgroundCommand(String command) {
+        SharedPreferences prefs = getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
+        org.json.JSONArray queue;
+        try { queue = new org.json.JSONArray(prefs.getString("pending_command_queue", "[]")); }
+        catch (Exception ignored) { queue = new org.json.JSONArray(); }
+        try {
+            // Keep the newest 20 commands; never silently overwrite the entire queue.
+            while (queue.length() >= 20) {
+                org.json.JSONArray trimmed = new org.json.JSONArray();
+                for (int i = 1; i < queue.length(); i++) trimmed.put(queue.getJSONObject(i));
+                queue = trimmed;
+            }
+            org.json.JSONObject item = new org.json.JSONObject();
+            item.put("id", System.currentTimeMillis() + "-" + java.util.UUID.randomUUID().toString());
+            item.put("text", command == null ? "" : command.trim().substring(0, Math.min(2000, command.trim().length())));
+            item.put("receivedAt", System.currentTimeMillis());
+            queue.put(item);
+            prefs.edit().putString("pending_command_queue", queue.toString()).apply();
+            updateNotification("فرمان در صف امن ذخیره شد · با بازکردن ELI بررسی می‌شود");
+        } catch (Exception ignored) {
+            updateNotification("ذخیره فرمان ناموفق بود · برنامه ELI را باز کن");
+        }
+    }
+
     // Background voice replies are conversational only. Device actions and sensitive
     // operations remain in the foreground app, where the normal approval flow applies.
     private void answerInBackground(String command) {
@@ -583,10 +608,9 @@ public class EliWakeWordService extends Service {
         // Default is silent execution. Only conversational requests explicitly asking
         // for an answer may use the cloud chat/speech path while ELI is backgrounded.
         if (!explicitlyRequestsSpokenReply(command)) {
+            enqueueBackgroundCommand(command);
             getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit()
-                .putString("last_silent_command", command)
                 .putLong("last_silent_command_at", System.currentTimeMillis()).apply();
-            updateNotification("فرمان دریافت شد · حالت اجرای بی‌صدا فعال است");
             acknowledgementSpeaking = false;
             scheduleRestart(500);
             return;
