@@ -1244,8 +1244,9 @@
     if(/^(?:الی )?(?:سایت نزدیک|نزدیک) (?:رو )?(?:باز کن|برو داخلش)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:"https://msmtalane-stack.github.io/Nazdik/"}),"سایت نزدیک در مرورگر گوشی باز شد.");return true;}
     const urlMatch=q.match(/^(?:الی )?(?:این آدرس رو باز کن|وب سایت رو باز کن) (https?:\/\/\S+)$/i);
     if(urlMatch){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:urlMatch[1]}),"نشانی وب در مرورگر گوشی باز شد.");return true;}
-    const appOpen=q.match(/^(?:الی )?(?:برنامه )(.+?)(?: رو| را)? (?:باز کن|اجرا کن)$/i);
-    if(appOpen){if(!plugin){unavailable();return true;}run(plugin.openApp({name:appOpen[1].trim()}),"درخواست بازکردن برنامه ارسال شد.");return true;}
+    const appOpen=q.match(/^(?:الی\\s+)?(?:(?:برنامه|اپلیکیشن)\\s+)?(.+?)(?:\\s+(?:رو|را))?\\s+(?:باز کن|اجرا کن|بازش کن)$/i)
+      || q.match(/^(?:الی\\s+)?(?:برو|وارد شو)\\s+(?:به\\s+|داخل\\s+|تو\\s+)?(.+)$/i);
+    if(appOpen){if(!plugin){unavailable();return true;}const appName=appOpen[1].trim().replace(/^(?:برنامه|اپلیکیشن)\\s+/,"");run(plugin.openApp({name:appName}).then(result=>({message:result?.opened?"برنامه "+(result.appName||appName)+" باز شد.":"بازشدن برنامه تأیید نشد."})), "درخواست بازکردن برنامه ارسال شد.");return true;}
     const fieldText=q.match(/^(?:الی )?(?:داخل فیلد|در قسمت|داخل کادر) (.+?) بنویس (.+)$/i);
     if(fieldText){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"setText",text:fieldText[1].trim(),value:fieldText[2].trim()}),"متن برای فیلد انتخاب‌شده ارسال شد.");return true;}
     const clickTarget=q.match(/^(?:الی )?(?:روی متن|روی دکمه|دکمه) (.+?) (?:بزن|کلیک کن)$/i);
