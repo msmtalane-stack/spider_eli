@@ -1,110 +1,74 @@
-/* ELI Intelligence Module
- * Local intent analysis and safe task planning. It never performs device actions.
+/* ELI Goal Intelligence v2
+ * Goal-first local reasoning. Produces plans and tool recommendations only;
+ * all device actions remain behind the explicit execution gateway.
  */
 (function(root){
   "use strict";
   if(root.ELIIntelligence) return;
   const rules=[
-    {id:"vision",label:"تحلیل دیداری",re:/دوربین|تصویر|عکس|می.?بین|محیط|اطراف|مانع|سوژه/},
-    {id:"safety",label:"ایمنی و پاسخ دفاعی",re:/تهدید|خطر|امنیت|بدافزار|هک|آتش.?سوزی|نجات|حادثه|نگهبان/},
-    {id:"location",label:"موقعیت و مسیر",re:/مکان|موقعیت|جی.?پی.?اس|مسیر|راه|نقشه|نزدیک/},
-    {id:"echo",label:"تحلیل پژواک",re:/پژواک|اکو|بازتاب صوتی|سنگ|حفره|ترک|لایه/},
-    {id:"connectivity",label:"اتصالات دستگاه",re:/وای.?فای|بلوتوث|شبکه|اتصال|جفت.?سازی/},
-    {id:"hardware",label:"سخت.?افزار و حسگر",re:/حسگر|سنسور|تجهیزات|ماژول|سخت.?افزار|فلزیاب/},
-    {id:"workshop",label:"کارگاه و تعمیر",re:/تعمیر|خراب|عیب.?یابی|ساخت|مونتاژ|قطعه/},
-    {id:"communication",label:"ارتباطات",re:/پیام|تماس|ارسال|مخاطب|انتشار|اشتراک.?گذاری/},
-    {id:"planning",label:"برنامه.?ریزی و حل مسئله",re:/برنامه|طراحی|راه.?حل|حل.?مسئله|تصمیم|مقایسه|بهینه/}
+    {id:"vision",label:"تحلیل دیداری",weight:3,re:/دوربین|تصویر|عکس|می.?بین|محیط|اطراف|مانع|سوژه|نشون بده/},
+    {id:"safety",label:"ایمنی و پاسخ دفاعی",weight:4,re:/تهدید|خطر|امنیت|بدافزار|هک|آتش.?سوزی|نجات|حادثه|نگهبان/},
+    {id:"location",label:"موقعیت و مسیر",weight:3,re:/مکان|موقعیت|جی.?پی.?اس|مسیر|راه|نقشه|نزدیک|آدرس/},
+    {id:"echo",label:"تحلیل پژواک",weight:4,re:/پژواک|اکو|بازتاب صوتی|سنگ|حفره|ترک|لایه/},
+    {id:"connectivity",label:"اتصالات دستگاه",weight:3,re:/وای.?فای|بلوتوث|شبکه|اتصال|جفت.?سازی/},
+    {id:"hardware",label:"سخت.?افزار و حسگر",weight:3,re:/حسگر|سنسور|تجهیزات|ماژول|سخت.?افزار|فلزیاب/},
+    {id:"workshop",label:"کارگاه و تعمیر",weight:2,re:/تعمیر|خراب|عیب.?یابی|ساخت|مونتاژ|قطعه/},
+    {id:"communication",label:"ارتباطات",weight:3,re:/پیام|تماس|ارسال|مخاطب|انتشار|اشتراک.?گذاری/},
+    {id:"apps",label:"کنترل برنامه‌ها",weight:3,re:/برنامه|اپلیکیشن|باز کن|ببند|وارد شو|برو داخل|تلگرام|واتساپ|مرورگر/},
+    {id:"files",label:"فایل و محتوا",weight:2,re:/فایل|پوشه|دانلود|ذخیره|عکس|سند|پی.?دی.?اف/},
+    {id:"planning",label:"برنامه.?ریزی و حل مسئله",weight:2,re:/برنامه.?ریزی|طراحی|راه.?حل|حل.?مسئله|تصمیم|مقایسه|بهینه|چطور|چگونه/}
   ];
-  const sensitive=/ارسال|تماس|خرید|پرداخت|حذف|پاک.?کردن|انتشار|اشتراک.?گذاری|تغییر مجوز|کنترل دستگاه|بازکردن قفل/i;
+  const sensitive=/(ارسال|تماس|خرید|پرداخت|حذف|پاک.?کردن|انتشار|اشتراک.?گذاری|تغییر مجوز|کنترل دستگاه|بازکردن قفل|جفت.?سازی|اتصال به)/i;
+  const normalize=s=>String(s||"").normalize("NFC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200d\u0640]/g," ").replace(/\s+/g," ").trim();
   function classify(text){
-    const value=String(text||"").trim();
-    const matched=rules.filter(r=>r.re.test(value)).map(r=>({id:r.id,label:r.label}));
-    return matched.length?matched:[{id:"general",label:"درخواست عمومی"}];
+    const value=normalize(text);
+    const found=rules.map(r=>({rule:r,score:(value.match(new RegExp(r.re.source,"gi"))||[]).length*r.weight})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+    return found.length?found.map(x=>({id:x.rule.id,label:x.rule.label,score:x.score})).slice(0,4):[{id:"general",label:"درخواست عمومی",score:0}];
+  }
+  function inferGoal(text,intents){
+    const value=normalize(text),ids=intents.map(x=>x.id);
+    let action="understand_and_solve",target="",confidence=0.42;
+    const app=value.match(/(?:برنامه|اپلیکیشن|وارد)\s+([\p{L}\p{N} _-]{2,40}?)(?:\s+(?:رو|را))?\s+(?:باز کن|اجرا کن|بازش کن|وارد شو)/u);
+    const open=value.match(/^(?:لطفا\s+)?(?:برو داخل|باز کن)\s+(.+)$/u);
+    const send=value.match(/(?:پیام|متن)\s+(.+?)\s+(?:به|برای)\s+(.+)$/u);
+    if(app||open){action="open_app";target=normalize((app&&app[1])||(open&&open[1]));confidence=0.86;}
+    else if(send){action="send_message";target=normalize(send[2]);confidence=0.76;}
+    else if(ids.includes("location")){action=/مسیر|راه/.test(value)?"navigate":"get_location";confidence=0.7;}
+    else if(ids.includes("vision")){action="analyze_scene";confidence=0.72;}
+    else if(ids.includes("connectivity")){action=/وصل|اتصال|جفت/.test(value)?"change_connection":"inspect_connections";confidence=0.68;}
+    else if(ids.includes("communication")){action="communication_task";confidence=0.6;}
+    else if(ids.includes("files")){action="file_task";confidence=0.58;}
+    else if(ids.includes("planning")||value.length>45){action="decompose_problem";confidence=0.55;}
+    return {action,target,confidence};
   }
   function plan(text,capabilities){
-    const value=String(text||"").trim();
-    const intents=classify(value);
+    const value=normalize(text);
+    const intents=classify(value),goal=inferGoal(value,intents);
     const caps=Array.isArray(capabilities)?capabilities:[];
     const byId=new Map(caps.map(x=>[x.id,x]));
-    const steps=[];
-    steps.push("هدف دقیق درخواست و نتیجه مورد انتظار را مشخص کن.");
-    if(intents.some(x=>x.id==="vision")) steps.push("وضعیت دوربین و مجوز را بررسی کن؛ تحلیل زنده فقط پس از اجازه کاربر فعال شود.");
-    if(intents.some(x=>x.id==="safety")) steps.push("ابتدا جان انسان‌ها و دورشدن از خطر را در اولویت بگذار؛ از درگیری، نفوذ، خرابکاری یا کنترل سامانه‌های دیگران خودداری کن. گزارش را تأییدنشده بدان و فقط از ابزارهای دفاعی مجاز استفاده کن.");
-    if(intents.some(x=>x.id==="location")) steps.push("برای موقعیت، مجوز همان لحظه و دقت GPS را بررسی کن؛ مختصات بدون درخواست ذخیره یا ارسال نشود.");
-    if(intents.some(x=>x.id==="echo"||x.id==="hardware")) steps.push("وجود حسگر واقعی و داده خام را بررسی کن؛ بدون داده اندازه‌گیری، نتیجه فیزیکی یا عمق اعلام نکن.");
-    if(intents.some(x=>x.id==="connectivity")) steps.push("قابلیت واقعی دستگاه و محدودیت‌های اندروید را بررسی کن؛ جفت‌سازی یا اتصال نیازمند انتخاب و تأیید کاربر است.");
-    if(intents.some(x=>x.id==="workshop")) steps.push("از بررسی‌های کم‌خطر شروع کن و هر بار فقط یک گام قابل آزمون پیشنهاد بده.");
-    if(intents.some(x=>x.id==="communication")||sensitive.test(value)) steps.push("پیش از هر اقدام بیرونی یا حساس، متن/هدف و پیامد را نشان بده و تأیید روشن بگیر.");
-    steps.push("راه‌حل‌ها را از نظر ایمنی، امکان اجرا، زمان و هزینه مقایسه کن؛ سپس یک قدم بعدی قابل سنجش پیشنهاد بده.");
-    const relevant=intents.flatMap(x=>({
-      vision:["camera.live"],location:["location.gps"],echo:["echo.acoustic"],
-      connectivity:["connectivity.wifi","connectivity.bluetooth"],hardware:["hardware.center"]
-    }[x.id]||[])).map(id=>({id,status:byId.get(id)?.state||"unavailable",available:Boolean(byId.get(id)?.available)}));
-    return Object.freeze({
-      version:"1.0.0",intents,steps,requiresConfirmation:sensitive.test(value),
-      capabilityStatus:relevant,executionPolicy:"analysis_only",
-      instruction:"تحلیل و پیشنهاد مجاز است؛ اجرای عملیات دستگاه یا اقدام بیرونی فقط از مسیر قابلیت ثبت‌شده، مجوز معتبر و تأیید صریح کاربر انجام شود. نبود قابلیت را شفاف اعلام کن."
-    });
+    const steps=["هدف و نتیجه قابل قبول درخواست را از متن و زمینه استخراج کن."];
+    const add=(id,s)=>{if(intents.some(x=>x.id===id))steps.push(s);};
+    add("apps","برنامه یا مقصد را شناسایی کن؛ قبل از اجرا وجود بسته و مسیر بازشدن را بررسی کن.");
+    add("vision","مجوز دوربین و وضعیت واقعی حسگر را بررسی کن؛ تصویر فقط با اجازه کاربر دریافت شود.");
+    add("safety","ابتدا خطر فوری را کاهش بده؛ شواهد را از حدس جدا کن و فقط ابزار دفاعی مجاز به‌کار ببر.");
+    add("location","مجوز و دقت موقعیت را بررسی کن؛ مکان فقط در محدوده درخواست کاربر خوانده شود.");
+    add("echo","وجود ورودی واقعی و داده خام را بررسی کن؛ بدون اندازه‌گیری معتبر ساختار داخلی یا عمق اعلام نکن.");
+    add("connectivity","محدودیت نسخه اندروید و مجوز اتصال را بررسی کن؛ تغییر اتصال یا جفت‌سازی نیازمند انتخاب کاربر است.");
+    add("communication","گیرنده، متن و مقصد را پیش از هر ارسال یا تماس به کاربر نشان بده.");
+    add("files","فایل و مقصد ذخیره‌سازی را دقیق مشخص کن؛ حذف یا بازنویسی نیازمند تأیید جداگانه است.");
+    steps.push("قابلیت واقعی و پیش‌نیازهای آن را تطبیق بده؛ اگر ابزار موجود نیست، مانع و جایگزین را شفاف اعلام کن.");
+    steps.push("اقدام را به گام‌های کوچک تقسیم کن، نتیجه هر گام را بررسی کن و فقط سپس ادامه بده.");
+    const map={vision:["camera.live"],location:["location.gps"],echo:["echo.acoustic"],connectivity:["connectivity.wifi","connectivity.bluetooth"],apps:["device.control"],communication:["device.control"],files:["device.control"]};
+    const relevant=[...new Set(intents.flatMap(x=>map[x.id]||[]))].map(id=>{const c=byId.get(id);return {id,status:c?.state||"unavailable",available:!!(c&&c.available&&c.state!=="error")};});
+    return Object.freeze({version:"2.0.0",objective:value,goal,intents,steps,requiresConfirmation:sensitive.test(value),capabilityStatus:relevant,executionPolicy:"analysis_only",instruction:"این موتور فقط هدف و طرح را استخراج می‌کند. اجرای دستگاه فقط از درگاه ثبت‌شده، با مجوز معتبر و تأیید لازم مجاز است."});
   }
-
   function decide(text,capabilities){
-    const value=String(text||"").trim();
-    const base=plan(value,capabilities);
-    const byId=new Map((Array.isArray(capabilities)?capabilities:[]).map(item=>[item.id,item]));
-    const relevant=base.capabilityStatus;
-    const available=relevant.filter(item=>item.available&&item.status!=="error");
-    const unavailable=relevant.filter(item=>!item.available||item.status==="error");
+    const base=plan(text,capabilities),available=base.capabilityStatus.filter(x=>x.available),unavailable=base.capabilityStatus.filter(x=>!x.available);
     const alternatives=[];
-    if(available.length){
-      alternatives.push({
-        id:"assisted_tool",
-        label:"استفاده از ابزار واقعی دستگاه",
-        feasibility:"مشروط به مجوز و تأیید لازم",
-        prerequisites:available.map(item=>item.id),
-        risks:["ممکن است مجوز سیستم‌عامل یا سخت‌افزار سازگار لازم باشد."],
-        execution:"فقط پس از فرمان روشن کاربر؛ در این مرحله صرفاً پیشنهاد"
-      });
-    }
-    alternatives.push({
-      id:"guided_manual",
-      label:"راهنمایی مرحله‌ای بدون اجرای خودکار",
-      feasibility:"قابل انجام در گفتگو",
-      prerequisites:["توضیح کافی درباره هدف و شرایط"],
-      risks:["ممکن است به داده یا اندازه‌گیری واقعی دسترسی نداشته باشد."],
-      execution:"ارائه گام‌های قابل بررسی به کاربر"
-    });
-    if(unavailable.length){
-      alternatives.push({
-        id:"resolve_blocker",
-        label:"رفع محدودیت ابزار",
-        feasibility:"نیازمند بررسی نسخه برنامه، مجوز یا اتصال سخت‌افزار",
-        prerequisites:unavailable.map(item=>item.id),
-        risks:["تا رفع محدودیت، نتیجه ابزار قابل اتکا نیست."],
-        execution:"تشخیص علت؛ بدون جعل وضعیت یا نتیجه"
-      });
-    }
-    const recommended=available.length?"assisted_tool":"guided_manual";
-    const blockers=unavailable.map(item=>({capability:item.id,reason:item.status==="error"?"خطای ثبت‌شده":"قابلیت یا اتصال در دسترس نیست"}));
-    const stopConditions=[
-      "مجوز لازم داده نشده یا کاربر درخواست توقف داده است.",
-      "داده خام کافی یا ابزار واقعی در دسترس نیست.",
-      "نتیجه با شواهد قابل بررسی سازگار نیست."
-    ];
-    return Object.freeze({
-      version:"1.1.0",
-      objective:value,
-      intents:base.intents,
-      recommendedAlternative:recommended,
-      alternatives,
-      blockers,
-      decisionBasis:"وضعیت رجیستری قابلیت‌ها و متن درخواست؛ بدون حدس درباره داده‌های اندازه‌گیری‌نشده",
-      nextStep:available.length
-        ?"ابتدا هدف و اقدام دقیق را به کاربر بازگو کن؛ سپس مجوز و تأیید لازم را بگیر."
-        :"محدودیت را شفاف بگو و یک گام راهنمایی یا رفع مانع پیشنهاد بده.",
-      stopConditions,
-      requiresConfirmation:base.requiresConfirmation,
-      executionPolicy:"analysis_only"
-    });
+    if(available.length)alternatives.push({id:"assisted_tool",label:"استفاده از ابزار واقعی دستگاه",feasibility:"مشروط به مجوز و تأیید",prerequisites:available.map(x=>x.id),execution:"نیازمند تأیید صریح"});
+    alternatives.push({id:"guided_manual",label:"راهنمایی مرحله‌ای",feasibility:"قابل انجام در گفتگو",prerequisites:["اطلاعات کافی از هدف"],execution:"بدون کنترل خودکار دستگاه"});
+    if(unavailable.length)alternatives.push({id:"resolve_blocker",label:"رفع مانع ابزار",feasibility:"نیازمند بررسی اتصال، مجوز یا نسخه برنامه",prerequisites:unavailable.map(x=>x.id),execution:"بدون جعل وضعیت قابلیت"});
+    return Object.freeze({version:"2.0.0",objective:base.objective,goal:base.goal,intents:base.intents,recommendedAlternative:available.length?"assisted_tool":"guided_manual",alternatives,blockers:unavailable.map(x=>({capability:x.id,reason:"قابلیت ثبت نشده، مجوز ندارد یا در وضعیت خطاست"})),decisionBasis:"تحلیل هدف و وضعیت واقعی رجیستری قابلیت‌ها",nextStep:available.length?"اقدام دقیق و پیامد آن را به کاربر نشان بده و تأیید لازم را بگیر.":"محدودیت را اعلام کن و گام جایگزین یا رفع مانع پیشنهاد بده.",stopConditions:["کاربر توقف یا لغو کرده است.","مجوز یا قابلیت لازم موجود نیست.","نتیجه اجرا قابل راستی‌آزمایی نیست."],requiresConfirmation:base.requiresConfirmation,executionPolicy:"analysis_only"});
   }
-  root.ELIIntelligence=Object.freeze({version:"1.1.0",classify,plan,decide});
+  root.ELIIntelligence=Object.freeze({version:"2.0.0",normalize,classify,inferGoal,plan,decide});
 })(window);
