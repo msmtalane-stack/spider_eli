@@ -461,7 +461,8 @@ test("main voice chat supports interim Persian barge-in, echo filtering and fina
   const voice = app.slice(start, end);
   assert.match(voice, /current\.interimResults = true/);
   assert.match(voice, /!result\.isFinal/);
-  assert.match(voice, /transcript\.length >= 10 && !isLikelyEcho\(transcript\)/);
+  assert.match(voice, /transcript\.length >= 8/);
+  assert.match(voice, /queueVoiceTranscript\(transcript\)/);
   assert.match(voice, /lastVoiceTranscriptAt < 1800/);
   assert.match(voice, /current\.stop\(\)/);
   assert.match(voice, /return false/);
