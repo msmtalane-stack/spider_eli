@@ -123,7 +123,7 @@ public class EliWakeWordService extends Service {
                 });
             }
         });
-        createRecognizer();
+        // Recognition starts in onStartCommand after conversation/wake mode is known.
     }
 
     @Override
@@ -192,8 +192,11 @@ public class EliWakeWordService extends Service {
                     handleVoskPartial(extractVoskText(hypothesis, "partial"));
                 }
                 @Override public void onError(Exception error) {
-                    handler.post(() -> updateNotification("خطای میکروفون در موتور پیوسته فارسی: "
-                        + (error == null || error.getMessage() == null ? "خطای ناشناخته" : error.getMessage())));
+                    handler.post(() -> {
+                        updateNotification("خطای میکروفون در موتور پیوسته فارسی؛ سرویس برای جلوگیری از شنود نامعتبر متوقف شد: "
+                            + (error == null || error.getMessage() == null ? "خطای ناشناخته" : error.getMessage()));
+                        stopSelf();
+                    });
                 }
                 @Override public void onTimeout() {}
             });
