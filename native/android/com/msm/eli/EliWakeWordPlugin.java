@@ -16,6 +16,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.SpeechRecognizer;
 import android.content.SharedPreferences;
 
@@ -94,20 +96,21 @@ public class EliWakeWordPlugin extends Plugin {
             persianModelInstallRunning = true;
         }
         final Context appContext = getContext().getApplicationContext();
+        final Handler mainHandler = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             try {
                 EliVoskModelManager.install(appContext, percent -> {
                     JSObject progress = new JSObject();
                     progress.put("percent", percent);
-                    getActivity().runOnUiThread(() -> notifyListeners("persianModelProgress", progress));
+                    mainHandler.post(() -> notifyListeners("persianModelProgress", progress));
                 });
                 JSObject result = new JSObject();
                 result.put("installed", EliVoskModelManager.isInstalled(appContext));
                 result.put("message", "موتور تشخیص پیوسته فارسی نصب شد؛ برای فعال‌شدن آن، شنود الی را یک بار خاموش و روشن کن.");
-                getActivity().runOnUiThread(() -> call.resolve(result));
+                mainHandler.post(() -> call.resolve(result));
             } catch (Exception error) {
                 String message = error.getMessage() == null ? "نصب مدل فارسی ناموفق بود." : error.getMessage();
-                getActivity().runOnUiThread(() -> call.reject(message, error));
+                mainHandler.post(() -> call.reject(message, error));
             } finally {
                 persianModelInstallRunning = false;
             }
