@@ -34,6 +34,7 @@ function mesh(kind,phi0,phi1,lat=52,lon=84){
   return{pb,nb,ub,sb,ib,count:data.indices.length,lat,lon,phi0,phi1,kind};
 }
 const start=0,end=Math.PI*2;
+const rockShell=mesh(0,0,Math.PI*2,52,84);
 const directionMarker=mesh(0,0,Math.PI*2,18,24);
 let spatialEvidence=[];
 const anomalyVolume=mesh(6,0,Math.PI*2,28,40);
