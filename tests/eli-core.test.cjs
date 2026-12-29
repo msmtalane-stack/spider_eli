@@ -315,7 +315,7 @@ test("ECHO keeps the 3D workspace free of fabricated rock geometry", () => {
   assert.match(app, /rockPitch\+[^;]*\*\.027/);
   assert.match(app, /Math\.max\(-1\.55,Math\.min\(1\.55/);
   const html = fs.readFileSync("index.html", "utf8");
-  assert.ok(html.includes("rock3d.js?v=20261229-render-init-v1"));
+  assert.ok(html.includes("rock3d.js?v=20261229-rock-shell-v2"));
   assert.ok(html.includes("eli-echo-geometry.js?v=20261227-parametric-v2"));
   assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
   assert.ok(html.indexOf('class="echo-camera-card"') < html.indexOf('class="echo-control-card"'));
@@ -449,7 +449,8 @@ test("voice chat starts a persistent no-wake-word Android conversation and resto
   assert.match(plugin, /public void listenConversation\(PluginCall call\)/);
   assert.match(plugin, /putExtra\("conversation_mode", conversationMode\)/);
   assert.match(plugin, /result\.put\("conversationMode"/);
-  assert.match(service, /conversationMode = intent != null && intent\.getBooleanExtra\("conversation_mode", false\)/);
+  assert.match(service, /intent\.getBooleanExtra\("conversation_mode", false\)/);
+  assert.match(service, /sessionPrefs\.getBoolean\("conversation_mode_active", false\)/);
   assert.match(service, /if \(conversationMode\) \{/);
 });
 
@@ -479,7 +480,7 @@ test("background voice replies request the same Persian cloud voice as foregroun
 
 test("avatar voice chat remains conversational after one microphone activation", () => {
   const app = fs.readFileSync("app.js", "utf8");
-  const start = app.indexOf("  function startAvatarVoice()");
+  const start = app.indexOf("  function scheduleAvatarRecognitionRestart");
   const end = app.indexOf("  function renderConversation()", start);
   const voice = app.slice(start, end);
   assert.match(voice, /avatarListeningWanted/);
