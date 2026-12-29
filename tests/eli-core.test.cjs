@@ -409,6 +409,11 @@ test("Android voice session stays open until the user explicitly closes it", () 
   assert.match(service, /sessionMode = !directMode && intent\.getBooleanExtra\("session_mode", false\)/);
   assert.match(service, /if \(sessionMode\) \{/);
   assert.match(service, /isVoiceStopCommand\(text\)/);
+  assert.match(service, /buildOfflineReply\(command, contextPrefs\)/);
+  assert.match(service, /conversation_memories/);
+  assert.match(service, /new java\.text\.SimpleDateFormat\("HH:mm"/);
+  assert.match(service, /هیچ فرمانی روی گوشی اجرا نشده است/);
+  assert.match(service, /never runs device actions/);
   assert.doesNotMatch(service, /textToSpeech\.speak\("جانم\?"/);
   assert.match(plugin, /intent\.putExtra\("session_mode", !oneShot\)/);
   const app = fs.readFileSync("app.js", "utf8");
