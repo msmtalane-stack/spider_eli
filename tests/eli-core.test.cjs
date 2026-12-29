@@ -591,6 +591,8 @@ test("Gemini chat quota exhaustion preserves the request and schedules a safe re
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /state\.offlineQueue\.push\(queued\)/);
   assert.match(app, /status: isVisionQuotaFailure \? "waiting_for_manual_retry" : "waiting_for_quota"/);
+  assert.match(app, /httpStatus: Number\(error\?\.status \|\| error\?\.upstreamStatus \|\| 0\)/);
+  assert.match(app, /item\.httpStatus\) === 429/);
   assert.match(app, /AI_QUOTA_RETRY_MS = 15 \* 60 \* 1000/);
   assert.match(app, /scheduleAiQuotaRetry\(AI_QUOTA_RETRY_MS\)/);
   assert.match(app, /این به‌تنهایی ثابت نمی‌کند سهمیه مصرف شده باشد/);
@@ -655,4 +657,6 @@ test("Gemini quota responses preserve HTTP 429 for chat and speech", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
   assert.match(worker, /TTS_UPSTREAM_"\+upstream\.status\},upstream\.status===429\?429:502/);
   assert.match(worker, /GEMINI_"\+upstream\.status\},upstream\.status===429\?429:502/);
+  assert.match(worker, /const retryable=\[500,502,503,504\]\.includes\(response\.status\)/);
+  assert.doesNotMatch(worker, /response\.status===429&&Boolean\(response\.headers\.get\("Retry-After"\)\)/);
 });
