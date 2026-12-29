@@ -1050,6 +1050,34 @@
   function nativeDevicePlugin() { return nativeCapability("device.control", "EliDeviceControl"); }
   function runNativeDeviceCommand(q) {
     const plugin = nativeDevicePlugin();
+    const monitorPermissionPrompt = (nativePlugin, appName) => {
+      if (!nativePlugin || typeof nativePlugin.getActiveScreen !== "function") return;
+      let attempts = 0;
+      const inspect = () => {
+        if (attempts++ >= 8 || pendingAction) return;
+        Promise.resolve(nativePlugin.getActiveScreen()).then(screen => {
+          const raw = String(screen?.text || "");
+          const normalized = normalizeEliCommand(raw).toLowerCase();
+          const permissionVisible = /(اجازه|دسترسی|مجوز|permission)/i.test(normalized);
+          const allowOptions = ["هنگام استفاده از برنامه", "فقط این بار", "اجازه دادن", "اجازه بده", "Allow", "While using the app", "Only this time"];
+          const denyOptions = ["اجازه ندادن", "رد کردن", "عدم اجازه", "Don't allow", "Deny"];
+          const allowLabel = allowOptions.find(label => normalized.includes(normalizeEliCommand(label).toLowerCase()));
+          const denyLabel = denyOptions.find(label => normalized.includes(normalizeEliCommand(label).toLowerCase()));
+          if (permissionVisible && allowLabel && denyLabel) {
+            pendingAction = {
+              label: "اجازه دسترسی در برنامه " + appName,
+              run: () => nativePlugin.accessibilityCommand({ action: "clickText", text: allowLabel }),
+              cancel: () => nativePlugin.accessibilityCommand({ action: "clickText", text: denyLabel })
+            };
+            updatePendingConfirmation();
+            say("صفحه اجازه دسترسی را دیدم. اگر موافقی بگو «وارد شو»، اگر نه بگو «وارد نشو»؛ یا بگو «صبر کن».");
+            return;
+          }
+          setTimeout(inspect, 550);
+        }).catch(() => setTimeout(inspect, 550));
+      };
+      setTimeout(inspect, 450);
+    };
     const digits = value => String(value).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const run = (promise, success) => Promise.resolve(promise).then(result => say(result?.message || success)).catch(error => say("اجرای فرمان ناموفق بود: " + (error?.message || "خطای اندروید"), false));
     const unavailable = () => say("این فرمان به نسخه اندروید به‌روز ELI نیاز دارد؛ نسخه وب امکان کنترل مستقیم گوشی را ندارد.", false);
@@ -1735,6 +1763,7 @@
           .then(result => {
             status("درخواست بازکردن " + appName + " به اندروید تحویل شد");
             say(result?.message || "درخواست بازکردن " + appName + " به اندروید تحویل شد.");
+            monitorPermissionPrompt(plugin, appName);
           })
           .catch(error => {
             const target = webTargets[appName.toLowerCase()];
