@@ -1152,7 +1152,7 @@
     if (smsCommand) {
       if (!plugin) { unavailable(); return true; }
       const number=digits(smsCommand[1]).replace(/[ -]/g,""), body=smsCommand[2].trim();
-      if (!/^\\+?\\d{7,15}$/.test(number) || !body) { say("شماره یا متن پیام معتبر نیست."); return true; }
+      if (!/^\+?\d{7,15}$/.test(number) || !body) { say("شماره یا متن پیام معتبر نیست."); return true; }
       pendingAction = { requiresBiometric: true, label: "آماده‌سازی پیامک به " + number, run: () => plugin.composeSms({number,body}) };
       updatePendingConfirmation();
       say("پیامک برای " + number + " آماده می‌شود؛ بعد از تأیید، متن را در برنامه پیامک می‌بینی و ارسال نهایی با لمس خودت است.");
