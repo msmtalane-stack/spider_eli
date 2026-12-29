@@ -6,6 +6,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.PendingIntent;
 import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -391,8 +392,12 @@ public class EliWakeWordPlugin extends Plugin {
                 int status = connection.getResponseCode();
                 if (status == HttpURLConnection.HTTP_OK) {
                     String responseText;
-                    try (InputStream input = connection.getInputStream()) {
-                        responseText = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+                    try (InputStream input = connection.getInputStream();
+                         ByteArrayOutputStream responseBuffer = new ByteArrayOutputStream()) {
+                        byte[] chunk = new byte[4096];
+                        int count;
+                        while ((count = input.read(chunk)) != -1) responseBuffer.write(chunk, 0, count);
+                        responseText = responseBuffer.toString("UTF-8");
                     }
                     org.json.JSONObject responseJson = new org.json.JSONObject(responseText);
                     if (!responseJson.has("audio") || responseJson.optString("audio").isEmpty()) return Result.success();
