@@ -5,9 +5,9 @@
 (function(root){
   "use strict";
   if(root.ELIContextEngine)return;
-  const clean=(v,n=1200)=>String(v==null?"":v).replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g," ").replace(/\\s+/g," ").trim().slice(0,n);
-  const normalize=v=>clean(v,4000).toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[؟?!.،,؛;]+/g," ").replace(/\\s+/g," ").trim();
-  const pronouns=/\\b(اون|اونو|اون رو|همونو|همون|اینو|این رو|این|اونا|همون قبلی|قبلی|دوباره|ادامه بده|بفرستش|بازش کن|پیداش کن|همون چیزی که)\\b/;
+  const clean=(v,n=1200)=>String(v==null?"":v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g," ").replace(/\s+/g," ").trim().slice(0,n);
+  const normalize=v=>clean(v,4000).toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[؟?!.،,؛;]+/g," ").replace(/\s+/g," ").trim();
+  const pronouns=/\b(اون|اونو|اون رو|همونو|همون|اینو|این رو|این|اونا|همون قبلی|قبلی|دوباره|ادامه بده|بفرستش|بازش کن|پیداش کن|همون چیزی که)\b/;
   const vague=/^(این|اون|همون|قبلی|ادامه|دوباره|بفرست|بازش کن|پیداش کن|درستش کن|انجام بده|همینو)$/;
   const unknownCue=/(?:اسمش|اصطلاح|کلمه|عبارت|معنی|منظور از|چیست|چیه|یعنی چی|میگن|بهش میگن|یوکا)/;
   const searchCue=/(?:جستجو|سرچ|تحقیق|اینترنت|گوگل|وب|منبع|لینک|آخرین|جدیدترین|قیمت|مقایسه|بررسی کن|پیدا کن)/;
@@ -23,7 +23,7 @@
     const hasReference=pronouns.test(norm)||isFragment;
     const candidate=hasReference?references.find(x=>x.length>8&&!vague.test(normalize(x))):null;
     const quoted=[...text.matchAll(/[«"“']([^»"”']{2,80})[»"”']/g)].map(m=>m[1]);
-    const term=quoted[0]||((unknownCue.test(norm)&&text.split(/\\s+/).length<=8)?text:"");
+    const term=quoted[0]||((unknownCue.test(norm)&&text.split(/\s+/).length<=8)?text:"");
     const needsResearch=Boolean(term&&unknownCue.test(norm))||searchCue.test(norm);
     const ambiguous=hasReference&&!candidate;
     const goal=clean(text,1000);
