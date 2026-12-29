@@ -48,7 +48,7 @@
   let recognitionCommitTimer = null;
   let recognitionCaptureParts = [];
   let recognitionLastSegment = "";
-  const RECOGNITION_END_SILENCE_MS = 1900;
+  const RECOGNITION_END_SILENCE_MS = 950;
   let lastVoiceTranscript = "";
   let lastVoiceTranscriptAt = 0;
   let avatarRecognition = null;
@@ -1921,7 +1921,13 @@
     }
     if (pendingAction) {
       const decision = normalizedQuestion;
-      if (/^(تأیید|تایید|آره|اره|بله|اجرا کن|انجام بده)$/i.test(decision)) {
+      const permissionAction = /اجازه|مجوز|دسترسی|وارد شدن|ورود به/.test(normalizeEliCommand(pendingAction.label || ""));
+      if (/^(صبر کن|فعلا صبر کن|فعلاً صبر کن|دست نگه دار|فعلا دست نزن|فعلاً دست نزن)$/i.test(decision)) {
+        say("باشه، هیچ کاری نمی‌کنم و منتظر فرمان بعدی تو می‌مانم.");
+        return;
+      }
+      if ((permissionAction && /^(وارد شو|اجازه بده|اجازه بده وارد بشه|مجاز کن|قبول کن)$/i.test(decision))
+        || /^(تأیید|تایید|آره|اره|بله|اجرا کن|انجام بده)$/i.test(decision)) {
         const action = pendingAction;
         if (!(await authenticateOwnerForAction(action))) return;
         pendingAction = null;
@@ -1938,7 +1944,8 @@
         }
         return;
       }
-      if (/^(لغو|نه|خیر|بیخیال|بی خیال|انصراف)$/i.test(decision)) {
+      if ((permissionAction && /^(وارد نشو|اجازه نده|رد کن|ممنوع کن)$/i.test(decision))
+        || /^(لغو|نه|خیر|بیخیال|بی خیال|انصراف)$/i.test(decision)) {
         if (pendingAction.gatewayToken) window.ELIExecution?.cancel?.(pendingAction.gatewayToken);
         if (typeof pendingAction.cancel === "function") { try { pendingAction.cancel(); } catch (_) {} }
         pendingAction = null; updatePendingConfirmation(); say("درخواست لغو شد."); return;
