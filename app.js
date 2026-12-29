@@ -664,6 +664,9 @@
       if ($("avatarStatus")) $("avatarStatus").textContent = "فعال‌سازی دوربین ناموفق بود: " + (error.message || "خطا");
     }
   }
+  function vibrateMicOpened() {
+    try { if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(35); } catch (_) {}
+  }
   function scheduleAvatarRecognitionRestart(delay = 650) {
     if (avatarRecognitionRetryTimer) clearTimeout(avatarRecognitionRetryTimer);
     avatarRecognitionRetryTimer = setTimeout(() => {
@@ -691,6 +694,7 @@
       current.maxAlternatives = 1;
       if ($("avatarVoiceButton")) { $("avatarVoiceButton").classList.add("listening"); $("avatarVoiceButton").textContent = "■"; }
       if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "گفتگوی صوتی پیوسته فعال است؛ صحبت کن...";
+      current.onstart = () => vibrateMicOpened();
       current.onresult = event => {
         let finalTranscript = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -2762,6 +2766,7 @@
       const memories = state.memories.slice(-12).map(item => String(item || "").slice(0, 500)).filter(Boolean);
       await plugin.setConversationContext({ history, memories });
       await plugin.listenConversation();
+      vibrateMicOpened();
       nativeWakeActive = true;
       nativeConversationActive = true;
       nativeOneShotActive = false;
@@ -2871,6 +2876,7 @@
       current.continuous = true;
       current.maxAlternatives = 1;
       current.onstart = () => {
+        vibrateMicOpened();
         if (recognitionRetryTimer) { clearTimeout(recognitionRetryTimer); recognitionRetryTimer = null; }
         recognitionRetryAttempt = 0;
         status("گفتگوی پیوسته فعال است · الی گوش می‌دهد");
