@@ -13,6 +13,8 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.media.MediaPlayer;
+import android.util.Base64;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -21,6 +23,9 @@ import android.speech.tts.UtteranceProgressListener;
 
 import org.json.JSONObject;
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -29,6 +34,8 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class EliWakeWordService extends Service {
     public static final String ACTION_WAKE = "com.msm.eli.WAKE_WORD";
@@ -52,6 +59,8 @@ public class EliWakeWordService extends Service {
     private boolean acknowledgementSpeaking = false;
     private boolean externalReplyPending = false;
     private TextToSpeech textToSpeech;
+    private MediaPlayer backgroundPlayer;
+    private final ArrayList<File> backgroundAudioFiles = new ArrayList<>();
     private PowerManager.WakeLock wakeLock;
     private boolean persianTtsReady = false;
     // Avoid a tight retry loop when Android's speech provider is offline or busy.
@@ -391,16 +400,180 @@ public class EliWakeWordService extends Service {
         }, "ELI-background-chat").start();
     }
 
+    // Use the same Persian cloud voice as the foreground app, rather than a
+    // different device-specific Android voice in background conversations.
     private void speakBackgroundReply(String reply) {
+        updateNotification("الی در حال آماده‌سازی پاسخ صوتی فارسی است");
+        new Thread(() -> {
+            ArrayList<File> files = new ArrayList<>();
+            try {
+                ArrayList<String> chunks = splitSpeechChunks(reply, 850);
+                for (int i = 0; i < chunks.size(); i++) {
+                    HttpURLConnection connection = null;
+                    try {
+                        URL endpoint = new URL("https://eli-core.msmtalane.workers.dev/api/speech");
+                        connection = (HttpURLConnection) endpoint.openConnection();
+                        connection.setRequestMethod("POST");
+                        connection.setConnectTimeout(12000);
+                        connection.setReadTimeout(45000);
+                        connection.setDoOutput(true);
+                        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                        connection.setRequestProperty("Accept", "application/json");
+                        JSONObject body = new JSONObject();
+                        body.put("text", chunks.get(i));
+                        body.put("voice", "Kore");
+                        try (OutputStream output = connection.getOutputStream()) {
+                            output.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                        }
+                        int code = connection.getResponseCode();
+                        InputStream stream = code >= 200 && code < 300
+                            ? connection.getInputStream() : connection.getErrorStream();
+                        StringBuilder raw = new StringBuilder();
+                        if (stream != null) {
+                            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                                String line;
+                                while ((line = reader.readLine()) != null) raw.append(line);
+                            }
+                        }
+                        JSONObject result = new JSONObject(raw.toString());
+                        if (code < 200 || code >= 300) {
+                            throw new IllegalStateException(result.optString("error", "تولید صدای فارسی ناموفق بود."));
+                        }
+                        String encoded = result.optString("audio", "");
+                        if (encoded.isEmpty()) throw new IllegalStateException("فایل صوتی از هسته دریافت نشد.");
+                        byte[] audio = Base64.decode(encoded, Base64.DEFAULT);
+                        String mime = result.optString("mimeType", "audio/wav").toLowerCase(Locale.ROOT);
+                        boolean pcm = mime.contains("l16") || mime.contains("audio/pcm");
+                        if (pcm) audio = wrapPcmAsWav(audio, sampleRateFromMime(mime));
+                        File file = new File(getCacheDir(), "eli-voice-" + System.currentTimeMillis() + "-" + i + (pcm ? ".wav" : ".audio"));
+                        try (FileOutputStream output = new FileOutputStream(file)) { output.write(audio); }
+                        files.add(file);
+                    } finally {
+                        if (connection != null) connection.disconnect();
+                    }
+                }
+                handler.post(() -> playBackgroundAudio(files, 0, reply));
+            } catch (Exception error) {
+                for (File file : files) { try { file.delete(); } catch (Exception ignored) {} }
+                handler.post(() -> {
+                    updateNotification("صدای ابری در دسترس نبود · صدای جایگزین گوشی");
+                    speakBackgroundReplyWithSystemTts(reply);
+                });
+            }
+        }, "ELI-background-speech").start();
+    }
+
+    private ArrayList<String> splitSpeechChunks(String value, int maxLength) {
+        ArrayList<String> chunks = new ArrayList<>();
+        String remaining = value == null ? "" : value.trim();
+        while (remaining.length() > maxLength) {
+            int cut = remaining.lastIndexOf(' ', maxLength);
+            if (cut < maxLength / 2) cut = maxLength;
+            chunks.add(remaining.substring(0, cut).trim());
+            remaining = remaining.substring(cut).trim();
+        }
+        if (!remaining.isEmpty()) chunks.add(remaining);
+        return chunks;
+    }
+
+    private int sampleRateFromMime(String mime) {
+        Matcher matcher = Pattern.compile("rate=(\\d+)").matcher(mime);
+        if (matcher.find()) {
+            try { return Integer.parseInt(matcher.group(1)); } catch (Exception ignored) {}
+        }
+        return 24000;
+    }
+
+    private byte[] wrapPcmAsWav(byte[] pcm, int sampleRate) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(44 + pcm.length);
+        writeAscii(out, "RIFF");
+        writeIntLittleEndian(out, 36 + pcm.length);
+        writeAscii(out, "WAVE");
+        writeAscii(out, "fmt ");
+        writeIntLittleEndian(out, 16);
+        writeShortLittleEndian(out, 1);
+        writeShortLittleEndian(out, 1);
+        writeIntLittleEndian(out, sampleRate);
+        writeIntLittleEndian(out, sampleRate * 2);
+        writeShortLittleEndian(out, 2);
+        writeShortLittleEndian(out, 16);
+        writeAscii(out, "data");
+        writeIntLittleEndian(out, pcm.length);
+        out.write(pcm);
+        return out.toByteArray();
+    }
+
+    private void writeAscii(ByteArrayOutputStream out, String value) throws Exception {
+        out.write(value.getBytes(StandardCharsets.US_ASCII));
+    }
+    private void writeIntLittleEndian(ByteArrayOutputStream out, int value) {
+        out.write(value & 0xff); out.write((value >> 8) & 0xff);
+        out.write((value >> 16) & 0xff); out.write((value >> 24) & 0xff);
+    }
+    private void writeShortLittleEndian(ByteArrayOutputStream out, int value) {
+        out.write(value & 0xff); out.write((value >> 8) & 0xff);
+    }
+
+    private void playBackgroundAudio(ArrayList<File> files, int index, String originalReply) {
+        if (index >= files.size()) {
+            cleanupBackgroundAudio(files);
+            finishBackgroundSpeech();
+            return;
+        }
+        File file = files.get(index);
+        try {
+            MediaPlayer player = new MediaPlayer();
+            backgroundPlayer = player;
+            player.setOnCompletionListener(done -> {
+                try { done.release(); } catch (Exception ignored) {}
+                if (backgroundPlayer == done) backgroundPlayer = null;
+                try { file.delete(); } catch (Exception ignored) {}
+                playBackgroundAudio(files, index + 1, originalReply);
+            });
+            player.setOnErrorListener((failed, what, extra) -> {
+                try { failed.release(); } catch (Exception ignored) {}
+                if (backgroundPlayer == failed) backgroundPlayer = null;
+                cleanupBackgroundAudio(files);
+                speakBackgroundReplyWithSystemTts(originalReply);
+                return true;
+            });
+            player.setDataSource(file.getAbsolutePath());
+            player.setOnPreparedListener(MediaPlayer::start);
+            player.prepareAsync();
+            updateNotification("الی در حال صحبت است · گفتگوی فارسی پیوسته");
+        } catch (Exception error) {
+            if (backgroundPlayer != null) {
+                try { backgroundPlayer.release(); } catch (Exception ignored) {}
+                backgroundPlayer = null;
+            }
+            cleanupBackgroundAudio(files);
+            speakBackgroundReplyWithSystemTts(originalReply);
+        }
+    }
+
+    private void cleanupBackgroundAudio(ArrayList<File> files) {
+        for (File file : files) { try { file.delete(); } catch (Exception ignored) {} }
+        files.clear();
+        backgroundAudioFiles.clear();
+    }
+
+    private void finishBackgroundSpeech() {
+        acknowledgementSpeaking = false;
+        followUpMode = true;
+        followUpDeadline = System.currentTimeMillis() + 30000L;
+        updateNotification("پاسخ تمام شد · آماده شنیدن ادامه گفتگو");
+        scheduleRestart(350);
+    }
+
+    private void speakBackgroundReplyWithSystemTts(String reply) {
         if (textToSpeech == null || !persianTtsReady) {
             acknowledgementSpeaking = false;
             updateNotification("پاسخ آماده شد، اما صدای فارسی گوشی در دسترس نیست");
             scheduleRestart(500);
             return;
         }
-        updateNotification("الی در حال پاسخ‌گویی صوتی است");
         int result = textToSpeech.speak(reply, TextToSpeech.QUEUE_FLUSH, null,
-            "eli-background-" + System.currentTimeMillis());
+            "eli-background-fallback-" + System.currentTimeMillis());
         if (result == TextToSpeech.ERROR) {
             acknowledgementSpeaking = false;
             updateNotification("پخش پاسخ صوتی ناموفق بود");
@@ -460,6 +633,11 @@ public class EliWakeWordService extends Service {
             try { recognizer.cancel(); recognizer.destroy(); } catch (Exception ignored) {}
             recognizer = null;
         }
+        if (backgroundPlayer != null) {
+            try { backgroundPlayer.stop(); backgroundPlayer.release(); } catch (Exception ignored) {}
+            backgroundPlayer = null;
+        }
+        cleanupBackgroundAudio(new ArrayList<>(backgroundAudioFiles));
         if (textToSpeech != null) {
             try { textToSpeech.stop(); textToSpeech.shutdown(); } catch (Exception ignored) {}
             textToSpeech = null;
