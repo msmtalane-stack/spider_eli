@@ -403,11 +403,16 @@ public class EliWakeWordService extends Service {
     // Use the same Persian cloud voice as the foreground app, rather than a
     // different device-specific Android voice in background conversations.
     private void speakBackgroundReply(String reply) {
+        final String spokenText = persianSpeechOnly(reply);
+        if (spokenText.isEmpty()) {
+            finishBackgroundSpeech();
+            return;
+        }
         updateNotification("الی در حال آماده‌سازی پاسخ صوتی فارسی است");
         new Thread(() -> {
             ArrayList<File> files = new ArrayList<>();
             try {
-                ArrayList<String> chunks = splitSpeechChunks(reply, 850);
+                ArrayList<String> chunks = splitSpeechChunks(spokenText, 850);
                 for (int i = 0; i < chunks.size(); i++) {
                     HttpURLConnection connection = null;
                     try {
@@ -464,6 +469,15 @@ public class EliWakeWordService extends Service {
                 });
             }
         }, "ELI-background-speech").start();
+    }
+
+    private String persianSpeechOnly(String value) {
+        if (value == null) return "";
+        return value.replaceAll("https?://\\\\S+", " ")
+            .replaceAll("\\\\b[A-Za-z][A-Za-z0-9._+/#:-]*\\\\b", " ")
+            .replaceAll("[_*#~]+", " ")
+            .replaceAll("\\\\s+", " ")
+            .trim();
     }
 
     private ArrayList<String> splitSpeechChunks(String value, int maxLength) {
