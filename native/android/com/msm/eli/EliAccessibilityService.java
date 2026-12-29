@@ -80,11 +80,14 @@ public class EliAccessibilityService extends AccessibilityService {
     public boolean swipe(String direction) {
         if (android.os.Build.VERSION.SDK_INT < 24) return false;
         Path path = new Path();
-        float x = 540f, y = 960f;
-        if ("up".equals(direction)) { path.moveTo(x, y + 360f); path.lineTo(x, y - 360f); }
-        else if ("down".equals(direction)) { path.moveTo(x, y - 360f); path.lineTo(x, y + 360f); }
-        else if ("left".equals(direction)) { path.moveTo(x + 300f, y); path.lineTo(x - 300f, y); }
-        else if ("right".equals(direction)) { path.moveTo(x - 300f, y); path.lineTo(x + 300f, y); }
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        float x = metrics.widthPixels / 2f, y = metrics.heightPixels / 2f;
+        float dx = Math.min(metrics.widthPixels * 0.32f, 420f);
+        float dy = Math.min(metrics.heightPixels * 0.28f, 620f);
+        if ("up".equals(direction)) { path.moveTo(x, y + dy); path.lineTo(x, y - dy); }
+        else if ("down".equals(direction)) { path.moveTo(x, y - dy); path.lineTo(x, y + dy); }
+        else if ("left".equals(direction)) { path.moveTo(x + dx, y); path.lineTo(x - dx, y); }
+        else if ("right".equals(direction)) { path.moveTo(x - dx, y); path.lineTo(x + dx, y); }
         else return false;
         GestureDescription.StrokeDescription stroke =
             new GestureDescription.StrokeDescription(path, 0, 350);
