@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, handsFreeEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, handsFreeEnabled: false, voiceConversationEnabled: false, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -2208,6 +2208,7 @@
       nativeConversationActive = false;
       listeningWanted = true;
       state.handsFreeEnabled = true;
+      state.voiceConversationEnabled = false;
       save();
       updateMic();
       status("بیدارباش اندرویدی فعال است؛ با گفتن «الی» صدایت را می‌شنوم");
@@ -2232,6 +2233,7 @@
       nativeOneShotActive = false;
       listeningWanted = true;
       state.handsFreeEnabled = false;
+      state.voiceConversationEnabled = true;
       save();
       updateMic();
       status("گفتگوی پیوسته فعال است؛ بدون گفتن نام الی صحبت کن. برای پایان، میکروفون را لمس کن.");
@@ -2250,6 +2252,7 @@
     nativeConversationActive = false;
     listeningWanted = false;
     state.handsFreeEnabled = false;
+    state.voiceConversationEnabled = false;
     save();
     if ($("handsFreeEnabled")) $("handsFreeEnabled").checked = false;
     updateMic();
@@ -2266,8 +2269,10 @@
       if (nativeWakeActive) {
         listeningWanted = true;
         state.handsFreeEnabled = !nativeConversationActive;
-      } else if (state.handsFreeEnabled) {
+        state.voiceConversationEnabled = nativeConversationActive;
+      } else {
         state.handsFreeEnabled = false;
+        state.voiceConversationEnabled = false;
         nativeConversationActive = false;
       }
       save();
@@ -2395,7 +2400,9 @@
       return;
     }
     // One tap starts a persistent, no-wake-word conversation session.
-    state.handsFreeEnabled = false; save();
+    state.handsFreeEnabled = false;
+    state.voiceConversationEnabled = false;
+    save();
     listeningWanted = true;
     updateMic();
     if (plugin) {
@@ -4963,9 +4970,11 @@
   checkConnection(false);
   // Restore the native Android wake-word foreground service; browser speech recognition
   // cannot keep listening reliably when the app is backgrounded or the screen is locked.
-  if (state.handsFreeEnabled) {
+  if (state.handsFreeEnabled || state.voiceConversationEnabled) {
     listeningWanted = true;
     updateMic();
-    setTimeout(() => { if (state.handsFreeEnabled) initializeNativeWake(); }, 900);
+    setTimeout(() => {
+      if (state.handsFreeEnabled || state.voiceConversationEnabled) initializeNativeWake();
+    }, 900);
   }
 })();
