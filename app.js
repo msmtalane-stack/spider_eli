@@ -1944,10 +1944,7 @@
       aiQuotaRetryTimer = null;
       const pending = (state.offlineQueue || []).find(item => item && item.status === "waiting_for_quota");
       if (!pending) return;
-      if (!navigator.onLine || document.visibilityState === "hidden") {
-        scheduleAiQuotaRetry(60 * 1000);
-        return;
-      }
+      if (!navigator.onLine || document.visibilityState === "hidden") return;
       status("در حال بررسی دوباره سهمیه پاسخ الی...");
       try {
         const reply = await postChat(String(pending.question || ""), getConversationContext());
@@ -2214,12 +2211,15 @@
       if (listeningWanted && !speechActive && !recognition && !recognitionRetryTimer) startRecognition();
     }
   }
+  const resumeQuotaRetry = () => {
+    if (!(state.offlineQueue || []).some(item => item?.status === "waiting_for_quota")) return;
+    const nextAt = Number(state.aiQuotaNextProbeAt || 0);
+    scheduleAiQuotaRetry(Math.max(1000, nextAt - Date.now()));
+  };
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && (state.offlineQueue || []).some(item => item?.status === "waiting_for_quota")) {
-      const nextAt = Number(state.aiQuotaNextProbeAt || 0);
-      scheduleAiQuotaRetry(Math.max(1000, nextAt - Date.now()));
-    }
+    if (document.visibilityState === "visible") resumeQuotaRetry();
   });
+  window.addEventListener("online", resumeQuotaRetry);
 
   let offlineReplayRunning = false;
   async function replayOfflineQueue() {
