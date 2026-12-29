@@ -345,7 +345,11 @@ public class EliDeviceControlPlugin extends Plugin {
             out.put("bluetooth", bluetooth);
             out.put("microphonePermission", getContext().checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED);
             out.put("cameraPermission", getContext().checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED);
-            out.put("locationPermission", getContext().checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED);
+            boolean fineLocationGranted = getContext().checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            boolean coarseLocationGranted = getContext().checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            out.put("fineLocationPermission", fineLocationGranted);
+            out.put("coarseLocationPermission", coarseLocationGranted);
+            out.put("locationPermission", fineLocationGranted || coarseLocationGranted);
             out.put("notificationPermission", Build.VERSION.SDK_INT < 33 || getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
             android.app.NotificationManager notifications = (android.app.NotificationManager) getContext().getSystemService(android.content.Context.NOTIFICATION_SERVICE);
             out.put("notificationsEnabled", notifications == null || Build.VERSION.SDK_INT < 24 || notifications.areNotificationsEnabled());
