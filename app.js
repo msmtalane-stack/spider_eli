@@ -45,6 +45,10 @@
   let lastVoiceTranscript = "";
   let lastVoiceTranscriptAt = 0;
   let avatarRecognition = null;
+  let avatarRecognitionRetryTimer = null;
+  let avatarListeningWanted = false;
+  let lastAvatarVoiceTranscript = "";
+  let lastAvatarVoiceTranscriptAt = 0;
   let listeningWanted = false;
   let nativeWakeActive = false;
   let nativeConversationActive = false;
@@ -584,36 +588,100 @@
       if ($("avatarStatus")) $("avatarStatus").textContent = "فعال‌سازی دوربین ناموفق بود: " + (error.message || "خطا");
     }
   }
-  function startAvatarVoice() {
-    if (avatarRecognition) { try { avatarRecognition.stop(); } catch (_) {} return; }
+  function scheduleAvatarRecognitionRestart(delay = 650) {
+    if (avatarRecognitionRetryTimer) clearTimeout(avatarRecognitionRetryTimer);
+    avatarRecognitionRetryTimer = setTimeout(() => {
+      avatarRecognitionRetryTimer = null;
+      if (!avatarListeningWanted) return;
+      if (sending) { scheduleAvatarRecognitionRestart(350); return; }
+      startAvatarRecognition();
+    }, delay);
+  }
+  function startAvatarRecognition() {
+    if (!avatarListeningWanted || avatarRecognition || sending) return false;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود؛ از Chrome استفاده کن.";
-      return;
+      avatarListeningWanted = false;
+      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود؛ از کادر نوشتن استفاده کن.";
+      if ($("avatarVoiceButton")) { $("avatarVoiceButton").classList.remove("listening"); $("avatarVoiceButton").textContent = "🎙"; }
+      return false;
     }
     try {
       const current = new SpeechRecognition();
       avatarRecognition = current;
-      current.lang = "fa-IR"; current.interimResults = false; current.continuous = false; current.maxAlternatives = 1;
+      current.lang = "fa-IR";
+      current.interimResults = true;
+      current.continuous = true;
+      current.maxAlternatives = 1;
       if ($("avatarVoiceButton")) { $("avatarVoiceButton").classList.add("listening"); $("avatarVoiceButton").textContent = "■"; }
-      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "الی گوش می‌دهد؛ صحبت کن...";
+      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "گفتگوی صوتی پیوسته فعال است؛ صحبت کن...";
       current.onresult = event => {
-        const transcript = event.results?.[0]?.[0]?.transcript || "";
-        if (transcript.trim()) ask(transcript, "avatar");
+        let finalTranscript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i];
+          const transcript = String(result[0]?.transcript || "").trim();
+          if (!transcript) continue;
+          if (!result.isFinal) {
+            if (speechActive && transcript.length >= 10 && !isLikelyEcho(transcript)) stopSpeaking();
+            continue;
+          }
+          if (isLikelyEcho(transcript)) continue;
+          finalTranscript = transcript;
+          break;
+        }
+        if (!finalTranscript) return;
+        const normalized = normalizeSpeech(finalTranscript);
+        const now = Date.now();
+        if (normalized && normalized === lastAvatarVoiceTranscript && now - lastAvatarVoiceTranscriptAt < 1800) return;
+        lastAvatarVoiceTranscript = normalized;
+        lastAvatarVoiceTranscriptAt = now;
+        stopSpeaking();
+        current.stop();
+        ask(finalTranscript, "avatar");
       };
       current.onerror = event => {
-        if ($("avatarChatStatus")) $("avatarChatStatus").textContent = event.error === "not-allowed" ? "اجازه میکروفون داده نشده است." : "خطای دریافت صدا: " + event.error;
+        if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
+          avatarListeningWanted = false;
+          if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "مجوز میکروفون یا سرویس گفتار در دسترس نیست.";
+        } else if ($("avatarChatStatus")) {
+          $("avatarChatStatus").textContent = "اتصال صدا ناپایدار است؛ تلاش برای اتصال دوباره...";
+        }
       };
       current.onend = () => {
         if (avatarRecognition === current) avatarRecognition = null;
-        if ($("avatarVoiceButton")) { $("avatarVoiceButton").classList.remove("listening"); $("avatarVoiceButton").textContent = "🎙"; }
-        if ($("avatarChatStatus") && !sending) $("avatarChatStatus").textContent = "آماده گفت‌وگو با صدا یا متن.";
+        if ($("avatarVoiceButton")) {
+          $("avatarVoiceButton").classList.toggle("listening", avatarListeningWanted);
+          $("avatarVoiceButton").textContent = avatarListeningWanted ? "■" : "🎙";
+        }
+        if (avatarListeningWanted) scheduleAvatarRecognitionRestart(650);
+        else if ($("avatarChatStatus") && !sending) $("avatarChatStatus").textContent = "آماده گفت‌وگو با صدا یا متن.";
       };
       current.start();
+      return true;
     } catch (error) {
       avatarRecognition = null;
-      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "شروع میکروفون ناموفق بود: " + error.message;
+      if (/not.?allowed|permission|denied/i.test(String(error?.message || error))) {
+        avatarListeningWanted = false;
+        if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "مجوز میکروفون داده نشده است.";
+      } else {
+        scheduleAvatarRecognitionRestart(900);
+      }
+      return false;
     }
+  }
+  function startAvatarVoice() {
+    if (avatarListeningWanted) {
+      avatarListeningWanted = false;
+      if (avatarRecognitionRetryTimer) { clearTimeout(avatarRecognitionRetryTimer); avatarRecognitionRetryTimer = null; }
+      const old = avatarRecognition;
+      avatarRecognition = null;
+      if (old) { old.onend = null; try { old.stop(); } catch (_) {} }
+      if ($("avatarVoiceButton")) { $("avatarVoiceButton").classList.remove("listening"); $("avatarVoiceButton").textContent = "🎙"; }
+      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "گفتگوی صوتی متوقف شد.";
+      return;
+    }
+    avatarListeningWanted = true;
+    startAvatarRecognition();
   }
   function renderConversation() {
     const root = $("conversationHistory");
@@ -2794,6 +2862,9 @@
     state.cameraAnalysisEnabled = false;
     save();
     stopListening();
+    avatarListeningWanted = false;
+    if (avatarRecognitionRetryTimer) { clearTimeout(avatarRecognitionRetryTimer); avatarRecognitionRetryTimer = null; }
+    if (avatarRecognition) { try { avatarRecognition.stop(); } catch (_) {} avatarRecognition = null; }
     stopSpeaking();
     stopCamera();
     stopTracking();
