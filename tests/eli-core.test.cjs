@@ -312,7 +312,7 @@ test("ECHO keeps the 3D workspace free of fabricated rock geometry", () => {
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /rockPointers=new Map\(\)/);
   assert.ok(app.includes("rockAngle+="));
-  assert.ok(app.includes("rockPitch+="));
+  assert.ok(app.includes("rockPitch=Math.max(-1.55,Math.min(1.55,rockPitch+"));
   assert.match(app, /Math\.max\(-1\.55,Math\.min\(1\.55/);
   const html = fs.readFileSync("index.html", "utf8");
   assert.ok(html.includes("rock3d.js?v=20261229-rock-shell-v2"));
