@@ -321,26 +321,32 @@ public class EliWakeWordService extends Service {
             updateNotification("صدای نامطمئن در محیط شلوغ نادیده گرفته شد");
             return;
         }
+        long now = System.currentTimeMillis();
+        boolean commandAfterWake = awaitingCommand && now <= commandDeadline;
+        if (awaitingCommand && !commandAfterWake) awaitingCommand = false;
         int wakeAt = text.indexOf("الی");
         int wakeLength = 3;
         if (wakeAt < 0) { wakeAt = text.indexOf("ایلی"); wakeLength = 4; }
         if (wakeAt < 0) { wakeAt = text.indexOf("eli"); wakeLength = 3; }
-        if (wakeAt < 0 || wakeAt > 12) return;
-        text = (text.substring(0, wakeAt) + " " + text.substring(wakeAt + wakeLength)).trim();
-        text = text.replaceFirst("^[،,\\s]+", "").trim();
+        if (wakeAt >= 0) {
+            if (wakeAt > 12) return;
+            text = (text.substring(0, wakeAt) + " " + text.substring(wakeAt + wakeLength)).trim();
+            text = text.replaceFirst("^[،,\\s]+", "").trim();
+        } else if (commandAfterWake) {
+            // After the user explicitly says ELI, accept the next utterance for
+            // nine seconds without forcing them to repeat the wake word.
+            awaitingCommand = false;
+            text = text.trim();
+        } else {
+            return;
+        }
         if (text.isEmpty()) {
             awaitingCommand = true;
             commandDeadline = System.currentTimeMillis() + 9000L;
             if (isUiVisible()) sendWake("", false);
             updateNotification("الی بیدار شد · فرمانت را بگو");
-            if (persianTtsReady && textToSpeech != null) {
-                acknowledgementSpeaking = true;
-                int speechResult = textToSpeech.speak("جانم؟", TextToSpeech.QUEUE_FLUSH, null, "eli-wake-ack");
-                if (speechResult == TextToSpeech.ERROR) {
-                    acknowledgementSpeaking = false;
-                    scheduleRestart(350);
-                }
-            }
+            // Avoid speaking over the microphone; listen for the command immediately.
+            scheduleRestart(180);
             return;
         }
         // Wake phrase is required for every background turn, including follow-ups.
@@ -356,23 +362,20 @@ public class EliWakeWordService extends Service {
                     return;
                 }
             }
-            if (isUiVisible()) {
-                externalReplyPending = true;
-                sendWake(text, true);
-                updateNotification("گفتگوی پیوسته · نوبت جدید دریافت شد");
-            } else {
-                answerInBackground(text);
-            }
-            return;
-        }
-        long now = System.currentTimeMillis();
-        if (isUiVisible()) {
+            // Route commands to the app bridge even when another app is foreground.
             externalReplyPending = true;
             sendWake(text, true);
-            updateNotification("فرمان دریافت شد · الی در حال پاسخ‌گویی است");
-        } else {
-            answerInBackground(text);
+            updateNotification(isUiVisible()
+                ? "گفتگوی پیوسته · نوبت جدید دریافت شد"
+                : "فرمان در پس‌زمینه دریافت شد · در حال اجرا");
+            return;
         }
+        // Keep the app-side command router active after ELI leaves the foreground.
+        externalReplyPending = true;
+        sendWake(text, true);
+        updateNotification(isUiVisible()
+            ? "فرمان دریافت شد · الی در حال پاسخ‌گویی است"
+            : "فرمان در پس‌زمینه دریافت شد · در حال اجرا");
     }
 
     private boolean isUiVisible() {
