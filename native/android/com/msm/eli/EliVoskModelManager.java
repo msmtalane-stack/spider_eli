@@ -21,6 +21,7 @@ public final class EliVoskModelManager {
     private static final int CONNECT_TIMEOUT_MS = 20000;
     private static final int READ_TIMEOUT_MS = 45000;
     private static final long MAX_ARCHIVE_BYTES = 180L * 1024L * 1024L;
+    private static final long MAX_EXTRACTED_BYTES = 320L * 1024L * 1024L;
 
     public interface ProgressListener {
         void onProgress(int percent);
@@ -65,6 +66,7 @@ public final class EliVoskModelManager {
                 throw new IOException("حجم فایل مدل از حد ایمن بیشتر است.");
             }
             long received = 0L;
+            int lastReportedPercent = -1;
             try (InputStream input = new BufferedInputStream(connection.getInputStream());
                  FileOutputStream fileOutput = new FileOutputStream(archive);
                  BufferedOutputStream output = new BufferedOutputStream(fileOutput)) {
@@ -77,7 +79,11 @@ public final class EliVoskModelManager {
                     }
                     output.write(buffer, 0, count);
                     if (listener != null && declaredLength > 0) {
-                        listener.onProgress((int) Math.min(99, received * 100L / declaredLength));
+                        int percent = (int) Math.min(99, received * 100L / declaredLength);
+                        if (percent != lastReportedPercent) {
+                            lastReportedPercent = percent;
+                            listener.onProgress(percent);
+                        }
                     }
                 }
                 output.flush();
@@ -111,6 +117,7 @@ public final class EliVoskModelManager {
 
     private static void extractSafely(File archive, File target) throws IOException {
         String rootPath = target.getCanonicalPath() + File.separator;
+        long extractedBytes = 0L;
         try (ZipInputStream zip = new ZipInputStream(new BufferedInputStream(
                 new java.io.FileInputStream(archive)))) {
             ZipEntry entry;
@@ -139,7 +146,13 @@ public final class EliVoskModelManager {
                     }
                     try (FileOutputStream output = new FileOutputStream(outputFile)) {
                         int count;
-                        while ((count = zip.read(buffer)) != -1) output.write(buffer, 0, count);
+                        while ((count = zip.read(buffer)) != -1) {
+                            extractedBytes += count;
+                            if (extractedBytes > MAX_EXTRACTED_BYTES) {
+                                throw new IOException("حجم بازشده مدل از حد ایمن بیشتر شد.");
+                            }
+                            output.write(buffer, 0, count);
+                        }
                     }
                 }
                 zip.closeEntry();
