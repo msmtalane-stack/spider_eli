@@ -194,6 +194,14 @@ public class EliDeviceControlPlugin extends Plugin {
                 else bluetooth = adapter.isEnabled() ? "on" : "off";
             } catch (SecurityException ignored) { bluetooth = "permission_required"; }
             out.put("bluetooth", bluetooth);
+            out.put("microphonePermission", getContext().checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED);
+            out.put("cameraPermission", getContext().checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED);
+            out.put("locationPermission", getContext().checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED);
+            out.put("notificationPermission", Build.VERSION.SDK_INT < 33 || getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
+            android.app.NotificationManager notifications = (android.app.NotificationManager) getContext().getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+            out.put("notificationsEnabled", notifications == null || Build.VERSION.SDK_INT < 24 || notifications.areNotificationsEnabled());
+            out.put("writeSettingsAllowed", Settings.System.canWrite(getContext()));
+            out.put("accessibilityEnabled", EliAccessibilityService.getInstance() != null);
             try {
                 LocationManager location = (LocationManager) getContext().getSystemService(android.content.Context.LOCATION_SERVICE);
                 out.put("gpsEnabled", location != null && location.isProviderEnabled(LocationManager.GPS_PROVIDER));
