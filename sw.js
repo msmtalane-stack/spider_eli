@@ -1,4 +1,4 @@
-const CACHE = "eli-command-router-20261230-v23";
+const CACHE = "eli-command-router-20261230-v24";
 const ASSETS = [
   "./",
   "./index.html",
