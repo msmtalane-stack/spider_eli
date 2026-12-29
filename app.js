@@ -2424,7 +2424,7 @@
         state.voiceQuotaBlocked = false;
         state.voiceQuotaNextProbeAt = 0;
         save();
-        await plugin.setVoiceQuotaState({ available: true });
+        await plugin.setVoiceQuotaState({ available: true, silent: true });
         status("سهمیه پاسخ صوتی برگشت؛ صدای فارسی دوباره فعال شد.");
       }
       nativeWakeActive = Boolean(result?.active);
