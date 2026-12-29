@@ -13,8 +13,8 @@ test("spoken permission decisions support allow, deny and wait while reducing co
   assert.ok(app.includes("وارد شو") && app.includes("اجازه بده"));
   assert.ok(app.includes("وارد نشو") && app.includes("اجازه نده"));
   assert.ok(app.includes("فعلا صبر کن") && app.includes("فعلاً صبر کن"));
-  assert.match(service, /EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 950/);
-  assert.match(service, /EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 700/);
+  assert.match(service, /EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500/);
+  assert.match(service, /EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1100/);
 });
 
 
@@ -30,13 +30,15 @@ test("background voice commands filter uncertain speech and reach the app comman
   assert.match(service, /handleTranscript\(matches\.get\(0\), confidence\)/);
   assert.match(service, /CONFIDENCE_SCORES/);
   const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
-  assert.doesNotMatch(handler, /answerInBackground\(text\)/);
+  assert.match(handler, /else if \(conversationMode\)/);
+  assert.match(handler, /accept each spoken turn without requiring the wake word again/);
+  assert.match(handler, /answerInBackground\(text\)/);
 });
 
 test("app launching works from browser links when native Capacitor plugin is unavailable", () => {
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /https:\/\/t\.me\//);
-  assert.match(app, /https:\/\/wa\.me\//);
+  assert.match(app, /intent:\/\/send\/#Intent;scheme=whatsapp;package=com\.whatsapp/);
   assert.match(app, /https:\/\/www\.instagram\.com\//);
   assert.match(app, /window\.location\.href = webTarget/);
   assert.match(app, /plugin\.openApp\(\{ name: appName \}\)/);
