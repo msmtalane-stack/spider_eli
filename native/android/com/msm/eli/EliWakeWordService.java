@@ -42,6 +42,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -556,7 +557,7 @@ public class EliWakeWordService extends Service {
             return true;
         }
 
-        Matcher setting = Pattern.compile("^(?:برو داخل تنظیمات |تنظیمات )(وای فای|بلوتوث|موقعیت مکانی|مکان|صدا|برنامه ها|باتری)$").matcher(command);
+        Matcher setting = Pattern.compile("^(?:(?:برو داخل )?تنظیمات(?: گوشی)?\\s+)?(وای فای|بلوتوث|موقعیت مکانی|مکان|صدا|برنامه ها|باتری)(?:\\s+(?:رو|را))?(?:\\s+(?:باز کن|برو))?$").matcher(command);
         if (setting.matches()) {
             String section = setting.group(1);
             Intent intent;
