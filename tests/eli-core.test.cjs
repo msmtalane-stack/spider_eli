@@ -476,3 +476,24 @@ test("background voice replies request the same Persian cloud voice as foregroun
   assert.match(service, /MediaPlayer/);
   assert.match(service, /speakBackgroundReplyWithSystemTts/);
 });
+
+test("avatar voice chat remains conversational after one microphone activation", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const start = app.indexOf("  function startAvatarVoice()");
+  const end = app.indexOf("  function renderConversation()", start);
+  const voice = app.slice(start, end);
+  assert.match(voice, /avatarListeningWanted/);
+  assert.match(voice, /current\.continuous = true/);
+  assert.match(voice, /current\.interimResults = true/);
+  assert.match(voice, /scheduleAvatarRecognitionRestart/);
+  assert.match(voice, /ask\(finalTranscript, "avatar"\)/);
+});
+
+test("voice test button exercises the same cloud-first speech pipeline as actual replies", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const start = app.indexOf("  function testVoice()");
+  const end = app.indexOf("  function escapeHtml", start);
+  const voiceTest = app.slice(start, end);
+  assert.match(voiceTest, /speakText\(sample\)/);
+  assert.doesNotMatch(voiceTest, /nativeSpeak\(sample/);
+});
