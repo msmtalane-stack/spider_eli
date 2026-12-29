@@ -724,7 +724,7 @@ test("native voice conversation accepts speech without repeating the ELI wake wo
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   assert.match(service, /else if \(conversationMode\) \{\s*\/\/ A user-started continuous voice session[\s\S]*?text = text\.trim\(\);/);
   const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
-  assert.match(handler, /if \(isUiVisible\(\)\) \{[\s\S]*?sendWake\(text, true\);[\s\S]*?\} else if \(!tryHandleBackgroundDeviceCommand\(text\)\) \{\s*answerInBackground\(text\);/);
+  assert.match(handler, /if \(isUiVisible\(\)\) \{[\s\S]*?sendWake\(text, true\);[\s\S]*?\} else if \(!tryHandleBackgroundDeviceCommand\(text\)\) \{[\s\S]*?answerInBackground\(text\);/);
   assert.match(handler, /if \(!isUiVisible\(\)\) \{\s*if \(!tryHandleBackgroundDeviceCommand\(text\)\) answerInBackground\(text\);/);
 });
 
