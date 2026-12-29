@@ -60,6 +60,10 @@ if (fs.existsSync(appGradle)) {
     additions.push('    // Persistent 15-minute quota recovery checks');
     additions.push("    implementation 'androidx.work:work-runtime:2.10.1'");
   }
+  if (!gradle.includes('com.alphacephei:vosk-android')) {
+    additions.push('    // Continuous offline Persian speech recognition');
+    additions.push("    implementation 'com.alphacephei:vosk-android:0.3.75'");
+  }
   if (additions.length) {
     gradle = gradle.replace('dependencies {', ['dependencies {', ...additions].join(String.fromCharCode(10)));
     fs.writeFileSync(appGradle, gradle);
