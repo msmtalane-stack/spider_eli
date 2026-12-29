@@ -267,7 +267,7 @@
     $("echoStatus").textContent = "گزارش CSV شاخص‌های هر پالس آماده شد؛ شکل موج کامل در خروجی JSON قرار دارد.";
   }
 
-  function status(value) { $("connectionStatus").textContent = value; }
+  function status(value) { $("connectionStatus").textContent = value; syncRealtimeVoiceUI(); }
   function setMessage(value) { $("assistantMessage").textContent = value; }
   function showPanel(show) { $("settingsPanel").classList.toggle("hidden", !show); }
   let speechAudio = null;
@@ -444,6 +444,7 @@
     if (!spokenText) return;
     const token = ++speechToken;
     speechActive = true;
+    syncRealtimeVoiceUI();
     // Keep the microphone active during TTS so the user can interrupt Eli.
     if (listeningWanted && !recognition && !nativeWakeActive) startRecognition();
     for (const chunk of splitSpeechText(spokenText)) {
@@ -511,6 +512,7 @@
           speechActive = false;
           currentSpeechText = "";
           $("eliAvatarScene")?.classList.remove("is-speaking");
+          syncRealtimeVoiceUI();
           return;
         }
       }
@@ -521,6 +523,7 @@
       $("eliAvatarScene")?.classList.remove("is-speaking");
       if ($("avatarStatus")) $("avatarStatus").textContent = "الی آماده گفت‌وگو است.";
       if (listeningWanted && !nativeWakeActive && !recognition && !recognitionRetryTimer) startRecognition();
+      syncRealtimeVoiceUI();
     }
   }
   function say(value, speak = true, display = true) {
@@ -2301,6 +2304,7 @@
         "\nلطفاً نظر فنی و صریح بده: چه چیزی قابل اتکاست، چه چیزی نیست و قدم بعدی چیست.";
     }
     sending = true;
+    syncRealtimeVoiceUI();
     if (recognition) { const current = recognition; recognition = null; try { current.onend = null; current.stop(); } catch (_) {} }
     $("sendButton").disabled = true;
     $("commandInput").value = "";
@@ -2398,6 +2402,7 @@
     } finally {
       sending = false;
       currentRequestWantsResponse = false;
+      syncRealtimeVoiceUI();
       $("sendButton").disabled = false;
       if (listeningWanted && !speechActive && !recognition && !recognitionRetryTimer) startRecognition();
     }
@@ -2904,10 +2909,50 @@
       return false;
     }
   }
+  function syncRealtimeVoiceUI() {
+    const panel = $("realtimeVoicePanel");
+    if (!panel) return;
+    const mode = speechActive ? "speaking" : sending ? "thinking" : listeningWanted ? "listening" : "idle";
+    panel.dataset.state = mode;
+    const labels = {
+      idle: "برای شروع، دایره را لمس کن",
+      listening: "الی گوش می‌دهد؛ صحبت کن",
+      thinking: "الی دارد فکر می‌کند...",
+      speaking: "الی در حال پاسخ‌دادن است؛ می‌توانی حرفش را قطع کنی"
+    };
+    const statusNode = $("realtimeVoiceStatus");
+    if (statusNode) statusNode.textContent = labels[mode];
+    const action = $("realtimeVoiceAction");
+    if (action) action.textContent = listeningWanted ? "توقف شنیدن" : "شروع مکالمه";
+    const orb = $("realtimeVoiceOrb");
+    if (orb) orb.setAttribute("aria-label", listeningWanted ? "توقف شنیدن" : "شروع مکالمه");
+  }
+  function openRealtimeVoicePanel() {
+    const panel = $("realtimeVoicePanel");
+    if (!panel) return;
+    panel.classList.remove("hidden");
+    document.body.classList.add("realtime-voice-open");
+    syncRealtimeVoiceUI();
+  }
+  function closeRealtimeVoicePanel() {
+    const panel = $("realtimeVoicePanel");
+    if (panel) panel.classList.add("hidden");
+    document.body.classList.remove("realtime-voice-open");
+  }
   function updateMic() {
     $("voiceButton").classList.toggle("listening", listeningWanted);
     $("voiceButton").setAttribute("aria-label", listeningWanted ? "توقف گوش‌دادن" : "شروع گوش‌دادن");
     $("voiceButton").textContent = listeningWanted ? "■" : "🎙";
+    syncRealtimeVoiceUI();
+  }
+  async function toggleRealtimeVoice() {
+    if (listeningWanted) await listenToggle();
+    else await listenToggle();
+    syncRealtimeVoiceUI();
+  }
+  async function endRealtimeVoice() {
+    if (listeningWanted) await listenToggle();
+    closeRealtimeVoicePanel();
   }
   async function listenToggle() {
     const plugin = nativeWakePlugin();
@@ -3753,7 +3798,20 @@
 
   $("sendButton").addEventListener("click", () => ask($("commandInput").value));
   $("commandInput").addEventListener("keydown", event => { if (event.key === "Enter") ask($("commandInput").value); });
-  $("voiceButton").addEventListener("click", listenToggle);
+  $("voiceButton").addEventListener("click", async () => {
+    const panel = $("realtimeVoicePanel");
+    const isOpen = panel && !panel.classList.contains("hidden");
+    if (isOpen) {
+      await endRealtimeVoice();
+      return;
+    }
+    openRealtimeVoicePanel();
+    if (!listeningWanted) await listenToggle();
+    syncRealtimeVoiceUI();
+  });
+  $("realtimeVoiceOrb")?.addEventListener("click", toggleRealtimeVoice);
+  $("realtimeVoiceAction")?.addEventListener("click", toggleRealtimeVoice);
+  $("realtimeVoiceClose")?.addEventListener("click", endRealtimeVoice);
   const persianVoiceModelButton = $("installPersianVoiceModel");
   if (persianVoiceModelButton) {
     persianVoiceModelButton.addEventListener("click", async () => {
