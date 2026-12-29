@@ -337,6 +337,10 @@ public class EliWakeWordService extends Service {
             // nine seconds without forcing them to repeat the wake word.
             awaitingCommand = false;
             text = text.trim();
+        } else if (conversationMode) {
+            // A user-started continuous voice session is a real conversation:
+            // accept each spoken turn without requiring the wake word again.
+            text = text.trim();
         } else {
             return;
         }
@@ -362,20 +366,27 @@ public class EliWakeWordService extends Service {
                     return;
                 }
             }
-            // Route commands to the app bridge even when another app is foreground.
-            externalReplyPending = true;
-            sendWake(text, true);
-            updateNotification(isUiVisible()
-                ? "گفتگوی پیوسته · نوبت جدید دریافت شد"
-                : "فرمان در پس‌زمینه دریافت شد · در حال اجرا");
+            if (isUiVisible()) {
+                // Keep the full ELI command router available while its UI is alive.
+                externalReplyPending = true;
+                sendWake(text, true);
+                updateNotification("گفتگوی پیوسته · نوبت جدید دریافت شد");
+            } else {
+                // The WebView is not running. Continue safe conversational replies
+                // natively; device actions still require the app and its approval UI.
+                answerInBackground(text);
+            }
             return;
         }
-        // Keep the app-side command router active after ELI leaves the foreground.
+        // In wake-word mode, background chat can answer safely without a WebView.
+        // Device actions are deliberately not executed from this fallback.
+        if (!isUiVisible()) {
+            answerInBackground(text);
+            return;
+        }
         externalReplyPending = true;
         sendWake(text, true);
-        updateNotification(isUiVisible()
-            ? "فرمان دریافت شد · الی در حال پاسخ‌گویی است"
-            : "فرمان در پس‌زمینه دریافت شد · در حال اجرا");
+        updateNotification("فرمان دریافت شد · الی در حال پاسخ‌گویی است");
     }
 
     private boolean isUiVisible() {
