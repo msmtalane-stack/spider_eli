@@ -2117,9 +2117,9 @@
       setMessage("صدای الی متوقف شد.");
       return;
     }
-    if (/^(شنود را خاموش کن|گوش دادن را خاموش کن|دیگر گوش نده)$/.test(normalized)) {
+    if (/^(شنود را خاموش کن|گوش دادن را خاموش کن|دیگر گوش نده|دیگه گوش نده|ویس را ببند|ویس رو ببند|مکالمه صوتی را ببند|مکالمه صوتی رو ببند)$/.test(normalized)) {
       await stopNativeHandsFree();
-      setMessage("شنود پس‌زمینه خاموش شد.");
+      setMessage("نشست صوتی بسته شد.");
       return;
     }
     let microphonePaused = false;
@@ -2204,7 +2204,7 @@
       nativeWakeActive = true;
       listeningWanted = true;
       updateMic();
-      status("بیدارباش اندرویدی فعال است؛ با گفتن «الی» صدایت را می‌شنوم");
+      status("نشست صوتی پیوسته فعال است؛ بدون گفتن نام الی ادامه بده و برای پایان بگو «ویس را ببند»");
       return true;
     } catch (error) {
       nativeWakeActive = false;
@@ -2221,7 +2221,7 @@
     save();
     if ($("handsFreeEnabled")) $("handsFreeEnabled").checked = false;
     updateMic();
-    status("شنود پس‌زمینه خاموش شد");
+    status("نشست صوتی بسته شد؛ برای شروع دوباره فقط یک بار ویس را باز کن");
   }
   async function initializeNativeWake() {
     const plugin = nativeWakePlugin();
@@ -2335,10 +2335,9 @@
   }
   async function listenToggle() {
     const plugin = nativeWakePlugin();
-    if (listeningWanted) {
+    if (listeningWanted || nativeWakeActive) {
       if (nativeWakeActive) await stopNativeHandsFree();
       else {
-        if (nativeOneShotActive) { try { await plugin?.stop(); } catch (_) {} }
         nativeOneShotActive = false;
         state.handsFreeEnabled = false; save();
         stopListening();
@@ -2346,24 +2345,18 @@
       }
       return;
     }
-    // A tap on the microphone is a single direct dictation turn, not wake-word mode.
+    if (plugin) {
+      // On Android, the main microphone button starts one persistent session.
+      // It remains open until the user says «ویس را ببند» or taps again.
+      await startNativeHandsFree();
+      return;
+    }
+    // Browser fallback cannot keep a reliable background session after the page closes.
     state.handsFreeEnabled = false; save();
     listeningWanted = true;
     updateMic();
-    if (plugin) {
-      try {
-        await bindNativeWake(plugin);
-        await plugin.listenOnce();
-        nativeOneShotActive = true;
-        status("الی گوش می‌دهد؛ جمله‌ات را بگو");
-      } catch (error) {
-        nativeOneShotActive = false; listeningWanted = false; updateMic();
-        say("شروع دریافت صدا ناموفق بود: " + (error?.message || "مجوز میکروفون یا سرویس گفتار را بررسی کن."), false);
-      }
-    } else {
-      startRecognition();
-      status("الی گوش می‌دهد؛ جمله‌ات را بگو");
-    }
+    startRecognition();
+    status("گوش‌دادن مرورگر فعال است؛ برای کار در پس‌زمینه نسخه اندرویدی لازم است");
   }
   let eliMap = null, eliMapUserMarker = null, eliMapRouteLayers = [], eliMapPosition = null, leafletPromise = null;
   let eliGpsWatchId = null, eliGpsLastPosition = null;
