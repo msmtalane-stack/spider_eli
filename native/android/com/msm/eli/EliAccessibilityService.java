@@ -5,6 +5,8 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.os.Bundle;
 import android.graphics.Rect;
+import android.graphics.Path;
+import android.accessibilityservice.GestureDescription;
 import java.util.List;
 
 public class EliAccessibilityService extends AccessibilityService {
@@ -73,6 +75,20 @@ public class EliAccessibilityService extends AccessibilityService {
             }
         }
         return false;
+    }
+
+    public boolean swipe(String direction) {
+        if (android.os.Build.VERSION.SDK_INT < 24) return false;
+        Path path = new Path();
+        float x = 540f, y = 960f;
+        if ("up".equals(direction)) { path.moveTo(x, y + 360f); path.lineTo(x, y - 360f); }
+        else if ("down".equals(direction)) { path.moveTo(x, y - 360f); path.lineTo(x, y + 360f); }
+        else if ("left".equals(direction)) { path.moveTo(x + 300f, y); path.lineTo(x - 300f, y); }
+        else if ("right".equals(direction)) { path.moveTo(x - 300f, y); path.lineTo(x + 300f, y); }
+        else return false;
+        GestureDescription.StrokeDescription stroke =
+            new GestureDescription.StrokeDescription(path, 0, 350);
+        return dispatchGesture(new GestureDescription.Builder().addStroke(stroke).build(), null, null);
     }
 
     public boolean scroll(boolean down) {
