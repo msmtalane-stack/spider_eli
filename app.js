@@ -53,6 +53,8 @@
   let nativeWakeActive = false;
   let nativeConversationActive = false;
   let nativeWakeListener = null;
+  let nativeBargeInListener = null;
+  let nativeBargeInDetected = false;
   let nativeWakeHandling = false;
   let lastNativeWakeId = 0;
   const nativeWakeQueue = [];
@@ -425,6 +427,14 @@
     for (const chunk of splitSpeechText(spokenText)) {
       if (token !== speechToken) return;
       currentSpeechText = chunk;
+      if (nativeConversationActive) {
+        const plugin = nativeWakePlugin();
+        if (plugin && typeof plugin.monitorReply === "function") {
+          Promise.resolve(plugin.monitorReply({ text: chunk })).catch(error => {
+            status("شنود هنگام پاسخ فعال نشد: " + (error?.message || "خطای سرویس گفتار"));
+          });
+        }
+      }
       let cloudPlayed = false;
       try {
         cloudPlayed = await serverSpeak(chunk, token);
@@ -2166,8 +2176,6 @@
     const plugin = nativeWakePlugin();
     if (/^(ساکت شو|صدا را قطع کن|صداتو قطع کن)$/.test(normalized)) {
       stopSpeaking();
-      // The native recognizer pauses after handing a command to the app.
-      // Resume it even when the command only stops speech.
       if (nativeWakeActive && plugin && typeof plugin.resumeAfterReply === "function") {
         try { await plugin.resumeAfterReply(); } catch (_) {}
       }
@@ -2179,30 +2187,29 @@
       setMessage("شنود پس‌زمینه خاموش شد.");
       return;
     }
-    let microphonePaused = false;
-    try {
-      if (plugin && nativeWakeActive && typeof plugin.pauseForReply === "function") {
-        await plugin.pauseForReply();
-        microphonePaused = true;
-      }
-      stopSpeaking();
-      await ask(command);
-      // The app's speech engine is asynchronous; wait until the complete reply
-      // finishes before allowing the native recognizer to listen to the speaker.
-      const speechDeadline = Date.now() + 90000;
-      while (speechActive && Date.now() < speechDeadline) {
-        await new Promise(resolve => setTimeout(resolve, 200));
-      }
-      if (speechActive) {
-        stopSpeaking();
-        status("پخش پاسخ بیش از حد طول کشید؛ شنود دوباره فعال می‌شود");
-      }
-    } finally {
-      if (microphonePaused && nativeWakeActive && plugin && typeof plugin.resumeAfterReply === "function") {
-        try { await plugin.resumeAfterReply(); }
-        catch (error) { status("پاسخ تمام شد، اما فعال‌سازی دوباره میکروفون ناموفق بود: " + (error?.message || "خطا")); }
-      }
+    nativeBargeInDetected = false;
+    stopSpeaking();
+    await ask(command);
+    // Native recognition stays active during speech and filters acoustic echoes.
+    // If speech is disabled or no reply was produced, explicitly resume listening.
+    const speechDeadline = Date.now() + 90000;
+    while (speechActive && Date.now() < speechDeadline) {
+      await new Promise(resolve => setTimeout(resolve, 180));
     }
+    if (speechActive) {
+      stopSpeaking();
+      status("پخش پاسخ بیش از حد طول کشید؛ شنود دوباره فعال می‌شود");
+    }
+    if (!nativeBargeInDetected && !speechActive && nativeWakeActive && plugin && typeof plugin.resumeAfterReply === "function") {
+      try { await plugin.resumeAfterReply(); }
+      catch (error) { status("فعال‌سازی دوباره شنود ناموفق بود: " + (error?.message || "خطا")); }
+    }
+  }
+  function handleNativeBargeIn(event) {
+    if (!speechActive) return;
+    nativeBargeInDetected = true;
+    stopSpeaking();
+    status("صدای الی قطع شد؛ دارم به صحبت تو گوش می‌دهم");
   }
   async function drainNativeWakeQueue() {
     if (nativeWakeHandling) return;
@@ -2244,6 +2251,7 @@
   }
   async function bindNativeWake(plugin) {
     if (!nativeWakeListener) nativeWakeListener = await plugin.addListener("wake", handleNativeWake);
+    if (!nativeBargeInListener) nativeBargeInListener = await plugin.addListener("bargeIn", handleNativeBargeIn);
     try {
       const pending = await plugin.consumePendingWake();
       if (pending && Number(pending.id) > 0) await handleNativeWake(pending);
