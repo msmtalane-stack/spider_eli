@@ -1,8 +1,19 @@
 name: Build Eli Android APK
 
-# APK builds are manual-only until ELI's feature audit and device tests are approved.
+# APK builds run only after the validation steps below pass; manual builds remain available.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app.js"
+      - "index.html"
+      - "worker.js"
+      - "scripts/**"
+      - "native/android/**"
+      - "tests/**"
+      - "package.json"
+      - ".github/workflows/android-apk.yml"
 permissions:
   contents: read
 
