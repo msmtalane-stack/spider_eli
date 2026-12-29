@@ -440,3 +440,10 @@ test("ECHO releases the capture lock when preflight checks stop a scan", () => {
   assert.match(stage, /اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن[^;]*;echoCaptureBusy=false;return;/);
   assert.match(stage, /ظرفیت ایمن تاریخچه به سقف ۳۰۰ ثبت یا ۲ مگابایت اطلاعات رسیده است[^;]*;echoCaptureBusy=false;return;/);
 });
+
+test("Android preparation includes every ELI module referenced by the app shell", () => {
+  const prep = fs.readFileSync("scripts/prepare-android.js", "utf8");
+  for (const asset of ["eli-echo-geometry.js", "eli-echo-spatial.js", "eli-command-normalizer.js", "eli-gps-navigation.js"]) {
+    assert.match(prep, new RegExp("'" + asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "'"));
+  }
+});
