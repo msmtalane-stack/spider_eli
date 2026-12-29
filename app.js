@@ -663,6 +663,31 @@
       if ($("avatarStatus")) $("avatarStatus").textContent = "فعال‌سازی دوربین ناموفق بود: " + (error.message || "خطا");
     }
   }
+  function updateAvatarVoiceUi(mode, caption) {
+    const orb = $("avatarVoiceOrb");
+    const modeNode = $("avatarVoiceMode");
+    const captionNode = $("avatarVoiceCaption");
+    const button = $("avatarVoiceButton");
+    if (orb) orb.dataset.mode = mode || "idle";
+    const labels = {
+      idle: "آماده‌ام باهات صحبت کنم",
+      connecting: "در حال اتصال به میکروفون...",
+      listening: "دارم گوش می‌دم...",
+      thinking: "دارم به حرفت فکر می‌کنم...",
+      speaking: "الی در حال پاسخ‌دادن است...",
+      reconnecting: "اتصال صدا قطع شد؛ دوباره وصل می‌شوم...",
+      text: "گفت‌وگوی متنی فعاله"
+    };
+    if (modeNode) modeNode.textContent = labels[mode] || labels.idle;
+    if (captionNode && caption) captionNode.textContent = String(caption).slice(0, 900);
+    if (button) {
+      const active = mode === "listening" || mode === "thinking" || mode === "speaking" || mode === "reconnecting";
+      button.classList.toggle("listening", active);
+      button.textContent = active ? "■ پایان مکالمه" : "🎙 شروع مکالمه";
+      button.setAttribute("aria-label", active ? "پایان مکالمه صوتی" : "شروع مکالمه صوتی");
+    }
+  }
+
   function scheduleAvatarRecognitionRestart(delay = 650) {
     if (avatarRecognitionRetryTimer) clearTimeout(avatarRecognitionRetryTimer);
     avatarRecognitionRetryTimer = setTimeout(() => {
@@ -673,12 +698,12 @@
     }, delay);
   }
   function startAvatarRecognition() {
-    if (!avatarListeningWanted || avatarRecognition || sending) return false;
+    if (!avatarListeningWanted || avatarRecognition || sending || nativeConversationActive) return false;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       avatarListeningWanted = false;
-      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود؛ از کادر نوشتن استفاده کن.";
-      if ($("avatarVoiceButton")) { $("avatarVoiceButton").classList.remove("listening"); $("avatarVoiceButton").textContent = "🎙"; }
+      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "میکروفون گفتاری این مرورگر پشتیبانی نمی‌شود؛ از کادر پیام متنی استفاده کن.";
+      updateAvatarVoiceUi("text", "فعلاً ورودی صوتی در این مرورگر در دسترس نیست؛ پیام متنی‌ات را همین پایین بفرست.");
       return false;
     }
     try {
@@ -688,15 +713,18 @@
       current.interimResults = true;
       current.continuous = true;
       current.maxAlternatives = 1;
-      if ($("avatarVoiceButton")) { $("avatarVoiceButton").classList.add("listening"); $("avatarVoiceButton").textContent = "■"; }
-      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "گفتگوی صوتی پیوسته فعال است؛ صحبت کن...";
+      updateAvatarVoiceUi("listening");
+      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "گفت‌وگوی صوتی فعاله؛ مکث کن یا ادامه بده، الی دوباره گوش می‌دهد.";
+      current.onstart = () => updateAvatarVoiceUi("listening");
       current.onresult = event => {
         let finalTranscript = "";
+        let interimTranscript = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const result = event.results[i];
           const transcript = String(result[0]?.transcript || "").trim();
           if (!transcript) continue;
           if (!result.isFinal) {
+            interimTranscript = transcript;
             if (speechActive && transcript.length >= 10 && !isLikelyEcho(transcript)) stopSpeaking();
             continue;
           }
@@ -704,8 +732,12 @@
           finalTranscript = transcript;
           break;
         }
-        if (!finalTranscript) return;
+        if (!finalTranscript) {
+          if (interimTranscript) updateAvatarVoiceUi("listening", "تو: " + interimTranscript);
+          return;
+        }
         const normalized = normalizeSpeech(finalTranscript);
+        updateAvatarVoiceUi("thinking", "تو: " + finalTranscript);
         const now = Date.now();
         if (normalized && normalized === lastAvatarVoiceTranscript && now - lastAvatarVoiceTranscriptAt < 1800) return;
         lastAvatarVoiceTranscript = normalized;
@@ -717,19 +749,22 @@
       current.onerror = event => {
         if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
           avatarListeningWanted = false;
-          if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "مجوز میکروفون یا سرویس گفتار در دسترس نیست.";
-        } else if ($("avatarChatStatus")) {
-          $("avatarChatStatus").textContent = "اتصال صدا ناپایدار است؛ تلاش برای اتصال دوباره...";
+          if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "مجوز میکروفون یا سرویس گفتار در دسترس نیست؛ پیام متنی همچنان فعاله.";
+          updateAvatarVoiceUi("text", "میکروفون در دسترس نیست. پیامت را در کادر پایین بنویس تا الی جواب بدهد.");
+        } else {
+          if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "اتصال صدا ناپایدار است؛ تلاش برای اتصال دوباره...";
+          updateAvatarVoiceUi("reconnecting", "ارتباط میکروفون لحظه‌ای قطع شد؛ دارم دوباره وصل می‌شوم.");
         }
       };
       current.onend = () => {
         if (avatarRecognition === current) avatarRecognition = null;
-        if ($("avatarVoiceButton")) {
-          $("avatarVoiceButton").classList.toggle("listening", avatarListeningWanted);
-          $("avatarVoiceButton").textContent = avatarListeningWanted ? "■" : "🎙";
+        if (avatarListeningWanted) {
+          updateAvatarVoiceUi("reconnecting", "میکروفون مکث کرد؛ دارم اتصال را دوباره برقرار می‌کنم.");
+          scheduleAvatarRecognitionRestart(650);
+        } else if ($("avatarChatStatus") && !sending) {
+          $("avatarChatStatus").textContent = "آماده گفت‌وگو با صدا یا متن.";
+          updateAvatarVoiceUi("idle");
         }
-        if (avatarListeningWanted) scheduleAvatarRecognitionRestart(650);
-        else if ($("avatarChatStatus") && !sending) $("avatarChatStatus").textContent = "آماده گفت‌وگو با صدا یا متن.";
       };
       current.start();
       return true;
@@ -744,19 +779,34 @@
       return false;
     }
   }
-  function startAvatarVoice() {
+  async function startAvatarVoice() {
+    if (nativeConversationActive) {
+      await stopNativeHandsFree();
+      updateAvatarVoiceUi("idle", "مکالمه صوتی پایان یافت.");
+      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "مکالمه صوتی متوقف شد؛ هر وقت خواستی دوباره شروع کن.";
+      return;
+    }
     if (avatarListeningWanted) {
       avatarListeningWanted = false;
       if (avatarRecognitionRetryTimer) { clearTimeout(avatarRecognitionRetryTimer); avatarRecognitionRetryTimer = null; }
       const old = avatarRecognition;
       avatarRecognition = null;
       if (old) { old.onend = null; try { old.stop(); } catch (_) {} }
-      if ($("avatarVoiceButton")) { $("avatarVoiceButton").classList.remove("listening"); $("avatarVoiceButton").textContent = "🎙"; }
-      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "گفتگوی صوتی متوقف شد.";
+      updateAvatarVoiceUi("idle", "مکالمه صوتی پایان یافت.");
+      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "گفت‌وگوی صوتی متوقف شد؛ پیام متنی همچنان در دسترس است.";
+      return;
+    }
+    updateAvatarVoiceUi("connecting", "در حال راه‌اندازی مکالمه زنده...");
+    avatarListeningWanted = true;
+    const nativeStarted = await startNativeConversation();
+    if (nativeStarted) {
+      updateAvatarVoiceUi("listening", "الی آماده شنیدن ادامه حرفت است.");
+      if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "مکالمه پیوسته اندروید فعال شد؛ برای پایان، دکمه قرمز را بزن.";
       return;
     }
     avatarListeningWanted = true;
-    startAvatarRecognition();
+    const started = startAvatarRecognition();
+    if (!started && !avatarListeningWanted) updateAvatarVoiceUi("text", "اگر میکروفون پشتیبانی نشد، از کادر پیام متنی استفاده کن.");
   }
   function renderConversation() {
     const root = $("conversationHistory");
@@ -2351,6 +2401,7 @@
         else addMessage("assistant", answer);
         say(answer, true, false);
       }
+      if (destination === "avatar") updateAvatarVoiceUi(avatarListeningWanted || nativeConversationActive ? "listening" : "idle", "الی: " + answer);
       if ($("avatarChatStatus")) $("avatarChatStatus").textContent = currentRequestWantsResponse ? "پاسخ آماده است." : "فرمان پردازش شد.";
       status(stream ? "متصل · بینایی فعال" : "متصل · Gemini");
     } catch (error) {
@@ -2387,8 +2438,10 @@
         const quotaText = isVisionQuotaFailure
           ? "سرویس هوش مصنوعی درخواست را با محدودیت نرخ یا سهمیه رد کرده است. متن درخواست ذخیره شد؛ برای بررسی دوباره تصویر، دوربین را دوباره فعال کن و درخواست را تکرار کن." + quotaDetailText
           : "سرویس هوش مصنوعی درخواست را با محدودیت نرخ یا سهمیه رد کرده است؛ این به‌تنهایی ثابت نمی‌کند سهمیه مصرف شده باشد. درخواست روی گوشی محفوظ ماند و هر ۱۵ دقیقه در صورت بازبودن برنامه و اتصال اینترنت دوباره امتحان می‌شود. جزئیات سرویس: " + errorDetail.replace(/\s+/g, " ").slice(0, 320) + quotaDetailText;
-        if (destination === "avatar") addAvatarMessage("assistant", quotaText);
-        else addMessage("assistant", quotaText, "error");
+        if (destination === "avatar") {
+          addAvatarMessage("assistant", quotaText);
+          updateAvatarVoiceUi(avatarListeningWanted || nativeConversationActive ? "listening" : "text", "الی: " + quotaText);
+        } else addMessage("assistant", quotaText, "error");
         setMessage(quotaText);
         if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "سهمیه محدود است؛ درخواست محفوظ ماند.";
         status("محدودیت سرویس Gemini · درخواست محفوظ شد");
@@ -2643,7 +2696,8 @@
     }
     nativeBargeInDetected = false;
     stopSpeaking();
-    await ask(command);
+    if (nativeConversationActive) updateAvatarVoiceUi("thinking", "تو: " + command);
+    await ask(command, nativeConversationActive ? "avatar" : "main");
     // Native recognition stays active during speech and filters acoustic echoes.
     // If speech is disabled or no reply was produced, explicitly resume listening.
     const speechDeadline = Date.now() + 90000;
@@ -3859,7 +3913,10 @@
   setEliTheme(state.theme || "blue", false);
   $("openAvatar")?.addEventListener("click", openAvatar);
   $("avatarChatSend")?.addEventListener("click", () => { const field = $("avatarChatInput"); const value = field?.value || ""; if (field) field.value = ""; ask(value, "avatar"); });
-  $("avatarVoiceButton")?.addEventListener("click", startAvatarVoice);
+  $("avatarVoiceButton")?.addEventListener("click", () => { startAvatarVoice().catch(error => {
+    updateAvatarVoiceUi("text", "راه‌اندازی میکروفون ناموفق بود؛ پیام متنی را استفاده کن.");
+    if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "راه‌اندازی صوتی ناموفق بود: " + (error?.message || "خطا");
+  }); });
   $("avatarChatInput")?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); $("avatarChatSend")?.click(); } });
   $("avatarChatClear")?.addEventListener("click", () => { state.avatarMessages = []; save(); renderAvatarConversation(); if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "گفتگوی هولوگرام پاک شد."; });
   $("closeAvatar")?.addEventListener("click", () => { if (avatarRecognition) { const current = avatarRecognition; avatarRecognition = null; try { current.onend = null; current.stop(); } catch (_) {} } closeAvatar(); });
