@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.os.Bundle;
+import android.graphics.Rect;
 import java.util.List;
 
 public class EliAccessibilityService extends AccessibilityService {
@@ -13,6 +14,36 @@ public class EliAccessibilityService extends AccessibilityService {
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {}
     @Override public void onInterrupt() {}
     @Override public void onDestroy() { if (instance == this) instance = null; super.onDestroy(); }
+
+
+    public String getActiveScreenContext() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "";
+        StringBuilder out = new StringBuilder();
+        collectVisibleText(root, out, 0);
+        return out.toString();
+    }
+
+    private void collectVisibleText(AccessibilityNodeInfo node, StringBuilder out, int depth) {
+        if (node == null || depth > 18 || out.length() > 7000) return;
+        CharSequence text = node.getText();
+        CharSequence description = node.getContentDescription();
+        String value = text != null ? text.toString().trim() : "";
+        if (!value.isEmpty() && out.indexOf(value) < 0) out.append(value).append(" | ");
+        String desc = description != null ? description.toString().trim() : "";
+        if (!desc.isEmpty() && out.indexOf(desc) < 0) out.append(desc).append(" | ");
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) collectVisibleText(child, out, depth + 1);
+        }
+    }
+
+    public boolean clickFirstAvailable(String... labels) {
+        for (String label : labels) {
+            if (clickText(label)) return true;
+        }
+        return false;
+    }
 
     public boolean clickText(String text) {
         if (text == null || text.trim().isEmpty()) return false;
