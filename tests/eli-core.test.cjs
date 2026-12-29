@@ -545,8 +545,9 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
 test("Persian app launch commands use Android native launcher and common app aliases", () => {
   const app = fs.readFileSync("app.js", "utf8");
   const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
-  assert.match(app, /plugin\.openApp\(\{ name: appName \}\)/);
-  assert.match(app, /plugin\\.openApp/);
+  assert.match(app, /plugin\.openApp/);
+  assert.match(app, /result\?\.opened/);
+  assert.ok(app.includes("بازش کن"));
   assert.match(plugin, /com\.whatsapp/);
   assert.match(plugin, /com\.instagram\.android/);
   assert.match(plugin, /com\.google\.android\.apps\.maps/);
