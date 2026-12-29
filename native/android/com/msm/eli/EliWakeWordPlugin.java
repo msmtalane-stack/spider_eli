@@ -118,6 +118,16 @@ public class EliWakeWordPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setAppLaunchEnabled(PluginCall call) {
+        boolean enabled = call.getBoolean("enabled", true);
+        getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
+            .edit().putBoolean("app_launch_enabled", enabled).apply();
+        JSObject result = new JSObject();
+        result.put("enabled", enabled);
+        call.resolve(result);
+    }
+
+    @PluginMethod
     public void start(PluginCall call) {
         if (getPermissionState("microphone") != PermissionState.GRANTED) {
             requestPermissionForAlias("microphone", call, "microphonePermissionCallback");
