@@ -982,8 +982,14 @@ public class EliWakeWordService extends Service {
             try { backgroundPlayer.stop(); backgroundPlayer.release(); } catch (Exception ignored) {}
             backgroundPlayer = null;
         }
+        // Barge-in must stop both streamed audio and Android's fallback/screen-reader TTS.
+        if (textToSpeech != null) {
+            try { textToSpeech.stop(); } catch (Exception ignored) {}
+        }
         cleanupBackgroundAudio(new ArrayList<>(backgroundAudioFiles));
         acknowledgementSpeaking = false;
+        replyMonitoring = false;
+        externalReplyPending = false;
     }
 
     private void cleanupBackgroundAudio(ArrayList<File> files) {
