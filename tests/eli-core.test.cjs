@@ -51,6 +51,10 @@ test("background voice routing exposes broad opt-in Accessibility controls", () 
   assert.match(wake, /GLOBAL_ACTION_BACK/);
   assert.match(wake, /GLOBAL_ACTION_HOME/);
   assert.match(wake, /GLOBAL_ACTION_RECENTS/);
+  assert.match(wake, /GLOBAL_ACTION_NOTIFICATIONS/);
+  assert.match(wake, /GLOBAL_ACTION_QUICK_SETTINGS/);
+  assert.match(wake, /GLOBAL_ACTION_LOCK_SCREEN/);
+  assert.match(wake, /GLOBAL_ACTION_TAKE_SCREENSHOT/);
   assert.match(wake, /accessibility\.clickText\(target\)/);
   assert.match(wake, /accessibility\.setText\(target, value\)/);
   assert.match(wake, /accessibility\.swipe\(code\)/);
@@ -70,6 +74,9 @@ test("ELI exposes broader native device capabilities with explicit Android permi
   const manifestPatch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
   const prepare = fs.readFileSync("scripts/prepare-android.js", "utf8");
   assert.match(plugin, /public void getDeviceStatus\(PluginCall call\)/);
+  assert.match(plugin, /microphonePermission/);
+  assert.match(plugin, /cameraPermission/);
+  assert.match(plugin, /accessibilityEnabled/);
   assert.match(plugin, /public void listLaunchableApps\(PluginCall call\)/);
   assert.match(plugin, /public void openAppDetails\(PluginCall call\)/);
   assert.match(plugin, /public void openNotificationSettings\(PluginCall call\)/);
