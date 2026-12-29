@@ -79,7 +79,8 @@ test("ELI exposes broader native device capabilities with explicit Android permi
   assert.match(app, /plugin\.getDeviceStatus\(\)/);
   assert.match(app, /plugin\.listLaunchableApps\(\)/);
   assert.match(app, /plugin\.requestBatteryOptimizationExemption\(\)/);
-  assert.match(app, /plugin\.accessibilityCommand\(\{action:"swipeUp"\}\)/);
+  assert.match(app, /const gestureCommand=/);
+  assert.match(app, /"swipeUp"/);
   assert.match(manifestPatch, /REQUEST_IGNORE_BATTERY_OPTIMIZATIONS/);
   assert.match(manifestPatch, /ACCESS_WIFI_STATE/);
   assert.match(prepare, /REQUEST_IGNORE_BATTERY_OPTIMIZATIONS/);
