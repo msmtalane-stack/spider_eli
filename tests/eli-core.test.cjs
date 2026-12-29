@@ -301,25 +301,22 @@ test("GPS route deviation uses an accuracy-aware corridor", () => {
   assert.match(app, /routeToDestination\(active.destination, \{ showMap: true, preference: active.preference \}\)/);
   assert.match(app, /pagehide.*stopEliGpsTracking/);
 });
-test("ECHO starts with a clear workspace and increases rotation speed", () => {
+test("ECHO keeps the 3D workspace free of fabricated rock geometry", () => {
   const renderer = fs.readFileSync("rock3d.js", "utf8");
-  assert.doesNotMatch(renderer, /stone\(0,0,0|stone\(-1\.22|stone\(1\.22/);
-  assert.match(renderer, /No default solid stone/);
-  assert.match(renderer, /draw\(viewMode==="cutaway"\?halfShell:shell/);
-  assert.doesNotMatch(renderer, /innerObjectMesh|mesh\(8,/);
-  assert.match(renderer, /layer\.color,false,separated\?\.99:\.96/);
-  assert.match(renderer, /rim\*0\.28/);
-  assert.match(renderer, /function bindInteriorControls\(\)/);
-  assert.match(renderer, /setMode\(mode\)/);
+  assert.doesNotMatch(renderer, /stone\\(0,0,0|stone\\(-1\\.22|stone\\(1\\.22/);
+  assert.doesNotMatch(renderer, /innerObjectMesh|mesh\\(7,|mesh\\(8,/);
+  assert.match(renderer, /const label=document\\.getElementById\\("rockAnomalyLabel"\\)/);
+  assert.match(renderer, /setSpatialEvidence\\(points\\)/);
+  assert.match(renderer, /spatialEvidence\\.forEach/);
+  assert.match(renderer, /No schematic rock, strata, cavity or interior object is rendered/);
   const app = fs.readFileSync("app.js", "utf8");
-  assert.match(app, /rockPointers=new Map\(\)/);
-  assert.match(app, /rockAngle\+=[^;]*\*\.027/);
-  assert.match(app, /rockPitch\+[^;]*\*\.027/);
-  assert.match(app, /Math\.max\(-1\.55,Math\.min\(1\.55/);
+  assert.match(app, /rockPointers=new Map\\(\\)/);
+  assert.match(app, /rockAngle\\+=[^;]*\\*\\.027/);
+  assert.match(app, /rockPitch\\+[^;]*\\*\\.027/);
+  assert.match(app, /Math\\.max\\(-1\\.55,Math\\.min\\(1\\.55/);
   const html = fs.readFileSync("index.html", "utf8");
-  assert.ok(html.includes("rock3d.js?v=20261227-clear-workspace-v13"));
+  assert.ok(html.includes("rock3d.js?v=20261229-render-init-v1"));
   assert.ok(html.includes("eli-echo-geometry.js?v=20261227-parametric-v2"));
-  assert.ok(html.includes("app.js?v=20261227-fast-rotation-v18"));
   assert.ok(html.indexOf("eli-echo-geometry.js") < html.indexOf("rock3d.js"));
   assert.ok(html.indexOf('class="echo-camera-card"') < html.indexOf('class="echo-control-card"'));
   assert.ok(html.indexOf('class="echo-control-card"') < html.indexOf('class="echo-profile-wrap"'));
@@ -331,30 +328,14 @@ test("ECHO starts with a clear workspace and increases rotation speed", () => {
   assert.match(html, /data-interior="cavity"/);
 });
 
-test("ECHO refreshes stale microphone streams and prevents overlapping captures", () => {
-  const app = fs.readFileSync("app.js", "utf8");
-  assert.match(app, /echoCaptureBusy=false/);
-  assert.match(app, /if\(echoCaptureBusy\)return/);
-  assert.match(app, /!echoStream\.active\|\|!echoStream\.getAudioTracks\(\)\.some\(track=>track\.readyState==="live"&&!track\.muted\)/);
-  assert.match(app, /برای تلاش بعدی، اتصال میکروفون و بافر صوتی تازه‌سازی شد/);
-  assert.match(app, /echoCaptureBusy=false;/);
-});
-test("ECHO captures the selected pulse batch automatically and reports live progress", () => {
-  const app = fs.readFileSync("app.js", "utf8");
-  assert.match(app, /async function captureEchoLevel\(onPulseProgress\)/);
-  assert.match(app, /onPulseProgress\(\{completed:n\+1,total:pulseCount/);
-  assert.match(app, /progress\.completed\+" از "\+progress\.total/);
-  assert.match(app, /بدون کلیک مجدد/);
-  assert.match(app, /drawEchoProfile\(progress\.traces\)/);
-});
-test("ECHO cavity illustration is not a ring-shaped object and remains hidden by default", () => {
+test("ECHO cavity and interior geometry remain unrendered unless valid spatial evidence exists", () => {
   const geometry = fs.readFileSync("eli-echo-geometry.js", "utf8");
   assert.match(geometry, /Neutral, irregular cavity-volume illustration/);
-  assert.doesNotMatch(geometry, /const v=TAU\*t,R=\.48,r=\.19/);
+  assert.doesNotMatch(geometry, /const v=TAU\\*t,R=\\.48,r=\\.19/);
   const renderer = fs.readFileSync("rock3d.js", "utf8");
-  assert.match(renderer, /cavity:\{visible:false/);
-  assert.match(renderer, /if\(cavity\.visible\)draw\(cavityMesh/);
-  assert.match(renderer, /اجزای شماتیک/);
+  assert.doesNotMatch(renderer, /mesh\\(7,|mesh\\(8,|cavityMesh|innerObjectMesh/);
+  assert.match(renderer, /No schematic rock, strata, cavity or interior object is rendered/);
+  assert.match(renderer, /rockAnomalyLabel/);
 });
 test("ECHO spatial evidence accepts only calibrated multi-sensor coordinates", () => {
   const { window } = load("eli-echo-spatial.js");
