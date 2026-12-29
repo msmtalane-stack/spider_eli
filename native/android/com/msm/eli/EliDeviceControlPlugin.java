@@ -68,9 +68,10 @@ public class EliDeviceControlPlugin extends Plugin {
     }
 
     @PluginMethod public void openApp(PluginCall call) {
-        String name = call.getString("name", "").trim().toLowerCase(java.util.Locale.ROOT)
-            .replace("برنامه ", "").replace("اپلیکیشن ", "").trim();
-        String pkg = name;
+        String requested = call.getString("name", "").trim();
+        String name = normalizeAppName(requested);
+        if (name.isEmpty()) { call.reject("نام برنامه را مشخص کن."); return; }
+        String pkg = null;
         if (name.equals("موسیقی") || name.equals("آهنگ") || name.equals("music")) pkg = "com.google.android.music";
         else if (name.equals("یوتیوب موزیک") || name.equals("youtube music")) pkg = "com.google.android.apps.youtube.music";
         else if (name.equals("اسپاتیفای") || name.equals("spotify")) pkg = "com.spotify.music";
@@ -83,26 +84,71 @@ public class EliDeviceControlPlugin extends Plugin {
         else if (name.equals("کروم") || name.equals("مرورگر") || name.equals("chrome") || name.equals("browser")) pkg = "com.android.chrome";
         else if (name.equals("جیمیل") || name.equals("gmail")) pkg = "com.google.android.gm";
         else if (name.equals("فیسبوک") || name.equals("facebook")) pkg = "com.facebook.katana";
-        else if (name.equals("تیک تاک") || name.equals("تیک‌تاک") || name.equals("tiktok")) pkg = "com.zhiliaoapp.musically";
+        else if (name.equals("تیک تاک") || name.equals("tiktok")) pkg = "com.zhiliaoapp.musically";
         PackageManager pm = getContext().getPackageManager();
-        Intent i = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
-        if (i == null && !(name.equals("موسیقی") || name.equals("آهنگ") || name.equals("music"))) {
-            try {
-                List<ApplicationInfo> installed = pm.getInstalledApplications(PackageManager.GET_META_DATA);
-                for (ApplicationInfo info : installed) {
-                    CharSequence label = pm.getApplicationLabel(info);
-                    if (label != null && label.toString().toLowerCase().contains(name)) {
-                        Intent candidate = pm.getLaunchIntentForPackage(info.packageName);
-                        if (candidate != null) { i = candidate; break; }
-                    }
+        Intent launchIntent = pkg == null ? null : pm.getLaunchIntentForPackage(pkg);
+        String resolvedLabel = null;
+        if (launchIntent != null) {
+            try { resolvedLabel = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(); }
+            catch (Exception ignored) { resolvedLabel = requested; }
+        }
+        if (launchIntent == null) {
+            Intent query = new Intent(Intent.ACTION_MAIN, null);
+            query.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<android.content.pm.ResolveInfo> matches = pm.queryIntentActivities(query, 0);
+            List<android.content.pm.ResolveInfo> exact = new java.util.ArrayList<>();
+            List<android.content.pm.ResolveInfo> partial = new java.util.ArrayList<>();
+            for (android.content.pm.ResolveInfo info : matches) {
+                if (info.activityInfo == null) continue;
+                CharSequence label = info.loadLabel(pm);
+                String candidate = normalizeAppName(label == null ? "" : label.toString());
+                if (candidate.equals(name)) exact.add(info);
+                else if (candidate.startsWith(name) || name.startsWith(candidate) || candidate.contains(name)) partial.add(info);
+            }
+            List<android.content.pm.ResolveInfo> selected = exact.size() == 1 ? exact : exact.isEmpty() && partial.size() == 1 ? partial : null;
+            if (selected == null && (!exact.isEmpty() || partial.size() > 1)) {
+                List<android.content.pm.ResolveInfo> choices = exact.isEmpty() ? partial : exact;
+                StringBuilder labels = new StringBuilder();
+                for (int n = 0; n < Math.min(choices.size(), 5); n++) {
+                    if (labels.length() > 0) labels.append("، ");
+                    labels.append(choices.get(n).loadLabel(pm));
                 }
-            } catch (Exception ignored) {}
+                call.reject("چند برنامه با این نام پیدا شد: " + labels + ". نام دقیق برنامه را بگو.");
+                return;
+            }
+            if (selected != null) {
+                android.content.pm.ResolveInfo match = selected.get(0);
+                pkg = match.activityInfo.packageName;
+                resolvedLabel = match.loadLabel(pm).toString();
+                launchIntent = new Intent(Intent.ACTION_MAIN);
+                launchIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+                launchIntent.setClassName(pkg, match.activityInfo.name);
+            }
         }
-        if (i == null && (name.equals("موسیقی") || name.equals("آهنگ") || name.equals("music"))) {
-            i = new Intent(Intent.ACTION_MAIN); i.addCategory(Intent.CATEGORY_APP_MUSIC);
+        if (launchIntent == null && (name.equals("موسیقی") || name.equals("آهنگ") || name.equals("music"))) {
+            launchIntent = new Intent(Intent.ACTION_MAIN);
+            launchIntent.addCategory(Intent.CATEGORY_APP_MUSIC);
         }
-        if (i == null) { call.reject("برنامه نصب‌شده‌ای با این نام پیدا نشد؛ نام برنامه را دقیق‌تر بگو."); return; }
-        launch(call, i);
+        if (launchIntent == null) {
+            call.reject("برنامه‌ای با نام «" + requested + "» در فهرست برنامه‌های قابل اجرا پیدا نشد.");
+            return;
+        }
+        try {
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(launchIntent);
+            JSObject out = new JSObject();
+            out.put("opened", true);
+            out.put("packageName", pkg == null ? "" : pkg);
+            out.put("appName", resolvedLabel == null ? requested : resolvedLabel);
+            call.resolve(out);
+        } catch (Exception e) { call.reject("بازکردن برنامه انجام نشد: " + e.getMessage(), e); }
+    }
+
+    private String normalizeAppName(String value) {
+        return value == null ? "" : value.toLowerCase(java.util.Locale.ROOT)
+            .replace("ي", "ی").replace("ى", "ی").replace("ك", "ک")
+            .replace("‌", " ").replace("ـ", "").replaceAll("\\s+", " ")
+            .replaceFirst("^(برنامه|اپلیکیشن)\\s+", "").trim();
     }
 
     @PluginMethod public void adjustVolume(PluginCall call) {
