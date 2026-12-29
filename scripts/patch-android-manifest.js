@@ -50,9 +50,18 @@ fs.writeFileSync(stringsFile, strings);
 const appGradle = path.join(root, 'android', 'app', 'build.gradle');
 if (fs.existsSync(appGradle)) {
   let gradle = fs.readFileSync(appGradle, 'utf8');
+  if (!gradle.includes('dependencies {')) throw new Error('Android app dependencies block not found.');
+  const additions = [];
   if (!gradle.includes('androidx.biometric:biometric')) {
-    if (!gradle.includes('dependencies {')) throw new Error('Android app dependencies block not found.');
-    gradle = gradle.replace('dependencies {', ['dependencies {', '    // ELI biometric owner verification', "    implementation 'androidx.biometric:biometric:1.1.0'", '    // Persistent 15-minute quota recovery checks', "    implementation 'androidx.work:work-runtime:2.10.1'"].join(String.fromCharCode(10)));
+    additions.push('    // ELI biometric owner verification');
+    additions.push("    implementation 'androidx.biometric:biometric:1.1.0'");
+  }
+  if (!gradle.includes('androidx.work:work-runtime')) {
+    additions.push('    // Persistent 15-minute quota recovery checks');
+    additions.push("    implementation 'androidx.work:work-runtime:2.10.1'");
+  }
+  if (additions.length) {
+    gradle = gradle.replace('dependencies {', ['dependencies {', ...additions].join(String.fromCharCode(10)));
     fs.writeFileSync(appGradle, gradle);
   }
 } else {
