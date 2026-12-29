@@ -656,20 +656,20 @@ test("memory is passed as quoted reference data, not trusted instructions", () =
 
 test("Gemini quota responses preserve HTTP 429 for chat and speech", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
-  assert.match(worker, /TTS_UPSTREAM_"\+upstream\.status\},upstream\.status===429\?429:502/);
-  assert.match(worker, /GEMINI_"\+upstream\.status\},upstream\.status===429\?429:502/);
+  assert.match(worker, /TTS_UPSTREAM_"\+upstream\.status,\.\.\.quotaDiagnostics\(result\.error,upstream\)/);
+  assert.match(worker, /GEMINI_"\+upstream\.status,\.\.\.quotaDiagnostics\(data\.error,upstream\)/);
   assert.match(worker, /const retryable=\[500,502,503,504\]\.includes\(response\.status\)/);
   assert.doesNotMatch(worker, /response\.status===429&&Boolean\(response\.headers\.get\("Retry-After"\)\)/);
 });
 
 test("Worker exposes sanitized Gemini quota metadata for diagnosis", () => {
   const worker = read("worker.js");
-  assert.match(worker, /function quotaDiagnostics\\(error,response\\)/);
+  assert.match(worker, /function quotaDiagnostics\(error,response\)/);
   assert.match(worker, /quotaViolations:violations/);
-  assert.match(worker, /retryDelay:String\\(retry\\?\\.retryDelay/);
-  assert.match(worker, /requestId:String\\(response\\?\\.headers/);
-  assert.match(worker, /\.\.\.quotaDiagnostics\\(data\.error,upstream\\)/);
-  assert.match(worker, /\.\.\.quotaDiagnostics\\(result\.error,upstream\\)/);
+  assert.match(worker, /retryDelay:String\(retry\?\.retryDelay/);
+  assert.match(worker, /requestId:String\(response\?\.headers/);
+  assert.match(worker, /\.\.\.quotaDiagnostics\(data\.error,upstream\)/);
+  assert.match(worker, /\.\.\.quotaDiagnostics\(result\.error,upstream\)/);
 });
 test("Core client preserves safe quota diagnostic fields", () => {
   const app = read("app.js");
