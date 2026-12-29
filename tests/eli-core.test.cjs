@@ -428,7 +428,8 @@ test("background Android voice executes safe app and focused-field commands sile
   assert.match(service, /getLaunchIntentForPackage\(pkg\)/);
   assert.match(service, /packageForSpokenApp/);
   assert.match(service, /explicitlyRequestsSpokenReply/);
-  assert.match(service, /حالت اجرای بی‌صدا فعال است/);
+  assert.match(service, /enqueueBackgroundCommand\(command\)/);
+  assert.match(service, /فرمان در صف امن ذخیره شد/);
   assert.match(access, /typeIntoFocusedField/);
   assert.match(access, /FOCUS_INPUT/);
   assert.match(access, /pending_text_to_type/);
