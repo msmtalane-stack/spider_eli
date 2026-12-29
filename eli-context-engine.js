@@ -19,7 +19,7 @@
     const text=clean(input,2000),norm=normalize(text),items=getHistory(history);
     const previous=items.filter(x=>x.role==="user").slice(-8).reverse();
     const references=previous.map(x=>clean(x.content,600)).filter(x=>x&&normalize(x)!==norm);
-    const isFragment=text.length<45||vague.test(norm);
+    const isFragment=vague.test(norm)||/^(میشه|می تونی|لطفا|اون چیزی که|همون کاری که|برای همون|در موردش|ادامه|بعدش|همون رو)/.test(norm);
     const hasReference=pronouns.test(norm)||isFragment;
     const candidate=hasReference?references.find(x=>x.length>8&&!vague.test(normalize(x))):null;
     const quoted=[...text.matchAll(/[«"“']([^»"”']{2,80})[»"”']/g)].map(m=>m[1]);
