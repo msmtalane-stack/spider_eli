@@ -419,7 +419,7 @@ public class EliWakeWordService extends Service {
             if (ok) updateNotification("متن در کادر فعال نوشته شد · برای ارسال، خودت تأیید کن");
             else {
                 getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit().putString("pending_text_to_type", value).apply();
-                updateNotification(access == null ? "برای تایپ در برنامه‌ها، دسترس‌پذیری ELI را فعال کن" : "کادر متن را لمس کن و دوباره بگو «بنویس …»");
+                updateNotification(access == null ? "برای تایپ در برنامه‌ها، دسترس‌پذیری ELI را فعال کن" : "کادر متن را لمس کن تا متن وارد شود");
             }
             return true;
         }
