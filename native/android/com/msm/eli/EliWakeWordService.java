@@ -247,7 +247,7 @@ public class EliWakeWordService extends Service {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR");
             intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
-            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
             // Android 11 devices often have no Persian offline model. Allow the installed
             // speech service to use its online Persian recognizer on API 30.
             intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, localRecognition);
