@@ -584,4 +584,6 @@ test("native accessibility bridge exposes generic, bounded and privacy-conscious
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /drainStoredNativeCommands\(plugin\)/);
   assert.match(app, /صف فرمان‌ها پشت تأیید کاربر متوقف شد/);
+  assert.match(app, /while \(sending && waitCount\+\+ < 100\)/);
+  assert.match(app, /await drainStoredNativeCommands\(nativeWakePlugin\(\)\)/);
 });
