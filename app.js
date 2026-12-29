@@ -4423,7 +4423,7 @@
     if(label)label.textContent=(spatialReport?.status||"مختصات فضایی معتبر در دسترس نیست؛ مدل داخلی فقط شماتیک است.")+uncertaintyText+" شاخص‌های فعلی گوشی به‌تنهایی مکان سه‌بعدی بازتاب را تعیین نمی‌کنند.";
   }
   function changeRockZoom(delta){rockZoom=Math.max(.55,Math.min(2.4,rockZoom+delta));drawRockSection(rockLastValues,rockLastStability);}
-  function resetRockView(){rockAngle=0;rockPitch=-.18;rockZoom=1;drawRockSection(rockLastValues,rockLastStability);}
+  function resetRockView(){rockAngle=0;rockPitch=-.18;rockZoom=1;window.ELIRock3D?.resetLayers();["rockViewTransparent","rockViewCutaway","rockViewExploded"].forEach((id,index)=>$(id)?.setAttribute("aria-pressed",String(index===0)));drawRockSection(rockLastValues,rockLastStability);}
   function initRockControls(){
     const canvas=$("eaRockSection");if(!canvas||canvas.dataset.controlsReady)return;
     canvas.dataset.controlsReady="1";canvas.style.touchAction="none";
@@ -4460,6 +4460,11 @@
     $("rockZoomIn")?.addEventListener("click",()=>changeRockZoom(.12));
     $("rockZoomOut")?.addEventListener("click",()=>changeRockZoom(-.12));
     $("rockReset")?.addEventListener("click",resetRockView);
+    const rockModes=[["rockViewTransparent","shell"],["rockViewCutaway","inside"],["rockViewExploded","split"]];
+    rockModes.forEach(([id,mode])=>$(id)?.addEventListener("click",()=>{
+      if(!window.ELIRock3D?.setLayer(mode)){setMessage("حالت نمایش در دسترس نیست.");return;}
+      rockModes.forEach(([buttonId,buttonMode])=>$(buttonId)?.setAttribute("aria-pressed",String(buttonMode===mode)));
+    }));
     drawRockSection(rockLastValues,rockLastStability);
   }
 
