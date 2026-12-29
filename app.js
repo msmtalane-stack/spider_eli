@@ -443,7 +443,15 @@
       try {
         cloudPlayed = await serverSpeak(chunk, token);
       } catch (error) {
+        const detail = String(error?.message || error || "");
         console.warn("ELI cloud TTS fallback:", error);
+        if (/quota|rate.?limit|resource.?exhausted|429|billing/i.test(detail)) {
+          setVoiceEnabled(false);
+          const notice = "سهمیه پاسخ صوتی الی فعلاً تمام شده است. پاسخ‌ها تا زمان فعال‌شدن دوباره سهمیه، فقط به‌صورت متنی نمایش داده می‌شوند.";
+          status(notice);
+          if ($("avatarStatus")) $("avatarStatus").textContent = "پاسخ متنی فعال است؛ منتظر بازگشت سهمیه صدا.";
+          return;
+        }
       }
       if (token !== speechToken) return;
       if (!cloudPlayed) {
