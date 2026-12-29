@@ -57,6 +57,14 @@
   let lastAvatarVoiceTranscript = "";
   let lastAvatarVoiceTranscriptAt = 0;
   let listeningWanted = false;
+  let realtimeLivePeer = null;
+  let realtimeLiveMedia = null;
+  let realtimeLiveAudio = null;
+  let realtimeLiveChannel = null;
+  let realtimeLiveActive = false;
+  let realtimeLiveConnecting = false;
+  let realtimeLiveSpeaking = false;
+  const realtimeLiveTranscripts = new Map();
   let nativeWakeActive = false;
   let nativeConversationActive = false;
   let nativeWakeListener = null;
@@ -2943,10 +2951,130 @@
       return false;
     }
   }
+  function waitForRealtimeIce(peer, timeout = 10000) {
+    if (peer.iceGatheringState === "complete") return Promise.resolve();
+    return new Promise(resolve => {
+      let finished = false;
+      const done = () => { if (finished) return; finished = true; clearTimeout(timer); peer.removeEventListener("icegatheringstatechange", check); resolve(); };
+      const check = () => { if (peer.iceGatheringState === "complete") done(); };
+      const timer = setTimeout(done, timeout);
+      peer.addEventListener("icegatheringstatechange", check);
+    });
+  }
+  async function stopRealtimeLiveVoice() {
+    realtimeLiveActive = false;
+    realtimeLiveConnecting = false;
+    realtimeLiveSpeaking = false;
+    try { if (realtimeLiveChannel?.readyState === "open") realtimeLiveChannel.send(JSON.stringify({event_type:"interaction.complete"})); } catch (_) {}
+    try { realtimeLiveChannel?.close(); } catch (_) {}
+    realtimeLiveChannel = null;
+    try { realtimeLivePeer?.close(); } catch (_) {}
+    realtimeLivePeer = null;
+    if (realtimeLiveMedia) realtimeLiveMedia.getTracks().forEach(track => { try { track.stop(); } catch (_) {} });
+    realtimeLiveMedia = null;
+    if (realtimeLiveAudio) { try { realtimeLiveAudio.pause(); realtimeLiveAudio.srcObject = null; realtimeLiveAudio.remove(); } catch (_) {} }
+    realtimeLiveAudio = null;
+    listeningWanted = false;
+    updateMic();
+  }
+  async function startRealtimeLiveVoice() {
+    if (realtimeLiveActive || realtimeLiveConnecting) return true;
+    if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === "undefined") {
+      status("گفتگوی زندهٔ بلادرنگ در این مرورگر پشتیبانی نمی‌شود؛ حالت سازگار فعال می‌شود.");
+      return false;
+    }
+    realtimeLiveConnecting = true;
+    realtimeLiveSpeaking = false;
+    syncRealtimeVoiceUI();
+    stopSpeaking();
+    stopListening();
+    try {
+      status("در حال آماده‌سازی گفتگوی زنده...");
+      const response = await fetch(CORE_URL + "/api/live/session", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({history:getConversationContext(),memories:state.memories.slice(-12)})
+      });
+      const sessionInfo = await response.json().catch(() => ({}));
+      if (!response.ok || !sessionInfo.interactionId || !sessionInfo.authToken) throw new Error(sessionInfo.error || "ساخت نشست زنده ناموفق بود.");
+      realtimeLiveMedia = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      vibrateMicOpened();
+      const peer = new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+      realtimeLivePeer = peer;
+      realtimeLiveMedia.getAudioTracks().forEach(track => peer.addTrack(track,realtimeLiveMedia));
+      realtimeLiveChannel = peer.createDataChannel("events");
+      realtimeLiveChannel.onmessage = event => {
+        let data; try { data = JSON.parse(event.data); } catch (_) { return; }
+        const type = String(data.event_type || "");
+        if (type === "output.transcript.start") {
+          realtimeLiveTranscripts.set(data.transcript_id,{source:data.source || "model",parts:[]});
+        } else if (type === "output.transcript.delta" && data.text && data.transcription_type !== "interim") {
+          const entry = realtimeLiveTranscripts.get(data.transcript_id);
+          if (entry) entry.parts.push(String(data.text));
+        } else if (type === "output.transcript.stop") {
+          const entry = realtimeLiveTranscripts.get(data.transcript_id);
+          if (entry) {
+            const transcript = entry.parts.join("").trim();
+            if (transcript && entry.source === "model") addMessage("assistant",transcript);
+            realtimeLiveTranscripts.delete(data.transcript_id);
+          }
+        } else if (type === "output.audio.start") {
+          realtimeLiveSpeaking = true; syncRealtimeVoiceUI();
+        } else if (type === "output.audio.stop" || type === "output.interrupted") {
+          realtimeLiveSpeaking = false; syncRealtimeVoiceUI();
+        } else if (type === "interaction.status_update") {
+          if (data.status === "idle") { realtimeLiveSpeaking = false; syncRealtimeVoiceUI(); }
+        } else if (type === "error") {
+          status("خطای گفتگوی زنده: " + String(data.error?.message || data.message || "خطای سرویس").slice(0,100));
+        }
+      };
+      peer.ontrack = event => {
+        if (!realtimeLiveAudio) {
+          realtimeLiveAudio = document.createElement("audio");
+          realtimeLiveAudio.autoplay = true;
+          realtimeLiveAudio.playsInline = true;
+          realtimeLiveAudio.setAttribute("aria-label","صدای زنده الی");
+          realtimeLiveAudio.style.display = "none";
+          document.body.appendChild(realtimeLiveAudio);
+        }
+        realtimeLiveAudio.srcObject = event.streams?.[0] || new MediaStream([event.track]);
+        realtimeLiveAudio.play().catch(() => status("برای پخش صدای الی، اجازهٔ پخش رسانه را لمس کن."));
+      };
+      peer.onconnectionstatechange = () => {
+        if (["failed","disconnected","closed"].includes(peer.connectionState) && realtimeLiveActive) {
+          status("اتصال گفتگوی زنده قطع شد؛ برای اتصال دوباره دایره را لمس کن.");
+          stopRealtimeLiveVoice();
+        }
+      };
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      await waitForRealtimeIce(peer);
+      const liveResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions/" + encodeURIComponent(sessionInfo.interactionId) + ":webrtc?auth_token=" + encodeURIComponent(sessionInfo.authToken), {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({offer_sdp:peer.localDescription.sdp})
+      });
+      const answer = await liveResponse.json().catch(() => ({}));
+      if (!liveResponse.ok || !answer.answer_sdp) throw new Error(answer.error?.message || "برقراری ارتباط زنده ناموفق بود.");
+      await peer.setRemoteDescription({type:"answer",sdp:answer.answer_sdp});
+      realtimeLiveConnecting = false;
+      realtimeLiveActive = true;
+      listeningWanted = true;
+      state.voiceConversationEnabled = true;
+      state.handsFreeEnabled = false;
+      save();
+      updateMic();
+      status("گفتگوی صوتی بلادرنگ وصل شد؛ طبیعی صحبت کن و هر وقت خواستی حرف الی را قطع کن.");
+      return true;
+    } catch (error) {
+      await stopRealtimeLiveVoice();
+      const message = String(error?.message || error);
+      status("گفتگوی بلادرنگ فعلاً وصل نشد؛ حالت سازگار فعال می‌شود: " + message.slice(0,90));
+      return false;
+    }
+  }
   function syncRealtimeVoiceUI() {
     const panel = $("realtimeVoicePanel");
     if (!panel) return;
-    const mode = speechActive ? "speaking" : sending ? "thinking" : listeningWanted ? "listening" : "idle";
+    const mode = realtimeLiveConnecting ? "thinking" : realtimeLiveSpeaking || speechActive ? "speaking" : sending ? "thinking" : listeningWanted ? "listening" : "idle";
     panel.dataset.state = mode;
     const labels = {
       idle: "برای شروع، دایره را لمس کن",
@@ -2957,9 +3085,9 @@
     const statusNode = $("realtimeVoiceStatus");
     if (statusNode) statusNode.textContent = labels[mode];
     const action = $("realtimeVoiceAction");
-    if (action) action.textContent = listeningWanted ? "توقف شنیدن" : "شروع مکالمه";
+    if (action) action.textContent = (listeningWanted || realtimeLiveConnecting) ? "پایان مکالمه" : "شروع مکالمه زنده";
     const orb = $("realtimeVoiceOrb");
-    if (orb) orb.setAttribute("aria-label", listeningWanted ? "توقف شنیدن" : "شروع مکالمه");
+    if (orb) orb.setAttribute("aria-label", (listeningWanted || realtimeLiveConnecting) ? "پایان مکالمه زنده" : "شروع مکالمه زنده");
   }
   function openRealtimeVoicePanel() {
     const panel = $("realtimeVoicePanel");
@@ -2980,12 +3108,16 @@
     syncRealtimeVoiceUI();
   }
   async function toggleRealtimeVoice() {
-    if (listeningWanted) await listenToggle();
-    else await listenToggle();
+    if (realtimeLiveActive || realtimeLiveConnecting) await stopRealtimeLiveVoice();
+    else if (!await startRealtimeLiveVoice()) {
+      await listenToggle();
+      status("حالت جایگزین فعال شد؛ این حالت پیوسته است اما بلادرنگِ صوتی نیست.");
+    }
     syncRealtimeVoiceUI();
   }
   async function endRealtimeVoice() {
-    if (listeningWanted) await listenToggle();
+    if (realtimeLiveActive || realtimeLiveConnecting) await stopRealtimeLiveVoice();
+    else if (listeningWanted) await listenToggle();
     closeRealtimeVoicePanel();
   }
   async function listenToggle() {
@@ -3410,6 +3542,7 @@
     state.cameraAnalysisEnabled = false;
     save();
     stopListening();
+    if (realtimeLiveActive || realtimeLiveConnecting) stopRealtimeLiveVoice();
     avatarListeningWanted = false;
     if (avatarRecognitionRetryTimer) { clearTimeout(avatarRecognitionRetryTimer); avatarRecognitionRetryTimer = null; }
     if (avatarRecognition) { try { avatarRecognition.stop(); } catch (_) {} avatarRecognition = null; }
@@ -3840,7 +3973,7 @@
       return;
     }
     openRealtimeVoicePanel();
-    if (!listeningWanted) await listenToggle();
+    if (!realtimeLiveActive && !realtimeLiveConnecting) await toggleRealtimeVoice();
     syncRealtimeVoiceUI();
   });
   $("realtimeVoiceOrb")?.addEventListener("click", toggleRealtimeVoice);
