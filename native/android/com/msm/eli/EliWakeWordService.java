@@ -165,13 +165,12 @@ public class EliWakeWordService extends Service {
             stopSelf();
             return;
         }
-        if (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
-            recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
-            localRecognition = true;
-        } else {
-            recognizer = SpeechRecognizer.createSpeechRecognizer(this);
-            localRecognition = false;
-        }
+        // Do not automatically force on-device recognition for Persian.
+        // An on-device engine may exist without an installed fa-IR language pack.
+        // Forcing offline mode in that case causes repeated language errors.
+        // Use the system recognizer's online-capable path for Persian by default.
+        recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+        localRecognition = false;
         recognizer.setRecognitionListener(new RecognitionListener() {
             @Override public void onReadyForSpeech(android.os.Bundle params) { listening = true; }
             @Override public void onBeginningOfSpeech() {}
