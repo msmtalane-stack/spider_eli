@@ -97,6 +97,7 @@ public class EliWakeWordService extends Service {
                     @Override public void onDone(String utteranceId) {
                         handler.post(() -> {
                             acknowledgementSpeaking = false;
+                            replyMonitoring = false;
                             followUpMode = true;
                             followUpDeadline = System.currentTimeMillis() + 30000L;
                             scheduleRestart(350);
@@ -212,6 +213,7 @@ public class EliWakeWordService extends Service {
                 if (heard.length() < 10 || isLikelyTtsEcho(heard)) return;
                 bargeInSignaled = true;
                 replyMonitoring = false;
+                if (!isUiVisible()) stopBackgroundPlayback();
                 Intent event = new Intent(ACTION_BARGE_IN);
                 event.setPackage(getPackageName());
                 event.putExtra("text", partial.get(0));
@@ -458,6 +460,13 @@ public class EliWakeWordService extends Service {
             finishBackgroundSpeech();
             return;
         }
+        handler.post(() -> {
+            lastSpokenText = spokenText;
+            replyMonitoring = true;
+            bargeInSignaled = false;
+            externalReplyPending = false;
+            scheduleRestart(180);
+        });
         updateNotification("الی در حال آماده‌سازی پاسخ صوتی فارسی است");
         new Thread(() -> {
             ArrayList<File> files = new ArrayList<>();
@@ -618,6 +627,15 @@ public class EliWakeWordService extends Service {
         }
     }
 
+    private void stopBackgroundPlayback() {
+        if (backgroundPlayer != null) {
+            try { backgroundPlayer.stop(); backgroundPlayer.release(); } catch (Exception ignored) {}
+            backgroundPlayer = null;
+        }
+        cleanupBackgroundAudio(new ArrayList<>(backgroundAudioFiles));
+        acknowledgementSpeaking = false;
+    }
+
     private void cleanupBackgroundAudio(ArrayList<File> files) {
         for (File file : files) { try { file.delete(); } catch (Exception ignored) {} }
         files.clear();
@@ -626,6 +644,7 @@ public class EliWakeWordService extends Service {
 
     private void finishBackgroundSpeech() {
         acknowledgementSpeaking = false;
+        replyMonitoring = false;
         followUpMode = true;
         followUpDeadline = System.currentTimeMillis() + 30000L;
         updateNotification("پاسخ تمام شد · آماده شنیدن ادامه گفتگو");
@@ -633,6 +652,11 @@ public class EliWakeWordService extends Service {
     }
 
     private void speakBackgroundReplyWithSystemTts(String reply) {
+        lastSpokenText = persianSpeechOnly(reply);
+        replyMonitoring = !lastSpokenText.isEmpty();
+        bargeInSignaled = false;
+        externalReplyPending = false;
+        scheduleRestart(180);
         if (textToSpeech == null || !persianTtsReady) {
             acknowledgementSpeaking = false;
             updateNotification("پاسخ آماده شد، اما صدای فارسی گوشی در دسترس نیست");
