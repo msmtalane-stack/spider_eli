@@ -1952,7 +1952,7 @@
     const delay = Math.max(1000, Number(delayMs) || AI_QUOTA_RETRY_MS);
     aiQuotaRetryTimer = setTimeout(async () => {
       aiQuotaRetryTimer = null;
-      const pending = (state.offlineQueue || []).find(item => item && item.status === "waiting_for_quota");
+      const pending = (state.offlineQueue || []).find(item => item && item.status === "waiting_for_quota" && (Number(item.httpStatus) === 429 || ["GEMINI_429", "TTS_UPSTREAM_429"].includes(String(item.errorCode || "").toUpperCase())));
       if (!pending) return;
       if (!navigator.onLine || document.visibilityState === "hidden") return;
       status("در حال بررسی دوباره سهمیه پاسخ الی...");
@@ -2181,7 +2181,9 @@
           question,
           destination,
           createdAt: Date.now(),
-          status: isVisionQuotaFailure ? "waiting_for_manual_retry" : "waiting_for_quota"
+          status: isVisionQuotaFailure ? "waiting_for_manual_retry" : "waiting_for_quota",
+          httpStatus: Number(error?.status || error?.upstreamStatus || 0),
+          errorCode: String(error?.code || "").slice(0, 80)
         };
         state.offlineQueue.push(queued);
         state.offlineQueue = state.offlineQueue.slice(-30);
@@ -2222,7 +2224,7 @@
     }
   }
   const resumeQuotaRetry = () => {
-    if (!(state.offlineQueue || []).some(item => item?.status === "waiting_for_quota")) return;
+    if (!(state.offlineQueue || []).some(item => item?.status === "waiting_for_quota" && (Number(item.httpStatus) === 429 || ["GEMINI_429", "TTS_UPSTREAM_429"].includes(String(item.errorCode || "").toUpperCase())))) return;
     const nextAt = Number(state.aiQuotaNextProbeAt || 0);
     scheduleAiQuotaRetry(Math.max(1000, nextAt - Date.now()));
   };
