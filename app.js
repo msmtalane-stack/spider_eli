@@ -1664,14 +1664,18 @@
       say("برای تماس با مخاطب، فعلاً به شماره تلفنش نیاز دارم؛ دسترسی مستقیم به دفترچه مخاطبین از نسخه وب فعال نیست.");
       return true;
     }
-    const launchMatch = q.match(/^(?:الی )?(?:برنامه |اپلیکیشن )?(واتساپ|تلگرام|اینستاگرام|یوتیوب|نقشه|گوگل مپس|مرورگر|کروم) رو باز کن$/i);
+    const launchMatch = q.match(/^(?:الی )?(?:(?:برنامه |اپلیکیشن )?(واتساپ|تلگرام|اینستاگرام|یوتیوب|نقشه|گوگل مپس|مرورگر|کروم) رو باز کن|برو (?:به )?(واتساپ|تلگرام|اینستاگرام|یوتیوب|نقشه|گوگل مپس|مرورگر|کروم))$/i);
     if (launchMatch) {
       if (!state.appLaunchEnabled) { say("اجازه بازکردن برنامه‌ها در تنظیمات خاموش است.", false); return true; }
       const apps = { "واتساپ":"whatsapp://", "تلگرام":"tg://", "اینستاگرام":"instagram://", "یوتیوب":"https://www.youtube.com", "نقشه":"https://www.google.com/maps", "گوگل مپس":"https://www.google.com/maps", "مرورگر":"https://www.google.com", "کروم":"https://www.google.com" };
-      const appName = launchMatch[1];
-      pendingAction = { label: "بازکردن " + appName, run: () => { try { window.location.href = apps[appName]; say("درخواست بازکردن " + appName + " ارسال شد."); } catch (_) { say("بازکردن این برنامه از مرورگر ممکن نشد.", false); } } };
-      updatePendingConfirmation();
-      say("می‌خواهی " + appName + " را باز کنم؟ برای اجرا بگو «تأیید» و برای لغو بگو «لغو»، یا دکمه‌های روی صفحه را لمس کن.");
+      const appName = launchMatch[1] || launchMatch[2];
+      try {
+        status("درخواست بازکردن " + appName + " ارسال شد");
+        window.location.href = apps[appName];
+      } catch (_) {
+        status("بازکردن " + appName + " ناموفق بود");
+        say("بازکردن این برنامه از مرورگر ممکن نشد.", false);
+      }
       return true;
     }
     if (/^(الی )?(صفحه رو )?(خالی کن|صفحه خالی|صفحه رو سیاه کن|نمایش رو خاموش کن)$/.test(q)) { setBlankMode(true); return true; }
@@ -1844,6 +1848,11 @@
     const normalizedQuestion = normalizeEliCommand(question);
     if (!question || sending) return;
     currentRequestWantsResponse = destination === "avatar" || isExplicitResponseRequest(question);
+    if (/^(?:الی )?(?:صدامو داری|صدای منو داری|صدای من رو داری|منو می شنوی|من رو می شنوی)$/i.test(normalizedQuestion)) {
+      say("بله، صدات به متن تبدیل شد و فرمانت رو دریافت کردم.", false);
+      status("ورودی صوتی دریافت شد");
+      return;
+    }
     syncChatMessage("user", question, destination === "avatar" ? "avatar" : "chat");
     if (/^(الی )?(ساکت شو|دیگه با ویس حرف نزن|پاسخ صوتی رو خاموش کن|صداتو (?:قطع کن|ببند|خاموش کن)|قطع صدا|بس کن|خاموش شو)$/i.test(normalizedQuestion)) {
       setVoiceEnabled(false);
