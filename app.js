@@ -1711,18 +1711,25 @@
       say("برای تماس با مخاطب، فعلاً به شماره تلفنش نیاز دارم؛ دسترسی مستقیم به دفترچه مخاطبین از نسخه وب فعال نیست.");
       return true;
     }
-    const launchMatch = q.match(/^(?:الی )?(?:(?:برنامه |اپلیکیشن )?(واتساپ|تلگرام|اینستاگرام|یوتیوب|نقشه|گوگل مپس|مرورگر|کروم) رو باز کن|برو (?:به )?(واتساپ|تلگرام|اینستاگرام|یوتیوب|نقشه|گوگل مپس|مرورگر|کروم))$/i);
+    const launchMatch = q.match(/^(?:الی )?(?:(?:برنامه |اپلیکیشن )?(.{2,50}?) رو باز کن|برو (?:به |داخل )?(.{2,50}?))$/i);
     if (launchMatch) {
       if (!state.appLaunchEnabled) { say("اجازه بازکردن برنامه‌ها در تنظیمات خاموش است.", false); return true; }
-      const apps = { "واتساپ":"whatsapp://", "تلگرام":"tg://", "اینستاگرام":"instagram://", "یوتیوب":"https://www.youtube.com", "نقشه":"https://www.google.com/maps", "گوگل مپس":"https://www.google.com/maps", "مرورگر":"https://www.google.com", "کروم":"https://www.google.com" };
-      const appName = launchMatch[1] || launchMatch[2];
-      try {
-        status("درخواست بازکردن " + appName + " ارسال شد");
-        window.location.href = apps[appName];
-      } catch (_) {
-        status("بازکردن " + appName + " ناموفق بود");
-        say("بازکردن این برنامه از مرورگر ممکن نشد.", false);
+      const appName = String(launchMatch[1] || launchMatch[2] || "").trim();
+      const plugin = nativeDevicePlugin();
+      if (!plugin || typeof plugin.openApp !== "function") {
+        say("برای بازکردن برنامه‌های گوشی، نسخه اندروید ELI لازم است؛ نسخه وب فقط می‌تواند نشانی‌های وب را باز کند.", false);
+        return true;
       }
+      status("درخواست بازکردن برنامه " + appName + " به اندروید سپرده شد");
+      Promise.resolve(plugin.openApp({ name: appName }))
+        .then(result => {
+          status("درخواست بازکردن " + appName + " به اندروید تحویل شد");
+          say(result?.message || "درخواست بازکردن " + appName + " به اندروید تحویل شد.");
+        })
+        .catch(error => {
+          status("بازکردن " + appName + " ناموفق بود");
+          say("برنامه «" + appName + "» باز نشد: " + (error?.message || "برنامه نصب نیست یا اندروید اجازه اجرا نداد."), false);
+        });
       return true;
     }
     if (/^(الی )?(صفحه رو )?(خالی کن|صفحه خالی|صفحه رو سیاه کن|نمایش رو خاموش کن)$/.test(q)) { setBlankMode(true); return true; }
