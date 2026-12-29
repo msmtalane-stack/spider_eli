@@ -1881,12 +1881,15 @@
           status("اجرای درخواست ناموفق بود");
           say("اجرای «" + action.label + "» ناموفق بود: " + detail, false);
         }
+        await drainStoredNativeCommands(nativeWakePlugin());
         return;
       }
       if (/^(لغو|نه|خیر|بیخیال|بی خیال|انصراف)$/i.test(decision)) {
         if (pendingAction.gatewayToken) window.ELIExecution?.cancel?.(pendingAction.gatewayToken);
         if (typeof pendingAction.cancel === "function") { try { pendingAction.cancel(); } catch (_) {} }
-        pendingAction = null; updatePendingConfirmation(); say("درخواست لغو شد."); return;
+        pendingAction = null; updatePendingConfirmation(); say("درخواست لغو شد.");
+        await drainStoredNativeCommands(nativeWakePlugin());
+        return;
       }
       say("برای «" + pendingAction.label + "» بگو «تأیید» یا «لغو»، یا از دکمه‌های روی صفحه استفاده کن.");
       return;
@@ -2300,8 +2303,21 @@
     if (drainingStoredCommands || !plugin || typeof plugin.consumePendingCommand !== "function") return;
     drainingStoredCommands = true;
     try {
+      // Do not dequeue while another operation is awaiting the user's decision.
+      if (pendingAction) {
+        status("صف فرمان‌ها پشت تأیید کاربر متوقف شد");
+        return;
+      }
+      // Wait for any foreground response to finish before consuming a queued command.
+      let waitCount = 0;
+      while (sending && waitCount++ < 100) await new Promise(resolve => setTimeout(resolve, 100));
+      if (sending) return;
       // Process FIFO commands in order. A prepared approval pauses the queue.
       for (let count = 0; count < 10; count++) {
+        if (pendingAction) {
+          status("صف فرمان‌ها پشت تأیید کاربر متوقف شد");
+          break;
+        }
         const item = await plugin.consumePendingCommand();
         if (!item || !item.available) break;
         const command = String(item.text || "").trim();
