@@ -1750,8 +1750,8 @@
       const plugin = nativeDevicePlugin();
       const webTargets = {
         "تلگرام": "https://t.me/", "telegram": "https://t.me/",
-        "واتساپ": "https://wa.me/", "واتس اپ": "https://wa.me/", "whatsapp": "https://wa.me/",
-        "واتساپ بیزینس": "https://www.whatsapp.com/business/",
+        "واتساپ": "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=https%3A%2F%2Fwww.whatsapp.com%2Fdownload;end", "واتس اپ": "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=https%3A%2F%2Fwww.whatsapp.com%2Fdownload;end", "whatsapp": "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=https%3A%2F%2Fwww.whatsapp.com%2Fdownload;end",
+        "واتساپ بیزینس": "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=https%3A%2F%2Fwww.whatsapp.com%2Fbusiness;end",
         "اینستاگرام": "https://www.instagram.com/", "اینستا": "https://www.instagram.com/", "instagram": "https://www.instagram.com/",
         "یوتیوب": "https://www.youtube.com/", "youtube": "https://www.youtube.com/",
         "گوگل مپس": "https://maps.google.com/", "نقشه": "https://maps.google.com/",
