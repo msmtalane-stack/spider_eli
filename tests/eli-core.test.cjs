@@ -600,7 +600,7 @@ test("background command queue uses peek and explicit head acknowledgement to av
   assert.match(drain, /plugin\.peekPendingCommand\(\)/);
   assert.match(drain, /await ask\(command\)/);
   assert.match(drain, /plugin\.ackPendingCommand\(\{ id: String\(item\.id \|\| ""\) \}\)/);
-  assert.ok(drain.indexOf("await ask(command)") < drain.indexOf("plugin.ackPendingCommand"));
+  assert.ok(drain.indexOf("await ask(command)") < drain.indexOf("await plugin.ackPendingCommand"));
   assert.match(drain, /فرمان حذف نشد/);
   assert.doesNotMatch(drain, /consumePendingCommand/);
 });
