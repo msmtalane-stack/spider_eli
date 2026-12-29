@@ -2239,6 +2239,7 @@
       status("گفتگوی پیوسته فعال است؛ بدون گفتن نام الی صحبت کن. برای پایان، میکروفون را لمس کن.");
       return true;
     } catch (error) {
+      try { await plugin.stop(); } catch (_) {}
       nativeWakeActive = false;
       nativeConversationActive = false;
       status("گفتگوی پیوسته اندروید فعال نشد؛ دریافت صدای مرورگر امتحان می‌شود: " + (error?.message || "خطای میکروفون"));
@@ -2377,7 +2378,6 @@
           recognitionRetryTimer = setTimeout(() => { recognitionRetryTimer = null; if (listeningWanted && !sending) startRecognition(); }, delay);
         }
       }
-      return false;
       return false;
     }
   }
