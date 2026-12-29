@@ -757,6 +757,8 @@
           avatarListeningWanted = false;
           if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "مجوز میکروفون یا سرویس گفتار در دسترس نیست؛ پیام متنی همچنان فعاله.";
           updateAvatarVoiceUi("text", "میکروفون در دسترس نیست. پیامت را در کادر پایین بنویس تا الی جواب بدهد.");
+        } else if (event.error === "no-speech" || event.error === "aborted") {
+          // Silence and an intentional stop are normal during a voice conversation.
         } else {
           if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "اتصال صدا ناپایدار است؛ تلاش برای اتصال دوباره...";
           updateAvatarVoiceUi("reconnecting", "ارتباط میکروفون لحظه‌ای قطع شد؛ دارم دوباره وصل می‌شوم.");
