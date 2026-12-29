@@ -17,6 +17,28 @@ test("spoken permission decisions support allow, deny and wait while reducing co
   assert.match(service, /EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 700/);
 });
 
+
+test("app launching works from browser links when native Capacitor plugin is unavailable", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /https:\/\/t\.me\//);
+  assert.match(app, /https:\/\/wa\.me\//);
+  assert.match(app, /https:\/\/www\.instagram\.com\//);
+  assert.match(app, /window\.location\.href = webTarget/);
+  assert.match(app, /plugin\.openApp\(\{ name: appName \}\)/);
+});
+
+test("native accessibility exposes visible screen text for permission prompts", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java", "utf8");
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(service, /getActiveScreenContext/);
+  assert.match(plugin, /getActiveScreen/);
+  assert.match(app, /monitorPermissionPrompt/);
+  assert.match(app, /وارد شو/);
+  assert.match(app, /وارد نشو/);
+  assert.match(app, /صبر کن/);
+});
+
 function load(file, extra = {}) {
   const store = new Map();
   const window = {
