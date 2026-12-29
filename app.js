@@ -2231,7 +2231,7 @@
         const quotaIds = quotaViolations.map(item => String(item?.quotaId || "")).filter(Boolean);
         const quotaKind = quotaIds.some(id => /PerDay/i.test(id)) ? "روزانه" : quotaIds.some(id => /PerMinute/i.test(id)) ? "دقیقه‌ای" : "نامشخص";
         const quotaDetailText = quotaViolations.length
-          ? "\\nنوع محدودیت شناسایی‌شده: " + quotaKind + " (" + quotaIds.slice(0, 3).join("، ") + ")."
+          ? "\nنوع محدودیت شناسایی‌شده: " + quotaKind + " (" + quotaIds.slice(0, 3).join("، ") + ")."
             + (error?.retryDelay ? " زمان پیشنهادی گوگل برای تلاش دوباره: " + String(error.retryDelay).slice(0, 40) + "." : "")
             + (error?.requestId ? " شناسه پیگیری: " + String(error.requestId).slice(0, 120) + "." : "")
           : "";
@@ -2255,8 +2255,8 @@
         state.modelLastError = errorDetail.slice(0, 500);
         save();
         const quotaText = isVisionQuotaFailure
-          ? "سرویس هوش مصنوعی درخواست را با محدودیت نرخ یا سهمیه رد کرده است. متن درخواست ذخیره شد؛ برای بررسی دوباره تصویر، دوربین را دوباره فعال کن و درخواست را تکرار کن."
-          : "سرویس هوش مصنوعی درخواست را با محدودیت نرخ یا سهمیه رد کرده است؛ این به‌تنهایی ثابت نمی‌کند سهمیه مصرف شده باشد. درخواست روی گوشی محفوظ ماند و هر ۱۵ دقیقه در صورت بازبودن برنامه و اتصال اینترنت دوباره امتحان می‌شود. جزئیات سرویس: " + errorDetail.replace(/\s+/g, " ").slice(0, 320);
+          ? "سرویس هوش مصنوعی درخواست را با محدودیت نرخ یا سهمیه رد کرده است. متن درخواست ذخیره شد؛ برای بررسی دوباره تصویر، دوربین را دوباره فعال کن و درخواست را تکرار کن." + quotaDetailText
+          : "سرویس هوش مصنوعی درخواست را با محدودیت نرخ یا سهمیه رد کرده است؛ این به‌تنهایی ثابت نمی‌کند سهمیه مصرف شده باشد. درخواست روی گوشی محفوظ ماند و هر ۱۵ دقیقه در صورت بازبودن برنامه و اتصال اینترنت دوباره امتحان می‌شود. جزئیات سرویس: " + errorDetail.replace(/\s+/g, " ").slice(0, 320) + quotaDetailText;
         if (destination === "avatar") addAvatarMessage("assistant", quotaText);
         else addMessage("assistant", quotaText, "error");
         setMessage(quotaText);
