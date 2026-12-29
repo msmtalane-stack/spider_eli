@@ -579,6 +579,18 @@ public class EliWakeWordService extends Service {
             return true;
         }
 
+        if (command.matches("(تنظیمات دسترس پذیری|تنظیمات دسترسی پذیری|دسترس پذیری الی|دسترسی پذیری الی)")) {
+            try {
+                Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+                updateNotification("تنظیمات دسترس‌پذیری باز شد؛ سرویس ELI را خودت فعال کن");
+            } catch (Exception error) {
+                updateNotification("بازکردن تنظیمات دسترس‌پذیری ممکن نشد");
+            }
+            return true;
+        }
+
         Matcher volume = Pattern.compile("^(?:صدای گوشی|صدا)(?: رو)? (کم کن|زیاد کن|بی صدا کن|از بی صدا دربیار)$").matcher(command);
         if (volume.matches()) {
             AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
