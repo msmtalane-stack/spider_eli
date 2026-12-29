@@ -36,6 +36,8 @@ const queryVisibility = '    <queries><intent><action android:name="android.inte
 if (!xml.includes('<queries>')) xml = xml.replace('<application', queryVisibility + '    <application');
 const service = '        <service android:name=".EliWakeWordService" android:enabled="true" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="microphone" />';
 if (!xml.includes('android:name=".EliWakeWordService"')) xml = xml.replace('</application>', service + '\n    </application>');
+const notificationListener = '        <service android:name=".EliNotificationListener" android:label="ELI Notification Access" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>';
+if (!xml.includes('android:name=".EliNotificationListener"')) xml = xml.replace('</application>', notificationListener + '\\n    </application>');
 const access = '        <service android:name=".EliAccessibilityService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="false"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/eli_accessibility_service" /></service>';
 if (!xml.includes('android:name=".EliAccessibilityService"')) xml = xml.replace('</application>', access + '\n    </application>');
 fs.writeFileSync(manifest, xml);
