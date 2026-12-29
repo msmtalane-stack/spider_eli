@@ -609,7 +609,7 @@ test("TTS quota exhaustion switches to text and notifies when voice returns", ()
   assert.match(app, /voiceQuotaNextProbeAt = Date\.now\(\) \+ 15 \* 60 \* 1000/);
   assert.match(app, /notifyNativeVoiceQuota\(false\)/);
   assert.match(app, /notifyNativeVoiceQuota\(true\)/);
-  assert.match(app, /پاسخ‌ها تا زمان فعال‌شدن دوباره سهمیه، فقط به‌صورت متنی نمایش داده می‌شوند/);
+  assert.match(app, /سرویس گفتار درخواست را با محدودیت نرخ یا سهمیه رد کرده است/);
   assert.match(app, /if \(display\) setMessage\(text\)/);
   const native = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
   assert.match(native, /setVoiceQuotaState/);
