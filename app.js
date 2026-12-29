@@ -1745,7 +1745,11 @@
     const launchMatch = q.match(/^(?:(?:الی|علی) )?(?:(?:برنامه |اپلیکیشن )?(.{2,50}?) رو باز کن|برو (?:به |داخل )?(.{2,50}?))$/i);
     if (launchMatch) {
       if (!state.appLaunchEnabled) { say("اجازه بازکردن برنامه‌ها در تنظیمات خاموش است.", false); return true; }
-      const appName = String(launchMatch[1] || launchMatch[2] || "").trim();
+      const requestedAppName = String(launchMatch[1] || launchMatch[2] || "").trim();
+      // Persian speech providers sometimes append the word «گوگل» after an app name.
+      // Treat that suffix as recognition noise only for an exact supported WhatsApp alias.
+      const appName = /^(?:واتساپ|واتس اپ|whatsapp)\s+گوگل$/i.test(requestedAppName)
+        ? requestedAppName.replace(/\s+گوگل$/i, "") : requestedAppName;
       if (/^(?:پایین|بالا|عقب|جلو|خانه|صفحه اصلی|تنظیمات|داخل صفحه|بیرون)$/i.test(appName)) return false;
       const plugin = nativeDevicePlugin();
       const webTargets = {
