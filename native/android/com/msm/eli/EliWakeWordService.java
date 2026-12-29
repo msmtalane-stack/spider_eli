@@ -41,6 +41,8 @@ public class EliWakeWordService extends Service {
     public static final String ACTION_WAKE = "com.msm.eli.WAKE_WORD";
     public static final String ACTION_PAUSE_FOR_REPLY = "com.msm.eli.PAUSE_FOR_REPLY";
     public static final String ACTION_RESUME_AFTER_REPLY = "com.msm.eli.RESUME_AFTER_REPLY";
+    public static final String ACTION_MONITOR_REPLY = "com.msm.eli.MONITOR_REPLY";
+    public static final String ACTION_BARGE_IN = "com.msm.eli.BARGE_IN";
     private static final String CHANNEL_ID = "eli_wake_listener";
     private static final int NOTIFICATION_ID = 7104;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -58,6 +60,9 @@ public class EliWakeWordService extends Service {
     private boolean conversationMode = false;
     private boolean acknowledgementSpeaking = false;
     private boolean externalReplyPending = false;
+    private boolean replyMonitoring = false;
+    private boolean bargeInSignaled = false;
+    private String lastSpokenText = "";
     private TextToSpeech textToSpeech;
     private MediaPlayer backgroundPlayer;
     private final ArrayList<File> backgroundAudioFiles = new ArrayList<>();
@@ -114,6 +119,15 @@ public class EliWakeWordService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
+        if (ACTION_MONITOR_REPLY.equals(action)) {
+            lastSpokenText = intent == null ? "" : intent.getStringExtra("spoken_text");
+            replyMonitoring = lastSpokenText != null && !lastSpokenText.trim().isEmpty();
+            bargeInSignaled = false;
+            externalReplyPending = false;
+            scheduleRestart(180);
+            updateNotification("گفتگوی صوتی فعال · آماده شنیدن صحبت تو هنگام پاسخ");
+            return START_STICKY;
+        }
         if (ACTION_PAUSE_FOR_REPLY.equals(action)) {
             externalReplyPending = true;
             followUpMode = false;
@@ -190,7 +204,19 @@ public class EliWakeWordService extends Service {
                 else if (directMode) stopSelf();
                 if (!directMode && !acknowledgementSpeaking && !externalReplyPending) scheduleRestart(650);
             }
-            @Override public void onPartialResults(android.os.Bundle partialResults) {}
+            @Override public void onPartialResults(android.os.Bundle partialResults) {
+                if (!conversationMode || !replyMonitoring || bargeInSignaled) return;
+                ArrayList<String> partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (partial == null || partial.isEmpty()) return;
+                String heard = normalize(partial.get(0));
+                if (heard.length() < 10 || isLikelyTtsEcho(heard)) return;
+                bargeInSignaled = true;
+                replyMonitoring = false;
+                Intent event = new Intent(ACTION_BARGE_IN);
+                event.setPackage(getPackageName());
+                event.putExtra("text", partial.get(0));
+                sendBroadcast(event);
+            }
             @Override public void onEvent(int eventType, android.os.Bundle params) {}
         });
         updateNotification(localRecognition
@@ -244,6 +270,23 @@ public class EliWakeWordService extends Service {
             .replace('ي', 'ی').replace('ك', 'ک').trim();
     }
 
+    private boolean isLikelyTtsEcho(String heardValue) {
+        String heard = normalize(heardValue);
+        String spoken = normalize(lastSpokenText);
+        if (heard.isEmpty() || spoken.isEmpty()) return false;
+        if (spoken.contains(heard) || heard.contains(spoken)) return true;
+        String[] heardWords = heard.split("\\s+");
+        String[] spokenWords = spoken.split("\\s+");
+        java.util.HashSet<String> heardSet = new java.util.HashSet<>();
+        java.util.HashSet<String> spokenSet = new java.util.HashSet<>();
+        for (String word : heardWords) if (word.length() > 1) heardSet.add(word);
+        for (String word : spokenWords) if (word.length() > 1) spokenSet.add(word);
+        if (heardSet.isEmpty() || spokenSet.isEmpty()) return false;
+        int overlap = 0;
+        for (String word : heardSet) if (spokenSet.contains(word)) overlap++;
+        return overlap / (double) Math.min(heardSet.size(), spokenSet.size()) >= 0.78;
+    }
+
     private void handleTranscript(String raw) {
         String text = normalize(raw);
         if (text.isEmpty()) {
@@ -257,6 +300,10 @@ public class EliWakeWordService extends Service {
             return;
         }
         if (conversationMode) {
+            if (replyMonitoring && isLikelyTtsEcho(text)) {
+                scheduleRestart(180);
+                return;
+            }
             if (isUiVisible()) {
                 externalReplyPending = true;
                 sendWake(text, true);
