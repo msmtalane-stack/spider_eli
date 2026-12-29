@@ -3940,7 +3940,7 @@
         const accepted=gate?.pulses?.[0]?.accepted===true;
         if(!accepted&&attempt<maxPulseAttempts){
           // Discard this failed attempt from the measurement arrays, then retry this same pulse slot.
-          values.pop();rawLevels.pop();noiseLevels.pop();peakLevels.pop();traces.pop();motionFlags.pop();echoMetrics.pop();rawWaveforms.pop();
+          values.pop();rawLevels.pop();noiseLevels.pop();peakLevels.pop();motionFlags.pop();echoMetrics.pop();rawWaveforms.pop();
           clippedSamples-=pulseClippedSamples;totalSamples-=pulseTotalSamples;
           const reason=gate?.pulses?.[0]?.reasons?.join("، ")||"ارزیابی کیفیت در دسترس نیست";
           $("echoStatus").textContent="پالس "+(n+1)+" از "+pulseCount+" پذیرفته نشد؛ تلاش مجدد "+(attempt+1)+" از "+maxPulseAttempts+" · "+reason;
@@ -4581,8 +4581,8 @@
       $("echoReadout").textContent="ثبت چندپالسی آغاز شد: "+selectedPulseCount+" پالس در همین نوبت و بدون کلیک مجدد.";
       drawEchoProfile([]);
       const capture=await captureEchoLevel(progress=>{
-        $("echoStatus").textContent="ثبت خودکار پالس "+progress.completed+" از "+progress.total+" · گوشی را ثابت نگه دار؛ برای پالس بعدی کلیک نکن.";
-        $("echoReadout").textContent="در حال ثبت "+progress.completed+" از "+progress.total+" پالس در همین جهت؛ "+(progress.diagnostic?.quality||"در حال ارزیابی کیفیت")+".";
+        $("echoStatus").textContent="ثبت خودکار پالس "+progress.completed+" از "+progress.total+(progress.attempt>1?" · تلاش "+progress.attempt+" از "+progress.totalAttempts:" ")+" · گوشی را ثابت نگه دار؛ برای پالس بعدی کلیک نکن.";
+        $("echoReadout").textContent="در حال ثبت "+progress.completed+" از "+progress.total+" پالس"+(progress.attempt>1?" · تلاش "+progress.attempt+" از "+progress.totalAttempts:" ")+" در همین جهت؛ "+(progress.diagnostic?.quality||"در حال ارزیابی کیفیت")+".";
         drawEchoProfile(progress.traces);
         const meter=$("echoMeterFill");if(meter)meter.style.width=Math.round(progress.completed/progress.total*100)+"%";
       });
