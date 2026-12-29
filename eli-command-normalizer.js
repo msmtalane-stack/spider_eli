@@ -34,6 +34,20 @@
       .replace(/ایلی(?=\s|$|،)/g, "الی")
       .replace(/\s+/g, " ")
       .trim();
+
+    // Convert common conversational Persian into the same canonical command
+    // grammar used by every ELI module. These are syntax aliases only; they
+    // never choose or execute an action on their own.
+    text = text
+      .replace(/^(?:لطفا|لطفاً|خواهشا|خواهشاً)\s+/g, "")
+      .replace(/^(?:من\s+)?(?:می\s*خوام|می\s*خواهم)\s+(?:که\s+)?(?:برم|بروم)\s+(?:به\s+|داخل\s+|توی\s+|تو\s+)?(.+)$/g, "برو داخل $1")
+      .replace(/^(?:من\s+)?(?:می\s*خوام|می\s*خواهم)\s+(.+?)\s+(?:رو|را)\s+(?:باز کنم|اجرا کنم|راه بندازم)$/g, "برنامه $1 رو باز کن")
+      .replace(/^وارد\s+(.+?)\s+(?:شو|بشو)$/g, "برو داخل $1")
+      .replace(/^برو\s+(?:توی|تو)\s+(.+)$/g, "برو داخل $1")
+      .replace(/^(.+?)\s+(?:رو|را)\s+(?:اجرا کن|راه بنداز|بیار بالا)$/g, "برنامه $1 رو باز کن")
+      .replace(/^برنامه\s+(.+?)\s+(?:را|رو)\s+(?:اجرا کن|بیار بالا)$/g, "برنامه $1 رو باز کن")
+      .replace(/\s+/g, " ")
+      .trim();
     let tokenIndex = 0;
     text = text.replace(/(?:camera\.live|location\.gps|echo\.acoustic|connectivity\.wifi|connectivity\.bluetooth)\.[a-z][a-z0-9]*/g,
       token => technicalTokens[tokenIndex++] || token);
