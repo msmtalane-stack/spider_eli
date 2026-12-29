@@ -575,4 +575,13 @@ test("native accessibility bridge exposes generic, bounded and privacy-conscious
   assert.match(wake, /last_accessibility_snapshot/);
   assert.match(config, /typeViewFocused/);
   assert.match(wake, /\.setContentIntent\(pending\)/);
+  assert.match(wake, /enqueueBackgroundCommand\(String command\)/);
+  assert.match(wake, /pending_command_queue/);
+  assert.match(wake, /while \(queue\.length\(\) >= 20\)/);
+  const wakePlugin = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
+  assert.match(wakePlugin, /consumePendingCommand\(PluginCall call\)/);
+  assert.match(wakePlugin, /pending_command_queue/);
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /drainStoredNativeCommands\(plugin\)/);
+  assert.match(app, /صف فرمان‌ها پشت تأیید کاربر متوقف شد/);
 });
