@@ -1108,6 +1108,11 @@
         return { message: "وضعیت گوشی: باتری " + (s.batteryPercent >= 0 ? s.batteryPercent + " درصد" : "نامشخص") +
           "، وای‌فای " + wifi + "، بلوتوث " + bt + "، مکان‌یاب " + (s.gpsEnabled ? "روشن" : "خاموش") +
           "، صفحه " + (s.screenInteractive ? "روشن" : "خاموش") +
+          "، میکروفون " + (s.microphonePermission ? "مجاز" : "بدون مجوز") +
+          "، دوربین " + (s.cameraPermission ? "مجاز" : "بدون مجوز") +
+          "، مکان " + (s.locationPermission ? "مجاز" : "بدون مجوز") +
+          "، اعلان‌ها " + (s.notificationsEnabled && s.notificationPermission ? "فعال" : "نیازمند تنظیم") +
+          "، دسترس‌پذیری " + (s.accessibilityEnabled ? "فعال" : "غیرفعال") +
           "، محدودیت باتری " + (s.ignoringBatteryOptimizations ? "برای الی برداشته شده" : "هنوز فعال است") + "." };
       }), "وضعیت گوشی دریافت شد.");
       return true;
