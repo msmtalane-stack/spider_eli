@@ -372,12 +372,72 @@ public class EliWakeWordService extends Service {
                 : "فرمان در پس‌زمینه دریافت شد · در حال اجرا");
             return;
         }
-        // Keep the app-side command router active after ELI leaves the foreground.
+        // Prefer a small native allowlist when the WebView is backgrounded. This avoids
+        // broadcasting a command to a suspended WebView and falsely implying it ran.
+        if (!isUiVisible() && executeSafeBackgroundCommand(text)) {
+            externalReplyPending = false;
+            return;
+        }
+        // Complex or sensitive operations remain in the foreground app's approval flow.
         externalReplyPending = true;
         sendWake(text, true);
         updateNotification(isUiVisible()
             ? "فرمان دریافت شد · الی در حال پاسخ‌گویی است"
-            : "فرمان در پس‌زمینه دریافت شد · در حال اجرا");
+            : "این فرمان برای اجرای امن به بازشدن برنامه ELI نیاز دارد");
+    }
+
+    // Execute only low-risk, explicitly spoken navigation/app-launch commands while the
+    // WebView is backgrounded. Text entry, taps, sending, deletion and payments stay gated
+    // behind the foreground confirmation flow.
+    private boolean executeSafeBackgroundCommand(String command) {
+        String value = normalize(command);
+        String reply = null;
+        EliAccessibilityService accessibility = EliAccessibilityService.getInstance();
+
+        if (value.matches("^(برگرد|برگرد به صفحه قبل|صفحه قبل)$")) {
+            if (accessibility == null || !accessibility.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)) return false;
+            reply = "به صفحه قبل برگشتم.";
+        } else if (value.matches("^(برو خانه|صفحه اصلی گوشی رو باز کن|برو صفحه اصلی)$")) {
+            if (accessibility == null || !accessibility.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)) return false;
+            reply = "صفحه اصلی گوشی باز شد.";
+        } else if (value.matches("^(برنامه های اخیر رو باز کن|برنامه های باز رو نشون بده)$")) {
+            if (accessibility == null || !accessibility.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS)) return false;
+            reply = "برنامه های اخیر باز شدند.";
+        } else if (value.matches("^(صفحه رو پایین ببر|اسکرول پایین|برو پایین صفحه)$")) {
+            if (accessibility == null || !accessibility.scroll(true)) return false;
+            reply = "صفحه را پایین بردم.";
+        } else if (value.matches("^(صفحه رو بالا ببر|اسکرول بالا|برو بالای صفحه)$")) {
+            if (accessibility == null || !accessibility.scroll(false)) return false;
+            reply = "صفحه را بالا بردم.";
+        } else {
+            Matcher open = Pattern.compile("^(?:برنامه\\s+)?(.+?)(?:\\s+رو|\\s+را)?\\s+(?:باز کن|اجرا کن)$").matcher(value);
+            if (!open.matches()) return false;
+            String name = open.group(1).trim();
+            String pkg = null;
+            if (name.equals("تلگرام")) pkg = "org.telegram.messenger";
+            else if (name.equals("واتساپ") || name.equals("واتس اپ")) pkg = "com.whatsapp";
+            else if (name.equals("اینستاگرام") || name.equals("اینستا")) pkg = "com.instagram.android";
+            else if (name.equals("گوگل") || name.equals("جستجو")) pkg = "com.google.android.googlequicksearchbox";
+            else if (name.equals("کروم") || name.equals("مرورگر")) pkg = "com.android.chrome";
+            else if (name.equals("یوتیوب")) pkg = "com.google.android.youtube";
+            else if (name.equals("نقشه") || name.equals("گوگل مپس")) pkg = "com.google.android.apps.maps";
+            else return false;
+            try {
+                Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (launch == null) return false;
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(launch);
+                reply = "برنامه " + name + " باز شد.";
+            } catch (Exception error) {
+                updateNotification("بازکردن برنامه ناموفق بود");
+                return false;
+            }
+        }
+
+        final String acknowledgement = reply;
+        handler.post(() -> speakBackgroundReply(acknowledgement));
+        updateNotification("فرمان مجاز در پس زمینه اجرا شد");
+        return true;
     }
 
     private boolean isUiVisible() {
