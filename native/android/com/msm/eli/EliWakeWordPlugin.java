@@ -215,6 +215,34 @@ public class EliWakeWordPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void consumePendingCommand(PluginCall call) {
+        SharedPreferences prefs = getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
+        org.json.JSONArray queue;
+        try { queue = new org.json.JSONArray(prefs.getString("pending_command_queue", "[]")); }
+        catch (Exception ignored) { queue = new org.json.JSONArray(); }
+        JSObject result = new JSObject();
+        try {
+            if (queue.length() == 0) {
+                result.put("available", false);
+                call.resolve(result);
+                return;
+            }
+            org.json.JSONObject item = queue.getJSONObject(0);
+            org.json.JSONArray remaining = new org.json.JSONArray();
+            for (int i = 1; i < queue.length(); i++) remaining.put(queue.getJSONObject(i));
+            prefs.edit().putString("pending_command_queue", remaining.toString()).apply();
+            result.put("available", true);
+            result.put("id", item.optString("id", ""));
+            result.put("text", item.optString("text", ""));
+            result.put("receivedAt", item.optLong("receivedAt", 0L));
+            result.put("remaining", remaining.length());
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("خواندن فرمان ذخیره‌شده ناموفق بود: " + error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
     public void setConversationContext(PluginCall call) {
         try {
             org.json.JSONArray sourceHistory = call.getData().optJSONArray("history");
