@@ -885,3 +885,12 @@ test("Cross-app control refuses ambiguous clicks and never reports unsuccessful 
   assert.match(app, /result\.success === false \|\| result\.opened === false/);
   assert.match(app, /عملیات در برنامه فعال انجام نشد/);
 });
+
+
+test("Voice interruption prioritizes explicit stop phrases and protects sensitive background taps", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(service, /if \(!shortInterruption && \(heard\.length\(\) < 8 \|\| isLikelyTtsEcho\(heard\)\)\) return/);
+  assert.match(service, /if \(!explicitWakePhrase\) \{[\s\S]*?answerInBackground\(text\);/);
+  assert.match(service, /این گزینه حساس است؛ برای جلوگیری از اجرای ناخواسته/);
+  assert.match(service, /ارسال\|فرستادن\|پرداخت\|خرید\|حذف/);
+});
