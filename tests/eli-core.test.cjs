@@ -554,3 +554,22 @@ test("voice synthesis and native recognition enforce Persian-only output and pau
   assert.match(java, /EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1900/);
   assert.match(java, /EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200/);
 });
+
+test("native accessibility bridge exposes generic, bounded and privacy-conscious app controls", () => {
+  const access = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java", "utf8");
+  const wake = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  const config = fs.readFileSync("native/android/res/xml/eli_accessibility_service.xml", "utf8");
+  assert.match(access, /getActiveWindowSummary/);
+  assert.match(access, /MAX_SNAPSHOT_NODES = 180/);
+  assert.match(access, /node\.isPassword\(\) \|\| node\.isEditable\(\)/);
+  assert.match(access, /clickTarget\(String target\)/);
+  assert.match(access, /setText\(String target, String value\)/);
+  assert.match(access, /scroll\(boolean down, String target\)/);
+  assert.match(access, /GLOBAL_ACTION_BACK/);
+  assert.match(wake, /getInstalledApplications\(PackageManager\.GET_META_DATA\)/);
+  assert.match(wake, /summarizeSnapshot\(snapshot\)/);
+  assert.match(wake, /isSensitiveControlLabel\(target\)/);
+  assert.match(wake, /last_accessibility_snapshot/);
+  assert.match(config, /typeViewFocused/);
+  assert.match(wake, /\.setContentIntent\(pending\)/);
+});
