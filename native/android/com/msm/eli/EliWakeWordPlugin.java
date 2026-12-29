@@ -511,8 +511,10 @@ public class EliWakeWordPlugin extends Plugin {
         } catch (Exception ignored) {}
         JSObject result = new JSObject();
         result.put("active", active);
-        result.put("quotaRecovered", getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
-            .getBoolean("quota_recovered_signal", false));
+        android.content.SharedPreferences prefs = getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
+        boolean quotaRecovered = prefs.getBoolean("quota_recovered_signal", false);
+        result.put("quotaRecovered", quotaRecovered);
+        if (quotaRecovered) prefs.edit().putBoolean("quota_recovered_signal", false).apply();
         result.put("conversationMode", getContext()
             .getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
             .getBoolean("conversation_mode_active", false));
