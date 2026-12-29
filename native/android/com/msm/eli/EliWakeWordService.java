@@ -411,7 +411,7 @@ public class EliWakeWordService extends Service {
             updateNotification(ok ? "به صفحه اصلی برگشتم" : "فرمان خانه انجام نشد · دسترس‌پذیری ELI را فعال کن");
             return true;
         }
-        Matcher type = Pattern.compile("^(?:الی\\\\s*)?(?:در کادر(?: پیام)?\\\\s*)?(?:بنویس|تایپ کن|وارد کن)\\\\s+(.+)$").matcher(command);
+        Matcher type = Pattern.compile("^(?:الی\\s*)?(?:(?:در کادر(?: پیام)?|در|توی)\\s*(?:تلگرام|واتساپ|اینستاگرام|پیام)?\\s*)?(?:بنویس|تایپ کن|وارد کن)\\s+(.+)$").matcher(command);
         if (type.matches()) {
             String value = type.group(1).trim();
             EliAccessibilityService access = EliAccessibilityService.getInstance();
@@ -423,7 +423,7 @@ public class EliWakeWordService extends Service {
             }
             return true;
         }
-        Matcher open = Pattern.compile("^(?:الی\\\\s*)?(?:برنامه\\\\s+)?(.+?)(?:\\\\s+را)?\\\\s+(?:باز کن|اجرا کن)$").matcher(command);
+        Matcher open = Pattern.compile("^(?:الی\\s*)?(?:برنامه\\s+)?(.+?)(?:\\s+(?:را|رو))?\\s+(?:باز کن|اجرا کن)$").matcher(command);
         if (open.matches()) {
             String app = open.group(1).trim();
             String pkg = packageForSpokenApp(app);
