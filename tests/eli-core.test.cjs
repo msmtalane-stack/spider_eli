@@ -64,6 +64,28 @@ test("background voice routing exposes broad opt-in Accessibility controls", () 
   assert.match(config, /android:canPerformGestures="true"/);
 });
 
+test("ELI exposes broader native device capabilities with explicit Android permission gates", () => {
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
+  const app = fs.readFileSync("app.js", "utf8");
+  const manifestPatch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
+  const prepare = fs.readFileSync("scripts/prepare-android.js", "utf8");
+  assert.match(plugin, /public void getDeviceStatus\(PluginCall call\)/);
+  assert.match(plugin, /public void listLaunchableApps\(PluginCall call\)/);
+  assert.match(plugin, /public void openAppDetails\(PluginCall call\)/);
+  assert.match(plugin, /public void openNotificationSettings\(PluginCall call\)/);
+  assert.match(plugin, /public void requestBatteryOptimizationExemption\(PluginCall call\)/);
+  assert.match(plugin, /action.equals\("notifications"\)/);
+  assert.match(plugin, /action.equals\("quickSettings"\)/);
+  assert.match(app, /plugin\.getDeviceStatus\(\)/);
+  assert.match(app, /plugin\.listLaunchableApps\(\)/);
+  assert.match(app, /plugin\.requestBatteryOptimizationExemption\(\)/);
+  assert.match(app, /plugin\.accessibilityCommand\(\{action:"swipeUp"\}\)/);
+  assert.match(manifestPatch, /REQUEST_IGNORE_BATTERY_OPTIMIZATIONS/);
+  assert.match(manifestPatch, /ACCESS_WIFI_STATE/);
+  assert.match(prepare, /REQUEST_IGNORE_BATTERY_OPTIMIZATIONS/);
+  assert.match(prepare, /<queries>/);
+});
+
 test("native accessibility exposes visible screen text for permission prompts", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java", "utf8");
   const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
