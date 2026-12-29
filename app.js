@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, voiceQuotaBlocked: false, voiceQuotaNextProbeAt: 0, handsFreeEnabled: false, voiceConversationEnabled: false, silentExecutionEnabled: true, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, modelTested: false, modelLastStatus: "untested", modelLastTestAt: 0, voiceQuotaBlocked: false, voiceQuotaNextProbeAt: 0, handsFreeEnabled: false, voiceConversationEnabled: false, silentExecutionEnabled: true, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -835,8 +835,9 @@
         headers: { "Accept": "application/json" }
       }, 10000);
       if (!data || data.ok !== true) throw new Error(data?.error || "پاسخ سلامت هسته معتبر نیست.");
-      status(data.configured ? "هسته فعال است · اتصال برقرار؛ کلید ثبت؛ مدل هنوز آزموده نشده" : "هسته فعال است · اتصال برقرار؛ کلید تنظیم نیست");
-      if (announce) say(data.configured ? "هسته فعال است؛ اتصال برقرار است، اما پاسخ مدل هنوز آزمایش نشده." : "هسته فعال است، اما کلید Gemini تنظیم نشده است.");
+      const modelState = state.modelLastStatus === "limited" ? (state.modelTested ? "مدل قبلاً پاسخ داده؛ اکنون محدودیت سرویس" : "مدل هنوز تأیید نشده؛ سرویس محدود است") : (state.modelTested ? "مدل پاسخ‌گویی را با موفقیت گذرانده" : "مدل هنوز آزمایش نشده");
+      status(data.configured ? "هسته فعال است · کلید ثبت · " + modelState : "هسته فعال است · کلید تنظیم نیست");
+      if (announce) say(data.configured ? "هسته متصل است؛ " + modelState + "." : "هسته فعال است، اما کلید هوش مصنوعی تنظیم نشده است.");
       return Boolean(data.configured);
     } catch (error) {
       const reason = error?.message || "خطای ناشناخته";
@@ -2164,6 +2165,11 @@
         status("هسته پاسخ تازه‌ای برنگرداند");
         return;
       }
+      state.modelTested = true;
+      state.modelLastStatus = "ok";
+      state.modelLastTestAt = Date.now();
+      state.modelLastError = "";
+      save();
       syncChatMessage("assistant", answer, destination === "avatar" ? "avatar" : (wantsVision ? "vision" : "chat"));
       if (currentRequestWantsResponse) {
         if (destination === "avatar") addAvatarMessage("assistant", answer);
@@ -2189,10 +2195,12 @@
         state.offlineQueue = state.offlineQueue.slice(-30);
         state.aiQuotaBlocked = true;
         state.aiQuotaNextProbeAt = Date.now() + AI_QUOTA_RETRY_MS;
+        state.modelLastStatus = "limited";
+        state.modelLastError = errorDetail.slice(0, 500);
         save();
         const quotaText = isVisionQuotaFailure
           ? "سرویس هوش مصنوعی درخواست را با محدودیت نرخ یا سهمیه رد کرده است. متن درخواست ذخیره شد؛ برای بررسی دوباره تصویر، دوربین را دوباره فعال کن و درخواست را تکرار کن."
-          : "سرویس هوش مصنوعی فعلاً درخواست را با محدودیت نرخ یا سهمیه رد کرده است؛ این به‌تنهایی ثابت نمی‌کند سهمیه مصرف شده باشد. درخواستت روی همین گوشی محفوظ ماند؛ الی هر ۱۵ دقیقه، وقتی برنامه باز و اینترنت وصل باشد، دوباره امتحان می‌کند.";
+          : "سرویس هوش مصنوعی درخواست را با محدودیت نرخ یا سهمیه رد کرده است؛ این پیام به‌تنهایی ثابت نمی‌کند سهمیه تمام شده باشد. درخواست روی گوشی محفوظ ماند و هر ۱۵ دقیقه در صورت بازبودن برنامه و اتصال اینترنت دوباره امتحان می‌شود. جزئیات سرویس: " + errorDetail.replace(/\\s+/g, " ").slice(0, 320);
         if (destination === "avatar") addAvatarMessage("assistant", quotaText);
         else addMessage("assistant", quotaText, "error");
         setMessage(quotaText);
