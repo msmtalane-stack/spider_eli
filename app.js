@@ -1137,6 +1137,12 @@
     const reminder=q.match(/^(?:الی )?یادآور (.+?) ساعت ([۰-۹0-9]{1,2}):([۰-۹0-9]{2}) بساز$/i);
     if(reminder){if(!plugin){unavailable();return true;}const hour=Number(digits(reminder[2])),minute=Number(digits(reminder[3]));if(hour>23||minute>59){say("زمان یادآور معتبر نیست.");return true;}run(plugin.createReminder({title:reminder[1].trim(),hour,minute}),"فرم تنظیم زنگ یا یادآور باز شد؛ ثبت نهایی را تأیید کن.");return true;}
     if(/^(?:الی )?(?:تنظیمات دسترس پذیری|دسترسی کامل گوشی) رو باز کن$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.openAccessibilitySettings(),"تنظیمات دسترس‌پذیری باز شد؛ سرویس ELI را فقط در صورت تمایل فعال کن.");return true;}
+    const gestureCommand=q.match(/^(?:الی )?(?:صفحه رو |صفحه را |)(به بالا|به پایین|به چپ|به راست) بکش$/i);
+    if(gestureCommand){if(!plugin){unavailable();return true;}const dir=gestureCommand[1];const action=dir==="به بالا"?"swipeUp":dir==="به پایین"?"swipeDown":dir==="به چپ"?"swipeLeft":"swipeRight";run(plugin.accessibilityCommand({action}),"فرمان حرکت لمسی ارسال شد.");return true;}
+    if(/^(?:الی )?(?:اعلان ها رو نشون بده|پنل اعلان ها رو باز کن|نوار اعلان ها رو باز کن)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"notifications"}),"درخواست نمایش اعلان‌ها ارسال شد.");return true;}
+    if(/^(?:الی )?(?:تنظیمات سریع رو باز کن|پنل تنظیمات سریع رو باز کن)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"quickSettings"}),"درخواست نمایش تنظیمات سریع ارسال شد.");return true;}
+    if(/^(?:الی )?(?:قفل صفحه|گوشی رو قفل کن)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"lockScreen"}),"درخواست قفل صفحه ارسال شد.");return true;}
+    if(/^(?:الی )?(?:اسکرین شات بگیر|از صفحه عکس بگیر)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"screenshot"}),"درخواست ثبت تصویر صفحه ارسال شد.");return true;}
     if(/^(?:الی )?(?:سایت نزدیک|نزدیک) (?:رو )?(?:باز کن|برو داخلش)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:"https://msmtalane-stack.github.io/Nazdik/"}),"سایت نزدیک در مرورگر گوشی باز شد.");return true;}
     const urlMatch=q.match(/^(?:الی )?(?:این آدرس رو باز کن|وب سایت رو باز کن) (https?:\/\/\S+)$/i);
     if(urlMatch){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:urlMatch[1]}),"نشانی وب در مرورگر گوشی باز شد.");return true;}
