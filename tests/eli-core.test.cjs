@@ -9,7 +9,7 @@ const vm = require("node:vm");
 test("spoken permission decisions support allow, deny and wait while reducing command latency", () => {
   const app = fs.readFileSync("app.js", "utf8");
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.match(app, /RECOGNITION_END_SILENCE_MS = 950/);
+  assert.match(app, /RECOGNITION_END_SILENCE_MS = 1900/);
   assert.ok(app.includes("وارد شو") && app.includes("اجازه بده"));
   assert.ok(app.includes("وارد نشو") && app.includes("اجازه نده"));
   assert.ok(app.includes("فعلا صبر کن") && app.includes("فعلاً صبر کن"));
@@ -600,7 +600,7 @@ test("main voice chat supports interim Persian barge-in, echo filtering and fina
   assert.match(voice, /current\.interimResults = true/);
   assert.match(voice, /!result\.isFinal/);
   assert.match(voice, /transcript\.length >= 8/);
-  assert.match(voice, /queueVoiceTranscript\(transcript\)/);
+  assert.match(voice, /queueVoiceTranscript\(transcript, result\[0\]\?\.confidence\)/);
   assert.match(app, /lastVoiceTranscriptAt < 1800/);
   assert.match(app, /recognition\.stop\(\)/);
   assert.match(voice, /return false/);
@@ -676,7 +676,7 @@ test("native voice chat supports barge-in with echo filtering while ELI speaks",
 
 test("voice capture waits through short pauses and commits buffered final segments", () => {
   const app = fs.readFileSync("app.js", "utf8");
-  assert.match(app, /RECOGNITION_END_SILENCE_MS = 950/);
+  assert.match(app, /RECOGNITION_END_SILENCE_MS = 1900/);
   assert.match(app, /recognitionCaptureParts\.push\(clean\)/);
   assert.match(app, /commitVoiceTranscript\(\)/);
   assert.match(app, /queueVoiceTranscript\(transcript\)/);
@@ -803,9 +803,9 @@ test("ELI refreshes the browser command cache and keeps microphone notifications
   const html = fs.readFileSync("index.html", "utf8");
   const sw = fs.readFileSync("sw.js", "utf8");
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.match(html, /app\.js\?v=20261230-device-command-center-v11/);
-  assert.match(sw, /eli-command-router-20261230-v16/);
-  assert.match(sw, /app\.js\?v=20261230-device-command-center-v11/);
+  assert.match(html, /app\.js\?v=20261230-standalone-voice-v2/);
+  assert.match(sw, /eli-command-router-20261230-v21/);
+  assert.match(sw, /app\.js\?v=20261230-standalone-voice-v2/);
   assert.match(service, /eli_wake_listener_silent_v2/);
   assert.match(service, /channel\.setSound\(null, null\)/);
   assert.match(service, /channel\.enableVibration\(false\)/);
