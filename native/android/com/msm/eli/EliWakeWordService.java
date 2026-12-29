@@ -395,9 +395,92 @@ public class EliWakeWordService extends Service {
             .getBoolean("ui_visible", true);
     }
 
+    // Execute safe, explicitly requested device commands natively so they keep working
+    // when the WebView is paused or the ELI screen is not visible.
+    private boolean executeBackgroundDeviceCommand(String raw) {
+        String command = normalize(raw);
+        if (command.matches(".*(برگرد|بازگشت|برگرد عقب)$")) {
+            EliAccessibilityService access = EliAccessibilityService.getInstance();
+            boolean ok = access != null && access.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+            updateNotification(ok ? "به صفحه قبل برگشتم" : "فرمان بازگشت انجام نشد · دسترس‌پذیری ELI را فعال کن");
+            return true;
+        }
+        if (command.matches(".*(برو خانه|صفحه اصلی|هوم)$")) {
+            EliAccessibilityService access = EliAccessibilityService.getInstance();
+            boolean ok = access != null && access.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
+            updateNotification(ok ? "به صفحه اصلی برگشتم" : "فرمان خانه انجام نشد · دسترس‌پذیری ELI را فعال کن");
+            return true;
+        }
+        Matcher type = Pattern.compile("^(?:الی\\\\s*)?(?:در کادر(?: پیام)?\\\\s*)?(?:بنویس|تایپ کن|وارد کن)\\\\s+(.+)$").matcher(command);
+        if (type.matches()) {
+            String value = type.group(1).trim();
+            EliAccessibilityService access = EliAccessibilityService.getInstance();
+            boolean ok = access != null && access.typeIntoFocusedField(value);
+            if (ok) updateNotification("متن در کادر فعال نوشته شد · برای ارسال، خودت تأیید کن");
+            else {
+                getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit().putString("pending_text_to_type", value).apply();
+                updateNotification(access == null ? "برای تایپ در برنامه‌ها، دسترس‌پذیری ELI را فعال کن" : "کادر متن را لمس کن و دوباره بگو «بنویس …»");
+            }
+            return true;
+        }
+        Matcher open = Pattern.compile("^(?:الی\\\\s*)?(?:برنامه\\\\s+)?(.+?)(?:\\\\s+را)?\\\\s+(?:باز کن|اجرا کن)$").matcher(command);
+        if (open.matches()) {
+            String app = open.group(1).trim();
+            String pkg = packageForSpokenApp(app);
+            if (pkg == null) return false;
+            try {
+                Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (launch == null) {
+                    updateNotification("این برنامه نصب نیست یا اجازه اجرا ندارد");
+                    return true;
+                }
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                startActivity(launch);
+                updateNotification("برنامه باز شد · برای نوشتن بگو «بنویس …»");
+            } catch (Exception error) {
+                updateNotification("بازکردن برنامه ناموفق بود");
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private String packageForSpokenApp(String app) {
+        String name = app.replaceAll("[،,.!?؟]", "").trim().toLowerCase(Locale.ROOT);
+        if (name.equals("تلگرام")) return "org.telegram.messenger";
+        if (name.equals("واتساپ")) return "com.whatsapp";
+        if (name.equals("اینستاگرام")) return "com.instagram.android";
+        if (name.equals("کروم") || name.equals("مرورگر")) return "com.android.chrome";
+        if (name.equals("یوتیوب")) return "com.google.android.youtube";
+        if (name.equals("اسپاتیفای")) return "com.spotify.music";
+        if (name.equals("جیمیل")) return "com.google.android.gm";
+        return null;
+    }
+
+    private boolean explicitlyRequestsSpokenReply(String command) {
+        String value = normalize(command);
+        return value.matches(".*(با صدا جواب بده|جواب صوتی بده|بلند جواب بده|حرف بزن|صحبت کن|جوابم رو بده|پاسخ بده|توضیح بده).*");
+    }
+
     // Background voice replies are conversational only. Device actions and sensitive
     // operations remain in the foreground app, where the normal approval flow applies.
     private void answerInBackground(String command) {
+        if (executeBackgroundDeviceCommand(command)) {
+            acknowledgementSpeaking = false;
+            scheduleRestart(500);
+            return;
+        }
+        // Default is silent execution. Only conversational requests explicitly asking
+        // for an answer may use the cloud chat/speech path while ELI is backgrounded.
+        if (!explicitlyRequestsSpokenReply(command)) {
+            getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit()
+                .putString("last_silent_command", command)
+                .putLong("last_silent_command_at", System.currentTimeMillis()).apply();
+            updateNotification("فرمان دریافت شد · حالت اجرای بی‌صدا فعال است");
+            acknowledgementSpeaking = false;
+            scheduleRestart(500);
+            return;
+        }
         acknowledgementSpeaking = true;
         updateNotification("الی در حال آماده‌کردن پاسخ صوتی است");
         new Thread(() -> {
