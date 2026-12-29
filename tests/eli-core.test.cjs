@@ -784,9 +784,9 @@ test("ELI refreshes the browser command cache and keeps microphone notifications
   const html = fs.readFileSync("index.html", "utf8");
   const sw = fs.readFileSync("sw.js", "utf8");
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.match(html, /app\.js\?v=20261230-device-command-center-v17/);
-  assert.match(sw, /eli-command-router-20261230-v22/);
-  assert.match(sw, /app\.js\?v=20261230-device-command-center-v17/);
+  assert.match(html, /app\.js\?v=20261230-device-command-center-v19/);
+  assert.match(sw, /eli-command-router-20261230-v24/);
+  assert.match(sw, /app\.js\?v=20261230-device-command-center-v19/);
   assert.match(service, /eli_wake_listener_silent_v2/);
   assert.match(service, /channel\.setSound\(null, null\)/);
   assert.match(service, /channel\.enableVibration\(false\)/);
@@ -910,4 +910,20 @@ test("Background speech passes only Persian-filtered text to Android TTS", () =>
   assert.match(service, /lastSpokenText = persianSpeechOnly\(reply\)/);
   assert.match(service, /textToSpeech\.speak\(lastSpokenText, TextToSpeech\.QUEUE_FLUSH/);
   assert.doesNotMatch(service, /textToSpeech\.speak\(reply, TextToSpeech\.QUEUE_FLUSH/);
+});
+
+
+test("ELI real-time voice chat uses secure Live API tokens and WebRTC audio", () => {
+  const worker = fs.readFileSync("worker.js", "utf8");
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(worker, /url\.pathname===\"\/api\/live\/session\"/);
+  assert.match(worker, /store:false/);
+  assert.match(worker, /interactions\/\+encodeURIComponent\(interaction\.id\)\+\"\/auth_tokens\"/);
+  assert.match(worker, /return json\(\{interactionId:interaction\.id,authToken:tokenData\.auth_token/);
+  assert.match(app, /getUserMedia\(\{audio:\{echoCancellation:true,noiseSuppression:true,autoGainControl:true\}\}\)/);
+  assert.match(app, /new RTCPeerConnection/);
+  assert.match(app, /createDataChannel\(\"events\"\)/);
+  assert.match(app, /interactions\/\+encodeURIComponent\(sessionInfo\.interactionId\)\+\":webrtc\?auth_token=/);
+  assert.match(app, /output\.transcript\.delta/);
+  assert.match(app, /interaction\.complete/);
 });
