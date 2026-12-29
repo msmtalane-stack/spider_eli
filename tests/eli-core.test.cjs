@@ -593,7 +593,7 @@ test("Gemini chat quota exhaustion preserves the request and schedules a safe re
   assert.match(app, /status: isVisionQuotaFailure \? "waiting_for_manual_retry" : "waiting_for_quota"/);
   assert.match(app, /AI_QUOTA_RETRY_MS = 15 \* 60 \* 1000/);
   assert.match(app, /scheduleAiQuotaRetry\(AI_QUOTA_RETRY_MS\)/);
-  assert.match(app, /سهمیه پاسخ‌گویی هوش مصنوعی فعلاً تمام شده است/);
+  assert.match(app, /این به‌تنهایی ثابت نمی‌کند سهمیه مصرف شده باشد/);
   assert.match(app, /state\.aiQuotaBlocked = false/);
   assert.match(app, /سهمیه برگشت · پاسخ درخواست ذخیره‌شده دریافت شد/);
   assert.match(app, /document\.visibilityState === "visible"/);
@@ -601,7 +601,10 @@ test("Gemini chat quota exhaustion preserves the request and schedules a safe re
 
 test("TTS quota exhaustion switches to text and notifies when voice returns", () => {
   const app = fs.readFileSync("app.js", "utf8");
-  assert.match(app, /quota\|rate\.\?limit\|resource\.\?exhausted\|429\|billing/i);
+  assert.match(app, /function isQuotaOrRateLimitError\(error\)/);
+  assert.match(app, /statusCode === 429 \|\| upstreamStatus === 429/);
+  assert.doesNotMatch(app, /quota\\\|rate\.\\\?limit\\\|resource\.\\\?exhausted\\\|429\\\|billing/i);
+  assert.match(app, /error\.code = String\(data\.code \|\| ""\)/);
   assert.match(app, /state\.voiceQuotaBlocked = true/);
   assert.match(app, /voiceQuotaNextProbeAt = Date\.now\(\) \+ 15 \* 60 \* 1000/);
   assert.match(app, /notifyNativeVoiceQuota\(false\)/);
@@ -629,7 +632,7 @@ test("core health reports reachability without claiming the Gemini model was tes
   assert.match(worker, /status:"reachable"/);
   assert.match(worker, /readiness:"key-presence-only"/);
   assert.match(worker, /modelTested:false/);
-  assert.match(app, /مدل هنوز آزموده نشده/);
+  assert.match(app, /هسته فعال است · اتصال برقرار؛ کلید ثبت؛ مدل هنوز آزموده نشده/);
 });
 
 test("cloud conversation mirroring stays disabled until user isolation exists", () => {
