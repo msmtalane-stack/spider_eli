@@ -231,7 +231,7 @@ public class EliWakeWordService extends Service {
     }
 
     private void handleVoskPartial(String partialText) {
-        if (!conversationMode || !replyMonitoring || bargeInSignaled) return;
+        if (!replyMonitoring || bargeInSignaled) return;
         String heard = normalize(partialText);
         boolean shortInterruption = heard.matches("(نه|بس کن|صبر کن|ساکت شو|قطع کن)");
         if ((!shortInterruption && heard.length() < 8) || isLikelyTtsEcho(heard)) return;
@@ -316,7 +316,7 @@ public class EliWakeWordService extends Service {
                 if (!directMode && !acknowledgementSpeaking && !externalReplyPending) scheduleRestart(awaitingCommand ? 180 : 650);
             }
             @Override public void onPartialResults(android.os.Bundle partialResults) {
-                if (!conversationMode || !replyMonitoring || bargeInSignaled) return;
+                if (!replyMonitoring || bargeInSignaled) return;
                 ArrayList<String> partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if (partial == null || partial.isEmpty()) return;
                 String heard = normalize(partial.get(0));
