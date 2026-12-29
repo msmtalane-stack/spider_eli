@@ -871,3 +871,16 @@ test("Android app launcher resolves exact labels, refuses ambiguous partial matc
   assert.ok(!app.includes(String.raw`الی\\s`));
   assert.match(app, /result\?\.opened/);
 });
+
+
+test("Cross-app control refuses ambiguous clicks and never reports unsuccessful device actions as success", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java", "utf8");
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(service, /exact\.size\(\) > 1 \|\| nodes\.size\(\) != 1/);
+  assert.match(service, /clickNearestEnabledAncestor/);
+  assert.match(service, /getActivePackageName/);
+  assert.match(plugin, /out\.put\("packageName", service\.getActivePackageName\(\)\)/);
+  assert.match(app, /result\.success === false \|\| result\.opened === false/);
+  assert.match(app, /عملیات در برنامه فعال انجام نشد/);
+});
