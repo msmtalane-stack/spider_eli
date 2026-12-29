@@ -530,6 +530,8 @@ test("TTS quota exhaustion switches output to text-only without affecting displa
       assert.match(app, /quota\|rate\.\?limit\|resource\.\?exhausted\|429\|billing/i);
   assert.match(app, /setVoiceEnabled\(false\)/);
   assert.match(app, /پاسخ‌ها تا زمان فعال‌شدن دوباره سهمیه، فقط به‌صورت متنی نمایش داده می‌شوند/);
+  assert.match(app, /speechActive = false;[\s\S]{0,180}currentSpeechText = ""/);
+  assert.match(app, /if \(listeningWanted && !nativeWakeActive && !recognition && !recognitionRetryTimer\) startRecognition\(\)/);
   assert.match(app, /if \(display\) setMessage\(text\)/);
 });
 
