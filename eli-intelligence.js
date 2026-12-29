@@ -19,7 +19,7 @@
     {id:"planning",label:"برنامه.?ریزی و حل مسئله",weight:2,re:/برنامه.?ریزی|طراحی|راه.?حل|حل.?مسئله|تصمیم|مقایسه|بهینه|چطور|چگونه/}
   ];
   const sensitive=/(ارسال|تماس|خرید|پرداخت|حذف|پاک.?کردن|انتشار|اشتراک.?گذاری|تغییر مجوز|کنترل دستگاه|بازکردن قفل|جفت.?سازی|اتصال به)/i;
-  const normalize=s=>String(s||"").normalize("NFC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200d\u0640]/g," ").replace(/\s+/g," ").trim();
+  const normalize=s=>String(s||"").normalize("NFC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200d\u0640]/g," ").replace(/^(?:لطفاً|لطفا|خواهشاً|خواهشا)\s+/,"").replace(/\s+/g," ").trim();
   function classify(text){
     const value=normalize(text);
     const found=rules.map(r=>({rule:r,score:(value.match(new RegExp(r.re.source,"gi"))||[]).length*r.weight})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
