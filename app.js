@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, handsFreeEnabled: false, voiceConversationEnabled: false, silentExecutionEnabled: true, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, voiceQuotaBlocked: false, voiceQuotaNextProbeAt: 0, handsFreeEnabled: false, voiceConversationEnabled: false, silentExecutionEnabled: true, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -16,6 +16,8 @@
   if (state.trainingCoach && (typeof state.trainingCoach !== "object" || typeof state.trainingCoach.discipline !== "string")) state.trainingCoach = null;
   if (state.liveWorkshop && typeof state.liveWorkshop !== "object") state.liveWorkshop = null;
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
+  if (typeof state.voiceQuotaBlocked !== "boolean") state.voiceQuotaBlocked = false;
+  if (!Number.isFinite(Number(state.voiceQuotaNextProbeAt))) state.voiceQuotaNextProbeAt = 0;
   if (typeof state.silentExecutionEnabled !== "boolean") state.silentExecutionEnabled = true;
   if (typeof state.handsFreeEnabled !== "boolean") state.handsFreeEnabled = false;
   if (typeof state.cameraAnalysisEnabled !== "boolean") state.cameraAnalysisEnabled = false;
@@ -423,6 +425,20 @@
       .replace(/\s+/g, " ")
       .trim();
   }
+  function notifyNativeVoiceQuota(available) {
+    const plugin = nativeWakePlugin();
+    if (!plugin || typeof plugin.setVoiceQuotaState !== "function") return;
+    Promise.resolve(plugin.setVoiceQuotaState({ available: Boolean(available) })).catch(error => {
+      console.warn("ELI voice quota notification:", error);
+    });
+  }
+  function clearSpeechAfterQuota() {
+    speechActive = false;
+    currentSpeechText = "";
+    $("eliAvatarScene")?.classList.remove("is-speaking");
+    if (listeningWanted && !nativeWakeActive && !recognition && !recognitionRetryTimer) startRecognition();
+    updateMic();
+  }
   async function speakText(value) {
     const spokenText = persianOnlySpeech(value);
     if (!spokenText) return;
@@ -441,26 +457,52 @@
           });
         }
       }
+      const quotaWasBlocked = state.voiceQuotaBlocked === true;
+      const nextQuotaProbeAt = Number(state.voiceQuotaNextProbeAt || 0);
+      if (quotaWasBlocked && Date.now() < nextQuotaProbeAt) {
+        if ($("avatarStatus")) $("avatarStatus").textContent = "پاسخ متنی فعال است؛ بررسی دوباره سهمیه در فرصت بعدی انجام می‌شود.";
+        clearSpeechAfterQuota();
+        return;
+      }
       let cloudPlayed = false;
       try {
         cloudPlayed = await serverSpeak(chunk, token);
+        if (quotaWasBlocked && cloudPlayed) {
+          state.voiceQuotaBlocked = false;
+          state.voiceQuotaNextProbeAt = 0;
+          save();
+          notifyNativeVoiceQuota(true);
+          status("سهمیه پاسخ صوتی برگشت؛ صدای فارسی دوباره فعال شد.");
+        }
       } catch (error) {
         const detail = String(error?.message || error || "");
         console.warn("ELI cloud TTS fallback:", error);
         if (/quota|rate.?limit|resource.?exhausted|429|billing/i.test(detail)) {
-          setVoiceEnabled(false);
+          const firstQuotaFailure = state.voiceQuotaBlocked !== true;
+          state.voiceQuotaBlocked = true;
+          state.voiceQuotaNextProbeAt = Date.now() + 15 * 60 * 1000;
+          save();
+          if (firstQuotaFailure) notifyNativeVoiceQuota(false);
           const notice = "سهمیه پاسخ صوتی الی فعلاً تمام شده است. پاسخ‌ها تا زمان فعال‌شدن دوباره سهمیه، فقط به‌صورت متنی نمایش داده می‌شوند.";
           status(notice);
-          speechActive = false;
-          currentSpeechText = "";
-          $("eliAvatarScene")?.classList.remove("is-speaking");
           if ($("avatarStatus")) $("avatarStatus").textContent = "پاسخ متنی فعال است؛ منتظر بازگشت سهمیه صدا.";
-          if (listeningWanted && !nativeWakeActive && !recognition && !recognitionRetryTimer) startRecognition();
-          updateMic();
+          clearSpeechAfterQuota();
+          return;
+        }
+        if (quotaWasBlocked) {
+          state.voiceQuotaNextProbeAt = Date.now() + 15 * 60 * 1000;
+          save();
+          clearSpeechAfterQuota();
           return;
         }
       }
       if (token !== speechToken) return;
+      if (quotaWasBlocked && !cloudPlayed) {
+        state.voiceQuotaNextProbeAt = Date.now() + 15 * 60 * 1000;
+        save();
+        clearSpeechAfterQuota();
+        return;
+      }
       if (!cloudPlayed) {
         const fallbackPlayed = await nativeSpeak(chunk, token);
         if (!fallbackPlayed) {
