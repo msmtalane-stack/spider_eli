@@ -209,6 +209,17 @@ public class EliDeviceControlPlugin extends Plugin {
         call.resolve(out);
     }
 
+    @PluginMethod public void openSelectedFile(PluginCall call) {
+        String raw = call.getString("uri", "");
+        String mime = call.getString("mimeType", "*/*");
+        Uri uri = Uri.parse(raw);
+        if (!"content".equals(uri.getScheme())) { call.reject("نشانی فایل انتخاب‌شده معتبر نیست."); return; }
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(uri, mime == null || mime.trim().isEmpty() ? "*/*" : mime);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        launch(call, intent);
+    }
+
     @PluginMethod public void openNotificationAccessSettings(PluginCall call) {
         Intent intent = new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS");
         launch(call, intent);
