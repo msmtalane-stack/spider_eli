@@ -811,6 +811,9 @@
           error.status = response.status;
           error.code = String(data.code || "");
           error.upstreamStatus = Number(data.upstreamStatus || 0) || 0;
+          error.quotaViolations = Array.isArray(data.quotaViolations) ? data.quotaViolations.slice(0, 8) : [];
+          error.retryDelay = String(data.retryDelay || "").slice(0, 40);
+          error.requestId = String(data.requestId || "").slice(0, 120);
           if (!(maxAttempts > 1 && attempt + 1 < maxAttempts && [502, 503, 504].includes(response.status))) throw error;
           lastError = error;
         } else return data;
