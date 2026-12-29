@@ -835,7 +835,7 @@
         headers: { "Accept": "application/json" }
       }, 10000);
       if (!data || data.ok !== true) throw new Error(data?.error || "پاسخ سلامت هسته معتبر نیست.");
-      const modelState = state.modelLastStatus === "limited" ? (state.modelTested ? "مدل قبلاً پاسخ داده؛ اکنون محدودیت سرویس" : "مدل هنوز تأیید نشده؛ سرویس محدود است") : (state.modelTested ? "مدل پاسخ‌گویی را با موفقیت گذرانده" : "مدل هنوز آزمایش نشده");
+      const modelState = state.modelLastStatus === "limited" ? (state.modelTested ? "مدل قبلاً پاسخ داده؛ اکنون محدودیت سرویس" : "مدل هنوز تأیید نشده؛ سرویس محدود است") : (state.modelTested ? "مدل پاسخ‌گویی را با موفقیت گذرانده" : "اتصال برقرار؛ کلید ثبت؛ مدل هنوز آزموده نشده");
       status(data.configured ? "هسته فعال است · کلید ثبت · " + modelState : "هسته فعال است · کلید تنظیم نیست");
       if (announce) say(data.configured ? "هسته متصل است؛ " + modelState + "." : "هسته فعال است، اما کلید هوش مصنوعی تنظیم نشده است.");
       return Boolean(data.configured);
@@ -2238,7 +2238,7 @@
         save();
         const quotaText = isVisionQuotaFailure
           ? "سرویس هوش مصنوعی درخواست را با محدودیت نرخ یا سهمیه رد کرده است. متن درخواست ذخیره شد؛ برای بررسی دوباره تصویر، دوربین را دوباره فعال کن و درخواست را تکرار کن."
-          : "سرویس هوش مصنوعی درخواست را با محدودیت نرخ یا سهمیه رد کرده است؛ این پیام به‌تنهایی ثابت نمی‌کند سهمیه تمام شده باشد. درخواست روی گوشی محفوظ ماند و هر ۱۵ دقیقه در صورت بازبودن برنامه و اتصال اینترنت دوباره امتحان می‌شود. جزئیات سرویس: " + errorDetail.replace(/\s+/g, " ").slice(0, 320);
+          : "سرویس هوش مصنوعی درخواست را با محدودیت نرخ یا سهمیه رد کرده است؛ این به‌تنهایی ثابت نمی‌کند سهمیه مصرف شده باشد. درخواست روی گوشی محفوظ ماند و هر ۱۵ دقیقه در صورت بازبودن برنامه و اتصال اینترنت دوباره امتحان می‌شود. جزئیات سرویس: " + errorDetail.replace(/\s+/g, " ").slice(0, 320);
         if (destination === "avatar") addAvatarMessage("assistant", quotaText);
         else addMessage("assistant", quotaText, "error");
         setMessage(quotaText);
