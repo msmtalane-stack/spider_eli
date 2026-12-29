@@ -302,9 +302,14 @@ public class EliWakeWordService extends Service {
             return;
         }
         if (conversationMode) {
-            if (replyMonitoring && isLikelyTtsEcho(text)) {
-                scheduleRestart(180);
-                return;
+            if (replyMonitoring || bargeInSignaled) {
+                boolean echo = isLikelyTtsEcho(text);
+                replyMonitoring = false;
+                bargeInSignaled = false;
+                if (echo) {
+                    scheduleRestart(180);
+                    return;
+                }
             }
             if (isUiVisible()) {
                 externalReplyPending = true;
