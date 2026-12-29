@@ -838,3 +838,20 @@ test("goal intelligence infers natural app goals and keeps execution gated", () 
   assert.equal(unknown.recommendedAlternative, "guided_manual");
   assert.ok(unknown.blockers.some(x => x.capability === "device.control"));
 });
+
+
+test("Android permission manager requests only named runtime permissions and reports the decision", () => {
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(plugin, /@Permission\(alias = "camera"/);
+  assert.match(plugin, /@Permission\(alias = "microphone"/);
+  assert.match(plugin, /@Permission\(alias = "location"/);
+  assert.match(plugin, /@Permission\(alias = "notifications"/);
+  assert.match(plugin, /@Permission\(alias = "bluetoothConnect"/);
+  assert.match(plugin, /public void requestRuntimePermission\(PluginCall call\)/);
+  assert.match(plugin, /requestPermissionForAlias\(alias, call, "runtimePermissionCallback"\)/);
+  assert.match(plugin, /permissionState == PermissionState.GRANTED/);
+  assert.match(app, /plugin\.requestRuntimePermission\(\{ alias \}\)/);
+  assert.match(app, /وضعیت مجوزها/);
+  assert.match(app, /مجوز/);
+});
