@@ -2,6 +2,7 @@
 "use strict";
 const canvas=document.getElementById("eaRockSection");if(!canvas)return;
 const fallback=document.getElementById("rock3dFallback");
+const label=document.getElementById("rockAnomalyLabel");
 const gl=canvas.getContext("webgl",{alpha:false,antialias:true,powerPreference:"low-power"})||canvas.getContext("experimental-webgl");
 if(!gl){if(fallback)fallback.hidden=false;return;}
 let webglLost=false;
@@ -97,7 +98,9 @@ function render(v,s,y,p,z,angles){
   const model=mul(base,mul(tr(point.x*.92,.12+point.y*.70,point.z*.82),sc(markerRadius,markerRadius,markerRadius)));
   draw(directionMarker,model,mul(projection,model),[.96,.28,.16],false,.95);
  });
- if(label)label.textContent="نمای سه‌بعدی از سنگ و لایه‌های شماتیک پاک‌سازی شده است. در حال حاضر فقط مختصات کالیبره‌شده‌ی معتبر قابل نمایش‌اند؛ مدل واقعی جسم زیر سنگ هنوز ساخته نشده است.";
+ if(label)label.textContent=spatialEvidence.length
+  ? "فقط "+spatialEvidence.length+" نشانگر مکانیِ کالیبره‌شده نمایش داده می‌شود؛ این نشانگرها کشف جسم یا لایه نیستند."
+  : "هنوز مختصات سه‌بعدیِ کالیبره‌شده ثبت نشده است؛ برای جلوگیری از نمایش نتیجه ساختگی، جسم داخلی و لایه‌ای رسم نمی‌شود. شاخص‌های صوتی هر پنج جهت در گزارش جداگانه نمایش داده می‌شوند.";
  if(fallback)fallback.hidden=true;
 }
 window.ELIRock3D={
