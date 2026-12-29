@@ -214,28 +214,77 @@ public class EliWakeWordPlugin extends Plugin {
         call.resolve(result);
     }
 
-    @PluginMethod
-    public void consumePendingCommand(PluginCall call) {
-        SharedPreferences prefs = getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
-        org.json.JSONArray queue;
-        try { queue = new org.json.JSONArray(prefs.getString("pending_command_queue", "[]")); }
-        catch (Exception ignored) { queue = new org.json.JSONArray(); }
+    private org.json.JSONArray readPendingCommandQueue(SharedPreferences prefs) {
+        try { return new org.json.JSONArray(prefs.getString("pending_command_queue", "[]")); }
+        catch (Exception ignored) { return new org.json.JSONArray(); }
+    }
+
+    private JSObject pendingCommandResult(org.json.JSONArray queue) throws org.json.JSONException {
         JSObject result = new JSObject();
+        if (queue.length() == 0) {
+            result.put("available", false);
+            result.put("remaining", 0);
+            return result;
+        }
+        org.json.JSONObject item = queue.getJSONObject(0);
+        result.put("available", true);
+        result.put("id", item.optString("id", ""));
+        result.put("text", item.optString("text", ""));
+        result.put("receivedAt", item.optLong("receivedAt", 0L));
+        result.put("remaining", queue.length());
+        return result;
+    }
+
+    /** Read the head without deleting it; the caller acknowledges only after processing. */
+    @PluginMethod
+    public void peekPendingCommand(PluginCall call) {
         try {
-            if (queue.length() == 0) {
-                result.put("available", false);
-                call.resolve(result);
+            SharedPreferences prefs = getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
+            call.resolve(pendingCommandResult(readPendingCommandQueue(prefs)));
+        } catch (Exception error) {
+            call.reject("خواندن فرمان ذخیره‌شده ناموفق بود: " + error.getMessage(), error);
+        }
+    }
+
+    /** Remove only the exact head item that the foreground app has finished processing. */
+    @PluginMethod
+    public void ackPendingCommand(PluginCall call) {
+        String expectedId = call.getString("id", "");
+        if (expectedId == null || expectedId.trim().isEmpty()) {
+            call.reject("شناسه فرمان برای تأیید دریافت معتبر نیست.");
+            return;
+        }
+        try {
+            SharedPreferences prefs = getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
+            org.json.JSONArray queue = readPendingCommandQueue(prefs);
+            if (queue.length() == 0 || !expectedId.equals(queue.getJSONObject(0).optString("id", ""))) {
+                call.reject("فرمان صف تغییر کرده است؛ برای جلوگیری از حذف اشتباه، دوباره بررسی کن.");
                 return;
             }
-            org.json.JSONObject item = queue.getJSONObject(0);
             org.json.JSONArray remaining = new org.json.JSONArray();
             for (int i = 1; i < queue.length(); i++) remaining.put(queue.getJSONObject(i));
-            prefs.edit().putString("pending_command_queue", remaining.toString()).apply();
-            result.put("available", true);
-            result.put("id", item.optString("id", ""));
-            result.put("text", item.optString("text", ""));
-            result.put("receivedAt", item.optLong("receivedAt", 0L));
+            prefs.edit().putString("pending_command_queue", remaining.toString()).commit();
+            JSObject result = new JSObject();
+            result.put("acknowledged", true);
             result.put("remaining", remaining.length());
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("ثبت دریافت فرمان ناموفق بود: " + error.getMessage(), error);
+        }
+    }
+
+    /** Backward-compatible destructive read for older clients. New clients use peek + ack. */
+    @PluginMethod
+    public void consumePendingCommand(PluginCall call) {
+        try {
+            SharedPreferences prefs = getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
+            org.json.JSONArray queue = readPendingCommandQueue(prefs);
+            JSObject result = pendingCommandResult(queue);
+            if (queue.length() > 0) {
+                org.json.JSONArray remaining = new org.json.JSONArray();
+                for (int i = 1; i < queue.length(); i++) remaining.put(queue.getJSONObject(i));
+                prefs.edit().putString("pending_command_queue", remaining.toString()).commit();
+            }
             call.resolve(result);
         } catch (Exception error) {
             call.reject("خواندن فرمان ذخیره‌شده ناموفق بود: " + error.getMessage(), error);
