@@ -679,7 +679,7 @@ test("voice capture waits through short pauses and commits buffered final segmen
   assert.match(app, /RECOGNITION_END_SILENCE_MS = 1900/);
   assert.match(app, /recognitionCaptureParts\.push\(clean\)/);
   assert.match(app, /commitVoiceTranscript\(\)/);
-  assert.match(app, /queueVoiceTranscript\(transcript\)/);
+  assert.match(app, /queueVoiceTranscript\(transcript, result\[0\]\?\.confidence\)/);
   assert.match(app, /if \(!result\.isFinal\)/);
 });
 
