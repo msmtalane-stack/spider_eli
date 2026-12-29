@@ -14,6 +14,11 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.media.MediaPlayer;
+import android.media.AudioManager;
+import android.view.KeyEvent;
+import android.provider.Settings;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.util.Base64;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
@@ -473,9 +478,9 @@ public class EliWakeWordService extends Service {
                 externalReplyPending = true;
                 sendWake(text, true);
                 updateNotification("گفتگوی پیوسته · نوبت جدید دریافت شد");
-            } else {
-                // The WebView is not running. Continue safe conversational replies
-                // natively; device actions still require the app and its approval UI.
+            } else if (!tryHandleBackgroundDeviceCommand(text)) {
+                // Ordinary chat remains available in the background. Safe, explicit
+                // device commands are handled by the native allowlist above this fallback.
                 answerInBackground(text);
             }
             return;
@@ -483,7 +488,7 @@ public class EliWakeWordService extends Service {
         // In wake-word mode, background chat can answer safely without a WebView.
         // Device actions are deliberately not executed from this fallback.
         if (!isUiVisible()) {
-            answerInBackground(text);
+            if (!tryHandleBackgroundDeviceCommand(text)) answerInBackground(text);
             return;
         }
         externalReplyPending = true;
@@ -494,6 +499,151 @@ public class EliWakeWordService extends Service {
     private boolean isUiVisible() {
         return getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
             .getBoolean("ui_visible", true);
+    }
+
+    /**
+     * Native background allowlist. Only reversible, low-risk commands are executed here.
+     * Messaging, calls, payments, deletion and other sensitive actions stay in the app UI.
+     */
+    private boolean tryHandleBackgroundDeviceCommand(String rawCommand) {
+        String command = normalizeBackgroundCommand(rawCommand);
+        if (command.isEmpty()) return false;
+
+        if (command.matches("(الی )?(شنود را خاموش کن|شنود رو خاموش کن|گوش دادن را متوقف کن|گفتگو را ببند|گفتگو رو ببند)")) {
+            getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit()
+                .putBoolean("conversation_mode_active", false).apply();
+            updateNotification("شنود به درخواست تو خاموش شد");
+            stopSelf();
+            return true;
+        }
+
+        if (command.matches(".*(پیام بفرست|پیام ارسال کن|تماس بگیر|زنگ بزن|پرداخت کن|خرید کن|حذف کن|پاک کن|ارسال کن).*")) {
+            updateNotification("برای این اقدام حساس، برنامه ELI را باز کن تا جزئیات و تأیید لازم نمایش داده شود");
+            return true;
+        }
+
+        Matcher volume = Pattern.compile("^(?:صدای گوشی|صدا)(?: رو)? (کم کن|زیاد کن|بی صدا کن|از بی صدا دربیار)$").matcher(command);
+        if (volume.matches()) {
+            AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (audio == null) {
+                updateNotification("کنترل صدا روی این دستگاه در دسترس نیست");
+            } else {
+                String action = volume.group(1);
+                int direction = action.contains("زیاد") ? AudioManager.ADJUST_RAISE
+                    : action.contains("بی صدا کن") ? AudioManager.ADJUST_MUTE
+                    : action.contains("در بی") ? AudioManager.ADJUST_UNMUTE : AudioManager.ADJUST_LOWER;
+                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0);
+                updateNotification("فرمان تنظیم صدای رسانه اجرا شد");
+            }
+            return true;
+        }
+
+        Matcher media = Pattern.compile("^(?:آهنگ|موسیقی)(?: رو)? (پخش کن|ادامه بده|متوقف کن|مکث کن|بعدی|قبلی)$").matcher(command);
+        if (media.matches()) {
+            AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (audio == null) {
+                updateNotification("کنترل رسانه در دسترس نیست");
+            } else {
+                String action = media.group(1);
+                int key = action.equals("بعدی") ? KeyEvent.KEYCODE_MEDIA_NEXT
+                    : action.equals("قبلی") ? KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                    : action.contains("متوقف") || action.contains("مکث") ? KeyEvent.KEYCODE_MEDIA_PAUSE
+                    : KeyEvent.KEYCODE_MEDIA_PLAY;
+                audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+                audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+                updateNotification("فرمان کنترل رسانه اجرا شد");
+            }
+            return true;
+        }
+
+        Matcher setting = Pattern.compile("^(?:برو داخل تنظیمات |تنظیمات )(وای فای|بلوتوث|موقعیت مکانی|مکان|صدا|برنامه ها|باتری)$").matcher(command);
+        if (setting.matches()) {
+            String section = setting.group(1);
+            Intent intent;
+            if (section.equals("وای فای")) intent = new Intent(Settings.ACTION_WIFI_SETTINGS);
+            else if (section.equals("بلوتوث")) intent = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+            else if (section.equals("موقعیت مکانی") || section.equals("مکان")) intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+            else if (section.equals("صدا")) intent = new Intent(Settings.ACTION_SOUND_SETTINGS);
+            else if (section.equals("برنامه ها")) intent = new Intent(Settings.ACTION_APPLICATION_SETTINGS);
+            else intent = new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                startActivity(intent);
+                updateNotification("تنظیمات " + section + " باز شد");
+            } catch (Exception error) {
+                updateNotification("بازکردن تنظیمات ممکن نشد");
+            }
+            return true;
+        }
+
+        String appName = null;
+        Matcher inside = Pattern.compile("^(?:برو داخل|برو به|برو) (.+)$").matcher(command);
+        Matcher open = Pattern.compile("^(?:برنامه )?(.+?) (?:رو|را) (?:باز کن|اجرا کن)$").matcher(command);
+        if (inside.matches()) appName = inside.group(1).trim();
+        else if (open.matches()) appName = open.group(1).trim();
+        if (appName == null || appName.isEmpty()) return false;
+
+        SharedPreferences prefs = getSharedPreferences("eli_wake_word", MODE_PRIVATE);
+        if (!prefs.getBoolean("app_launch_enabled", true)) {
+            updateNotification("اجازه بازکردن برنامه‌ها در تنظیمات ELI خاموش است");
+            return true;
+        }
+        launchInstalledApp(appName);
+        return true;
+    }
+
+    private String normalizeBackgroundCommand(String value) {
+        String command = normalize(value).replace('\u200c', ' ').replaceAll("\\s+", " ").trim();
+        command = command.replaceFirst("^(?:لطفا|لطفاً|خواهشا|خواهشاً)\\s+", "");
+        command = command.replaceFirst("^(?:من\\s+)?(?:می\\s*خوام|می\\s*خواهم)\\s+(?:که\\s+)?(?:برم|بروم)\\s+(?:به\\s+|داخل\\s+|توی\\s+|تو\\s+)?", "برو داخل ");
+        command = command.replaceFirst("^وارد\\s+(.+?)\\s+(?:شو|بشو)$", "برو داخل $1");
+        command = command.replaceFirst("^برو\\s+(?:توی|تو)\\s+", "برو داخل ");
+        command = command.replaceFirst("^(?:من\\s+)?(?:می\\s*خوام|می\\s*خواهم)\\s+(.+?)\\s+(?:رو|را)\\s+(?:باز کنم|اجرا کنم|راه بندازم)$", "برنامه $1 رو باز کن");
+        command = command.replaceFirst("^(.+?)\\s+(?:رو|را)\\s+(?:اجرا کن|راه بنداز|بیار بالا)$", "برنامه $1 رو باز کن");
+        command = command.replaceFirst("^برنامه\\s+(.+?)\\s+(?:را|رو)\\s+(?:اجرا کن|بیار بالا)$", "برنامه $1 رو باز کن");
+        return command.replaceAll("\\s+", " ").trim();
+    }
+
+    private void launchInstalledApp(String requestedName) {
+        String name = requestedName.toLowerCase(Locale.ROOT).trim()
+            .replaceFirst("^برنامه\\s+", "").replaceFirst("^اپلیکیشن\\s+", "");
+        boolean whatsappAlias = name.equals("واتساپ") || name.equals("واتس اپ") || name.equals("whatsapp")
+            || name.equals("گوگل واتساپ") || name.equals("واتساپ گوگل");
+        if (whatsappAlias) name = "واتساپ";
+        String packageName = null;
+        if (name.equals("واتساپ") || name.equals("واتس اپ") || name.equals("whatsapp")) packageName = "com.whatsapp";
+        else if (name.equals("واتساپ بیزینس") || name.equals("whatsapp business")) packageName = "com.whatsapp.w4b";
+        else if (name.equals("تلگرام") || name.equals("telegram")) packageName = "org.telegram.messenger";
+        else if (name.equals("اینستاگرام") || name.equals("اینستا") || name.equals("instagram")) packageName = "com.instagram.android";
+        else if (name.equals("یوتیوب") || name.equals("youtube")) packageName = "com.google.android.youtube";
+        else if (name.equals("گوگل مپس") || name.equals("نقشه") || name.equals("maps")) packageName = "com.google.android.apps.maps";
+        else if (name.equals("کروم") || name.equals("chrome") || name.equals("مرورگر")) packageName = "com.android.chrome";
+        else if (name.equals("جیمیل") || name.equals("gmail")) packageName = "com.google.android.gm";
+
+        Intent launch = packageName == null ? null : getPackageManager().getLaunchIntentForPackage(packageName);
+        if (launch == null) {
+            try {
+                List<ApplicationInfo> installed = getPackageManager().getInstalledApplications(PackageManager.GET_META_DATA);
+                for (ApplicationInfo info : installed) {
+                    CharSequence label = getPackageManager().getApplicationLabel(info);
+                    if (label != null && label.toString().toLowerCase(Locale.ROOT).contains(name)) {
+                        launch = getPackageManager().getLaunchIntentForPackage(info.packageName);
+                        if (launch != null) break;
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        if (launch == null) {
+            updateNotification("برنامه «" + requestedName + "» نصب نیست یا پیدا نشد");
+            return;
+        }
+        try {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(launch);
+            updateNotification("برنامه " + requestedName + " باز شد");
+        } catch (Exception error) {
+            updateNotification("بازکردن " + requestedName + " ناموفق بود");
+        }
     }
 
     // Background voice replies are conversational only. Device actions and sensitive
