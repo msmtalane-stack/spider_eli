@@ -451,7 +451,12 @@
           setVoiceEnabled(false);
           const notice = "سهمیه پاسخ صوتی الی فعلاً تمام شده است. پاسخ‌ها تا زمان فعال‌شدن دوباره سهمیه، فقط به‌صورت متنی نمایش داده می‌شوند.";
           status(notice);
+          speechActive = false;
+          currentSpeechText = "";
+          $("eliAvatarScene")?.classList.remove("is-speaking");
           if ($("avatarStatus")) $("avatarStatus").textContent = "پاسخ متنی فعال است؛ منتظر بازگشت سهمیه صدا.";
+          if (listeningWanted && !nativeWakeActive && !recognition && !recognitionRetryTimer) startRecognition();
+          updateMic();
           return;
         }
       }
