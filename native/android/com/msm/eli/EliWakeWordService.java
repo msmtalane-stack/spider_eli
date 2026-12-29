@@ -452,7 +452,10 @@ public class EliWakeWordService extends Service {
                         if (connection != null) connection.disconnect();
                     }
                 }
-                handler.post(() -> playBackgroundAudio(files, 0, reply));
+                handler.post(() -> {
+                    backgroundAudioFiles.addAll(files);
+                    playBackgroundAudio(files, 0, reply);
+                });
             } catch (Exception error) {
                 for (File file : files) { try { file.delete(); } catch (Exception ignored) {} }
                 handler.post(() -> {
