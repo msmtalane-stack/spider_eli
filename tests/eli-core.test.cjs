@@ -430,3 +430,13 @@ test("Android manifest patch declares modern and legacy Bluetooth permissions", 
   const activity = fs.readFileSync("native/android/com/msm/eli/MainActivity.java", "utf8");
   assert.match(activity, /registerPlugin\(EliConnectivityPlugin\.class\)/);
 });
+
+test("ECHO releases the capture lock when preflight checks stop a scan", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const start = app.indexOf("async function echoStage(){");
+  const end = app.indexOf('\n  $("echoBaseline")', start);
+  assert.ok(start >= 0 && end > start, "echoStage must be present");
+  const stage = app.slice(start, end);
+  assert.match(stage, /اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن[^;]*;echoCaptureBusy=false;return;/);
+  assert.match(stage, /ظرفیت ایمن تاریخچه به سقف ۳۰۰ ثبت یا ۲ مگابایت اطلاعات رسیده است[^;]*;echoCaptureBusy=false;return;/);
+});
