@@ -1100,6 +1100,36 @@
     if(volume){if(!plugin){unavailable();return true;}const dir=/زیاد/.test(volume[1])?"up":/بی صدا کن/.test(volume[1])?"mute":/در بی/.test(volume[1])?"unmute":"down";run(plugin.adjustVolume({direction:dir}),"صدای رسانه تنظیم شد.");return true;}
     const setting=q.match(/^(?:الی )?(?:(?:برو )?(?:به )?)?(?:تنظیمات(?: گوشی)? )?(?:قسمت )?(نمایشگر|صفحه نمایش|صدا|وای ?فای|بلوتوث|برنامه ها|موقعیت مکانی|باتری|گوشی) (?:رو )?(?:باز کن|برو)$/i);
     if(setting){if(!plugin){unavailable();return true;}const map={"نمایشگر":"display","صفحه نمایش":"display","صدا":"sound","وای فای":"wifi","وایفای":"wifi","بلوتوث":"bluetooth","برنامه ها":"apps","موقعیت مکانی":"location","باتری":"battery","گوشی":"general"};run(plugin.openSettings({section:map[setting[1]]||"general"}),"بخش تنظیمات گوشی باز شد.");return true;}
+    if (/^(?:الی )?(?:وضعیت گوشی|وضعیت دستگاه)(?: رو)? بگو$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      run(plugin.getDeviceStatus().then(s => {
+        const wifi = s.wifiState === 3 ? "روشن" : s.wifiState === 1 ? "خاموش" : "در حال تغییر یا نامشخص";
+        const bt = s.bluetooth === "on" ? "روشن" : s.bluetooth === "off" ? "خاموش" : s.bluetooth === "permission_required" ? "نیازمند مجوز" : "نامشخص";
+        return { message: "وضعیت گوشی: باتری " + (s.batteryPercent >= 0 ? s.batteryPercent + " درصد" : "نامشخص") +
+          "، وای‌فای " + wifi + "، بلوتوث " + bt + "، مکان‌یاب " + (s.gpsEnabled ? "روشن" : "خاموش") +
+          "، صفحه " + (s.screenInteractive ? "روشن" : "خاموش") +
+          "، محدودیت باتری " + (s.ignoringBatteryOptimizations ? "برای الی برداشته شده" : "هنوز فعال است") + "." };
+      }), "وضعیت گوشی دریافت شد.");
+      return true;
+    }
+    if (/^(?:الی )?(?:فهرست برنامه ها|برنامه های نصب شده|چه برنامه هایی نصب دارم)(?: رو)? بگو$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      run(plugin.listLaunchableApps().then(result => {
+        const names = (result?.apps || []).map(app => app.name).filter(Boolean);
+        return { message: names.length ? "برنامه‌های قابل اجرا: " + names.slice(0, 18).join("، ") + (names.length > 18 ? " و " + (names.length - 18) + " برنامه دیگر." : ".") : "برنامه قابل اجرایی پیدا نشد." };
+      }), "فهرست برنامه‌ها دریافت شد.");
+      return true;
+    }
+    if (/^(?:الی )?(?:اعلان های الی|تنظیم اعلان های الی|اعلان ها رو تنظیم کن)$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      run(plugin.openNotificationSettings(), "تنظیمات اعلان‌های ELI باز شد.");
+      return true;
+    }
+    if (/^(?:الی )?(?:محدودیت باتری رو بردار|الی رو از بهینه سازی باتری خارج کن|اجازه اجرای پس زمینه بده)$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      run(plugin.requestBatteryOptimizationExemption(), "درخواست تنظیم استثنای باتری باز شد؛ انتخاب نهایی با خودت است.");
+      return true;
+    }
     const brightness=q.match(/^(?:الی )?روشنایی(?: صفحه)? رو روی ([۰-۹0-9]{1,3}) درصد بذار$/i);
     if(brightness){if(!plugin){unavailable();return true;}const percent=Number(digits(brightness[1]));if(percent<1||percent>100){say("درصد روشنایی باید بین ۱ تا ۱۰۰ باشد.");return true;}run(plugin.setBrightness({percent}),"درخواست تنظیم روشنایی ارسال شد؛ اگر مجوز ویژه خواسته شد آن را در تنظیمات اندروید فعال کن.");return true;}
     const contact=q.match(/^(?:الی )?مخاطب جدید بساز اسم (.+?) شماره ([+۰-۹٠-٩0-9 -]{7,})$/i);
