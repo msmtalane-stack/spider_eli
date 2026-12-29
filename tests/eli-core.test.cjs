@@ -693,3 +693,10 @@ test("WhatsApp voice aliases launch the installed Android app instead of a Googl
   assert.match(app, /intent:\/\/send\/#Intent;scheme=whatsapp;package=com\.whatsapp/);
   assert.match(app, /browser_fallback_url=https%3A%2F%2Fwww\.whatsapp\.com%2Fdownload/);
 });
+
+test("native voice conversation accepts speech without repeating the ELI wake word", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(service, /else if \(conversationMode\) \{\s*\/\/ A user-started continuous voice session[\s\S]*?text = text\.trim\(\);/);
+  assert.match(service, /if \(isUiVisible\(\)\) \{[\s\S]*?sendWake\(text, true\);[\s\S]*?\} else \{[\s\S]*?answerInBackground\(text\);/);
+  assert.match(service, /if \(!isUiVisible\(\)\) \{\s*answerInBackground\(text\);/);
+});
