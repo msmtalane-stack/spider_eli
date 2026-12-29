@@ -164,7 +164,13 @@
         <button id="rockReset" type="button">بازنشانی نما</button>
         <button id="rockZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
       </div>
-<canvas id="eaRockSection" width="640" height="360" role="img" aria-label="نمای سه‌بعدی داده پژواک؛ با یک انگشت بچرخان و با دو انگشت زوم کن"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">سنگ و لایه‌های نمایشی حذف شده‌اند؛ فقط داده مکانی کالیبره‌شده قابل نمایش است.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">نشانگر صوتی فقط وقتی نمایش داده می‌شود که چند پاسخ تأخیریِ کاندیدا از کنترل کیفیت عبور کنند؛ این نشانگر محل جسم یا حفره را مشخص نمی‌کند. هندسه این صحنه ثابت و شماتیک است؛ عکس فقط بافت نمایشی است. هیچ شکل سه‌بعدی واقعی، عمق، ترک، لایه یا حفره داخلی از تصویر یا صدا بازسازی نمی‌شود.</small>
+      <div id="rockInteriorControls" class="rock-toolbar" data-interior="cavity" aria-label="حالت نمایش شواهد مکانی">
+        <button id="rockViewTransparent" type="button" aria-pressed="true">پوسته · همه نقاط معتبر</button>
+        <button id="rockViewCutaway" type="button" aria-pressed="false">داخل · فقط شواهد داخلی</button>
+        <button id="rockViewExploded" type="button" aria-pressed="false">تفکیک شواهد</button>
+      </div>
+      <small class="rock-confidence-note">این دکمه‌ها فقط داده‌های دارای برچسب مکانی معتبر را فیلتر می‌کنند؛ هیچ سنگ، حفره یا لایه‌ای از روی حدس ساخته نمی‌شود.</small>
+<canvas id="eaRockSection" width="640" height="360" role="img" aria-label="نمای سه‌بعدی داده پژواک؛ با یک انگشت بچرخان و با دو انگشت زوم کن"></canvas><div id="rockAnomalyLabel" class="rock-confidence-note">سنگ و لایه‌های نمایشی حذف شده‌اند؛ فقط داده مکانی کالیبره‌شده قابل نمایش است.</div><div id="rock3dFallback" hidden>مرورگر از شتاب‌دهی سه‌بعدی پشتیبانی نمی‌کند.</div><div class="rock-time-label">نمایه زمانی اختلاف پالس‌ها · این نوار مختصات مکانی نیست</div><div id="rockTimeBins" class="rock-time-bins" aria-label="دوازده بازه زمانی اختلاف صوتی"></div><small class="rock-confidence-note">نشانگرها فقط مختصات کالیبره‌شده چندحسگری را نمایش می‌دهند؛ شدت صوتی به‌تنهایی محل جسم، عمق، ترک، لایه یا حفره را مشخص نمی‌کند.</small>
       <p>ستون‌ها شدت سیگنال را در ۱۲ بازه زمانی نشان می‌دهند. این نمایش، عمق یا شکل داخلی سنگ را حدس نمی‌زند.</p>
     </section>
 
