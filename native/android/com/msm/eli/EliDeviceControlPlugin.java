@@ -276,6 +276,10 @@ public class EliDeviceControlPlugin extends Plugin {
         else if (action.equals("swipeDown")) ok = service.swipe("down");
         else if (action.equals("swipeLeft")) ok = service.swipe("left");
         else if (action.equals("swipeRight")) ok = service.swipe("right");
+        else if (action.equals("notifications")) ok = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS);
+        else if (action.equals("quickSettings")) ok = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS);
+        else if (action.equals("lockScreen")) ok = Build.VERSION.SDK_INT >= 28 && service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN);
+        else if (action.equals("screenshot")) ok = Build.VERSION.SDK_INT >= 28 && service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT);
         JSObject out = new JSObject(); out.put("success", ok); call.resolve(out);
     }
 }
