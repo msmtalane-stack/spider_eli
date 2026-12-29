@@ -240,7 +240,21 @@
 \n  <aside id="settingsPanel" class="settings-panel hidden">
     <div class="settings-card">
       <header><div><b>تنظیمات ELI</b><small>اتصال، صدا و داده‌ها</small></div><button id="closeSettings" class="icon-button">✕</button></header>
-      <div class="settings-tool-group">
+      <div class="settings-tool-group owner-voice-tab-entry">
+         <b>مدیریت صدای مالک</b><small>احراز هویت صاحب گوشی و محافظت از فرمان‌های اجرایی</small>
+         <button id="openOwnerVoiceSettings" class="secondary-button" type="button">🎙 بازکردن تب صدای مالک</button>
+       </div>
+       <section id="ownerVoiceSettings" class="settings-tool-group owner-voice-settings" aria-label="مدیریت صدای مالک">
+         <div><b>🎙 مدیریت صدای مالک</b><small>امنیت هویت صاحب دستگاه</small></div>
+         <p id="ownerVoiceStatus" class="connectivity-help" aria-live="polite">احراز هویت امن از اثر انگشت، چهره یا رمز خود گوشی استفاده می‌کند. تشخیص بیومتریک خودِ صدا هنوز فعال نیست.</p>
+         <label class="check-row"><input id="ownerVoiceAllActions" type="checkbox"><span>درخواست تأیید هویت مالک برای همه فرمان‌های اجرایی</span></label>
+         <div class="settings-actions">
+           <button id="ownerVoiceVerify" class="primary-button" type="button">آزمایش تأیید هویت مالک</button>
+           <button id="ownerVoiceBack" class="secondary-button" type="button">بازگشت به تنظیمات</button>
+         </div>
+         <small class="settings-hint">ضبط نمونه صدا به‌تنهایی احراز هویت نیست. تا زمان پیاده‌سازی و آزمون مدل تشخیص گوینده، الی صدای صاحب گوشی را به‌عنوان قفل امنیتی تأیید نمی‌کند.</small>
+       </section>
+       <div class="settings-tool-group">
         <b>رنگ و ظاهر ELI</b><small>انتخاب پوسته ذخیره می‌شود و با بازشدن دوباره برنامه باقی می‌ماند.</small>
         <div class="eli-theme-picker">
           <button type="button" data-eli-theme="blue">آبی</button><button type="button" data-eli-theme="purple">بنفش</button><button type="button" data-eli-theme="emerald">سبز</button><button type="button" data-eli-theme="rose">صورتی</button><button type="button" data-eli-theme="amber">کهربایی</button>
