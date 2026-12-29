@@ -40,6 +40,12 @@ public class EliAccessibilityService extends AccessibilityService {
         }
     }
 
+    public String getActivePackageName() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null || root.getPackageName() == null) return "";
+        return root.getPackageName().toString();
+    }
+
     public boolean clickFirstAvailable(String... labels) {
         for (String label : labels) {
             if (clickText(label)) return true;
