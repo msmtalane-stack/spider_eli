@@ -48,7 +48,9 @@
   let recognitionCommitTimer = null;
   let recognitionCaptureParts = [];
   let recognitionLastSegment = "";
-  const RECOGNITION_END_SILENCE_MS = 950;
+  let recognitionCaptureConfidence = null;
+  let recognitionPauseCount = 0;
+  const RECOGNITION_END_SILENCE_MS = 1900;
   let lastVoiceTranscript = "";
   let lastVoiceTranscriptAt = 0;
   let avatarRecognition = null;
@@ -2127,7 +2129,7 @@
     return greeting || /[؟?]$/.test(q) || /^(?:الی )?(?:با من (?:حرف بزن|صحبت کن)|بیا صحبت کنیم|گفتگو کنیم|جواب بده|پاسخ بده|توضیح بده|شرح بده|گزارش بده|گزارش رو بگو|نظرت چیه|چی فکر می کنی|چرا|چطور|چه طور|چگونه|چیست|کی|کجا|چه کسی|آیا|چقدر|نظرت رو بگو|چند)(?:\s|$)/i.test(q);
   }
 
-  async function ask(input, destination = "main") {
+  async function ask(input, destination = "main", voiceMeta = null) {
     const question = String(input || "").trim();
     const normalizedQuestion = normalizeEliCommand(question);
     if (!question || sending) return;
@@ -2238,6 +2240,9 @@
       return;
     }
     let enrichedQuestion = question;
+    if (voiceMeta?.speechAssessment) {
+      enrichedQuestion += "\n\nگزارش دریافت گفتار: جمله پس از مکث‌های کافی هنوز احتمالاً ناتمام یا دارای تپق/خطای تشخیص گفتار بود. متن را با زمینه گفتگو تفسیر کن، اما کلمات حذف‌شده را جعل نکن. اگر منظور با اطمینان از زمینه روشن است ادامه بده؛ اگر روشن نیست، با یک پرسش کوتاه و مهربان از کاربر بخواه حرفش را کامل کند. هرگز مکث یا تپق را به‌عنوان فرمان قطعی اجرا نکن.";
+    }
     // Context-aware goal engine: resolve references from recent dialogue and flag terms
     // that may need research. This is advisory context only; it cannot execute actions.
     if (window.ELIContextEngine) {
@@ -2800,7 +2805,7 @@
       updateMic();
     } catch (_) {}
   }
-  function queueVoiceTranscript(text) {
+  function queueVoiceTranscript(text, confidence = null) {
     const clean = String(text || "").replace(/\s+/g, " ").trim();
     if (!clean) return;
     const normalized = normalizeSpeech(clean);
@@ -2809,19 +2814,42 @@
     const previous = recognitionCaptureParts[recognitionCaptureParts.length - 1] || "";
     if (previous && normalizeSpeech(previous) === normalized) return;
     recognitionCaptureParts.push(clean);
+    const score = Number(confidence);
+    if (Number.isFinite(score) && score > 0) recognitionCaptureConfidence =
+      recognitionCaptureConfidence === null ? score : Math.min(recognitionCaptureConfidence, score);
+    // New speech means the user is continuing; reset the pause counter and keep the whole turn.
+    recognitionPauseCount = 0;
     if (recognitionCommitTimer) clearTimeout(recognitionCommitTimer);
     recognitionCommitTimer = setTimeout(() => commitVoiceTranscript(), RECOGNITION_END_SILENCE_MS);
   }
   function commitVoiceTranscript() {
     if (recognitionCommitTimer) { clearTimeout(recognitionCommitTimer); recognitionCommitTimer = null; }
     const commandText = recognitionCaptureParts.join(" ").replace(/\s+/g, " ").trim();
-    if (!commandText) { recognitionCaptureParts = []; recognitionLastSegment = ""; return; }
-    // Never discard a completed voice command just because another request is still in flight.
+    if (!commandText) {
+      recognitionCaptureParts = []; recognitionLastSegment = "";
+      recognitionCaptureConfidence = null; recognitionPauseCount = 0;
+      return;
+    }
+    // Never discard a completed voice turn just because another request is still in flight.
     if (sending) {
       recognitionCommitTimer = setTimeout(() => commitVoiceTranscript(), 700);
       return;
     }
+    const speechAssessment = window.ELISpeechTurn
+      ? window.ELISpeechTurn.assess(commandText, { confidence: recognitionCaptureConfidence })
+      : { state: "complete", reason: "legacy_fallback", waitMs: 0 };
+    if (speechAssessment.state !== "complete" && recognitionPauseCount < 2) {
+      recognitionPauseCount++;
+      const delay = Math.max(2600, Number(speechAssessment.waitMs) || 3600);
+      status(recognitionPauseCount === 1
+        ? "الی مکث و ناتمام‌بودن جمله را تشخیص داد · هنوز گوش می‌دهد"
+        : "هنوز منتظر ادامه حرفت هستم · هر وقت آماده‌ای ادامه بده");
+      recognitionCommitTimer = setTimeout(() => commitVoiceTranscript(), delay);
+      return;
+    }
+    const wasIncomplete = speechAssessment.state !== "complete";
     recognitionCaptureParts = []; recognitionLastSegment = "";
+    recognitionCaptureConfidence = null; recognitionPauseCount = 0;
     const normalizedFinal = normalizeSpeech(commandText), now = Date.now();
     if (normalizedFinal && normalizedFinal === lastVoiceTranscript && now - lastVoiceTranscriptAt < 1800) return;
     lastVoiceTranscript = normalizedFinal; lastVoiceTranscriptAt = now;
@@ -2834,7 +2862,8 @@
     }
     listeningWanted = true;
     if (recognition) { try { recognition.stop(); } catch (_) {} }
-    updateMic(); ask(finalCommand);
+    updateMic();
+    ask(finalCommand, "main", wasIncomplete ? { speechAssessment } : null);
   }
   function startRecognition() {
     if (!listeningWanted || recognition || sending || nativeWakeActive) return;
@@ -2863,7 +2892,7 @@
             if (speechActive && transcript.length >= 8) stopSpeaking();
             continue;
           }
-          queueVoiceTranscript(transcript);
+          queueVoiceTranscript(transcript, result[0]?.confidence);
         }
       };
       current.onerror = event => {
