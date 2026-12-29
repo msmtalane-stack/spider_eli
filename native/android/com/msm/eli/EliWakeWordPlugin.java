@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Build;
+import android.speech.SpeechRecognizer;
 import android.content.SharedPreferences;
 
 import com.getcapacitor.JSObject;
@@ -167,6 +168,9 @@ public class EliWakeWordPlugin extends Plugin {
 
     private void startService(PluginCall call, boolean oneShot, boolean conversationMode) {
         try {
+            if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
+                throw new IllegalStateException("سرویس تشخیص گفتار فارسی روی این گوشی در دسترس نیست.");
+            }
             Intent intent = new Intent(getContext(), EliWakeWordService.class);
             intent.putExtra("direct_mode", oneShot);
             intent.putExtra("conversation_mode", conversationMode);
