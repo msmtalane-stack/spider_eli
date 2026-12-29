@@ -514,3 +514,21 @@ test("native voice chat supports barge-in with echo filtering while ELI speaks",
   assert.match(service, /EXTRA_PARTIAL_RESULTS, true/);
   assert.match(service, /stopBackgroundPlayback\(\)/);
 });
+
+test("voice capture waits through short pauses and commits buffered final segments", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /RECOGNITION_END_SILENCE_MS = 1900/);
+  assert.match(app, /recognitionCaptureParts\.push\(clean\)/);
+  assert.match(app, /commitVoiceTranscript\(\)/);
+  assert.match(app, /queueVoiceTranscript\(transcript\)/);
+  assert.match(app, /if \(!result\.isFinal\)/);
+});
+
+test("voice synthesis and native recognition enforce Persian-only output and pause tolerance", () => {
+  const worker = fs.readFileSync("worker.js", "utf8");
+  const java = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(worker, /exclusively in natural Iranian Persian/);
+  assert.match(worker, /Do not speak English or any other language/);
+  assert.match(java, /EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1900L/);
+  assert.match(java, /EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L/);
+});
