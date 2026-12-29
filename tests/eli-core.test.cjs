@@ -530,6 +530,6 @@ test("voice synthesis and native recognition enforce Persian-only output and pau
   const java = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   assert.match(worker, /exclusively in natural Iranian Persian/);
   assert.match(worker, /Do not speak English or any other language/);
-  assert.match(java, /EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1900L/);
-  assert.match(java, /EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L/);
+  assert.match(java, /EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1900/);
+  assert.match(java, /EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200/);
 });
