@@ -307,7 +307,7 @@ test("ECHO keeps the 3D workspace free of fabricated rock geometry", () => {
   assert.doesNotMatch(renderer, /innerObjectMesh|mesh\(7,|mesh\(8,/);
   assert.match(renderer, /const label=document\.getElementById\("rockAnomalyLabel"\)/);
   assert.match(renderer, /setSpatialEvidence\(points\)/);
-  assert.match(renderer, /spatialEvidence\.forEach/);
+  assert.match(renderer, /visibleEvidence\.forEach/);
   assert.match(renderer, /No schematic rock, strata, cavity or interior object is rendered/);
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /rockPointers=new Map\(\)/);
@@ -381,7 +381,7 @@ test("ECHO spatial evidence accepts only calibrated multi-sensor coordinates", (
   assert.match(app, /uncertaintyText/);
   const renderer = fs.readFileSync("rock3d.js", "utf8");
   assert.match(renderer, /setSpatialEvidence\(points\)/);
-  assert.match(renderer, /spatialEvidence\.forEach/);
+  assert.match(renderer, /visibleEvidence\.forEach/);
 });
 test("Android GPS manifest declares foreground coarse and fine location only", () => {
   const patch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
