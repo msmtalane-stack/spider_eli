@@ -303,7 +303,7 @@ test("GPS route deviation uses an accuracy-aware corridor", () => {
 });
 test("ECHO keeps the 3D workspace free of fabricated rock geometry", () => {
   const renderer = fs.readFileSync("rock3d.js", "utf8");
-  assert.doesNotMatch(renderer, /stone\\(0,0,0|stone\\(-1\\.22|stone\\(1\\.22/);
+  assert.doesNotMatch(renderer, /stone\(0,0,0|stone\(-1\.22|stone\(1\.22/);
   assert.doesNotMatch(renderer, /innerObjectMesh|mesh\\(7,|mesh\\(8,/);
   assert.match(renderer, /const label=document\\.getElementById\\("rockAnomalyLabel"\\)/);
   assert.match(renderer, /setSpatialEvidence\\(points\\)/);
