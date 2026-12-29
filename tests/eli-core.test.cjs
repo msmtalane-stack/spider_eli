@@ -932,7 +932,7 @@ test("ELI real-time voice chat uses secure Live API tokens and WebRTC audio", ()
 test("APK packaging includes every script referenced by index.html", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const prep = fs.readFileSync("scripts/prepare-android.js", "utf8");
-  const scripts = [...html.matchAll(/src="\\.\\/([^"?]+\\.js)(?:\\?[^"]*)?"/g)].map(match => match[1]);
+  const scripts = [...html.matchAll(/src="\.\/([^"?]+\.js)(?:\?[^"]*)?"/g)].map(match => match[1]);
   for (const script of scripts) assert.ok(prep.includes("'" + script + "'"), "APK asset missing: " + script);
 });
 
