@@ -1970,6 +1970,12 @@
         setMessage(recoveredText);
         status("سهمیه برگشت · پاسخ درخواست ذخیره‌شده دریافت شد");
         if (pending.destination === "avatar" && $("avatarChatStatus")) $("avatarChatStatus").textContent = "پاسخ درخواست قبلی آماده شد.";
+        if ((state.offlineQueue || []).some(item => item && item.status === "waiting_for_quota")) {
+          state.aiQuotaBlocked = true;
+          state.aiQuotaNextProbeAt = Date.now() + 1000;
+          save();
+          scheduleAiQuotaRetry(1000);
+        }
       } catch (error) {
         const detail = String(error?.message || error || "");
         if (/quota|rate.?limit|resource.?exhausted|429|billing/i.test(detail)) {
@@ -1990,7 +1996,8 @@
 
   function isExplicitResponseRequest(value) {
     const q = normalizeEliCommand(value);
-    return /[؟?]$/.test(q) || /^(?:الی )?(?:با من (?:حرف بزن|صحبت کن)|بیا صحبت کنیم|گفتگو کنیم|جواب بده|پاسخ بده|توضیح بده|شرح بده|گزارش بده|گزارش رو بگو|نظرت چیه|چی فکر می کنی|چرا|چطور|چه طور|چگونه|چیست|کی|کجا|چه کسی|آیا|چقدر|نظرت رو بگو|چند)(?:\s|$)/i.test(q);
+    const greeting = /^(?:سلام(?: الی)?|درود|صبح بخیر|عصر بخیر|شب بخیر|خوبی|خوب هستی|چه خبر)$/i.test(q);
+    return greeting || /[؟?]$/.test(q) || /^(?:الی )?(?:با من (?:حرف بزن|صحبت کن)|بیا صحبت کنیم|گفتگو کنیم|جواب بده|پاسخ بده|توضیح بده|شرح بده|گزارش بده|گزارش رو بگو|نظرت چیه|چی فکر می کنی|چرا|چطور|چه طور|چگونه|چیست|کی|کجا|چه کسی|آیا|چقدر|نظرت رو بگو|چند)(?:\s|$)/i.test(q);
   }
 
   async function ask(input, destination = "main") {
@@ -2059,19 +2066,22 @@
     // Open a circuit breaker after Gemini quota/rate-limit errors. Local commands above
     // still work; ordinary chat stays on-device instead of generating repeated 429s.
     if (destination === "main" && state.aiQuotaBlocked) {
+      // Preserve every new user message even while the cloud-model circuit breaker is open.
+      // Deduplicate only the same pending question; never silently drop a new utterance.
+      addMessage("user", question);
       const offlineText = window.ELINetworkGuardian
         ? window.ELINetworkGuardian.offlineReply(question, state)
-        : "سرویس هوش مصنوعی هنوز محدود است؛ فرمان‌های محلی در دسترس‌اند و گفت‌وگوی آزاد پس از بازگشت سهمیه ادامه پیدا می‌کند.";
+        : "سرویس مدل موقتاً محدود است؛ درخواستت روی گوشی نگه داشته شد.";
       const alreadyQueued = (state.offlineQueue || []).some(item => item && item.status === "waiting_for_quota" && item.question === question);
-      if (!alreadyQueued && !state.offlineQueue.some(item => item && item.status === "waiting_for_quota")) {
+      if (!alreadyQueued) {
         state.offlineQueue.push({ id: "quota-local-" + Date.now(), question, destination, createdAt: Date.now(), status: "waiting_for_quota", httpStatus: 429, errorCode: "GEMINI_429" });
         state.offlineQueue = state.offlineQueue.slice(-30);
         save();
       }
       addMessage("assistant", offlineText);
       setMessage(offlineText);
-      say(offlineText, true, false);
-      status("حالت محدودیت سهمیه · فرمان‌های محلی فعال‌اند؛ درخواست ابری ارسال نشد");
+      if (currentRequestWantsResponse && state.voiceEnabled) say(offlineText, true, false);
+      status("محدودیت موقت سرویس مدل · پیام ذخیره شد؛ بررسی مجدد زمان‌بندی شده");
       return;
     }
     const workshopIntent = destination === "main" ? handleLiveWorkshopIntent(question) : null;
