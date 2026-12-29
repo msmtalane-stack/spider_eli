@@ -354,6 +354,7 @@ public class EliWakeWordService extends Service {
         new Thread(() -> {
             HttpURLConnection connection = null;
             String reply;
+            SharedPreferences contextPrefs = getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
             try {
                 URL endpoint = new URL("https://eli-core.msmtalane.workers.dev/api/chat");
                 connection = (HttpURLConnection) endpoint.openConnection();
@@ -369,7 +370,6 @@ public class EliWakeWordService extends Service {
                     "هیچ فرمانی روی گوشی اجرا نکن، پیام یا محتوایی ارسال نکن، چیزی را حذف یا تغییر نده، " +
                     "و هرگز ادعا نکن عملی انجام شده است. اگر کاربر اجرای عملی می‌خواهد، توضیح بده برای " +
                     "اجرای امن آن باید برنامه ELI باز شود و تأیید لازم انجام شود.\\n\\nپیام کاربر: " + command);
-                SharedPreferences contextPrefs = getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
                 org.json.JSONArray savedHistory;
                 org.json.JSONArray savedMemories;
                 try {
@@ -404,13 +404,48 @@ public class EliWakeWordService extends Service {
                 reply = result.optString("reply", "").trim();
                 if (reply.isEmpty()) throw new IllegalStateException("پاسخ خالی از هسته دریافت شد.");
             } catch (Exception error) {
-                reply = "الان نتوانستم به هسته وصل شوم. اتصال اینترنت را بررسی کن و دوباره بگو.";
+                reply = buildOfflineReply(command, contextPrefs);
             } finally {
                 if (connection != null) connection.disconnect();
             }
             final String spokenReply = reply;
             handler.post(() -> speakBackgroundReply(spokenReply));
         }, "ELI-background-chat").start();
+    }
+
+    // A deterministic fallback keeps local memory useful when the cloud is unreachable.
+    // It is not presented as an offline language model and never runs device actions.
+    private String buildOfflineReply(String command, SharedPreferences prefs) {
+        String q = normalize(command);
+        if (q.contains("چی از من یادت") || q.contains("حافظه ات چیه")
+            || q.contains("چه چیزهایی یادت") || q.contains("چی یادت") || q.contains("منو میشناسی")) {
+            try {
+                org.json.JSONArray memories = new org.json.JSONArray(prefs.getString("conversation_memories", "[]"));
+                if (memories.length() == 0) return "اینترنت قطع است و هنوز یادداشت ذخیره‌شده‌ای برای بازیابی در دسترسم نیست.";
+                StringBuilder out = new StringBuilder("این موارد را از حافظه محلی دارم: ");
+                int count = Math.min(memories.length(), 8);
+                for (int i = 0; i < count; i++) {
+                    String item = String.valueOf(memories.opt(i));
+                    if (item != null && !item.trim().isEmpty()) {
+                        if (out.length() > 38) out.append("؛ ");
+                        out.append(item.trim());
+                    }
+                }
+                return out.toString();
+            } catch (Exception ignored) {
+                return "حافظه محلی در حال حاضر قابل خواندن نیست؛ اطلاعات قبلی را حذف نکرده‌ام.";
+            }
+        }
+        if (q.contains("ساعت چنده") || q.equals("ساعت") || q.contains("ساعت الان")) {
+            return "ساعت محلی گوشی " + new java.text.SimpleDateFormat("HH:mm", new Locale("fa", "IR")).format(new java.util.Date()) + " است.";
+        }
+        if (q.contains("امروز چندمه") || q.contains("تاریخ امروز")) {
+            return "تاریخ ثبت‌شده روی گوشی " + new java.text.SimpleDateFormat("yyyy/MM/dd", new Locale("fa", "IR")).format(new java.util.Date()) + " است.";
+        }
+        if (q.contains("آفلاین") || q.contains("اینترنت قطع")) {
+            return "حالت آفلاین فعال است. می‌توانم بعضی یادداشت‌های ذخیره‌شده و اطلاعات محلی را بازیابی کنم؛ پاسخ هوشمند ابری، جست‌وجوی زنده و اجرای فرمان‌های دستگاه در پس‌زمینه در این حالت آماده نیست.";
+        }
+        return "اینترنت در دسترس نیست. حافظه محلی و نشست صوتی حفظ شده‌اند، اما برای این درخواست هنوز پاسخ آفلاین قابل اتکایی ندارم. هیچ فرمانی روی گوشی اجرا نشده است.";
     }
 
     private void speakBackgroundReply(String reply) {
