@@ -634,7 +634,8 @@ test("core health reports reachability without claiming the Gemini model was tes
   assert.match(worker, /status:"reachable"/);
   assert.match(worker, /readiness:"key-presence-only"/);
   assert.match(worker, /modelTested:false/);
-  assert.match(app, /هسته فعال است · اتصال برقرار؛ کلید ثبت؛ مدل هنوز آزموده نشده/);
+  assert.match(app, /اتصال برقرار؛ کلید ثبت؛ مدل هنوز آزموده نشده/);
+  assert.match(app, /"هسته فعال است · " \+ modelState/);
 });
 
 test("cloud conversation mirroring stays disabled until user isolation exists", () => {
