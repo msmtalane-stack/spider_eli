@@ -575,7 +575,10 @@ test("native voice chat supports barge-in with echo filtering while ELI speaks",
   assert.match(service, /ACTION_BARGE_IN/);
   assert.match(service, /isLikelyTtsEcho/);
   assert.match(service, /EXTRA_PARTIAL_RESULTS, true/);
-  assert.match(service, /stopBackgroundPlayback\(\)/);
+  assert.match(service, /stopBackgroundSpeechOutput\(\)/);
+  assert.ok(service.includes('replaceAll("https?://\\S+", " ")'));
+  assert.ok(service.includes('replaceAll("\\b[A-Za-z][A-Za-z0-9._+/#:-]*\\b", " ")'));
+  assert.ok(service.includes('replaceAll("\\s+", " ")'));
 });
 
 test("voice capture waits through short pauses and commits buffered final segments", () => {
