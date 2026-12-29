@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, modelTested: false, modelLastStatus: "untested", modelLastTestAt: 0, voiceQuotaBlocked: false, voiceQuotaNextProbeAt: 0, handsFreeEnabled: false, voiceConversationEnabled: false, silentExecutionEnabled: true, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, ownerBiometricRequired: false, modelTested: false, modelLastStatus: "untested", modelLastTestAt: 0, voiceQuotaBlocked: false, voiceQuotaNextProbeAt: 0, handsFreeEnabled: false, voiceConversationEnabled: false, silentExecutionEnabled: true, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -15,7 +15,7 @@
   if (!Array.isArray(state.offlineQueue)) state.offlineQueue = [];
   if (state.trainingCoach && (typeof state.trainingCoach !== "object" || typeof state.trainingCoach.discipline !== "string")) state.trainingCoach = null;
   if (state.liveWorkshop && typeof state.liveWorkshop !== "object") state.liveWorkshop = null;
-  if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
+  if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;\n  if (typeof state.ownerBiometricRequired !== "boolean") state.ownerBiometricRequired = false;
   if (typeof state.voiceQuotaBlocked !== "boolean") state.voiceQuotaBlocked = false;
   if (!Number.isFinite(Number(state.voiceQuotaNextProbeAt))) state.voiceQuotaNextProbeAt = 0;
   if (typeof state.silentExecutionEnabled !== "boolean") state.silentExecutionEnabled = true;
@@ -2040,7 +2040,7 @@
   }
 
   async function authenticateOwnerForAction(action) {
-    if (!action?.requiresBiometric) return true;
+    if (!action?.requiresBiometric && !state.ownerBiometricRequired) return true;
     const plugin = window.Capacitor?.Plugins?.EliBiometric;
     if (!plugin?.authenticate) {
       say("تأیید هویت امن فقط در نسخه اندرویدِ دارای قابلیت زیستی فعال است؛ عملیات اجرا نشد.", false);
@@ -4229,7 +4229,42 @@
     if (!/^https:\/\//i.test(value)) { say("نشانی هسته باید با https شروع شود.", false); return; }
     state.apiUrl = value; save(); showPanel(false); checkConnection(true);
   });
-  $("voiceEnabled").checked = state.voiceEnabled;
+  const ownerVoiceAllActions = $("ownerVoiceAllActions");
+  if (ownerVoiceAllActions) {
+    ownerVoiceAllActions.checked = Boolean(state.ownerBiometricRequired);
+    ownerVoiceAllActions.addEventListener("change", event => {
+      state.ownerBiometricRequired = Boolean(event.target.checked);
+      save();
+      const node = $("ownerVoiceStatus");
+      if (node) node.textContent = state.ownerBiometricRequired
+        ? "حفاظت فعال است: پیش از هر فرمان اجرایی، قفل امن اندروید درخواست می‌شود."
+        : "حفاظت پایه فعال است: عملیات حساس همچنان به تأیید هویت نیاز دارند.";
+    });
+  }
+  $("openOwnerVoiceSettings")?.addEventListener("click", () => {
+    $("ownerVoiceSettings")?.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  $("ownerVoiceBack")?.addEventListener("click", () => $("ownerVoiceSettings")?.scrollIntoView({behavior:"smooth",block:"start"}));
+  $("ownerVoiceVerify")?.addEventListener("click", async () => {
+    const node = $("ownerVoiceStatus");
+    const plugin = window.Capacitor?.Plugins?.EliBiometric;
+    if (!plugin?.authenticate) {
+      if (node) node.textContent = "این آزمایش فقط در نسخه اندروید ELI قابل انجام است.";
+      return;
+    }
+    if (node) node.textContent = "در انتظار تأیید هویت توسط قفل امن گوشی...";
+    try {
+      const result = await plugin.authenticate({reason:"آزمایش تأیید هویت صاحب ELI"});
+      if (node) node.textContent = result?.authenticated
+        ? "تأیید هویت موفق بود. قفل امن گوشی مالک را تأیید کرد؛ این نتیجه، تشخیص صدای مالک نیست."
+        : result?.available === false
+          ? "قفل امن گوشی آماده نیست؛ ابتدا اثر انگشت، چهره یا رمز صفحه را در تنظیمات اندروید فعال کن."
+          : "تأیید هویت لغو شد؛ هیچ تغییری انجام نشد.";
+    } catch (error) {
+      if (node) node.textContent = "آزمایش ناموفق بود: " + String(error?.message || error).slice(0,160);
+    }
+  });
+\n  $("voiceEnabled").checked = state.voiceEnabled;
   $("voiceEnabled").addEventListener("change", event => setVoiceEnabled(event.target.checked));
   for (const [id, key] of [["conciseReplies","conciseReplies"],["proactiveStart","proactiveStart"],["appLaunchEnabled","appLaunchEnabled"]]) {
     const control = $(id);
