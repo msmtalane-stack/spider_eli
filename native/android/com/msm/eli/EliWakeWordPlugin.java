@@ -380,7 +380,10 @@ public class EliWakeWordPlugin extends Plugin {
                 connection.setReadTimeout(35000);
                 connection.setDoOutput(true);
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                byte[] body = "{\\"text\\":\\"آزمایش\\",\\"voice\\":\\"Kore\\"}".getBytes(StandardCharsets.UTF_8);
+                org.json.JSONObject probe = new org.json.JSONObject();
+                probe.put("text", "آزمایش");
+                probe.put("voice", "Kore");
+                byte[] body = probe.toString().getBytes(StandardCharsets.UTF_8);
                 connection.setFixedLengthStreamingMode(body.length);
                 try (OutputStream output = connection.getOutputStream()) {
                     output.write(body);
