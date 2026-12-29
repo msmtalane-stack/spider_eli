@@ -1,8 +1,8 @@
-const CACHE = "eli-command-router-20261230-v19";
+const CACHE = "eli-command-router-20261230-v20";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=20261227-echo-controls-v5",
+  "./style.css?v=20261230-live-voice-v1",
   "./rock3d.js?v=20261229-camera-settings-v1",
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
@@ -18,7 +18,7 @@ const ASSETS = [
   "./eli-mission-planner.js?v=20261226-planner-v1",
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
   "./eli-command-normalizer.js?v=20261227-persian-commands-v2",
-  "./app.js?v=20261230-speech-pause-v12",
+  "./app.js?v=20261230-live-voice-v1",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"
