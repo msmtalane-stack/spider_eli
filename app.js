@@ -3860,8 +3860,13 @@
     const values=[],rawLevels=[],noiseLevels=[],peakLevels=[],traces=[],motionFlags=[],echoMetrics=[],pulseDiagnostics=[],rawWaveforms=[];let clippedSamples=0,totalSamples=0;
     try{
       const pulseCount=Math.max(3,Math.min(10,Number(state.echoPulseCount)||5));
-    for(let n=0;n<pulseCount;n++){
-        $("echoStatus").textContent="کالیبراسیون شکل موج · آماده‌سازی پالس "+(n+1)+" از "+pulseCount;
+      const maxPulseAttempts=3; // initial capture plus at most two retries
+      const pulseAttempts=Array(pulseCount).fill(0);
+      let n=0;
+      while(n<pulseCount){
+        pulseAttempts[n]++;
+        const attempt=pulseAttempts[n];
+        $("echoStatus").textContent="کالیبراسیون شکل موج · پالس "+(n+1)+" از "+pulseCount+" · تلاش "+attempt+" از "+maxPulseAttempts;
         const stable=await waitForStablePhone();const motionReport={...(waitForStablePhone.lastReport||{}),stable};motionFlags.push(stable);
         $("echoStatus").textContent="ثبت موج خام و پاسخ همبسته · پالس "+(n+1)+" از "+pulseCount;
         chunks=[];recording=true;
@@ -3930,11 +3935,26 @@
         }
         const pulseClipRate=pulseTotalSamples?pulseClippedSamples/pulseTotalSamples:0;
         const quality=pulseClipRate>=.01?"اشباع میکروفون":signalRms<=1e-5?"سیگنال نزدیک کف نویز":snrDb<6?"تفکیک ضعیف از نویز":stable===false?"گوشی هنگام پالس حرکت داشت":stable===null?"حسگر حرکت در دسترس نبود":"دریافت قابل‌قبول؛ فقط کیفیت ضبط";
-        pulseDiagnostics.push({pulse:n+1,signalRms,noiseRms,activeRms,peak,snrDb,clipRate:pulseClipRate,motionStable:stable,motionReport,quality,sampleCount:raw.length,chunkCount,captureDurationMs,playbackCompleted,captureStartOffsetMs:captureStartOffsetSamples/sr*1000,noiseWindowMs:[noiseStart/sr*1000,noiseEnd/sr*1000],activeWindowMs:[activeStart/sr*1000,activeEnd/sr*1000],timingSource:chunks[0]?.timingSource||"unknown",directCorrelation:metric.direct,secondaryCorrelation:metric.delayed,secondaryCandidate:metric.resolved,secondaryDelayMs:metric.delayMs});
+        const diagnostic={pulse:n+1,attempt,signalRms,noiseRms,activeRms,peak,snrDb,clipRate:pulseClipRate,motionStable:stable,motionReport,quality,sampleCount:raw.length,chunkCount,captureDurationMs,playbackCompleted,captureStartOffsetMs:captureStartOffsetSamples/sr*1000,noiseWindowMs:[noiseStart/sr*1000,noiseEnd/sr*1000],activeWindowMs:[activeStart/sr*1000,activeEnd/sr*1000],timingSource:chunks[0]?.timingSource||"unknown",directCorrelation:metric.direct,secondaryCorrelation:metric.delayed,secondaryCandidate:metric.resolved,secondaryDelayMs:metric.delayMs};
+        const gate=window.ELIEEchoCalibration?.evaluatePulses([diagnostic]);
+        const accepted=gate?.pulses?.[0]?.accepted===true;
+        if(!accepted&&attempt<maxPulseAttempts){
+          // Discard this failed attempt from the measurement arrays, then retry this same pulse slot.
+          values.pop();rawLevels.pop();noiseLevels.pop();peakLevels.pop();traces.pop();motionFlags.pop();echoMetrics.pop();rawWaveforms.pop();
+          clippedSamples-=pulseClippedSamples;totalSamples-=pulseTotalSamples;
+          const reason=gate?.pulses?.[0]?.reasons?.join("، ")||"ارزیابی کیفیت در دسترس نیست";
+          $("echoStatus").textContent="پالس "+(n+1)+" از "+pulseCount+" پذیرفته نشد؛ تلاش مجدد "+(attempt+1)+" از "+maxPulseAttempts+" · "+reason;
+          await new Promise(resolve=>setTimeout(resolve,250));
+          continue;
+        }
+        diagnostic.qualityStatus=gate?.pulses?.[0]?.status||(accepted?"قابل استفاده":"ارزیابی کیفیت در دسترس نیست");
+        diagnostic.qualityReasons=gate?.pulses?.[0]?.reasons||[];
+        pulseDiagnostics.push(diagnostic);
         traces.push(trace);
         if(typeof onPulseProgress==="function"){
-          onPulseProgress({completed:n+1,total:pulseCount,trace,traces:traces.slice(),diagnostic:pulseDiagnostics[pulseDiagnostics.length-1]});
+          onPulseProgress({completed:n+1,total:pulseCount,attempt,totalAttempts:maxPulseAttempts,trace,traces:traces.slice(),diagnostic:pulseDiagnostics[pulseDiagnostics.length-1]});
         }
+        n++;
         await new Promise(resolve=>setTimeout(resolve,180));
       }
     }finally{recording=false;try{source.disconnect();processor.disconnect();mute.disconnect();}catch(_){}}
