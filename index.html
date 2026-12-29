@@ -210,6 +210,26 @@
     </section>
   </main>
 
+  <section id="realtimeVoicePanel" class="realtime-voice-panel hidden" role="dialog" aria-modal="true" aria-label="مکالمه زنده با الی" data-state="idle">
+    <header class="realtime-voice-header">
+      <div><b>ELI · مکالمه زنده</b><small>گفت‌وگوی صوتی فارسی</small></div>
+      <button id="realtimeVoiceClose" type="button" aria-label="پایان و بستن مکالمه">✕</button>
+    </header>
+    <div class="realtime-voice-stage">
+      <div class="realtime-voice-orbit orbit-a"></div>
+      <div class="realtime-voice-orbit orbit-b"></div>
+      <button id="realtimeVoiceOrb" class="realtime-voice-orb" type="button" aria-label="شروع یا توقف شنیدن">
+        <span class="realtime-voice-core"><span>ELI</span></span>
+      </button>
+      <b id="realtimeVoiceStatus" class="realtime-voice-status" aria-live="polite">برای شروع، دایره را لمس کن</b>
+      <small class="realtime-voice-hint">بدون تایپ، طبیعی صحبت کن؛ برای قطع پاسخ الی، حرف بزن.</small>
+    </div>
+    <footer class="realtime-voice-footer">
+      <button id="realtimeVoiceAction" type="button" class="realtime-voice-action">شروع مکالمه</button>
+      <small>برای پایان کامل مکالمه، دکمه بستن را بزن.</small>
+    </footer>
+  </section>
+
     <section id="locationMapWorkspace" class="eli-map-workspace hidden" aria-label="نقشه داخلی ELI">
     <header class="eli-map-header"><div><b>ELI · نقشه و مسیرها</b><small id="eliMapStatus">برای نمایش موقعیت، GPS را دریافت کن.</small></div><button id="mapWorkspaceBack" class="icon-button" type="button">بستن</button></header>
     <div class="eli-map-actions"><button id="mapLocateButton" class="primary-button" type="button">موقعیت من</button><input id="eliMapDestination" type="text" maxlength="180" placeholder="مقصد را بنویس؛ مثلاً برج میلاد"><button id="mapRouteButton" class="secondary-button" type="button">نمایش مسیرها</button></div>
