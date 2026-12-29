@@ -39,7 +39,7 @@ for (const name of assets) {
 const nativeSource = path.join(root, 'native', 'android', 'com', 'msm', 'eli');
 const nativeTarget = path.join(root, 'android', 'app', 'src', 'main', 'java', 'com', 'msm', 'eli');
 fs.mkdirSync(nativeTarget, { recursive: true });
-for (const name of ['MainActivity.java', 'EliWakeWordPlugin.java', 'EliBiometricPlugin.java', 'EliWakeWordService.java', 'EliConnectivityPlugin.java', 'EliDeviceControlPlugin.java', 'EliAccessibilityService.java', 'EliVoskModelManager.java']) {
+for (const name of ['MainActivity.java', 'EliWakeWordPlugin.java', 'EliBiometricPlugin.java', 'EliWakeWordService.java', 'EliConnectivityPlugin.java', 'EliDeviceControlPlugin.java', 'EliAccessibilityService.java', 'EliNotificationListener.java', 'EliVoskModelManager.java']) {
   const source = path.join(nativeSource, name);
   if (!fs.existsSync(source)) throw new Error('Missing native Android source: ' + name);
   fs.copyFileSync(source, path.join(nativeTarget, name));
@@ -78,6 +78,10 @@ if (fs.existsSync(manifestPath)) {
     '            android:stopWithTask="false"',
     '            android:foregroundServiceType="microphone" />'
   ].join('\n');
+  const notificationListener = '        <service android:name=".EliNotificationListener" android:label="ELI Notification Access" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>';
+  if (!xml.includes('android:name=".EliNotificationListener"')) {
+    xml = xml.replace('</application>', notificationListener + '\\n    </application>');
+  }
   if (!xml.includes('android:name=".EliWakeWordService"')) {
     xml = xml.replace('</application>', serviceDeclaration + '\n    </application>');
   }
