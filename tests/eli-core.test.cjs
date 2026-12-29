@@ -928,13 +928,15 @@ test("ELI real-time voice chat uses secure Live API tokens and WebRTC audio", ()
   assert.ok(app.includes("interaction.complete"));
 });
 
-\ntest("APK packaging includes every script referenced by index.html", () => {
+
+test("APK packaging includes every script referenced by index.html", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const prep = fs.readFileSync("scripts/prepare-android.js", "utf8");
   const scripts = [...html.matchAll(/src="\\.\\/([^"?]+\\.js)(?:\\?[^"]*)?"/g)].map(match => match[1]);
   for (const script of scripts) assert.ok(prep.includes("'" + script + "'"), "APK asset missing: " + script);
 });
-\ntest("Owner voice settings use Android biometric fallback and protect all actions when enabled", () => {
+
+test("Owner voice settings use Android biometric fallback and protect all actions when enabled", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const app = fs.readFileSync("app.js", "utf8");
   assert.ok(html.includes('id="ownerVoiceSettings"'));
@@ -944,7 +946,8 @@ test("ELI real-time voice chat uses secure Live API tokens and WebRTC audio", ()
   assert.ok(app.includes("plugin.authenticate({reason:\"آزمایش تأیید هویت صاحب ELI\"})"));
   assert.ok(app.includes("!action?.requiresBiometric && !state.ownerBiometricRequired"));
 });
-\ntest("ELI live voice uses full-duplex model with supported thinking level", () => {
+
+test("ELI live voice uses full-duplex model with supported thinking level", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
   assert.ok(worker.includes('model:"gemini-live-duplex-1"'));
   assert.ok(worker.includes('thinking_level:"medium"'));
