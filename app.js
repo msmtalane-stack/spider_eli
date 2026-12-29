@@ -42,6 +42,10 @@
   let recognition = null;
   let recognitionRetryTimer = null;
   let recognitionRetryAttempt = 0;
+  let recognitionCommitTimer = null;
+  let recognitionCaptureParts = [];
+  let recognitionLastSegment = "";
+  const RECOGNITION_END_SILENCE_MS = 1900;
   let lastVoiceTranscript = "";
   let lastVoiceTranscriptAt = 0;
   let avatarRecognition = null;
@@ -2344,6 +2348,37 @@
       updateMic();
     } catch (_) {}
   }
+  function queueVoiceTranscript(text) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    const normalized = normalizeSpeech(clean);
+    if (!normalized || normalized === recognitionLastSegment) return;
+    recognitionLastSegment = normalized;
+    const previous = recognitionCaptureParts[recognitionCaptureParts.length - 1] || "";
+    if (previous && normalizeSpeech(previous) === normalized) return;
+    recognitionCaptureParts.push(clean);
+    if (recognitionCommitTimer) clearTimeout(recognitionCommitTimer);
+    recognitionCommitTimer = setTimeout(() => commitVoiceTranscript(), RECOGNITION_END_SILENCE_MS);
+  }
+  function commitVoiceTranscript() {
+    if (recognitionCommitTimer) { clearTimeout(recognitionCommitTimer); recognitionCommitTimer = null; }
+    const commandText = recognitionCaptureParts.join(" ").replace(/\s+/g, " ").trim();
+    recognitionCaptureParts = []; recognitionLastSegment = "";
+    if (!commandText || sending) return;
+    const normalizedFinal = normalizeSpeech(commandText), now = Date.now();
+    if (normalizedFinal && normalizedFinal === lastVoiceTranscript && now - lastVoiceTranscriptAt < 1800) return;
+    lastVoiceTranscript = normalizedFinal; lastVoiceTranscriptAt = now;
+    let finalCommand = commandText;
+    if (state.handsFreeEnabled) {
+      const wake = finalCommand.match(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i);
+      if (!wake) return;
+      finalCommand = finalCommand.replace(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i, " ").trim();
+      if (!finalCommand) { say("جانم؟"); return; }
+    }
+    listeningWanted = true;
+    if (recognition) { try { recognition.stop(); } catch (_) {} }
+    updateMic(); ask(finalCommand);
+  }
   function startRecognition() {
     if (!listeningWanted || recognition || sending || nativeWakeActive) return;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2362,41 +2397,17 @@
         updateMic();
       };
       current.onresult = event => {
-        let finalTranscript = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const result = event.results[i];
           const transcript = String(result[0]?.transcript || "").trim();
-          if (!transcript) continue;
+          if (!transcript || isLikelyEcho(transcript)) continue;
           if (!result.isFinal) {
-            // Interrupt playback on a meaningful non-echo phrase; submit only its final transcript.
-            if (speechActive && transcript.length >= 10 && !isLikelyEcho(transcript)) stopSpeaking();
+            if (recognitionCommitTimer) { clearTimeout(recognitionCommitTimer); recognitionCommitTimer = null; }
+            if (speechActive && transcript.length >= 8) stopSpeaking();
             continue;
           }
-          if (isLikelyEcho(transcript)) continue;
-          finalTranscript = transcript;
-          break;
+          queueVoiceTranscript(transcript);
         }
-        if (!finalTranscript) return;
-        const normalizedFinal = normalizeSpeech(finalTranscript);
-        const now = Date.now();
-        if (normalizedFinal && normalizedFinal === lastVoiceTranscript && now - lastVoiceTranscriptAt < 1800) return;
-        lastVoiceTranscript = normalizedFinal;
-        lastVoiceTranscriptAt = now;
-        let commandText = finalTranscript;
-        if (state.handsFreeEnabled) {
-          const wake = commandText.match(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i);
-          if (!wake) return;
-          commandText = commandText.replace(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i, " ").trim();
-          if (!commandText) {
-            say("جانم؟");
-            return;
-          }
-        }
-        stopSpeaking();
-        listeningWanted = true;
-        current.stop();
-        updateMic();
-        ask(commandText);
       };
       current.onerror = event => {
         if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
@@ -2412,6 +2423,9 @@
       current.onend = () => {
         if (recognition === current) recognition = null;
         updateMic();
+        if (recognitionCaptureParts.length && !recognitionCommitTimer) {
+          recognitionCommitTimer = setTimeout(() => commitVoiceTranscript(), RECOGNITION_END_SILENCE_MS);
+        }
         if (listeningWanted && !sending && !nativeWakeActive) {
           if (recognitionRetryTimer) clearTimeout(recognitionRetryTimer);
           const delay = Math.min(8000, 650 * Math.pow(2, Math.min(recognitionRetryAttempt, 4)));
