@@ -63,10 +63,12 @@
   }
   function offlineReply(question,state){
     const q=String(question||"").trim();
-    const lower=q.toLowerCase();
     const memories=Array.isArray(state?.memories)?state.memories:[];
     const locations=Array.isArray(state?.savedLocations)?state.savedLocations:[];
     const messages=Array.isArray(state?.messages)?state.messages:[];
+    if(state?.aiQuotaBlocked || state?.modelLastStatus==="limited"){
+      return "اتصال هسته و اینترنت دستگاه لزوماً قطع نیست؛ سرویس مدل هوش مصنوعی در درخواست قبلی محدودیت نرخ یا سهمیه برگردانده است. پیام فعلی روی گوشی ذخیره شد و پس از زمان بررسی دوباره ارسال می‌شود. وضعیت /health فقط سلامت هسته و وجود تنظیمات کلید را نشان می‌دهد و موفقیت مدل را تضمین نمی‌کند.";
+    }
     if(/شبکه|اینترنت|اتصال|آفلاین|هسته|وای.?فای|بلوتوث/i.test(q)){
       return "الان در حالت آفلاین هستم. می‌توانم روی همین گوشی با حافظه ذخیره‌شده و ابزارهای محلی کمک کنم، اما پاسخ زنده هسته ابری در دسترس نیست.\n\nبرای عیب‌یابی: ۱) حالت پرواز را بررسی کن؛ ۲) وای‌فای یا داده همراه را در تنظیمات گوشی بررسی کن؛ ۳) اگر شبکه وصل است ولی هسته پاسخ نمی‌دهد، ممکن است DNS، محدودیت شبکه یا سرویس هسته مشکل داشته باشد. من هنوز نمی‌توانم بدون دسترسی بومی و تأیید تو تنظیمات شبکه را تغییر بدهم.\n\nفرمان «الی، عیب‌یابی شبکه» را وقتی اتصال برگشت اجرا کن تا آزمایش کامل انجام شود.";
     }
@@ -77,8 +79,9 @@
     if(/موقعیت|آدرس ذخیره|جای ذخیره/i.test(q)&&locations.length){
       return "این موقعیت‌ها قبلاً روی دستگاه ذخیره شده‌اند:\n"+locations.slice(-5).map(item=>typeof item==="string"?item:(item.name||item.label||"موقعیت ذخیره‌شده")).join("، ");
     }
-    const previous=messages.filter(item=>item&&item.role==="assistant"&&String(item.content||"").trim()).slice(-2).map(item=>String(item.content).slice(0,500));
-    return "اینترنت هسته قطع است؛ با این حال گفت‌وگو و داده‌های ذخیره‌شده روی گوشی باقی مانده‌اند. می‌توانم فرمان‌های محلی، وضعیت ماژول‌های نصب‌شده و اطلاعات ذخیره‌شده را بررسی کنم. برای تحلیل آزاد و دانش به‌روز به هسته ابری نیاز دارم و آن را وانمود نمی‌کنم.\n\nدرخواستت را نگه می‌دارم تا بعد از وصل‌شدن اینترنت دوباره بررسی کنیم."+ (previous.length?"\n\nآخرین پاسخ‌های ذخیره‌شده برای زمینه:\n"+previous.join("\n---\n"):"");
+    return navigator.onLine===false
+      ? "اتصال شبکه دستگاه قطع گزارش شده است. پیام تو روی گوشی ذخیره شد و پس از برگشت اتصال دوباره بررسی می‌شود."
+      : "درخواست فعلی از هسته پاسخ به‌موقع نگرفت؛ این به‌تنهایی به معنی قطع اینترنت گوشی نیست. ممکن است مسیر هسته، زمان پاسخ یا سرویس مدل موقتاً مشکل داشته باشد. پیام تو روی گوشی ذخیره شد و برای بررسی دوباره نگه داشته شد.";
   }
   root.ELINetworkGuardian=Object.freeze({version:"1.0.0",inspect,safeRepair,offlineReply,lastReport:()=>{try{return JSON.parse(localStorage.getItem(CACHE_KEY)||"null");}catch(_){return null;}}});
 })(window);
