@@ -541,6 +541,26 @@ public class EliWakeWordService extends Service {
                 ? "صفحه به بالا پیمایش شد" : "پیمایش بالا ممکن نشد؛ دسترس‌پذیری یا صفحه قابل پیمایش نیست");
             return true;
         }
+        if (command.matches("(صفحه رو بخون|صفحه را بخوان|محتوای صفحه رو بخون|محتوای صفحه را بخوان|چی روی صفحه است|روی صفحه چی هست)")) {
+            if (accessibility == null) {
+                updateNotification("برای خواندن محتوای صفحه، دسترس‌پذیری ELI را فعال کن");
+            } else {
+                String screenText = accessibility.getActiveScreenContext();
+                if (screenText == null || screenText.trim().isEmpty()) {
+                    updateNotification("متن قابل خواندنی در صفحه پیدا نشد");
+                } else if (textToSpeech != null && persianTtsReady) {
+                    String spoken = screenText.substring(0, Math.min(screenText.length(), 1400));
+                    lastSpokenText = spoken;
+                    replyMonitoring = true;
+                    bargeInSignaled = false;
+                    textToSpeech.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, "eli_screen_read");
+                    updateNotification("محتوای قابل مشاهده صفحه را می‌خوانم؛ با صحبت‌کردن می‌توانی قطع کنی");
+                } else {
+                    updateNotification("صدای فارسی آماده نیست؛ متن صفحه از دسترس‌پذیری دریافت شد اما خوانده نشد");
+                }
+            }
+            return true;
+        }
         Matcher swipe = Pattern.compile("^(?:صفحه را |صفحه رو |)به (بالا|پایین|چپ|راست) بکش$").matcher(command);
         if (swipe.matches()) {
             String direction = swipe.group(1);
