@@ -133,6 +133,9 @@ public class EliWakeWordService extends Service {
             sessionMode = !directMode && sessionPrefs.getBoolean("session_mode", false);
         }
         if (recognizer == null) createRecognizer();
+        updateNotification(sessionMode
+            ? "مکالمه صوتی پیوسته فعال است · برای بستن بگو «ویس را ببند»"
+            : "بیدارباش صوتی فعال است");
         startRecognition();
         return START_STICKY;
     }
