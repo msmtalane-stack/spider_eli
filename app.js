@@ -1012,7 +1012,7 @@
     const data = await coreRequest("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies, useGoogleSearch: /جستجو|سرچ|تحقیق|اینترنت|گوگل|وب ?سایت|سایت ها|پیدا کن|بررسی کن|مقایسه کن|منبع|لینک|آخرین|جدیدترین|قیمت|آب ?و ?هوا|هوا چطوره|هوا چجوره|چند درجه|پیش ?بینی هوا|بارندگی|دمای هوا|وضعیت فعلی|امروز چه خبر|الان چند|امروز چند/i.test(message) })
+      body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies, useGoogleSearch: /جستجو|سرچ|تحقیق|اینترنت|گوگل|وب ?سایت|سایت ها|پیدا کن|بررسی کن|مقایسه کن|منبع|لینک|آخرین|جدیدترین|قیمت|آب ?و ?هوا|هوا چطوره|هوا چجوره|چند درجه|پیش ?بینی هوا|بارندگی|دمای هوا|وضعیت فعلی|امروز چه خبر|الان چند|امروز چند/i.test(message) || Boolean(window.ELIContextEngine && window.ELIContextEngine.shouldResearch(message, history)) })
     }, 45000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
@@ -2238,6 +2238,16 @@
       return;
     }
     let enrichedQuestion = question;
+    // Context-aware goal engine: resolve references from recent dialogue and flag terms
+    // that may need research. This is advisory context only; it cannot execute actions.
+    if (window.ELIContextEngine) {
+      try {
+        const contextAnalysis = window.ELIContextEngine.analyze(question, getConversationContext());
+        enrichedQuestion += "\n\nتحلیل زمینه و هدف ELI (پیشنهادی، نه قطعی): " +
+          JSON.stringify(contextAnalysis) +
+          "\nاگر مرجع قبلی روشن و یکتا است از آن برای فهم درخواست ناقص استفاده کن. اگر چند مرجع محتمل یا مرجع نامشخص است فقط یک سؤال کوتاه برای رفع ابهام بپرس؛ حدس را واقعیت اعلام نکن. اگر اصطلاح ناشناخته یا مبهم است، پیش از نتیجه‌گیری آن را با جست‌وجو بررسی کن و منابع/احتمال‌ها را از هم تفکیک کن. هدف را به عملیات کوچک تبدیل کن، فقط ابزارهای واقعی و ثبت‌شده را انتخاب کن، برای اقدام حساس تأیید صریح بگیر و نتیجه را با خروجی واقعی ابزار راستی‌آزمایی کن.";
+      } catch (contextError) { console.warn("ELI context engine:", contextError); }
+    }
     // Persistent task context: planner may use saved progress, but never execute it.
     if (window.ELITaskMemory) {
       try {
