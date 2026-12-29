@@ -2227,6 +2227,14 @@
       const errorDetail = String(error?.message || error || "");
       if (isQuotaOrRateLimitError(error)) {
         const isVisionQuotaFailure = /تصویر|عکس|دوربین|چه می ?بینی|نگاه کن|این رو بررسی کن/i.test(question) && Boolean(stream);
+        const quotaViolations = Array.isArray(error?.quotaViolations) ? error.quotaViolations.slice(0, 8) : [];
+        const quotaIds = quotaViolations.map(item => String(item?.quotaId || "")).filter(Boolean);
+        const quotaKind = quotaIds.some(id => /PerDay/i.test(id)) ? "روزانه" : quotaIds.some(id => /PerMinute/i.test(id)) ? "دقیقه‌ای" : "نامشخص";
+        const quotaDetailText = quotaViolations.length
+          ? "\\nنوع محدودیت شناسایی‌شده: " + quotaKind + " (" + quotaIds.slice(0, 3).join("، ") + ")."
+            + (error?.retryDelay ? " زمان پیشنهادی گوگل برای تلاش دوباره: " + String(error.retryDelay).slice(0, 40) + "." : "")
+            + (error?.requestId ? " شناسه پیگیری: " + String(error.requestId).slice(0, 120) + "." : "")
+          : "";
         const queued = {
           id: "quota-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
           question,
@@ -2234,7 +2242,10 @@
           createdAt: Date.now(),
           status: isVisionQuotaFailure ? "waiting_for_manual_retry" : "waiting_for_quota",
           httpStatus: Number(error?.status || error?.upstreamStatus || 0),
-          errorCode: String(error?.code || "").slice(0, 80)
+          errorCode: String(error?.code || "").slice(0, 80),
+          quotaViolations,
+          retryDelay: String(error?.retryDelay || "").slice(0, 40),
+          requestId: String(error?.requestId || "").slice(0, 120)
         };
         state.offlineQueue.push(queued);
         state.offlineQueue = state.offlineQueue.slice(-30);
