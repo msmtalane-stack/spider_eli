@@ -321,11 +321,11 @@ test("ECHO keeps the 3D workspace free of fabricated rock geometry", () => {
   assert.ok(html.indexOf('class="echo-camera-card"') < html.indexOf('class="echo-control-card"'));
   assert.ok(html.indexOf('class="echo-control-card"') < html.indexOf('class="echo-profile-wrap"'));
   assert.match(html, /echo-control-card/);
-  assert.match(html, /id="rockInteriorControls"/);
-  assert.match(html, /id="rockViewTransparent"/);
-  assert.match(html, /id="rockViewCutaway"/);
-  assert.match(html, /id="rockViewExploded"/);
-  assert.match(html, /data-interior="cavity"/);
+  assert.match(html, /id="rockAnomalyLabel"/);
+  assert.match(html, /id="rock3dFallback"/);
+  assert.match(html, /id="rockReset"/);
+  assert.match(html, /id="rockZoomIn"/);
+  assert.match(html, /id="echoCavityProtocolNote"/);
 });
 
 test("ECHO cavity and interior geometry remain unrendered unless valid spatial evidence exists", () => {
