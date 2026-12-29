@@ -1137,6 +1137,58 @@
     }
     const brightness=q.match(/^(?:الی )?روشنایی(?: صفحه)? رو روی ([۰-۹0-9]{1,3}) درصد بذار$/i);
     if(brightness){if(!plugin){unavailable();return true;}const percent=Number(digits(brightness[1]));if(percent<1||percent>100){say("درصد روشنایی باید بین ۱ تا ۱۰۰ باشد.");return true;}run(plugin.setBrightness({percent}),"درخواست تنظیم روشنایی ارسال شد؛ اگر مجوز ویژه خواسته شد آن را در تنظیمات اندروید فعال کن.");return true;}
+
+    if (/^(?:الی )?(?:با یکی از مخاطب ها|با یکی از مخاطبام|تماس با مخاطب)(?: تماس بگیر| بگیر)?$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      plugin.pickContact().then(contact => {
+        if (!contact?.number) { say("مخاطبی انتخاب نشد."); return; }
+        pendingAction = { requiresBiometric: true, label: "بازکردن شماره‌گیر برای " + (contact.name || "مخاطب انتخاب‌شده"), run: () => plugin.dialNumber({ number: contact.number }) };
+        updatePendingConfirmation();
+        say("مخاطب " + (contact.name || "") + " با شماره " + contact.number + " انتخاب شد. برای بازکردن شماره‌گیر تأیید کن؛ تماس نهایی را خودت آغاز می‌کنی.");
+      }).catch(error => say("انتخاب مخاطب ناموفق بود: " + (error?.message || "خطای اندروید"), false));
+      return true;
+    }
+    const smsCommand=q.match(/^(?:الی )?به شماره ([+۰-۹٠-٩0-9 -]{7,}) پیامک بفرست متن (.+)$/i);
+    if (smsCommand) {
+      if (!plugin) { unavailable(); return true; }
+      const number=digits(smsCommand[1]).replace(/[ -]/g,""), body=smsCommand[2].trim();
+      if (!/^\\+?\\d{7,15}$/.test(number) || !body) { say("شماره یا متن پیام معتبر نیست."); return true; }
+      pendingAction = { requiresBiometric: true, label: "آماده‌سازی پیامک به " + number, run: () => plugin.composeSms({number,body}) };
+      updatePendingConfirmation();
+      say("پیامک برای " + number + " آماده می‌شود؛ بعد از تأیید، متن را در برنامه پیامک می‌بینی و ارسال نهایی با لمس خودت است.");
+      return true;
+    }
+    if (/^(?:الی )?(?:فایل ها|فایل‌ها|انتخاب فایل)(?: رو)? (?:باز کن|انتخاب کن)$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      plugin.openFilePicker().then(file => {
+        if (!file?.uri) { say("فایلی انتخاب نشد."); return; }
+        say("فایل «" + (file.name || "انتخاب‌شده") + "» انتخاب شد؛ برنامه مناسب را برای بازکردنش پیدا می‌کنم.", false);
+        return plugin.openSelectedFile({uri:file.uri,mimeType:file.mimeType || "*/*"});
+      }).then(result => { if (result) say("درخواست بازکردن فایل ارسال شد."); }).catch(error => say("بازکردن فایل ناموفق بود: " + (error?.message || "خطای اندروید"), false));
+      return true;
+    }
+    if (/^(?:الی )?(?:دسترسی اعلان های برنامه ها|دسترسی اعلان برنامه های دیگر|خواندن اعلان برنامه ها رو فعال کن)$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      run(plugin.openNotificationAccessSettings(), "تنظیمات دسترسی اعلان‌ها باز شد؛ فقط اگر موافقی دسترسی ELI را فعال کن.");
+      return true;
+    }
+    if (/^(?:الی )?(?:اعلان های اخیر|اعلان‌های اخیر|اعلان های برنامه ها)(?: رو)? بخون$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      run(plugin.getRecentNotifications().then(result => {
+        const items=result?.items || [];
+        if (!items.length) return {message:"اعلان ذخیره‌شده‌ای ندارم. ابتدا دسترسی اعلان‌ها را در تنظیمات اندروید فعال کن یا منتظر اعلان تازه بمان."};
+        const recent=items.slice(-8).reverse().map(item => [item.title,item.text].filter(Boolean).join("، ")).filter(Boolean);
+        return {message:"اعلان‌های اخیر: " + recent.join("؛ ")};
+      }), "اعلان‌های اخیر دریافت شد.");
+      return true;
+    }
+    if (/^(?:الی )?(?:اعلان های ذخیره شده رو پاک کن|حافظه اعلان ها رو پاک کن)$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      pendingAction = {label:"پاک‌کردن اعلان‌های ذخیره‌شده ELI",run:()=>plugin.clearRecentNotifications()};
+      updatePendingConfirmation();
+      say("اعلان‌های ذخیره‌شده فقط از حافظه محلی ELI پاک می‌شوند. تأیید می‌کنی؟");
+      return true;
+    }
     const contact=q.match(/^(?:الی )?مخاطب جدید بساز اسم (.+?) شماره ([+۰-۹٠-٩0-9 -]{7,})$/i);
     if(contact){if(!plugin){unavailable();return true;}const phone=digits(contact[2]).replace(/[ -]/g,"");run(plugin.createContact({name:contact[1].trim(),phone}),"فرم ساخت مخاطب باز شد؛ ذخیره نهایی را در صفحه مخاطبین تأیید کن.");return true;}
     const reminder=q.match(/^(?:الی )?یادآور (.+?) ساعت ([۰-۹0-9]{1,2}):([۰-۹0-9]{2}) بساز$/i);
