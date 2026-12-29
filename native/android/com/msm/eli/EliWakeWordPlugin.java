@@ -33,15 +33,22 @@ public class EliWakeWordPlugin extends Plugin {
         wakeReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                if (intent == null || !EliWakeWordService.ACTION_WAKE.equals(intent.getAction())) return;
+                if (intent == null) return;
+                String action = intent.getAction();
                 JSObject data = new JSObject();
                 data.put("text", intent.getStringExtra("text") == null ? "" : intent.getStringExtra("text"));
+                if (EliWakeWordService.ACTION_BARGE_IN.equals(action)) {
+                    notifyListeners("bargeIn", data);
+                    return;
+                }
+                if (!EliWakeWordService.ACTION_WAKE.equals(action)) return;
                 data.put("hasCommand", intent.getBooleanExtra("hasCommand", false));
                 data.put("id", intent.getLongExtra("id", 0L));
                 notifyListeners("wake", data);
             }
         };
         IntentFilter filter = new IntentFilter(EliWakeWordService.ACTION_WAKE);
+        filter.addAction(EliWakeWordService.ACTION_BARGE_IN);
         if (Build.VERSION.SDK_INT >= 33) {
             getContext().registerReceiver(wakeReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         } else {
@@ -244,6 +251,21 @@ public class EliWakeWordPlugin extends Plugin {
             call.resolve(result);
         } catch (Exception error) {
             call.reject("ذخیره زمینه مکالمه صوتی ناموفق بود: " + error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
+    public void monitorReply(PluginCall call) {
+        try {
+            Intent intent = new Intent(getContext(), EliWakeWordService.class);
+            intent.setAction(EliWakeWordService.ACTION_MONITOR_REPLY);
+            intent.putExtra("spoken_text", call.getString("text", ""));
+            getContext().startService(intent);
+            JSObject result = new JSObject();
+            result.put("monitoring", true);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("فعال‌سازی شنود برای قطع‌کردن پاسخ ممکن نشد: " + error.getMessage(), error);
         }
     }
 
