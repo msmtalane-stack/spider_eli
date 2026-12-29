@@ -20,6 +20,9 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import org.vosk.Model;
+import org.vosk.Recognizer;
+import org.vosk.android.SpeechService;
 
 import org.json.JSONObject;
 import java.io.BufferedReader;
@@ -47,6 +50,9 @@ public class EliWakeWordService extends Service {
     private static final int NOTIFICATION_ID = 7104;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SpeechRecognizer recognizer;
+    private Model voskModel;
+    private Recognizer voskRecognizer;
+    private SpeechService voskSpeechService;
     private boolean listening = false;
     private boolean awaitingCommand = false;
     private long commandDeadline = 0L;
@@ -136,7 +142,9 @@ public class EliWakeWordService extends Service {
             externalReplyPending = true;
             followUpMode = false;
             handler.removeCallbacks(restartTask);
-            if (recognizer != null) {
+            if (voskSpeechService != null) {
+                voskSpeechService.setPause(true);
+            } else if (recognizer != null) {
                 try { recognizer.cancel(); } catch (Exception ignored) {}
             }
             listening = false;
@@ -147,8 +155,13 @@ public class EliWakeWordService extends Service {
             externalReplyPending = false;
             followUpMode = true;
             followUpDeadline = System.currentTimeMillis() + 30000L;
-            scheduleRestart(450);
-            updateNotification("پاسخ تمام شد · شنود دوباره فعال می‌شود");
+            if (voskSpeechService != null) {
+                voskSpeechService.setPause(false);
+                updateNotification("پاسخ تمام شد · تشخیص پیوسته فارسی فعال است");
+            } else {
+                scheduleRestart(450);
+                updateNotification("پاسخ تمام شد · شنود دوباره فعال می‌شود");
+            }
             return START_STICKY;
         }
         directMode = intent != null && intent.getBooleanExtra("direct_mode", false);
@@ -157,12 +170,93 @@ public class EliWakeWordService extends Service {
             ? intent.getBooleanExtra("conversation_mode", false)
             : sessionPrefs.getBoolean("conversation_mode_active", false);
         followUpMode = false;
-        if (recognizer == null) createRecognizer();
+        if (recognizer == null && voskSpeechService == null) createRecognizer();
         startRecognition();
         return START_STICKY;
     }
 
+    private boolean createVoskRecognizer() {
+        try {
+            voskModel = new Model(EliVoskModelManager.modelDirectory(this).getAbsolutePath());
+            voskRecognizer = new Recognizer(voskModel, 16000.0f);
+            voskSpeechService = new SpeechService(voskRecognizer, 16000.0f);
+            boolean started = voskSpeechService.startListening(new org.vosk.android.RecognitionListener() {
+                @Override public void onResult(String hypothesis) {
+                    String recognized = extractVoskText(hypothesis, "text");
+                    if (!recognized.isEmpty()) handleTranscript(recognized, -1f);
+                }
+                @Override public void onFinalResult(String hypothesis) {
+                    // Final results are emitted only when the stream is stopped.
+                }
+                @Override public void onPartialResult(String hypothesis) {
+                    handleVoskPartial(extractVoskText(hypothesis, "partial"));
+                }
+                @Override public void onError(Exception error) {
+                    handler.post(() -> updateNotification("خطای میکروفون در موتور پیوسته فارسی: "
+                        + (error == null || error.getMessage() == null ? "خطای ناشناخته" : error.getMessage())));
+                }
+                @Override public void onTimeout() {}
+            });
+            if (!started) {
+                stopVoskRecognizer();
+                return false;
+            }
+            localRecognition = true;
+            listening = true;
+            updateNotification("تشخیص پیوسته فارسی آفلاین فعال است · بدون قطع‌و‌وصل بین جمله‌ها");
+            return true;
+        } catch (Exception error) {
+            stopVoskRecognizer();
+            updateNotification("موتور آفلاین آماده نشد؛ تشخیص گفتار گوشی جایگزین می‌شود");
+            return false;
+        }
+    }
+
+    private String extractVoskText(String payload, String field) {
+        if (payload == null || payload.trim().isEmpty()) return "";
+        try {
+            return new JSONObject(payload).optString(field, "").trim();
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private void handleVoskPartial(String partialText) {
+        if (!conversationMode || !replyMonitoring || bargeInSignaled) return;
+        String heard = normalize(partialText);
+        boolean shortInterruption = heard.matches("(نه|بس کن|صبر کن|ساکت شو|قطع کن)");
+        if ((!shortInterruption && heard.length() < 8) || isLikelyTtsEcho(heard)) return;
+        bargeInSignaled = true;
+        replyMonitoring = false;
+        if (!isUiVisible()) stopBackgroundPlayback();
+        Intent event = new Intent(ACTION_BARGE_IN);
+        event.setPackage(getPackageName());
+        event.putExtra("text", partialText);
+        sendBroadcast(event);
+    }
+
+    private void stopVoskRecognizer() {
+        SpeechService previousService = voskSpeechService;
+        voskSpeechService = null;
+        if (previousService != null) {
+            try { previousService.cancel(); } catch (Exception ignored) {}
+            try { previousService.shutdown(); } catch (Exception ignored) {}
+        }
+        Recognizer previousRecognizer = voskRecognizer;
+        voskRecognizer = null;
+        if (previousRecognizer != null) {
+            try { previousRecognizer.close(); } catch (Exception ignored) {}
+        }
+        Model previousModel = voskModel;
+        voskModel = null;
+        if (previousModel != null) {
+            try { previousModel.close(); } catch (Exception ignored) {}
+        }
+        listening = false;
+    }
+
     private void createRecognizer() {
+        if (EliVoskModelManager.isInstalled(this) && createVoskRecognizer()) return;
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             updateNotification("سرویس تشخیص گفتار روی این گوشی در دسترس نیست");
             stopSelf();
@@ -236,6 +330,7 @@ public class EliWakeWordService extends Service {
 
     private void resetRecognizer() {
         handler.removeCallbacks(restartTask);
+        stopVoskRecognizer();
         SpeechRecognizer previous = recognizer;
         recognizer = null;
         listening = false;
@@ -247,7 +342,9 @@ public class EliWakeWordService extends Service {
     }
 
     private void startRecognition() {
-        if (recognizer == null || listening || externalReplyPending) return;
+        // Vosk owns one long-lived AudioRecord stream and emits a result for each
+        // detected utterance; it must not be stopped/restarted between turns.
+        if (voskSpeechService != null || recognizer == null || listening || externalReplyPending) return;
         try {
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
@@ -739,6 +836,7 @@ public class EliWakeWordService extends Service {
             try { recognizer.cancel(); recognizer.destroy(); } catch (Exception ignored) {}
             recognizer = null;
         }
+        stopVoskRecognizer();
         if (backgroundPlayer != null) {
             try { backgroundPlayer.stop(); backgroundPlayer.release(); } catch (Exception ignored) {}
             backgroundPlayer = null;
