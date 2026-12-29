@@ -790,16 +790,9 @@
     save(); renderAvatarConversation(); syncNativeConversationContext();
   }
   function coreUrl(path) { return state.apiUrl.replace(/\/+$/, "") + path; }
-  // Mirror ELI conversation text to the private EU D1 log. Failures never block chat.
-  function syncChatMessage(role, content, channel = "chat") {
-    const text = String(content || "").trim();
-    if (!text) return;
-    coreRequest("/api/sync", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role, content: text.slice(0, 8000), channel })
-    }, 10000).catch(() => {});
-  }
+  // Cloud history mirroring stays off until per-user authentication and isolation exist.
+  // Conversation history and memory remain on this device and accompany chat requests.
+  function syncChatMessage() { return; }
   async function coreRequest(path, options = {}, timeoutMs = 30000) {
     const method = String(options.method || "GET").toUpperCase();
     const maxAttempts = method === "GET" ? 2 : 1;
@@ -840,8 +833,8 @@
         headers: { "Accept": "application/json" }
       }, 10000);
       if (!data || data.ok !== true) throw new Error(data?.error || "پاسخ سلامت هسته معتبر نیست.");
-      status(data.configured ? "هسته آنلاین · کلید ثبت است" : "هسته آنلاین · کلید تنظیم نیست");
-      if (announce) say(data.configured ? "هسته الی آنلاین است." : "هسته آنلاین است، اما کلید Gemini تنظیم نشده است.");
+      status(data.configured ? "هسته در دسترس · کلید ثبت است؛ مدل هنوز آزموده نشده" : "هسته در دسترس · کلید تنظیم نیست");
+      if (announce) say(data.configured ? "هسته در دسترس است؛ آزمون پاسخ مدل هنوز انجام نشده." : "هسته در دسترس است، اما کلید Gemini تنظیم نشده است.");
       return Boolean(data.configured);
     } catch (error) {
       const reason = error?.message || "خطای ناشناخته";
