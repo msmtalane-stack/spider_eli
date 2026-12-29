@@ -260,6 +260,11 @@ test("Persian command normalizer handles script variants and preserves mission s
     "مأموریت بساز: بررسی دوربین | camera.live.startAnalysis: شروع تحلیل زنده");
   assert.equal(normalize("روشنایی رو روی ۷۵ درصد بذار"), "روشنایی رو روی 75 درصد بذار");
   assert.equal(normalize("روشنایی رو روی ٧٥ درصد بذار"), "روشنایی رو روی 75 درصد بذار");
+  assert.equal(normalize("لطفا میخوام برم تو واتساپ"), "برو داخل واتساپ");
+  assert.equal(normalize("می‌خوام واتساپ رو اجرا کنم"), "برنامه واتساپ رو باز کن");
+  assert.equal(normalize("وارد واتساپ شو"), "برو داخل واتساپ");
+  assert.equal(normalize("واتساپ را راه بنداز"), "برنامه واتساپ رو باز کن");
+
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /function normalizeEliCommand/);
   assert.match(app, /const q = normalizeEliCommand\(raw\)/);
