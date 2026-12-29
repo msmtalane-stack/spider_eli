@@ -575,7 +575,10 @@ test("native voice chat supports barge-in with echo filtering while ELI speaks",
   assert.match(service, /ACTION_BARGE_IN/);
   assert.match(service, /isLikelyTtsEcho/);
   assert.match(service, /EXTRA_PARTIAL_RESULTS, true/);
-  assert.match(service, /stopBackgroundPlayback\(\)/);
+  assert.match(service, /stopBackgroundSpeechOutput\(\)/);
+  assert.match(service, /https\?:\/\/\\\\S\+/);
+  assert.ok(service.includes('.replaceAll("\\\\b[A-Za-z][A-Za-z0-9._+/#:-]*\\\\b", " ")'));
+  assert.match(service, /\\\\s\+/);
 });
 
 test("voice capture waits through short pauses and commits buffered final segments", () => {
@@ -684,4 +687,16 @@ test("Core client presents Gemini quota category and retry hints", () => {
   assert.match(app, /نوع محدودیت شناسایی‌شده/);
   assert.match(app, /زمان پیشنهادی گوگل برای تلاش دوباره/);
   assert.match(app, /quotaViolations,/);
+});
+
+test("background voice commands use a native low-risk allowlist instead of a suspended WebView", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(service, /executeSafeBackgroundCommand\(String command\)/);
+  assert.match(service, /getLaunchIntentForPackage\(pkg\)/);
+  assert.match(service, /GLOBAL_ACTION_BACK/);
+  assert.match(service, /GLOBAL_ACTION_HOME/);
+  assert.match(service, /GLOBAL_ACTION_RECENTS/);
+  assert.match(service, /if \(!isUiVisible\(\) && executeSafeBackgroundCommand\(text\)\)/);
+  assert.match(service, /Text entry, taps, sending, deletion and payments stay gated/);
+  assert.match(service, /این فرمان برای اجرای امن به بازشدن برنامه ELI نیاز دارد/);
 });
