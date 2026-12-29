@@ -393,7 +393,8 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   const prepare = fs.readFileSync("scripts/prepare-android.js", "utf8");
   const manifestPatch = fs.readFileSync("scripts/patch-android-manifest.js", "utf8");
   assert.match(service, /RecognizerIntent\.EXTRA_LANGUAGE, "fa-IR"/);
-  assert.match(service, /SpeechRecognizer\.createOnDeviceSpeechRecognizer/);
+  assert.match(service, /SpeechRecognizer\.createSpeechRecognizer\(this\)/);
+  assert.doesNotMatch(service, /SpeechRecognizer\.createOnDeviceSpeechRecognizer/);
   assert.match(service, /scheduleRestart\(retryDelay\)/);
   assert.match(service, /consecutiveRecognitionErrors >= 3/);
   assert.match(service, /resetRecognizer\(\)/);
@@ -413,6 +414,16 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   assert.match(prepare, /'EliWakeWordService\.java'/);
   assert.match(manifestPatch, /android\.permission\.FOREGROUND_SERVICE_MICROPHONE/);
   assert.match(manifestPatch, /android\.permission\.WAKE_LOCK/);
+});
+test("Persian app launch commands use Android native launcher and common app aliases", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
+  assert.match(app, /plugin\.openApp\(\{ name: appName \}\)/);
+  assert.match(app, /برو \(\?:به \|داخل \)\?/);
+  assert.match(plugin, /com\.whatsapp/);
+  assert.match(plugin, /com\.instagram\.android/);
+  assert.match(plugin, /com\.google\.android\.apps\.maps/);
+  assert.match(plugin, /com\.google\.android\.youtube/);
 });
 test("Persian voice command opens the paired Bluetooth device list", () => {
   const app = fs.readFileSync("app.js", "utf8");
