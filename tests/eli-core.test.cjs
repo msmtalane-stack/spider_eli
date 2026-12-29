@@ -437,3 +437,31 @@ test("Touch microphone falls back to browser dictation when native voice fails",
   assert.match(app, /const fallbackStarted = startRecognition\(\)/);
   assert.match(app, /از کادر پیام و دکمه‌های لمسی استفاده کن/);
 });
+
+test("voice chat starts a persistent no-wake-word Android conversation and restores it", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(app, /plugin\.listenConversation\(\)/);
+  assert.match(app, /state\.voiceConversationEnabled = true/);
+  assert.match(app, /result\?\.conversationMode/);
+  assert.match(app, /گفتگوی پیوسته مرورگر فعال شد/);
+  assert.match(plugin, /public void listenConversation\(PluginCall call\)/);
+  assert.match(plugin, /putExtra\("conversation_mode", conversationMode\)/);
+  assert.match(plugin, /result\.put\("conversationMode"/);
+  assert.match(service, /conversationMode = intent != null && intent\.getBooleanExtra\("conversation_mode", false\)/);
+  assert.match(service, /if \(conversationMode\) \{/);
+});
+
+test("main voice chat supports interim Persian barge-in, echo filtering and final-turn deduplication", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const start = app.indexOf("  function startRecognition() {");
+  const end = app.indexOf("  function updateMic() {", start);
+  const voice = app.slice(start, end);
+  assert.match(voice, /current\.interimResults = true/);
+  assert.match(voice, /!result\.isFinal/);
+  assert.match(voice, /transcript\.length >= 10 && !isLikelyEcho\(transcript\)/);
+  assert.match(voice, /lastVoiceTranscriptAt < 1800/);
+  assert.match(voice, /current\.stop\(\)/);
+  assert.match(voice, /return false/);
+});
