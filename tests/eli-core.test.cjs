@@ -626,7 +626,8 @@ test("standalone voice chat remains conversational after one microphone activati
   assert.match(voice, /current\.continuous = true/);
   assert.match(voice, /current\.interimResults = true/);
   assert.match(voice, /scheduleAvatarRecognitionRestart/);
-  assert.match(voice, /Promise\.resolve\(ask\(finalTranscript\)\)/);\n  assert.doesNotMatch(voice, /current\.stop\(\)/);
+  assert.match(voice, /Promise\.resolve\(ask\(finalTranscript\)\)/);
+  assert.doesNotMatch(voice, /current\.stop\(\)/);
 });
 
 test("standalone live voice workspace exposes a captioned orb, text fallback and native continuous routing", () => {
@@ -639,7 +640,10 @@ test("standalone live voice workspace exposes a captioned orb, text fallback and
   assert.match(html, /id="avatarChatSend"/);
   assert.match(app, /const nativeStarted = await startNativeConversation\(\)/);
   assert.match(app, /const started = startAvatarRecognition\(\)/);
-  assert.match(app, /await ask\(command, "main"\)/);\n  assert.match(app, /\$\("voiceButton"\)\.addEventListener\("click", openVoiceConversation\)/);\n  assert.match(html, /id="voiceConversationWorkspace"/);\n  assert.doesNotMatch(html.slice(html.indexOf("<aside id=\"eliAvatarPanel\""), html.indexOf("<div id=\"blankScreen\"")), /avatar-live-chat/);
+  assert.match(app, /await ask\(command, "main"\)/);
+  assert.match(app, /\$\("voiceButton"\)\.addEventListener\("click", openVoiceConversation\)/);
+  assert.match(html, /id="voiceConversationWorkspace"/);
+  assert.doesNotMatch(html.slice(html.indexOf("<aside id=\"eliAvatarPanel\""), html.indexOf("<div id=\"blankScreen\"")), /avatar-live-chat/);
   assert.match(app, /updateAvatarVoiceUi\("speaking"/);
   assert.match(css, /\.avatar-voice-orb/);
   assert.match(css, /\.avatar-voice-caption/);
