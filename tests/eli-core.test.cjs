@@ -894,3 +894,12 @@ test("Voice interruption prioritizes explicit stop phrases and protects sensitiv
   assert.match(service, /این گزینه حساس است؛ برای جلوگیری از اجرای ناخواسته/);
   assert.match(service, /ارسال\|فرستادن\|پرداخت\|خرید\|حذف/);
 });
+
+
+test("Background voice recovers from offline Vosk errors and preserves explicit interruption phrases", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(service, /disableVoskForSession = true/);
+  assert.match(service, /stopVoskRecognizer\(\);[\s\S]*?createRecognizer\(\);[\s\S]*?scheduleRestart\(700\)/);
+  assert.match(service, /if \(!disableVoskForSession && EliVoskModelManager\.isInstalled\(this\)/);
+  assert.match(service, /if \(!shortInterruption && \(heard\.length\(\) < 8 \|\| isLikelyTtsEcho\(heard\)\)\) return/);
+});
