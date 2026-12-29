@@ -106,9 +106,8 @@ public class EliWakeWordPlugin extends Plugin {
                 result.put("message", "موتور تشخیص پیوسته فارسی نصب شد؛ برای فعال‌شدن آن، شنود الی را یک بار خاموش و روشن کن.");
                 getActivity().runOnUiThread(() -> call.resolve(result));
             } catch (Exception error) {
-                JSObject failure = new JSObject();
-                failure.put("message", error.getMessage() == null ? "نصب مدل فارسی ناموفق بود." : error.getMessage());
-                getActivity().runOnUiThread(() -> call.reject(failure.getString("message"), error));
+                String message = error.getMessage() == null ? "نصب مدل فارسی ناموفق بود." : error.getMessage();
+                getActivity().runOnUiThread(() -> call.reject(message, error));
             } finally {
                 persianModelInstallRunning = false;
             }
