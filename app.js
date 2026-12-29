@@ -836,7 +836,11 @@
       }, 10000);
       if (!data || data.ok !== true) throw new Error(data?.error || "پاسخ سلامت هسته معتبر نیست.");
       const modelState = state.modelLastStatus === "limited" ? (state.modelTested ? "مدل قبلاً پاسخ داده؛ اکنون محدودیت سرویس" : "مدل هنوز تأیید نشده؛ سرویس محدود است") : (state.modelTested ? "مدل پاسخ‌گویی را با موفقیت گذرانده" : "اتصال برقرار؛ کلید ثبت؛ مدل هنوز آزموده نشده");
-      status(data.configured ? "هسته فعال است · کلید ثبت · " + modelState : "هسته فعال است · کلید تنظیم نیست");
+      status(data.configured
+        ? (state.modelTested || state.modelLastStatus === "limited"
+          ? "هسته فعال است · کلید ثبت · " + modelState
+          : "هسته فعال است · " + modelState)
+        : "هسته فعال است · کلید تنظیم نیست");
       if (announce) say(data.configured ? "هسته متصل است؛ " + modelState + "." : "هسته فعال است، اما کلید هوش مصنوعی تنظیم نشده است.");
       return Boolean(data.configured);
     } catch (error) {
