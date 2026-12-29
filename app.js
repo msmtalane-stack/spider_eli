@@ -16,6 +16,7 @@
   if (state.trainingCoach && (typeof state.trainingCoach !== "object" || typeof state.trainingCoach.discipline !== "string")) state.trainingCoach = null;
   if (state.liveWorkshop && typeof state.liveWorkshop !== "object") state.liveWorkshop = null;
   if (typeof state.voiceEnabled !== "boolean") state.voiceEnabled = true;
+  if (typeof state.silentExecutionEnabled !== "boolean") state.silentExecutionEnabled = true;
   if (typeof state.handsFreeEnabled !== "boolean") state.handsFreeEnabled = false;
   if (typeof state.cameraAnalysisEnabled !== "boolean") state.cameraAnalysisEnabled = false;
   if (typeof state.avatarEnabled !== "boolean") state.avatarEnabled = false;
@@ -1835,7 +1836,7 @@
 
   function isExplicitResponseRequest(value) {
     const q = normalizeEliCommand(value);
-    return /[؟?]$/.test(q) || /^(?:الی )?(?:با من (?:حرف بزن|صحبت کن)|بیا صحبت کنیم|گفتگو کنیم|جواب بده|پاسخ بده|توضیح بده|شرح بده|گزارش بده|گزارش رو بگو|نظرت چیه|چی فکر می کنی|چرا|چطور|چه طور|چگونه|چیست|کی|کجا|چه کسی|آیا|چقدر|چند)\b/i.test(q);
+    return /[؟?]$/.test(q) || /^(?:الی )?(?:با من (?:حرف بزن|صحبت کن)|بیا صحبت کنیم|گفتگو کنیم|جواب بده|پاسخ بده|توضیح بده|شرح بده|گزارش بده|گزارش رو بگو|نظرت چیه|چی فکر می کنی|چرا|چطور|چه طور|چگونه|چیست|کی|کجا|چه کسی|آیا|چقدر|نظرت رو بگو|چند)(?:\s|$)/i.test(q);
   }
 
   async function ask(input, destination = "main") {
