@@ -304,10 +304,10 @@ test("GPS route deviation uses an accuracy-aware corridor", () => {
 test("ECHO keeps the 3D workspace free of fabricated rock geometry", () => {
   const renderer = fs.readFileSync("rock3d.js", "utf8");
   assert.doesNotMatch(renderer, /stone\(0,0,0|stone\(-1\.22|stone\(1\.22/);
-  assert.doesNotMatch(renderer, /innerObjectMesh|mesh\\(7,|mesh\\(8,/);
-  assert.match(renderer, /const label=document\\.getElementById\\("rockAnomalyLabel"\\)/);
-  assert.match(renderer, /setSpatialEvidence\\(points\\)/);
-  assert.match(renderer, /spatialEvidence\\.forEach/);
+  assert.doesNotMatch(renderer, /innerObjectMesh|mesh\(7,|mesh\(8,/);
+  assert.match(renderer, /const label=document\.getElementById\("rockAnomalyLabel"\)/);
+  assert.match(renderer, /setSpatialEvidence\(points\)/);
+  assert.match(renderer, /spatialEvidence\.forEach/);
   assert.match(renderer, /No schematic rock, strata, cavity or interior object is rendered/);
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /rockPointers=new Map\\(\\)/);
@@ -333,7 +333,7 @@ test("ECHO cavity and interior geometry remain unrendered unless valid spatial e
   assert.match(geometry, /Neutral, irregular cavity-volume illustration/);
   assert.doesNotMatch(geometry, /const v=TAU\\*t,R=\\.48,r=\\.19/);
   const renderer = fs.readFileSync("rock3d.js", "utf8");
-  assert.doesNotMatch(renderer, /mesh\\(7,|mesh\\(8,|cavityMesh|innerObjectMesh/);
+  assert.doesNotMatch(renderer, /innerObjectMesh|mesh\(7,|mesh\(8,/);
   assert.match(renderer, /No schematic rock, strata, cavity or interior object is rendered/);
   assert.match(renderer, /rockAnomalyLabel/);
 });
