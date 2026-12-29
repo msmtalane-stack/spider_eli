@@ -430,3 +430,10 @@ test("Android manifest patch declares modern and legacy Bluetooth permissions", 
   const activity = fs.readFileSync("native/android/com/msm/eli/MainActivity.java", "utf8");
   assert.match(activity, /registerPlugin\(EliConnectivityPlugin\.class\)/);
 });
+
+test("Touch microphone falls back to browser dictation when native voice fails", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /Native Android speech may be unavailable/);
+  assert.match(app, /const fallbackStarted = startRecognition\(\)/);
+  assert.match(app, /از کادر پیام و دکمه‌های لمسی استفاده کن/);
+});
