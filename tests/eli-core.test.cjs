@@ -903,3 +903,11 @@ test("Background voice recovers from offline Vosk errors and preserves explicit 
   assert.match(service, /if \(!disableVoskForSession && EliVoskModelManager\.isInstalled\(this\)/);
   assert.match(service, /if \(!shortInterruption && \(heard\.length\(\) < 8 \|\| isLikelyTtsEcho\(heard\)\)\) return/);
 });
+
+
+test("Background speech passes only Persian-filtered text to Android TTS", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(service, /lastSpokenText = persianSpeechOnly\(reply\)/);
+  assert.match(service, /textToSpeech\.speak\(lastSpokenText, TextToSpeech\.QUEUE_FLUSH/);
+  assert.doesNotMatch(service, /textToSpeech\.speak\(reply, TextToSpeech\.QUEUE_FLUSH/);
+});
