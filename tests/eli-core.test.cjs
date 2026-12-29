@@ -527,7 +527,7 @@ test("voice capture waits through short pauses and commits buffered final segmen
 
 test("TTS quota exhaustion switches output to text-only without affecting displayed replies", () => {
   const app = fs.readFileSync("app.js", "utf8");
-  assert.match(app, /quota\|rate\?\.limit\|resource\?\.exhausted\|429\|billing/i);
+    assert.match(app, /quota\\|rate\\.\\?limit\\|resource\\.\\?exhausted\\|429\\|billing/i);
   assert.match(app, /setVoiceEnabled\(false\)/);
   assert.match(app, /پاسخ‌ها تا زمان فعال‌شدن دوباره سهمیه، فقط به‌صورت متنی نمایش داده می‌شوند/);
   assert.match(app, /if \(display\) setMessage\(text\)/);
