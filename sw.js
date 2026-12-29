@@ -1,4 +1,4 @@
-const CACHE = "eli-audit-cache-20261229-camera-settings-v1";
+const CACHE = "eli-audit-cache-20261229-camera-settings-v2";
 const ASSETS = [
   "./",
   "./index.html",
