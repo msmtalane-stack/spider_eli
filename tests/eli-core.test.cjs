@@ -677,3 +677,11 @@ test("Core client preserves safe quota diagnostic fields", () => {
   assert.match(app, /error\.retryDelay = String\(data\.retryDelay/);
   assert.match(app, /error\.requestId = String\(data\.requestId/);
 });
+
+test("Core client presents Gemini quota category and retry hints", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /const quotaKind = quotaIds\.some\(id => \/PerDay\/i\.test\(id\)/);
+  assert.match(app, /نوع محدودیت شناسایی‌شده/);
+  assert.match(app, /زمان پیشنهادی گوگل برای تلاش دوباره/);
+  assert.match(app, /quotaViolations,/);
+});
