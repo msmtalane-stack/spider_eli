@@ -437,8 +437,8 @@ test("ECHO releases the capture lock when preflight checks stop a scan", () => {
   const end = app.indexOf('\n  $("echoBaseline")', start);
   assert.ok(start >= 0 && end > start, "echoStage must be present");
   const stage = app.slice(start, end);
-  assert.match(stage, /اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن[^;]*;echoCaptureBusy=false;return;/);
-  assert.match(stage, /ظرفیت ایمن تاریخچه به سقف ۳۰۰ ثبت یا ۲ مگابایت اطلاعات رسیده است[^;]*;echoCaptureBusy=false;return;/);
+  assert.ok(stage.includes("اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.\";echoCaptureBusy=false;return;"));
+  assert.ok(stage.includes("ظرفیت ایمن تاریخچه به سقف ۳۰۰ ثبت یا ۲ مگابایت اطلاعات رسیده است. ابتدا خروجی JSON/CSV بگیر و پوشه‌های غیرضروری را با تأیید خودت حذف کن؛ هیچ ثبت قدیمی خودکار پاک نمی‌شود.\";echoCaptureBusy=false;return;"));
 });
 
 test("Android preparation includes every ELI module referenced by the app shell", () => {
