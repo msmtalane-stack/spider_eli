@@ -1935,6 +1935,51 @@
     return false;
   }
 
+  let aiQuotaRetryTimer = null;
+  const AI_QUOTA_RETRY_MS = 15 * 60 * 1000;
+  function scheduleAiQuotaRetry(delayMs = AI_QUOTA_RETRY_MS) {
+    if (aiQuotaRetryTimer) clearTimeout(aiQuotaRetryTimer);
+    const delay = Math.max(1000, Number(delayMs) || AI_QUOTA_RETRY_MS);
+    aiQuotaRetryTimer = setTimeout(async () => {
+      aiQuotaRetryTimer = null;
+      const pending = (state.offlineQueue || []).find(item => item && item.status === "waiting_for_quota");
+      if (!pending) return;
+      if (!navigator.onLine || document.visibilityState === "hidden") {
+        scheduleAiQuotaRetry(60 * 1000);
+        return;
+      }
+      status("در حال بررسی دوباره سهمیه پاسخ الی...");
+      try {
+        const reply = await postChat(String(pending.question || ""), getConversationContext());
+        if (!reply.trim()) throw new Error("پاسخ خالی دریافت شد.");
+        state.offlineQueue = state.offlineQueue.filter(item => item.id !== pending.id);
+        state.aiQuotaBlocked = false;
+        state.aiQuotaNextProbeAt = 0;
+        save();
+        const recoveredText = "پاسخ درخواست ذخیره‌شده:\n" + reply;
+        if (pending.destination === "avatar") addAvatarMessage("assistant", recoveredText);
+        else addMessage("assistant", recoveredText);
+        setMessage(recoveredText);
+        status("سهمیه برگشت · پاسخ درخواست ذخیره‌شده دریافت شد");
+        if (pending.destination === "avatar" && $("avatarChatStatus")) $("avatarChatStatus").textContent = "پاسخ درخواست قبلی آماده شد.";
+      } catch (error) {
+        const detail = String(error?.message || error || "");
+        if (/quota|rate.?limit|resource.?exhausted|429|billing/i.test(detail)) {
+          state.aiQuotaBlocked = true;
+          state.aiQuotaNextProbeAt = Date.now() + AI_QUOTA_RETRY_MS;
+          save();
+          status("سهمیه هنوز محدود است · درخواست محفوظ ماند");
+          scheduleAiQuotaRetry(AI_QUOTA_RETRY_MS);
+        } else {
+          pending.status = "waiting_for_connection";
+          pending.lastError = detail.slice(0, 180);
+          save();
+          status("بررسی سهمیه به‌دلیل اتصال ناموفق متوقف شد؛ درخواست محفوظ است");
+        }
+      }
+    }, delay);
+  }
+
   function isExplicitResponseRequest(value) {
     const q = normalizeEliCommand(value);
     return /[؟?]$/.test(q) || /^(?:الی )?(?:با من (?:حرف بزن|صحبت کن)|بیا صحبت کنیم|گفتگو کنیم|جواب بده|پاسخ بده|توضیح بده|شرح بده|گزارش بده|گزارش رو بگو|نظرت چیه|چی فکر می کنی|چرا|چطور|چه طور|چگونه|چیست|کی|کجا|چه کسی|آیا|چقدر|نظرت رو بگو|چند)(?:\s|$)/i.test(q);
@@ -2121,6 +2166,31 @@
       if ($("avatarChatStatus")) $("avatarChatStatus").textContent = currentRequestWantsResponse ? "پاسخ آماده است." : "فرمان پردازش شد.";
       status(stream ? "متصل · بینایی فعال" : "متصل · Gemini");
     } catch (error) {
+      const errorDetail = String(error?.message || error || "");
+      if (/quota|rate.?limit|resource.?exhausted|429|billing/i.test(errorDetail)) {
+        const isVisionQuotaFailure = /تصویر|عکس|دوربین|چه می ?بینی|نگاه کن|این رو بررسی کن/i.test(question) && Boolean(stream);
+        const queued = {
+          id: "quota-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+          question,
+          destination,
+          createdAt: Date.now(),
+          status: isVisionQuotaFailure ? "waiting_for_manual_retry" : "waiting_for_quota"
+        };
+        state.offlineQueue.push(queued);
+        state.offlineQueue = state.offlineQueue.slice(-30);
+        state.aiQuotaBlocked = true;
+        state.aiQuotaNextProbeAt = Date.now() + AI_QUOTA_RETRY_MS;
+        save();
+        const quotaText = isVisionQuotaFailure
+          ? "سهمیه هوش مصنوعی تمام شده است. متن درخواستت ذخیره شد، اما برای بررسی دوباره تصویر باید دوربین را دوباره فعال کنی و درخواست را تکرار کنی."
+          : "سهمیه پاسخ‌گویی هوش مصنوعی فعلاً تمام شده است. درخواستت روی همین گوشی محفوظ ماند؛ الی هر ۱۵ دقیقه، وقتی برنامه باز و اینترنت وصل باشد، دوباره امتحان می‌کند و پس از برگشت سهمیه نتیجه را نشان می‌دهد.";
+        if (destination === "avatar") addAvatarMessage("assistant", quotaText);
+        else addMessage("assistant", quotaText, "error");
+        setMessage(quotaText);
+        if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "سهمیه محدود است؛ درخواست محفوظ ماند.";
+        status("محدودیت سهمیه Gemini · درخواست محفوظ شد");
+        if (!isVisionQuotaFailure) scheduleAiQuotaRetry(AI_QUOTA_RETRY_MS);
+      } else {
       status("خطا در دریافت پاسخ");
       const offline = window.ELINetworkGuardian && (!navigator.onLine || error instanceof TypeError || /ارتباط شبکه|CORS|پاسخ هسته|زمان تعیین شده/i.test(String(error?.message||"")));
       if (offline && destination === "main") {
@@ -2136,6 +2206,7 @@
         if (destination === "avatar") { addAvatarMessage("assistant", errorText); if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "ارسال ناموفق بود."; }
         else { addMessage("assistant", errorText, "error"); say(errorText, false); }
       }
+      }
     } finally {
       sending = false;
       currentRequestWantsResponse = false;
@@ -2143,6 +2214,13 @@
       if (listeningWanted && !speechActive && !recognition && !recognitionRetryTimer) startRecognition();
     }
   }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && (state.offlineQueue || []).some(item => item?.status === "waiting_for_quota")) {
+      const nextAt = Number(state.aiQuotaNextProbeAt || 0);
+      scheduleAiQuotaRetry(Math.max(1000, nextAt - Date.now()));
+    }
+  });
+
   let offlineReplayRunning = false;
   async function replayOfflineQueue() {
     if (offlineReplayRunning || !navigator.onLine || !Array.isArray(state.offlineQueue) || !state.offlineQueue.length) return;
