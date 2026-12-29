@@ -1998,7 +1998,7 @@
     const normalizedQuestion = normalizeEliCommand(question);
     if (!question || sending) return;
     currentRequestWantsResponse = destination === "avatar" || isExplicitResponseRequest(question);
-    if (/^(?:الی )?(?:صدامو داری|صدای منو داری|صدای من رو داری|منو می شنوی|من رو می شنوی)$/i.test(normalizedQuestion)) {
+    if (/^(?:الی )?(?:صدامو داری|صدای منو داری|صدای من رو داری|صدامو می\\s*شنوی|صدای منو می\\s*شنوی|صدای من رو می\\s*شنوی|منو می\\s*شنوی|من رو می\\s*شنوی)$/i.test(normalizedQuestion)) {
       say("بله، صدات به متن تبدیل شد و فرمانت رو دریافت کردم.", false);
       status("ورودی صوتی دریافت شد");
       return;
@@ -2052,7 +2052,7 @@
     // Voice transcription may prepend a hearing-check phrase or confuse ELI with "Ali".
     // Strip that harmless prefix before routing device commands locally.
     const localCommand = normalizedQuestion
-      .replace(/^(?:(?:الی|علی) )?(?:صدامو می شنوی|صدای منو می شنوی|صدای من رو می شنوی|منو می شنوی|من رو می شنوی)[، ]+/i, "")
+      .replace(/^(?:(?:الی|علی) )?(?:صدامو می\\s*شنوی|صدای منو می\\s*شنوی|صدای من رو می\\s*شنوی|منو می\\s*شنوی|من رو می\\s*شنوی)[، ]+/i, "")
       .replace(/^(?:الی|علی) /i, "");
     if (destination === "main" && runLocalCommand(localCommand)) return;
     if (destination === "main" && handleEchoVoiceCommand(normalizedQuestion)) return;
