@@ -302,6 +302,72 @@ public class EliWakeWordPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setVoiceQuotaState(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "voiceQuotaNotificationPermissionCallback");
+            return;
+        }
+        postVoiceQuotaState(call);
+    }
+
+    @PermissionCallback
+    private void voiceQuotaNotificationPermissionCallback(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            JSObject result = new JSObject();
+            result.put("posted", false);
+            result.put("reason", "notification_permission_denied");
+            call.resolve(result);
+            return;
+        }
+        postVoiceQuotaState(call);
+    }
+
+    private void postVoiceQuotaState(PluginCall call) {
+        boolean available = call.getBoolean("available", false);
+        try {
+            final String channelId = "eli_voice_quota";
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationManager manager = getContext().getSystemService(NotificationManager.class);
+                if (manager != null) {
+                    android.app.NotificationChannel channel = new android.app.NotificationChannel(
+                        channelId, "ELI voice availability", NotificationManager.IMPORTANCE_DEFAULT);
+                    channel.setDescription("اعلان پایان سهمیه و بازگشت پاسخ صوتی فارسی ELI");
+                    manager.createNotificationChannel(channel);
+                }
+            }
+            Intent open = new Intent(getContext(), MainActivity.class);
+            open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            android.app.PendingIntent pending = android.app.PendingIntent.getActivity(getContext(), 7110, open,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT |
+                (Build.VERSION.SDK_INT >= 23 ? android.app.PendingIntent.FLAG_IMMUTABLE : 0));
+            android.app.Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                ? new android.app.Notification.Builder(getContext(), channelId)
+                : new android.app.Notification.Builder(getContext());
+            String title = available ? "ELI · صدای فارسی دوباره فعال شد" : "ELI · سهمیه صدای فارسی تمام شد";
+            String message = available
+                ? "سرویس پاسخ صوتی دوباره در دسترس است."
+                : "پاسخ‌های ELI فعلاً متنی هستند؛ پس از بازگشت سهمیه، صدا دوباره فعال می‌شود.";
+            android.app.Notification notification = builder
+                .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setStyle(new android.app.Notification.BigTextStyle().bigText(message))
+                .setContentIntent(pending)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .build();
+            NotificationManager manager = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+            if (manager != null) manager.notify(7111, notification);
+            JSObject result = new JSObject();
+            result.put("posted", manager != null);
+            result.put("available", available);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("ارسال اعلان وضعیت صدای ELI ناموفق بود: " + error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
     public void getStatus(PluginCall call) {
         boolean active = false;
         try {
