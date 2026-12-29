@@ -51,14 +51,32 @@ public class EliAccessibilityService extends AccessibilityService {
         if (text == null || text.trim().isEmpty()) return false;
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return false;
-        List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(text);
-        if (nodes == null) return false;
+        List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(text.trim());
+        if (nodes == null || nodes.isEmpty()) return false;
+        List<AccessibilityNodeInfo> exact = new java.util.ArrayList<>();
         for (AccessibilityNodeInfo node : nodes) {
-            AccessibilityNodeInfo current = node;
-            while (current != null) {
-                if (current.isClickable() && current.isEnabled()) return current.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-                current = current.getParent();
+            if (node == null) continue;
+            CharSequence label = node.getText();
+            CharSequence description = node.getContentDescription();
+            String wanted = text.trim();
+            if ((label != null && wanted.equalsIgnoreCase(label.toString().trim())) ||
+                (description != null && wanted.equalsIgnoreCase(description.toString().trim()))) {
+                exact.add(node);
             }
+        }
+        if (exact.size() == 1) return clickNearestEnabledAncestor(exact.get(0));
+        if (exact.size() > 1 || nodes.size() != 1) return false;
+        return clickNearestEnabledAncestor(nodes.get(0));
+    }
+
+    private boolean clickNearestEnabledAncestor(AccessibilityNodeInfo node) {
+        AccessibilityNodeInfo current = node;
+        int depth = 0;
+        while (current != null && depth++ < 12) {
+            if (current.isClickable() && current.isEnabled()) {
+                return current.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            }
+            current = current.getParent();
         }
         return false;
     }
