@@ -14,6 +14,7 @@ const permissions = [
   { name: 'android.permission.FOREGROUND_SERVICE' },
   { name: 'android.permission.FOREGROUND_SERVICE_MICROPHONE' },
   { name: 'android.permission.WRITE_SETTINGS' },
+  { name: 'android.permission.ACCESS_WIFI_STATE' },
   { name: 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' },
   { name: 'android.permission.WAKE_LOCK' },
   // Android 12+ requires BLUETOOTH_CONNECT to read adapter state and paired devices.
