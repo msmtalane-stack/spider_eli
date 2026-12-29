@@ -45,6 +45,7 @@
   let avatarRecognition = null;
   let listeningWanted = false;
   let nativeWakeActive = false;
+  let nativeConversationActive = false;
   let nativeWakeListener = null;
   let nativeWakeHandling = false;
   let lastNativeWakeId = 0;
@@ -2202,7 +2203,10 @@
       await plugin.setConversationContext({ history, memories });
       await plugin.start();
       nativeWakeActive = true;
+      nativeConversationActive = false;
       listeningWanted = true;
+      state.handsFreeEnabled = true;
+      save();
       updateMic();
       status("بیدارباش اندرویدی فعال است؛ با گفتن «الی» صدایت را می‌شنوم");
       return true;
@@ -2212,10 +2216,36 @@
       return false;
     }
   }
+  async function startNativeConversation() {
+    const plugin = nativeWakePlugin();
+    if (!plugin || typeof plugin.listenConversation !== "function") return false;
+    try {
+      await bindNativeWake(plugin);
+      const history = getConversationContext().slice(-12).map(item => ({ role: item.role, content: String(item.content || "").slice(0, 1200) }));
+      const memories = state.memories.slice(-12).map(item => String(item || "").slice(0, 500)).filter(Boolean);
+      await plugin.setConversationContext({ history, memories });
+      await plugin.listenConversation();
+      nativeWakeActive = true;
+      nativeConversationActive = true;
+      nativeOneShotActive = false;
+      listeningWanted = true;
+      state.handsFreeEnabled = false;
+      save();
+      updateMic();
+      status("گفتگوی پیوسته فعال است؛ بدون گفتن نام الی صحبت کن. برای پایان، میکروفون را لمس کن.");
+      return true;
+    } catch (error) {
+      nativeWakeActive = false;
+      nativeConversationActive = false;
+      status("گفتگوی پیوسته اندروید فعال نشد؛ دریافت صدای مرورگر امتحان می‌شود: " + (error?.message || "خطای میکروفون"));
+      return false;
+    }
+  }
   async function stopNativeHandsFree() {
     const plugin = nativeWakePlugin();
     try { if (plugin) await plugin.stop(); } catch (_) {}
     nativeWakeActive = false;
+    nativeConversationActive = false;
     listeningWanted = false;
     state.handsFreeEnabled = false;
     save();
@@ -2230,15 +2260,17 @@
       await bindNativeWake(plugin);
       const result = await plugin.getStatus();
       nativeWakeActive = Boolean(result?.active);
+      nativeConversationActive = nativeWakeActive && Boolean(result?.conversationMode);
       if (nativeWakeActive) {
         listeningWanted = true;
-        state.handsFreeEnabled = true;
+        state.handsFreeEnabled = !nativeConversationActive;
       } else if (state.handsFreeEnabled) {
         state.handsFreeEnabled = false;
+        nativeConversationActive = false;
       }
       save();
       if (nativeWakeActive) syncNativeConversationContext();
-      if ($("handsFreeEnabled")) $("handsFreeEnabled").checked = nativeWakeActive;
+      if ($("handsFreeEnabled")) $("handsFreeEnabled").checked = nativeWakeActive && !nativeConversationActive;
       updateMic();
     } catch (_) {}
   }
@@ -2346,36 +2378,23 @@
       }
       return;
     }
-    // A tap on the microphone is a single direct dictation turn, not wake-word mode.
+    // One tap starts a persistent, no-wake-word conversation session.
     state.handsFreeEnabled = false; save();
     listeningWanted = true;
     updateMic();
     if (plugin) {
-      try {
-        await bindNativeWake(plugin);
-        await plugin.listenOnce();
-        nativeOneShotActive = true;
-        status("الی گوش می‌دهد؛ جمله‌ات را بگو");
-      } catch (error) {
-        // Native Android speech may be unavailable on some devices/providers.
-        // Keep the touch flow alive and fall back to browser dictation when possible.
-        nativeOneShotActive = false;
-        listeningWanted = true;
-        updateMic();
-        const fallbackStarted = startRecognition();
-        if (fallbackStarted !== false && recognition) {
-          status("شنود اندرویدی در دسترس نبود؛ دریافت صدا از مرورگر ادامه دارد.");
-        } else {
-          listeningWanted = false;
-          updateMic();
-          status("فرمان صوتی در دسترس نیست؛ از کادر پیام و دکمه‌های لمسی استفاده کن.");
-          const composer = $("commandInput");
-          composer?.focus?.();
-        }
-      }
+      const nativeStarted = await startNativeConversation();
+      if (nativeStarted) return;
+    }
+    const fallbackStarted = startRecognition();
+    if (fallbackStarted !== false && recognition) {
+      status("گفتگوی پیوسته مرورگر فعال شد؛ بدون گفتن نام الی صحبت کن.");
     } else {
-      startRecognition();
-      status("الی گوش می‌دهد؛ جمله‌ات را بگو");
+      listeningWanted = false;
+      updateMic();
+      status("فرمان صوتی در دسترس نیست؛ از کادر پیام و دکمه‌های لمسی استفاده کن.");
+      const composer = $("commandInput");
+      composer?.focus?.();
     }
   }
   let eliMap = null, eliMapUserMarker = null, eliMapRouteLayers = [], eliMapPosition = null, leafletPromise = null;
