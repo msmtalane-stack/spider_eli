@@ -969,3 +969,5 @@ body::before{
 @keyframes eliVoiceThink{0%,100%{filter:hue-rotate(0deg);transform:scale(.96)}50%{filter:hue-rotate(35deg);transform:scale(1.04)}}
 @keyframes eliVoiceOrbit{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.realtime-voice-orbit,.realtime-voice-orb,.realtime-voice-core{animation:none!important;transition:none}}
+
+.settings-card{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}.owner-voice-settings{border:1px solid #3c739b;border-radius:14px;padding:13px;background:#102239}.owner-voice-settings>div:first-child b{display:block;color:#eaf6ff;font-size:13px}.owner-voice-settings>div:first-child small{display:block;color:var(--muted);font-size:10px;margin-top:5px}.owner-voice-settings .connectivity-help{font-size:11px;line-height:1.9;color:#b9d1e5}.owner-voice-settings .settings-hint{margin-bottom:0}
