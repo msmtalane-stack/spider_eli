@@ -43,7 +43,7 @@ public class EliWakeWordService extends Service {
     public static final String ACTION_RESUME_AFTER_REPLY = "com.msm.eli.RESUME_AFTER_REPLY";
     public static final String ACTION_MONITOR_REPLY = "com.msm.eli.MONITOR_REPLY";
     public static final String ACTION_BARGE_IN = "com.msm.eli.BARGE_IN";
-    private static final String CHANNEL_ID = "eli_wake_listener";
+    private static final String CHANNEL_ID = "eli_wake_listener_silent_v2";
     private static final int NOTIFICATION_ID = 7104;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SpeechRecognizer recognizer;
@@ -721,8 +721,12 @@ public class EliWakeWordService extends Service {
 
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "ELI voice wake-up", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("اعلان دائمی هنگام فعال‌بودن شنود فرمان بیدارباش الی");
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "ELI voice wake-up (silent)", NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("اعلان بی‌صدای دائمی هنگام فعال‌بودن شنود فرمان بیدارباش الی");
+            // Recognition start/stop can be frequent; never play a notification tone for these updates.
+            channel.setSound(null, null);
+            channel.enableVibration(false);
+            channel.setShowBadge(false);
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.createNotificationChannel(channel);
         }
