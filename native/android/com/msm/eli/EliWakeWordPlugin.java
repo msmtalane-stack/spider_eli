@@ -225,8 +225,9 @@ public class EliWakeWordPlugin extends Plugin {
 
     private void startService(PluginCall call, boolean oneShot, boolean conversationMode) {
         try {
-            if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
-                throw new IllegalStateException("سرویس تشخیص گفتار فارسی روی این گوشی در دسترس نیست.");
+            if (!EliVoskModelManager.isInstalled(getContext())
+                    && !SpeechRecognizer.isRecognitionAvailable(getContext())) {
+                throw new IllegalStateException("موتور گفتار گوشی در دسترس نیست و مدل آفلاین فارسی هم نصب نشده است.");
             }
             Intent intent = new Intent(getContext(), EliWakeWordService.class);
             intent.putExtra("direct_mode", oneShot);
@@ -560,6 +561,7 @@ public class EliWakeWordPlugin extends Plugin {
         } catch (Exception ignored) {}
         JSObject result = new JSObject();
         result.put("active", active);
+        result.put("persianModelInstalled", EliVoskModelManager.isInstalled(getContext()));
         android.content.SharedPreferences prefs = getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
         boolean quotaRecovered = prefs.getBoolean("quota_recovered_signal", false);
         result.put("quotaRecovered", quotaRecovered);
