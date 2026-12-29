@@ -465,3 +465,14 @@ test("main voice chat supports interim Persian barge-in, echo filtering and fina
   assert.match(voice, /current\.stop\(\)/);
   assert.match(voice, /return false/);
 });
+
+test("background voice replies request the same Persian cloud voice as foreground speech", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(app, /body: JSON\.stringify\(\{ text, voice: "Kore" \}\)/);
+  assert.match(service, /workers\.dev\/api\/speech/);
+  assert.match(service, /body\.put\("voice", "Kore"\)/);
+  assert.match(service, /wrapPcmAsWav/);
+  assert.match(service, /MediaPlayer/);
+  assert.match(service, /speakBackgroundReplyWithSystemTts/);
+});
