@@ -134,7 +134,10 @@ public class EliWakeWordService extends Service {
             return START_STICKY;
         }
         directMode = intent != null && intent.getBooleanExtra("direct_mode", false);
-        conversationMode = intent != null && intent.getBooleanExtra("conversation_mode", false);
+        SharedPreferences sessionPrefs = getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
+        conversationMode = intent != null
+            ? intent.getBooleanExtra("conversation_mode", false)
+            : sessionPrefs.getBoolean("conversation_mode_active", false);
         followUpMode = false;
         if (recognizer == null) createRecognizer();
         startRecognition();
