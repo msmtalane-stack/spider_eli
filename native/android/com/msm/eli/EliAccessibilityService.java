@@ -118,16 +118,39 @@ public class EliAccessibilityService extends AccessibilityService {
         return setNodeText(focused, value);
     }
 
-    /** Scroll a named scrollable region, or the active window when target is blank. */
+    /** Find a scrollable descendant, preferring the first visible scroll container. */
+    private AccessibilityNodeInfo findScrollableDescendant(AccessibilityNodeInfo node, int depth) {
+        if (node == null || depth > 18) return null;
+        if (node.isScrollable() && node.isEnabled()) return node;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo found = findScrollableDescendant(node.getChild(i), depth + 1);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** Scroll a named region, its nearest scrollable ancestor, or a scrollable descendant. */
     public boolean scroll(boolean down, String target) {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return false;
-        AccessibilityNodeInfo node = target == null || target.trim().isEmpty()
-            ? root : findNode(root, target, false);
-        if (node == null) return false;
         int action = down ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
             : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD;
-        if (node.isScrollable() && node.performAction(action)) return true;
+        boolean namedTarget = target != null && !target.trim().isEmpty();
+        AccessibilityNodeInfo node = namedTarget ? findNode(root, target, false) : root;
+        if (node == null) return false;
+
+        AccessibilityNodeInfo current = node;
+        for (int depth = 0; current != null && depth < 18; depth++) {
+            if (current.isScrollable() && current.isEnabled() && current.performAction(action)) return true;
+            current = current.getParent();
+        }
+
+        AccessibilityNodeInfo scrollable = findScrollableDescendant(node, 0);
+        if (scrollable != null && scrollable.performAction(action)) return true;
+        if (node != root) {
+            scrollable = findScrollableDescendant(root, 0);
+            if (scrollable != null && scrollable.performAction(action)) return true;
+        }
         return root.performAction(action);
     }
 
