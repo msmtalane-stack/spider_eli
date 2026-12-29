@@ -70,6 +70,9 @@ public class EliWakeWordService extends Service {
     private boolean persianTtsReady = false;
     // Avoid a tight retry loop when Android's speech provider is offline or busy.
     private int consecutiveRecognitionErrors = 0;
+    // Noise guard: background commands must include ELI wake phrase; low-confidence
+    // recognition is discarded instead of risking another speaker triggering an action.
+    private static final float MIN_COMMAND_CONFIDENCE = 0.52f;
 
     private final Runnable restartTask = new Runnable() {
         @Override public void run() { startRecognition(); }
@@ -200,7 +203,12 @@ public class EliWakeWordService extends Service {
                 listening = false;
                 consecutiveRecognitionErrors = 0;
                 ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                if (matches != null && !matches.isEmpty()) handleTranscript(matches.get(0));
+                if (matches != null && !matches.isEmpty()) {
+                    float confidence = -1f;
+                    float[] scores = results.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES);
+                    if (scores != null && scores.length > 0) confidence = scores[0];
+                    handleTranscript(matches.get(0), confidence);
+                }
                 else if (directMode) stopSelf();
                 if (!directMode && !acknowledgementSpeaking && !externalReplyPending) scheduleRestart(650);
             }
@@ -293,7 +301,7 @@ public class EliWakeWordService extends Service {
         return overlap / (double) Math.min(heardSet.size(), spokenSet.size()) >= 0.78;
     }
 
-    private void handleTranscript(String raw) {
+    private void handleTranscript(String raw, float confidence) {
         String text = normalize(raw);
         if (text.isEmpty()) {
             if (directMode) stopSelf();
@@ -305,6 +313,39 @@ public class EliWakeWordService extends Service {
             stopSelf();
             return;
         }
+
+        // In always-on/background listening, accept only utterances explicitly
+        // addressed to ELI. This prevents nearby conversations from becoming commands.
+        // If Android supplies a confidence score, discard uncertain recognition too.
+        if (confidence >= 0f && confidence < MIN_COMMAND_CONFIDENCE) {
+            updateNotification("صدای نامطمئن در محیط شلوغ نادیده گرفته شد");
+            return;
+        }
+        int wakeAt = text.indexOf("الی");
+        int wakeLength = 3;
+        if (wakeAt < 0) { wakeAt = text.indexOf("ایلی"); wakeLength = 4; }
+        if (wakeAt < 0) { wakeAt = text.indexOf("eli"); wakeLength = 3; }
+        if (wakeAt < 0) return;
+        text = (text.substring(0, wakeAt) + " " + text.substring(wakeAt + wakeLength)).trim();
+        text = text.replaceFirst("^[،,\\s]+", "").trim();
+        if (text.isEmpty()) {
+            awaitingCommand = true;
+            commandDeadline = System.currentTimeMillis() + 9000L;
+            if (isUiVisible()) sendWake("", false);
+            updateNotification("الی بیدار شد · فرمانت را بگو");
+            if (persianTtsReady && textToSpeech != null) {
+                acknowledgementSpeaking = true;
+                int speechResult = textToSpeech.speak("جانم؟", TextToSpeech.QUEUE_FLUSH, null, "eli-wake-ack");
+                if (speechResult == TextToSpeech.ERROR) {
+                    acknowledgementSpeaking = false;
+                    scheduleRestart(350);
+                }
+            }
+            return;
+        }
+        // Wake phrase is required for every background turn, including follow-ups.
+        followUpMode = false;
+        awaitingCommand = false;
         if (conversationMode) {
             if (replyMonitoring || bargeInSignaled) {
                 boolean echo = isLikelyTtsEcho(text);
@@ -325,67 +366,12 @@ public class EliWakeWordService extends Service {
             return;
         }
         long now = System.currentTimeMillis();
-
-        // Voice-chat style follow-up: after Eli finishes a reply, accept the next
-        // sentence directly for 30 seconds. No repeated "Eli" prefix is needed.
-        if (followUpMode && now <= followUpDeadline) {
-            followUpMode = false;
-            if (isUiVisible()) {
-                externalReplyPending = true;
-                sendWake(text, true);
-                updateNotification("ادامه گفتگوی صوتی · فرمان دریافت شد");
-            } else {
-                answerInBackground(text);
-            }
-            return;
-        }
-        if (followUpMode && now > followUpDeadline) followUpMode = false;
-
-        if (awaitingCommand && now <= commandDeadline) {
-            awaitingCommand = false;
-            if (isUiVisible()) {
-                externalReplyPending = true;
-                sendWake(text, true);
-                updateNotification("فرمان دریافت شد · الی در حال پاسخ‌گویی است");
-            } else {
-                answerInBackground(text);
-            }
-            return;
-        }
-        awaitingCommand = false;
-        int wakeAt = text.indexOf("الی");
-        int wakeLength = 3;
-        if (wakeAt < 0) {
-            wakeAt = text.indexOf("ایلی");
-            wakeLength = 4;
-        }
-        if (wakeAt < 0) {
-            wakeAt = text.indexOf("eli");
-            wakeLength = 3;
-        }
-        if (wakeAt < 0) return;
-
-        String command = (text.substring(0, wakeAt) + " " + text.substring(wakeAt + wakeLength)).trim();
-        command = command.replaceFirst("^[،,\\s]+", "").trim();
-        if (command.isEmpty()) {
-            awaitingCommand = true;
-            commandDeadline = now + 9000L;
-            if (isUiVisible()) sendWake("", false);
-            updateNotification("الی بیدار شد · فرمانت را بگو");
-            if (persianTtsReady && textToSpeech != null) {
-                acknowledgementSpeaking = true;
-                int speechResult = textToSpeech.speak("جانم؟", TextToSpeech.QUEUE_FLUSH, null, "eli-wake-ack");
-                if (speechResult == TextToSpeech.ERROR) {
-                    acknowledgementSpeaking = false;
-                    scheduleRestart(350);
-                }
-            }
-        } else if (isUiVisible()) {
+        if (isUiVisible()) {
             externalReplyPending = true;
-            sendWake(command, true);
+            sendWake(text, true);
             updateNotification("فرمان دریافت شد · الی در حال پاسخ‌گویی است");
         } else {
-            answerInBackground(command);
+            answerInBackground(text);
         }
     }
 
