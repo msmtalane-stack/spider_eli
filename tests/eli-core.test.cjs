@@ -19,14 +19,18 @@ test("spoken permission decisions support allow, deny and wait while reducing co
 
 
 
-test("background voice commands ignore nearby speech unless addressed to ELI", () => {
+test("background voice commands filter uncertain speech and reach the app command router", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.match(service, /MIN_COMMAND_CONFIDENCE = 0\.52f/);
+  assert.match(service, /MIN_COMMAND_CONFIDENCE = 0\.62f/);
   assert.match(service, /confidence < MIN_COMMAND_CONFIDENCE/);
-  assert.match(service, /if \(wakeAt < 0 \|\| wakeAt > 12\) return;/);
-  assert.match(service, /Wake phrase is required for every background turn/);
+  assert.match(service, /if \(wakeAt > 12\) return;/);
+  assert.match(service, /boolean commandAfterWake = awaitingCommand && now <= commandDeadline/);
+  assert.match(service, /accept the next utterance for/);
+  assert.match(service, /externalReplyPending = true;\s*sendWake\(text, true\)/);
   assert.match(service, /handleTranscript\(matches\.get\(0\), confidence\)/);
   assert.match(service, /CONFIDENCE_SCORES/);
+  const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
+  assert.doesNotMatch(handler, /answerInBackground\(text\)/);
 });
 
 test("app launching works from browser links when native Capacitor plugin is unavailable", () => {
@@ -449,7 +453,7 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   assert.match(service, /ACTION_RESUME_AFTER_REPLY/);
   assert.ok(service.includes("followUpMode = true"));
   assert.ok(service.includes("followUpDeadline = System.currentTimeMillis() + 30000L"));
-  assert.ok(service.includes("Wake phrase is required for every background turn"));
+  assert.ok(service.includes("boolean commandAfterWake = awaitingCommand && now <= commandDeadline"));
   const app = fs.readFileSync("app.js", "utf8");
   assert.ok(app.includes("if (nativeWakeActive && plugin && typeof plugin.resumeAfterReply"));
   assert.ok(app.includes("await plugin.resumeAfterReply();"));
