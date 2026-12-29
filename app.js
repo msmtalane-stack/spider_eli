@@ -1985,10 +1985,15 @@
           status("سهمیه هنوز محدود است · درخواست محفوظ ماند");
           scheduleAiQuotaRetry(AI_QUOTA_RETRY_MS);
         } else {
-          pending.status = "waiting_for_connection";
+          // A failed probe is not proof that the quota is still exhausted or recovered.
+          // Keep the item in the quota queue and retry later; do not strand it in the
+          // generic offline queue where the quota circuit breaker could stay latched.
           pending.lastError = detail.slice(0, 180);
+          state.aiQuotaBlocked = true;
+          state.aiQuotaNextProbeAt = Date.now() + 60 * 1000;
           save();
-          status("بررسی سهمیه به‌دلیل اتصال ناموفق متوقف شد؛ درخواست محفوظ است");
+          status("بررسی سهمیه به‌دلیل اختلال موقت اتصال کامل نشد؛ دوباره تلاش می‌کنم");
+          scheduleAiQuotaRetry(60 * 1000);
         }
       }
     }, delay);
