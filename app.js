@@ -2203,6 +2203,8 @@
       await plugin.start();
       nativeWakeActive = true;
       listeningWanted = true;
+      state.handsFreeEnabled = true;
+      save();
       updateMic();
       status("نشست صوتی پیوسته فعال است؛ بدون گفتن نام الی ادامه بده و برای پایان بگو «ویس را ببند»");
       return true;
