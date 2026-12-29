@@ -67,6 +67,9 @@ public class EliWakeWordService extends Service {
     private boolean followUpMode = false;
     private long followUpDeadline = 0L;
     private boolean localRecognition = false;
+    private boolean disableVoskForSession = false;
+    // If the offline Vosk audio stream fails at runtime, use Android's recognizer
+    // for the rest of this service session instead of repeatedly reopening Vosk.
     private boolean directMode = false;
     // Foreground voice-chat session: every utterance is a turn until the user stops it.
     private boolean conversationMode = false;
@@ -199,9 +202,14 @@ public class EliWakeWordService extends Service {
                 }
                 @Override public void onError(Exception error) {
                     handler.post(() -> {
-                        updateNotification("خطای میکروفون در موتور پیوسته فارسی؛ سرویس برای جلوگیری از شنود نامعتبر متوقف شد: "
-                            + (error == null || error.getMessage() == null ? "خطای ناشناخته" : error.getMessage()));
-                        stopSelf();
+                        // Do not kill the whole voice session on a recoverable Vosk stream error.
+                        // Release native audio/model resources, then fall back once to Android speech.
+                        stopVoskRecognizer();
+                        disableVoskForSession = true;
+                        localRecognition = false;
+                        updateNotification("موتور آفلاین دچار خطا شد؛ در حال جایگزینی با تشخیص گفتار گوشی");
+                        createRecognizer();
+                        if (recognizer != null) scheduleRestart(700);
                     });
                 }
                 @Override public void onTimeout() {}
@@ -266,7 +274,7 @@ public class EliWakeWordService extends Service {
     }
 
     private void createRecognizer() {
-        if (EliVoskModelManager.isInstalled(this) && createVoskRecognizer()) return;
+        if (!disableVoskForSession && EliVoskModelManager.isInstalled(this) && createVoskRecognizer()) return;
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             updateNotification("سرویس تشخیص گفتار روی این گوشی در دسترس نیست");
             stopSelf();
@@ -322,7 +330,7 @@ public class EliWakeWordService extends Service {
                 if (partial == null || partial.isEmpty()) return;
                 String heard = normalize(partial.get(0));
                 boolean shortInterruption = heard.matches("(نه|بس کن|صبر کن|ساکت شو|قطع کن)");
-                if ((!shortInterruption && heard.length() < 8) || isLikelyTtsEcho(heard)) return;
+                if (!shortInterruption && (heard.length() < 8 || isLikelyTtsEcho(heard))) return;
                 bargeInSignaled = true;
                 replyMonitoring = false;
                 if (!isUiVisible()) stopBackgroundPlayback();
