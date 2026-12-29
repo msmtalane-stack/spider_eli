@@ -513,6 +513,39 @@ public class EliWakeWordService extends Service {
         // Accessibility-backed interaction with the foreground app. The user must
         // explicitly enable ELI's Accessibility service in Android Settings first.
         EliAccessibilityService accessibility = EliAccessibilityService.getInstance();
+        if (command.matches("(اعلان ها رو نشون بده|اعلان ها را نمایش بده|پنل اعلان ها|نوار اعلان ها)")) {
+            updateNotification(accessibility != null && accessibility.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
+                ? "پنل اعلان‌ها باز شد" : "بازکردن پنل اعلان‌ها ممکن نشد؛ دسترس‌پذیری را بررسی کن");
+            return true;
+        }
+        if (command.matches("(تنظیمات سریع رو باز کن|تنظیمات سریع را باز کن|پنل تنظیمات سریع)")) {
+            updateNotification(accessibility != null && accessibility.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
+                ? "تنظیمات سریع باز شد" : "بازکردن تنظیمات سریع ممکن نشد؛ دسترس‌پذیری را بررسی کن");
+            return true;
+        }
+        if (command.matches("(قفل صفحه|گوشی رو قفل کن|صفحه رو قفل کن)")) {
+            boolean ok = Build.VERSION.SDK_INT >= 28 && accessibility != null
+                && accessibility.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN);
+            updateNotification(ok ? "صفحه قفل شد" : "قفل صفحه در این نسخه اندروید یا تنظیمات دسترس‌پذیری در دسترس نیست");
+            return true;
+        }
+        if (command.matches("(اسکرین شات بگیر|از صفحه عکس بگیر|عکس از صفحه بگیر)")) {
+            boolean ok = Build.VERSION.SDK_INT >= 28 && accessibility != null
+                && accessibility.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT);
+            updateNotification(ok ? "درخواست ثبت تصویر صفحه انجام شد" : "گرفتن تصویر صفحه در این نسخه اندروید یا تنظیمات دسترس‌پذیری در دسترس نیست");
+            return true;
+        }
+        if (command.matches("(وضعیت گوشی رو بگو|وضعیت دستگاه رو بگو)")) {
+            try {
+                android.os.BatteryManager battery = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE);
+                int level = battery == null ? -1 : battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+                PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+                updateNotification("وضعیت گوشی · باتری " + (level >= 0 ? level + "%" : "نامشخص")
+                    + " · صفحه " + (power != null && power.isInteractive() ? "روشن" : "خاموش"));
+            } catch (Exception error) { updateNotification("خواندن وضعیت گوشی ممکن نشد"); }
+            return true;
+        }
+
         if (command.matches("(برگرد عقب|عقب برگرد|بازگشت|صفحه قبل|برو عقب)")) {
             if (accessibility == null) updateNotification("برای کنترل صفحه، دسترس‌پذیری ELI را در تنظیمات اندروید فعال کن");
             else updateNotification(accessibility.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
