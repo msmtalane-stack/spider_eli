@@ -9,7 +9,7 @@ const vm = require("node:vm");
 test("spoken permission decisions support allow, deny and wait while reducing command latency", () => {
   const app = fs.readFileSync("app.js", "utf8");
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.match(app, /RECOGNITION_END_SILENCE_MS = 950/);
+  assert.match(app, /RECOGNITION_END_SILENCE_MS = 1900/);
   assert.ok(app.includes("وارد شو") && app.includes("اجازه بده"));
   assert.ok(app.includes("وارد نشو") && app.includes("اجازه نده"));
   assert.ok(app.includes("فعلا صبر کن") && app.includes("فعلاً صبر کن"));
@@ -600,7 +600,7 @@ test("main voice chat supports interim Persian barge-in, echo filtering and fina
   assert.match(voice, /current\.interimResults = true/);
   assert.match(voice, /!result\.isFinal/);
   assert.match(voice, /transcript\.length >= 8/);
-  assert.match(voice, /queueVoiceTranscript\(transcript\)/);
+  assert.match(voice, /queueVoiceTranscript\(transcript, result\[0\]\?\.confidence\)/);
   assert.match(app, /lastVoiceTranscriptAt < 1800/);
   assert.match(app, /recognition\.stop\(\)/);
   assert.match(voice, /return false/);
@@ -617,7 +617,7 @@ test("background voice replies request the same Persian cloud voice as foregroun
   assert.match(service, /speakBackgroundReplyWithSystemTts/);
 });
 
-test("avatar voice chat remains conversational after one microphone activation", () => {
+test("standalone voice chat remains conversational after one microphone activation", () => {
   const app = fs.readFileSync("app.js", "utf8");
   const start = app.indexOf("  function scheduleAvatarRecognitionRestart");
   const end = app.indexOf("  function renderConversation()", start);
@@ -626,7 +626,27 @@ test("avatar voice chat remains conversational after one microphone activation",
   assert.match(voice, /current\.continuous = true/);
   assert.match(voice, /current\.interimResults = true/);
   assert.match(voice, /scheduleAvatarRecognitionRestart/);
-  assert.match(voice, /ask\(finalTranscript, "avatar"\)/);
+  assert.match(voice, /Promise\.resolve\(ask\(finalTranscript\)\)/);
+  assert.doesNotMatch(voice, /current\.stop\(\)/);
+});
+
+test("standalone live voice workspace exposes a captioned orb, text fallback and native continuous routing", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  const css = fs.readFileSync("style.css", "utf8");
+  assert.match(html, /id="avatarVoiceOrb"/);
+  assert.match(html, /id="avatarVoiceCaption"/);
+  assert.match(html, /id="avatarChatInput"/);
+  assert.match(html, /id="avatarChatSend"/);
+  assert.match(app, /const nativeStarted = await startNativeConversation\(\)/);
+  assert.match(app, /const started = startAvatarRecognition\(\)/);
+  assert.match(app, /await ask\(command, "main"\)/);
+  assert.match(app, /\$\("voiceButton"\)\.addEventListener\("click", openVoiceConversation\)/);
+  assert.match(html, /id="voiceConversationWorkspace"/);
+  assert.doesNotMatch(html.slice(html.indexOf("<aside id=\"eliAvatarPanel\""), html.indexOf("<div id=\"blankScreen\"")), /avatar-live-chat/);
+  assert.match(app, /updateAvatarVoiceUi\("speaking"/);
+  assert.match(css, /\.avatar-voice-orb/);
+  assert.match(css, /\.avatar-voice-caption/);
 });
 
 test("voice test button exercises the same cloud-first speech pipeline as actual replies", () => {
@@ -656,10 +676,10 @@ test("native voice chat supports barge-in with echo filtering while ELI speaks",
 
 test("voice capture waits through short pauses and commits buffered final segments", () => {
   const app = fs.readFileSync("app.js", "utf8");
-  assert.match(app, /RECOGNITION_END_SILENCE_MS = 950/);
+  assert.match(app, /RECOGNITION_END_SILENCE_MS = 1900/);
   assert.match(app, /recognitionCaptureParts\.push\(clean\)/);
   assert.match(app, /commitVoiceTranscript\(\)/);
-  assert.match(app, /queueVoiceTranscript\(transcript\)/);
+  assert.match(app, /queueVoiceTranscript\(transcript, result\[0\]\?\.confidence\)/);
   assert.match(app, /if \(!result\.isFinal\)/);
 });
 
@@ -783,9 +803,9 @@ test("ELI refreshes the browser command cache and keeps microphone notifications
   const html = fs.readFileSync("index.html", "utf8");
   const sw = fs.readFileSync("sw.js", "utf8");
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.match(html, /app\.js\?v=20261230-device-command-center-v11/);
-  assert.match(sw, /eli-command-router-20261230-v16/);
-  assert.match(sw, /app\.js\?v=20261230-device-command-center-v11/);
+  assert.match(html, /app\.js\?v=20261230-standalone-voice-v2/);
+  assert.match(sw, /eli-command-router-20261230-v21/);
+  assert.match(sw, /app\.js\?v=20261230-standalone-voice-v2/);
   assert.match(service, /eli_wake_listener_silent_v2/);
   assert.match(service, /channel\.setSound\(null, null\)/);
   assert.match(service, /channel\.enableVibration\(false\)/);

@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="stylesheet" href="./style.css?v=20261227-echo-restore-v4">
+  <link rel="stylesheet" href="./style.css?v=20261230-standalone-voice-v2">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -202,7 +202,7 @@
       </div>
       <div class="composer">
         <button id="locationButton" class="mic-button" aria-label="دریافت موقعیت GPS" title="موقعیت من">⌖</button>
-        <button id="voiceButton" class="mic-button" aria-label="شروع گفتگوی صوتی پیوسته" title="شروع یا توقف گفتگوی صوتی پیوسته">🎙</button>
+        <button id="voiceButton" class="mic-button" aria-label="شروع گفتگوی صوتی پیوسته" title="بازکردن مکالمه صوتی زنده">🎙</button>
         <input id="commandInput" type="text" placeholder="الی، اینجا چه چیزی می‌بینی؟" autocomplete="off">
         <button id="sendButton" class="send-button">ارسال</button>
       </div>
@@ -409,6 +409,29 @@
     </footer>
   </section>
 
+  <section id="voiceConversationWorkspace" class="eli-live-voice-workspace hidden" aria-label="مکالمه صوتی زنده با الی">
+    <header class="eli-live-voice-header"><div><b>ELI · مکالمه صوتی</b><small>گفت‌وگوی زنده فارسی</small></div><button id="closeVoiceConversation" class="icon-button" type="button" aria-label="بستن مکالمه صوتی">✕</button></header>
+    <section class="avatar-chat-box avatar-live-chat eli-live-voice-card" aria-label="گفت‌وگوی صوتی زنده">
+      <div class="avatar-chat-heading"><b>با الی صحبت کن</b></div>
+      <div class="avatar-voice-stage">
+        <div id="avatarVoiceOrb" class="avatar-voice-orb" data-mode="idle" aria-label="وضعیت مکالمه صوتی">
+          <span class="avatar-voice-ring ring-one"></span><span class="avatar-voice-ring ring-two"></span>
+          <span class="avatar-voice-core"><b>ELI</b><i class="voice-bars"><u></u><u></u><u></u><u></u><u></u></i></span>
+        </div>
+        <b id="avatarVoiceMode" class="avatar-voice-mode">آماده‌ام باهات صحبت کنم</b>
+        <div id="avatarVoiceCaption" class="avatar-voice-caption" role="status" aria-live="polite">برای شروع مکالمه، دکمه میکروفون را لمس کن.</div>
+        <button id="avatarVoiceButton" class="avatar-voice-start" type="button" aria-label="شروع مکالمه صوتی">🎙 شروع مکالمه</button>
+      </div>
+      <div class="avatar-chat-composer">
+        <input id="avatarChatInput" type="text" maxlength="2000" placeholder="یا پیام خودت را بنویس..." autocomplete="off">
+        <button id="avatarChatSend" type="button">ارسال</button>
+      </div>
+      <small id="avatarChatStatus" class="avatar-chat-status">در حال آماده‌سازی مکالمه صوتی...</small>
+      <details class="avatar-chat-transcript"><summary>نمایش تاریخچه گفت‌وگو</summary><div id="avatarChatHistory" class="avatar-chat-history" role="log" aria-live="polite"><div class="avatar-chat-empty">هنوز پیامی ثبت نشده است.</div></div></details>
+    </section>
+    <p class="eli-live-voice-note">برای مکالمه پیوسته، نسخه اندروید و موتور صوتی Native بهترین مسیر هستند. در مرورگر ممکن است سرویس تشخیص گفتار پس از هر جمله مکث کوتاه داشته باشد.</p>
+  </section>
+
   <aside id="eliAvatarPanel" class="eli-avatar-panel hidden" aria-label="آواتار سه‌بعدی الی">
     <div class="eli-avatar-card">
       <header class="eli-avatar-header"><div><b>ELI · چهره هولوگرافیک</b><small>چهره سه‌بعدی و واکنش‌های الی</small></div><div class="eli-avatar-window-actions"><button id="avatarMaskButton" class="icon-button" type="button" aria-label="حالت ماسک">◉</button><button id="avatarFloatButton" class="icon-button" type="button" aria-label="شناور کردن آواتار">▱</button><button id="avatarExpandButton" class="icon-button" type="button" aria-label="بزرگ کردن آواتار">□</button><button id="closeAvatar" class="icon-button" type="button" aria-label="بستن آواتار">✕</button></div></header>
@@ -418,12 +441,6 @@
       </div>
       <div class="avatar-status-row"><span class="avatar-live-dot"></span><span id="avatarStatus">الی آماده گفت‌وگو است.</span></div>
       <div class="avatar-controls"><button id="avatarVisionButton" class="secondary-button" type="button">فعال‌کردن دیدن من</button><button id="avatarMuteButton" class="secondary-button" type="button">توقف صحبت</button></div>
-      <section class="avatar-chat-box" aria-label="گفت‌وگو با الی">
-        <div class="avatar-chat-heading"><b>گفت‌وگو با الی</b><button id="avatarChatClear" class="avatar-chat-clear" type="button">پاک‌کردن تاریخچه</button></div>
-        <div id="avatarChatHistory" class="avatar-chat-history" role="log" aria-live="polite"><div class="avatar-chat-empty">گفتگو را با نوشتن پیام یا لمس میکروفون شروع کن.</div></div>
-        <div class="avatar-chat-composer"><input id="avatarChatInput" type="text" maxlength="2000" placeholder="پیامت را برای الی بنویس..." autocomplete="off"><button id="avatarVoiceButton" type="button" aria-label="ارسال پیام صوتی">🎙</button><button id="avatarChatSend" type="button">ارسال</button></div>
-        <small id="avatarChatStatus" class="avatar-chat-status">گفت‌وگوی متنی و صوتی فعال است.</small>
-      </section>
       <p class="avatar-privacy">تشخیص چهره فقط در صورت پشتیبانی مرورگر و با اجازه دوربین انجام می‌شود. تصویر برای این تشخیص روی گوشی پردازش می‌شود؛ تشخیص احساسات قطعی نیست.</p>
     </div>
   </aside>
@@ -444,6 +461,8 @@
   <script src="./eli3d.js?v=20261217-3"></script>
   <script src="./eli-capabilities.js?v=20261226-module-state-v2"></script>
   <script src="./eli-intelligence.js?v=20261226-decision-v3"></script>
+  <script src="./eli-context-engine.js?v=20261230-goal-engine-v1"></script>
+  <script src="./eli-speech-turn.js?v=20261230-speech-turn-v1"></script>
   <script src="./eli-network.js?v=20261230-quota-state-v2"></script>
   <script src="./eli-task-memory.js?v=20261226-task-memory-v2"></script>
   <script src="./eli-environment-map.js?v=20261226-environment-map-v1"></script>
@@ -454,6 +473,6 @@
   <script src="./eli-echo-calibration.js?v=20261227-echo-audit-v4"></script>
   <script src="./eli-command-normalizer.js?v=20261227-persian-commands-v2"></script>
   <script src="./eli-gps-navigation.js?v=20261227-gps-v1"></script>
-  <script src="./app.js?v=20261230-device-command-center-v11" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261230-standalone-voice-v2" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>

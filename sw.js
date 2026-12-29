@@ -1,12 +1,14 @@
-const CACHE = "eli-command-router-20261230-v16";
+const CACHE = "eli-command-router-20261230-v21";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=20261227-echo-controls-v5",
+  "./style.css?v=20261230-standalone-voice-v2",
   "./rock3d.js?v=20261229-camera-settings-v1",
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-intelligence.js?v=20261226-decision-v3",
+  "./eli-context-engine.js?v=20261230-goal-engine-v1",
+  "./eli-speech-turn.js?v=20261230-speech-turn-v1",
   "./eli-network.js?v=20261230-quota-state-v2",
   "./eli-task-memory.js?v=20261226-task-memory-v2",
   "./eli-environment-map.js?v=20261226-environment-map-v1",
@@ -16,7 +18,7 @@ const ASSETS = [
   "./eli-mission-planner.js?v=20261226-planner-v1",
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
   "./eli-command-normalizer.js?v=20261227-persian-commands-v2",
-  "./app.js?v=20261230-device-command-center-v11",
+  "./app.js?v=20261230-standalone-voice-v2",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"
