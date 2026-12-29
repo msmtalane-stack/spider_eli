@@ -820,3 +820,21 @@ test("ELI exposes explicit contact, dial, SMS, file-picker and opt-in notificati
   assert.match(app, /plugin\.openFilePicker\(\)/);
   assert.match(app, /plugin\.getRecentNotifications\(\)/);
 });
+
+
+test("goal intelligence infers natural app goals and keeps execution gated", () => {
+  const { window } = load("eli-intelligence.js");
+  const brain = window.ELIIntelligence;
+  const decision = brain.decide("لطفاً برو داخل تلگرام", [
+    { id: "device.control", state: "ready", available: true }
+  ]);
+  assert.equal(decision.goal.action, "open_app");
+  assert.match(decision.goal.target, /تلگرام/);
+  assert.equal(decision.executionPolicy, "analysis_only");
+  assert.equal(decision.recommendedAlternative, "assisted_tool");
+  assert.ok(decision.alternatives.some(x => x.id === "guided_manual"));
+  const unknown = brain.decide("یه کاری کن که فایل‌های مرتب‌نشده رو پیدا کنم", []);
+  assert.ok(unknown.intents.some(x => x.id === "files"));
+  assert.equal(unknown.recommendedAlternative, "guided_manual");
+  assert.ok(unknown.blockers.some(x => x.capability === "device.control"));
+});
