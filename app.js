@@ -783,6 +783,7 @@
   async function startAvatarVoice() {
     if (nativeConversationActive) {
       await stopNativeHandsFree();
+      avatarListeningWanted = false;
       updateAvatarVoiceUi("idle", "مکالمه صوتی پایان یافت.");
       if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "مکالمه صوتی متوقف شد؛ هر وقت خواستی دوباره شروع کن.";
       return;
@@ -801,6 +802,7 @@
     avatarListeningWanted = true;
     const nativeStarted = await startNativeConversation();
     if (nativeStarted) {
+      avatarListeningWanted = false;
       updateAvatarVoiceUi("listening", "الی آماده شنیدن ادامه حرفت است.");
       if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "مکالمه پیوسته اندروید فعال شد؛ برای پایان، دکمه قرمز را بزن.";
       return;
