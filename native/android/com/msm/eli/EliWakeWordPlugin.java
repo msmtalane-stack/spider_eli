@@ -67,6 +67,41 @@ public class EliWakeWordPlugin extends Plugin {
         continueAfterMicrophoneOneShot(call);
     }
 
+    @PluginMethod
+    public void listenConversation(PluginCall call) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microphone", call, "conversationMicrophonePermissionCallback");
+            return;
+        }
+        continueAfterMicrophoneConversation(call);
+    }
+
+    @PermissionCallback
+    private void conversationMicrophonePermissionCallback(PluginCall call) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            call.reject("برای گفتگوی پیوسته، مجوز میکروفون لازم است.");
+            return;
+        }
+        continueAfterMicrophoneConversation(call);
+    }
+
+    private void continueAfterMicrophoneConversation(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "conversationNotificationPermissionCallback");
+            return;
+        }
+        startService(call, false, true);
+    }
+
+    @PermissionCallback
+    private void conversationNotificationPermissionCallback(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            call.reject("برای نمایش شفاف فعالیت میکروفون، مجوز اعلان لازم است.");
+            return;
+        }
+        startService(call, false, true);
+    }
+
     @PermissionCallback
     private void oneShotMicrophonePermissionCallback(PluginCall call) {
         if (getPermissionState("microphone") != PermissionState.GRANTED) {
@@ -119,12 +154,17 @@ public class EliWakeWordPlugin extends Plugin {
         startService(call);
     }
 
-    private void startService(PluginCall call) { startService(call, false); }
+    private void startService(PluginCall call) { startService(call, false, false); }
 
-    private void startService(PluginCall call, boolean oneShot) {
+    private void startService(PluginCall call, boolean oneShot) { startService(call, oneShot, false); }
+
+    private void startService(PluginCall call, boolean oneShot, boolean conversationMode) {
         try {
             Intent intent = new Intent(getContext(), EliWakeWordService.class);
             intent.putExtra("direct_mode", oneShot);
+            intent.putExtra("conversation_mode", conversationMode);
+            getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
+                .edit().putBoolean("conversation_mode_active", conversationMode).apply();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 getContext().startForegroundService(intent);
             } else {
@@ -141,6 +181,8 @@ public class EliWakeWordPlugin extends Plugin {
 
     @PluginMethod
     public void stop(PluginCall call) {
+        getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
+            .edit().putBoolean("conversation_mode_active", false).apply();
         getContext().stopService(new Intent(getContext(), EliWakeWordService.class));
         JSObject result = new JSObject();
         result.put("active", false);
@@ -247,6 +289,9 @@ public class EliWakeWordPlugin extends Plugin {
         } catch (Exception ignored) {}
         JSObject result = new JSObject();
         result.put("active", active);
+        result.put("conversationMode", getContext()
+            .getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
+            .getBoolean("conversation_mode_active", false));
         call.resolve(result);
     }
 
