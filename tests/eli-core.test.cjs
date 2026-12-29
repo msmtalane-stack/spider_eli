@@ -57,6 +57,7 @@ test("background voice routing exposes broad opt-in Accessibility controls", () 
   assert.match(wake, /accessibility\.getActiveScreenContext\(\)/);
   assert.match(wake, /محتوای قابل مشاهده صفحه را می‌خوانم/);
   assert.match(wake, /textToSpeech\.stop\(\)/);
+  assert.equal((wake.match(/if \(!replyMonitoring \|\| bargeInSignaled\) return;/g) || []).length, 2);
   assert.match(wake, /Settings\.ACTION_ACCESSIBILITY_SETTINGS/);
   assert.match(access, /dispatchGesture/);
   assert.match(config, /android:canRetrieveWindowContent="true"/);
