@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="stylesheet" href="./style.css?v=20261227-echo-restore-v4">
+  <link rel="stylesheet" href="./style.css?v=20261230-live-voice-v1">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -418,11 +418,23 @@
       </div>
       <div class="avatar-status-row"><span class="avatar-live-dot"></span><span id="avatarStatus">الی آماده گفت‌وگو است.</span></div>
       <div class="avatar-controls"><button id="avatarVisionButton" class="secondary-button" type="button">فعال‌کردن دیدن من</button><button id="avatarMuteButton" class="secondary-button" type="button">توقف صحبت</button></div>
-      <section class="avatar-chat-box" aria-label="گفت‌وگو با الی">
-        <div class="avatar-chat-heading"><b>گفت‌وگو با الی</b><button id="avatarChatClear" class="avatar-chat-clear" type="button">پاک‌کردن تاریخچه</button></div>
-        <div id="avatarChatHistory" class="avatar-chat-history" role="log" aria-live="polite"><div class="avatar-chat-empty">گفتگو را با نوشتن پیام یا لمس میکروفون شروع کن.</div></div>
-        <div class="avatar-chat-composer"><input id="avatarChatInput" type="text" maxlength="2000" placeholder="پیامت را برای الی بنویس..." autocomplete="off"><button id="avatarVoiceButton" type="button" aria-label="ارسال پیام صوتی">🎙</button><button id="avatarChatSend" type="button">ارسال</button></div>
-        <small id="avatarChatStatus" class="avatar-chat-status">گفت‌وگوی متنی و صوتی فعال است.</small>
+      <section class="avatar-chat-box avatar-live-chat" aria-label="گفت‌وگوی زنده با الی">
+        <div class="avatar-chat-heading"><b>گفت‌وگوی زنده با الی</b><button id="avatarChatClear" class="avatar-chat-clear" type="button">پاک‌کردن تاریخچه</button></div>
+        <div class="avatar-voice-stage">
+          <div id="avatarVoiceOrb" class="avatar-voice-orb" data-mode="idle" aria-label="وضعیت مکالمه صوتی">
+            <span class="avatar-voice-ring ring-one"></span><span class="avatar-voice-ring ring-two"></span>
+            <span class="avatar-voice-core"><b>ELI</b><i class="voice-bars"><u></u><u></u><u></u><u></u><u></u></i></span>
+          </div>
+          <b id="avatarVoiceMode" class="avatar-voice-mode">آماده‌ام باهات صحبت کنم</b>
+          <div id="avatarVoiceCaption" class="avatar-voice-caption" role="status" aria-live="polite">زیرنویس گفت‌وگو اینجا نمایش داده می‌شود.</div>
+          <button id="avatarVoiceButton" class="avatar-voice-start" type="button" aria-label="شروع مکالمه صوتی">🎙 شروع مکالمه</button>
+        </div>
+        <div class="avatar-chat-composer">
+          <input id="avatarChatInput" type="text" maxlength="2000" placeholder="اگر صدا کار نکرد، اینجا بنویس..." autocomplete="off">
+          <button id="avatarChatSend" type="button">ارسال پیام</button>
+        </div>
+        <small id="avatarChatStatus" class="avatar-chat-status">برای مکالمه صوتی یک بار شروع را بزن؛ اگر میکروفون پشتیبانی نشد، پیام متنی همیشه در دسترس است.</small>
+        <details class="avatar-chat-transcript"><summary>نمایش تاریخچه کامل مکالمه</summary><div id="avatarChatHistory" class="avatar-chat-history" role="log" aria-live="polite"><div class="avatar-chat-empty">هنوز پیامی ثبت نشده است.</div></div></details>
       </section>
       <p class="avatar-privacy">تشخیص چهره فقط در صورت پشتیبانی مرورگر و با اجازه دوربین انجام می‌شود. تصویر برای این تشخیص روی گوشی پردازش می‌شود؛ تشخیص احساسات قطعی نیست.</p>
     </div>
@@ -456,6 +468,6 @@
   <script src="./eli-echo-calibration.js?v=20261227-echo-audit-v4"></script>
   <script src="./eli-command-normalizer.js?v=20261227-persian-commands-v2"></script>
   <script src="./eli-gps-navigation.js?v=20261227-gps-v1"></script>
-  <script src="./app.js?v=20261230-speech-pause-v12" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
+  <script src="./app.js?v=20261230-live-voice-v1" onerror="document.getElementById('connectionStatus').textContent='فایل اصلی الی بارگیری نشد';"></script>
 </body>
 </html>
