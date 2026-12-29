@@ -21,7 +21,8 @@
         rejected.push({index,reason:"مختصات سه‌بعدی به کالیبراسیون مکانی معتبر و TDOA چندحسگری نیاز دارد."});
         return;
       }
-      points.push({x:coords[0],y:coords[1],z:coords[2],uncertaintyMeters:Number(e.uncertaintyMeters),calibrationId:e.calibrationId.trim(),sourceIndex:index});
+      const region=e.region==="interior"||e.region==="surface"?e.region:null;
+      points.push({x:coords[0],y:coords[1],z:coords[2],uncertaintyMeters:Number(e.uncertaintyMeters),calibrationId:e.calibrationId.trim(),sourceIndex:index,...(region?{region}:{})});
     });
     const calibrationIds=[...new Set(points.map(point=>point.calibrationId))];
     if(calibrationIds.length>1){

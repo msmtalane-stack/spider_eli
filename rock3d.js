@@ -85,30 +85,33 @@ function updateSignalMesh(o,values,angles){
  canvas.setAttribute("aria-label","نمای هندسی سنگ؛ تا زمان دریافت سمت‌نمای کالیبره‌شده، هیچ ناحیه‌ای به داده اسکن نسبت داده نمی‌شود؛ اجسام داخلی شماتیک و به‌صورت پیش‌فرض پنهان هستند");
 }
 function resize(){const d=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.floor(canvas.clientWidth*d)),h=Math.max(1,Math.floor(canvas.clientHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);}
-let yaw=0,pitch=-.18,zoom=1,vals=Array(12).fill(0),stability=0,angleValues=[];
+let yaw=0,pitch=-.18,zoom=1,vals=Array(12).fill(0),stability=0,angleValues=[],viewMode="shell";
 function render(v,s,y,p,z,angles){
  vals=Array.isArray(v)?v.slice(0,12):vals;stability=s||0;yaw=y||0;pitch=p||0;zoom=z||1;angleValues=Array.isArray(angles)?angles.slice(0,5):angleValues;
  resize();gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
  gl.clearColor(.018,.055,.085,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
  const projection=persp(Math.PI/4,canvas.width/canvas.height,.1,100),view=tr(0,0,-4.65/zoom),rotation=mul(ry(yaw),rx(pitch)),base=mul(view,rotation);
  // No schematic rock, strata, cavity or interior object is rendered.
- spatialEvidence.forEach(point=>{
+ const visibleEvidence=spatialEvidence.filter(point=>viewMode==="shell"||(viewMode==="inside"&&point.region==="interior")||(viewMode==="split"&&(point.region==="surface"||point.region==="interior")));
+ visibleEvidence.forEach(point=>{
   // Coordinates are normalized rock-local positions, while uncertaintyMeters is metric.
   // Keep those units separate: use a fixed locator marker and report metric uncertainty in diagnostics.
   const markerRadius=.035;
   const model=mul(base,mul(tr(point.x*.92,.12+point.y*.70,point.z*.82),sc(markerRadius,markerRadius,markerRadius)));
   draw(directionMarker,model,mul(projection,model),[.96,.28,.16],false,.95);
  });
- if(label)label.textContent=spatialEvidence.length
-  ? "فقط "+spatialEvidence.length+" نشانگر مکانیِ کالیبره‌شده نمایش داده می‌شود؛ این نشانگرها کشف جسم یا لایه نیستند."
-  : "هنوز مختصات سه‌بعدیِ کالیبره‌شده ثبت نشده است؛ برای جلوگیری از نمایش نتیجه ساختگی، جسم داخلی و لایه‌ای رسم نمی‌شود. شاخص‌های صوتی هر پنج جهت در گزارش جداگانه نمایش داده می‌شوند.";
+ if(label){
+  if(!spatialEvidence.length) label.textContent="هنوز مختصات سه‌بعدیِ کالیبره‌شده ثبت نشده است؛ هیچ جسم یا لایه‌ای حدس زده نمی‌شود.";
+  else if(!visibleEvidence.length) label.textContent=viewMode==="inside"?"هیچ نقطه‌ای با برچسب مکانیِ داخلیِ کالیبره‌شده ثبت نشده است.": "برای تفکیک، هر نقطه باید برچسب سطح/داخلِ معتبر داشته باشد؛ برچسب حدس زده نمی‌شود.";
+  else label.textContent="نمای "+(viewMode==="shell"?"همه نقاط معتبر":viewMode==="inside"?"شواهد داخلیِ برچسب‌خورده":"شواهد تفکیک‌شده")+" · "+visibleEvidence.length+" نشانگر کالیبره‌شده؛ این‌ها کشف جسم یا لایه نیستند.";
+ }
  if(fallback)fallback.hidden=true;
 }
 window.ELIRock3D={
  render,setPhoto,
  setSpatialEvidence(points){spatialEvidence=Array.isArray(points)?points.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)):[];render(vals,stability,yaw,pitch,zoom,angleValues);return spatialEvidence.length;},
- setLayer(){return false;},
- resetLayers(){return false;}
+ setLayer(mode){if(!["shell","inside","split"].includes(mode))return false;viewMode=mode;render(vals,stability,yaw,pitch,zoom,angleValues);return true;},
+ resetLayers(){viewMode="shell";render(vals,stability,yaw,pitch,zoom,angleValues);return true;}
 };
 const imageInput=document.getElementById("rockImageInput");if(imageInput)imageInput.addEventListener("change",()=>{const file=imageInput.files&&imageInput.files[0];if(!file)return;if(!/^image\//.test(file.type)){alert("لطفاً یک فایل تصویری انتخاب کن.");return;}const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result));reader.onerror=()=>{const f=document.getElementById("rock3dFallback");if(f){f.hidden=false;f.textContent="خواندن فایل عکس ناموفق بود.";} };reader.readAsDataURL(file);});let lastCssWidth=0,lastCssHeight=0;
 function refreshCanvasSize(){

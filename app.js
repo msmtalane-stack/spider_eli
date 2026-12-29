@@ -2117,9 +2117,9 @@
       setMessage("صدای الی متوقف شد.");
       return;
     }
-    if (/^(شنود را خاموش کن|گوش دادن را خاموش کن|دیگر گوش نده)$/.test(normalized)) {
+    if (/^(شنود را خاموش کن|گوش دادن را خاموش کن|دیگر گوش نده|دیگه گوش نده|ویس را ببند|ویس رو ببند|مکالمه صوتی را ببند|مکالمه صوتی رو ببند)$/.test(normalized)) {
       await stopNativeHandsFree();
-      setMessage("شنود پس‌زمینه خاموش شد.");
+      setMessage("نشست صوتی بسته شد.");
       return;
     }
     let microphonePaused = false;
@@ -2203,8 +2203,10 @@
       await plugin.start();
       nativeWakeActive = true;
       listeningWanted = true;
+      state.handsFreeEnabled = true;
+      save();
       updateMic();
-      status("بیدارباش اندرویدی فعال است؛ با گفتن «الی» صدایت را می‌شنوم");
+      status("نشست صوتی پیوسته فعال است؛ بدون گفتن نام الی ادامه بده و برای پایان بگو «ویس را ببند»");
       return true;
     } catch (error) {
       nativeWakeActive = false;
@@ -2221,7 +2223,7 @@
     save();
     if ($("handsFreeEnabled")) $("handsFreeEnabled").checked = false;
     updateMic();
-    status("شنود پس‌زمینه خاموش شد");
+    status("نشست صوتی بسته شد؛ برای شروع دوباره فقط یک بار ویس را باز کن");
   }
   async function initializeNativeWake() {
     const plugin = nativeWakePlugin();
@@ -2335,10 +2337,9 @@
   }
   async function listenToggle() {
     const plugin = nativeWakePlugin();
-    if (listeningWanted) {
+    if (listeningWanted || nativeWakeActive) {
       if (nativeWakeActive) await stopNativeHandsFree();
       else {
-        if (nativeOneShotActive) { try { await plugin?.stop(); } catch (_) {} }
         nativeOneShotActive = false;
         state.handsFreeEnabled = false; save();
         stopListening();
@@ -2346,24 +2347,18 @@
       }
       return;
     }
-    // A tap on the microphone is a single direct dictation turn, not wake-word mode.
+    if (plugin) {
+      // On Android, the main microphone button starts one persistent session.
+      // It remains open until the user says «ویس را ببند» or taps again.
+      await startNativeHandsFree();
+      return;
+    }
+    // Browser fallback cannot keep a reliable background session after the page closes.
     state.handsFreeEnabled = false; save();
     listeningWanted = true;
     updateMic();
-    if (plugin) {
-      try {
-        await bindNativeWake(plugin);
-        await plugin.listenOnce();
-        nativeOneShotActive = true;
-        status("الی گوش می‌دهد؛ جمله‌ات را بگو");
-      } catch (error) {
-        nativeOneShotActive = false; listeningWanted = false; updateMic();
-        say("شروع دریافت صدا ناموفق بود: " + (error?.message || "مجوز میکروفون یا سرویس گفتار را بررسی کن."), false);
-      }
-    } else {
-      startRecognition();
-      status("الی گوش می‌دهد؛ جمله‌ات را بگو");
-    }
+    startRecognition();
+    status("گوش‌دادن مرورگر فعال است؛ برای کار در پس‌زمینه نسخه اندرویدی لازم است");
   }
   let eliMap = null, eliMapUserMarker = null, eliMapRouteLayers = [], eliMapPosition = null, leafletPromise = null;
   let eliGpsWatchId = null, eliGpsLastPosition = null;
@@ -4428,7 +4423,7 @@
     if(label)label.textContent=(spatialReport?.status||"مختصات فضایی معتبر در دسترس نیست؛ مدل داخلی فقط شماتیک است.")+uncertaintyText+" شاخص‌های فعلی گوشی به‌تنهایی مکان سه‌بعدی بازتاب را تعیین نمی‌کنند.";
   }
   function changeRockZoom(delta){rockZoom=Math.max(.55,Math.min(2.4,rockZoom+delta));drawRockSection(rockLastValues,rockLastStability);}
-  function resetRockView(){rockAngle=0;rockPitch=-.18;rockZoom=1;drawRockSection(rockLastValues,rockLastStability);}
+  function resetRockView(){rockAngle=0;rockPitch=-.18;rockZoom=1;window.ELIRock3D?.resetLayers();["rockViewTransparent","rockViewCutaway","rockViewExploded"].forEach((id,index)=>$(id)?.setAttribute("aria-pressed",String(index===0)));drawRockSection(rockLastValues,rockLastStability);}
   function initRockControls(){
     const canvas=$("eaRockSection");if(!canvas||canvas.dataset.controlsReady)return;
     canvas.dataset.controlsReady="1";canvas.style.touchAction="none";
@@ -4465,6 +4460,11 @@
     $("rockZoomIn")?.addEventListener("click",()=>changeRockZoom(.12));
     $("rockZoomOut")?.addEventListener("click",()=>changeRockZoom(-.12));
     $("rockReset")?.addEventListener("click",resetRockView);
+    const rockModes=[["rockViewTransparent","shell"],["rockViewCutaway","inside"],["rockViewExploded","split"]];
+    rockModes.forEach(([id,mode])=>$(id)?.addEventListener("click",()=>{
+      if(!window.ELIRock3D?.setLayer(mode)){setMessage("حالت نمایش در دسترس نیست.");return;}
+      rockModes.forEach(([buttonId,buttonMode])=>$(buttonId)?.setAttribute("aria-pressed",String(buttonMode===mode)));
+    }));
     drawRockSection(rockLastValues,rockLastStability);
   }
 
@@ -4568,9 +4568,9 @@
     if(echoCaptureBusy)return;
     echoCaptureBusy=true;
     if(echoMicTestActive)stopEchoMicTest();
-    if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";return;}
+    if(multiAngleIndex>=multiAngleCount){$("echoStatus").textContent="اسکن پایان یافته است؛ برای ثبت تازه، اسکن چندجهته را از نو شروع کن.";echoCaptureBusy=false;return;}
     const echoHistoryBytes=new Blob([JSON.stringify(state.echoScans||[])]).size;
-    if((state.echoScans||[]).length>=300||echoHistoryBytes>=2000000){$("echoStatus").textContent="ظرفیت ایمن تاریخچه به سقف ۳۰۰ ثبت یا ۲ مگابایت اطلاعات رسیده است. ابتدا خروجی JSON/CSV بگیر و پوشه‌های غیرضروری را با تأیید خودت حذف کن؛ هیچ ثبت قدیمی خودکار پاک نمی‌شود.";return;}
+    if((state.echoScans||[]).length>=300||echoHistoryBytes>=2000000){$("echoStatus").textContent="ظرفیت ایمن تاریخچه به سقف ۳۰۰ ثبت یا ۲ مگابایت اطلاعات رسیده است. ابتدا خروجی JSON/CSV بگیر و پوشه‌های غیرضروری را با تأیید خودت حذف کن؛ هیچ ثبت قدیمی خودکار پاک نمی‌شود.";echoCaptureBusy=false;return;}
     const a=$("echoBaseline"),b=$("echoTarget");if(a)a.disabled=true;if(b)b.disabled=true;
     try{
       $("echoStatus").textContent="میکروفون و بلندگو در حال آماده‌سازی...";
