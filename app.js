@@ -3643,6 +3643,34 @@
   $("sendButton").addEventListener("click", () => ask($("commandInput").value));
   $("commandInput").addEventListener("keydown", event => { if (event.key === "Enter") ask($("commandInput").value); });
   $("voiceButton").addEventListener("click", listenToggle);
+  const persianVoiceModelButton = $("installPersianVoiceModel");
+  if (persianVoiceModelButton) {
+    persianVoiceModelButton.addEventListener("click", async () => {
+      const plugin = nativeWakePlugin();
+      const modelStatus = $("persianVoiceModelStatus");
+      if (!plugin || typeof plugin.installPersianModel !== "function") {
+        if (modelStatus) modelStatus.textContent = "نصب موتور آفلاین فقط در نسخه اندروید ELI ممکن است.";
+        return;
+      }
+      persianVoiceModelButton.disabled = true;
+      if (modelStatus) modelStatus.textContent = "در حال دریافت مدل فارسی؛ لطفاً اتصال اینترنت را حفظ کن...";
+      try {
+        if (typeof plugin.addListener === "function") {
+          await plugin.addListener("persianModelProgress", event => {
+            if (modelStatus && Number.isFinite(Number(event?.percent))) {
+              modelStatus.textContent = "دریافت مدل فارسی: " + Math.max(0, Math.min(100, Number(event.percent))) + "٪";
+            }
+          });
+        }
+        const result = await plugin.installPersianModel();
+        if (modelStatus) modelStatus.textContent = result?.message || "نصب مدل فارسی انجام شد.";
+      } catch (error) {
+        if (modelStatus) modelStatus.textContent = "نصب مدل انجام نشد: " + (error?.message || "خطای دریافت");
+      } finally {
+        persianVoiceModelButton.disabled = false;
+      }
+    });
+  }
   const handsFreeControl = $("handsFreeEnabled");
   if (handsFreeControl) {
     handsFreeControl.checked = Boolean(state.handsFreeEnabled);
