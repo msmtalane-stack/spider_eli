@@ -612,42 +612,8 @@
       if ($("avatarVoiceButton")) { $("avatarVoiceButton").classList.add("listening"); $("avatarVoiceButton").textContent = "■"; }
       if ($("avatarChatStatus")) $("avatarChatStatus").textContent = "الی گوش می‌دهد؛ صحبت کن...";
       current.onresult = event => {
-        let finalTranscript = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const result = event.results[i];
-          const transcript = String(result[0]?.transcript || "").trim();
-          if (!transcript) continue;
-          if (!result.isFinal) {
-            // Interrupt playback as soon as a meaningful, non-echo user phrase is forming.
-            // Wait for the final transcript before sending it to the assistant.
-            if (speechActive && transcript.length >= 10 && !isLikelyEcho(transcript)) stopSpeaking();
-            continue;
-          }
-          if (isLikelyEcho(transcript)) continue;
-          finalTranscript = transcript;
-          break;
-        }
-        if (!finalTranscript) return;
-        const normalizedFinal = normalizeSpeech(finalTranscript);
-        const now = Date.now();
-        if (normalizedFinal && normalizedFinal === lastVoiceTranscript && now - lastVoiceTranscriptAt < 1800) return;
-        lastVoiceTranscript = normalizedFinal;
-        lastVoiceTranscriptAt = now;
-        let commandText = finalTranscript;
-        if (state.handsFreeEnabled) {
-          const wake = commandText.match(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i);
-          if (!wake) return;
-          commandText = commandText.replace(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i, " ").trim();
-          if (!commandText) {
-            say("جانم؟");
-            return;
-          }
-        }
-        stopSpeaking();
-        listeningWanted = true;
-        current.stop();
-        updateMic();
-        ask(commandText);
+        const transcript = event.results?.[0]?.[0]?.transcript || "";
+        if (transcript.trim()) ask(transcript, "avatar");
       };
       current.onerror = event => {
         if ($("avatarChatStatus")) $("avatarChatStatus").textContent = event.error === "not-allowed" ? "اجازه میکروفون داده نشده است." : "خطای دریافت صدا: " + event.error;
@@ -2313,7 +2279,7 @@
   function startRecognition() {
     if (!listeningWanted || recognition || sending || nativeWakeActive) return;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) { say("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. از Chrome اندروید استفاده کن یا پیام را تایپ کن.", false); listeningWanted = false; updateMic(); return; }
+    if (!SpeechRecognition) { say("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. از Chrome اندروید استفاده کن یا پیام را تایپ کن.", false); listeningWanted = false; updateMic(); return false; }
     try {
       const current = new SpeechRecognition();
       recognition = current;
@@ -2328,30 +2294,41 @@
         updateMic();
       };
       current.onresult = event => {
+        let finalTranscript = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) {
-            const transcript = event.results[i][0]?.transcript || "";
-            if (transcript.trim()) {
-              // Ignore speech-recognition echoes of Eli's own spoken answer.
-              if (isLikelyEcho(transcript)) continue;
-              // Hands-free mode waits for the wake word before processing speech.
-              let commandText = transcript.trim();
-              if (state.handsFreeEnabled) {
-                const wake = commandText.match(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i);
-                if (!wake) continue;
-                commandText = commandText.replace(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i, " ").trim();
-                if (!commandText) {
-                  say("جانم؟");
-                  continue;
-                }
-              }
-              // Barge-in: stop Eli current audio as soon as a distinct user turn is heard.
-              stopSpeaking();
-              listeningWanted = true;
-              current.stop(); updateMic(); ask(commandText); break;
-            }
+          const result = event.results[i];
+          const transcript = String(result[0]?.transcript || "").trim();
+          if (!transcript) continue;
+          if (!result.isFinal) {
+            // Interrupt playback on a meaningful non-echo phrase; submit only its final transcript.
+            if (speechActive && transcript.length >= 10 && !isLikelyEcho(transcript)) stopSpeaking();
+            continue;
+          }
+          if (isLikelyEcho(transcript)) continue;
+          finalTranscript = transcript;
+          break;
+        }
+        if (!finalTranscript) return;
+        const normalizedFinal = normalizeSpeech(finalTranscript);
+        const now = Date.now();
+        if (normalizedFinal && normalizedFinal === lastVoiceTranscript && now - lastVoiceTranscriptAt < 1800) return;
+        lastVoiceTranscript = normalizedFinal;
+        lastVoiceTranscriptAt = now;
+        let commandText = finalTranscript;
+        if (state.handsFreeEnabled) {
+          const wake = commandText.match(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i);
+          if (!wake) return;
+          commandText = commandText.replace(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i, " ").trim();
+          if (!commandText) {
+            say("جانم؟");
+            return;
           }
         }
+        stopSpeaking();
+        listeningWanted = true;
+        current.stop();
+        updateMic();
+        ask(commandText);
       };
       current.onerror = event => {
         if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
@@ -2395,6 +2372,7 @@
           recognitionRetryTimer = setTimeout(() => { recognitionRetryTimer = null; if (listeningWanted && !sending) startRecognition(); }, delay);
         }
       }
+      return false;
       return false;
     }
   }
