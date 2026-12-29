@@ -588,3 +588,19 @@ test("native accessibility bridge exposes generic, bounded and privacy-conscious
   assert.match(app, /while \(sending && waitCount\+\+ < 100\)/);
   assert.match(app, /await drainStoredNativeCommands\(nativeWakePlugin\(\)\)/);
 });
+
+test("background command queue uses peek and explicit head acknowledgement to avoid losing interrupted commands", () => {
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliWakeWordPlugin.java", "utf8");
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(plugin, /public void peekPendingCommand\(PluginCall call\)/);
+  assert.match(plugin, /public void ackPendingCommand\(PluginCall call\)/);
+  assert.match(plugin, /expectedId\.equals\(queue\.getJSONObject\(0\)\.optString\("id", ""\)\)/);
+  assert.match(plugin, /Backward-compatible destructive read/);
+  const drain = app.slice(app.indexOf("async function drainStoredNativeCommands"), app.indexOf("async function bindNativeWake"));
+  assert.match(drain, /plugin\.peekPendingCommand\(\)/);
+  assert.match(drain, /await ask\(command\)/);
+  assert.match(drain, /plugin\.ackPendingCommand\(\{ id: String\(item\.id \|\| ""\) \}\)/);
+  assert.ok(drain.indexOf("await ask(command)") < drain.indexOf("plugin.ackPendingCommand"));
+  assert.match(drain, /فرمان حذف نشد/);
+  assert.doesNotMatch(drain, /consumePendingCommand/);
+});
