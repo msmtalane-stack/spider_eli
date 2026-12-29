@@ -851,6 +851,7 @@ test("Android permission manager requests only named runtime permissions and rep
   assert.match(plugin, /public void requestRuntimePermission\(PluginCall call\)/);
   assert.match(plugin, /requestPermissionForAlias\(alias, call, "runtimePermissionCallback"\)/);
   assert.match(plugin, /permissionState == PermissionState.GRANTED/);
+  assert.match(plugin, /fineLocationGranted \|\| coarseLocationGranted/);
   assert.match(app, /plugin\.requestRuntimePermission\(\{ alias \}\)/);
   assert.match(app, /وضعیت مجوزها/);
   assert.match(app, /مجوز/);
