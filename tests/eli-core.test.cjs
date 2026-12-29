@@ -867,6 +867,7 @@ test("Android app launcher resolves exact labels, refuses ambiguous partial matc
   assert.match(plugin, /partial\.size\(\) == 1/);
   assert.match(plugin, /چند برنامه با این نام پیدا شد/);
   assert.match(plugin, /out\.put\("appName", resolvedLabel/);
-  assert.match(app, /برو\|وارد شو/);
+  assert.ok(app.includes("بازش کن"));
+  assert.ok(!app.includes(String.raw`الی\\s`));
   assert.match(app, /result\?\.opened/);
 });
