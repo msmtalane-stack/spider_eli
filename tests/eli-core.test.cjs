@@ -685,3 +685,11 @@ test("Core client presents Gemini quota category and retry hints", () => {
   assert.match(app, /زمان پیشنهادی گوگل برای تلاش دوباره/);
   assert.match(app, /quotaViolations,/);
 });
+
+test("WhatsApp voice aliases launch the installed Android app instead of a Google search", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /requestedAppName/);
+  assert.match(app, /requestedAppName\.replace\(\/\\s\+گوگل\$\/i, ""\)/);
+  assert.match(app, /intent:\/\/send\/#Intent;scheme=whatsapp;package=com\.whatsapp/);
+  assert.match(app, /browser_fallback_url=https%3A%2F%2Fwww\.whatsapp\.com%2Fdownload/);
+});
