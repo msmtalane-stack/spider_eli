@@ -2420,6 +2420,13 @@
     try {
       await bindNativeWake(plugin);
       const result = await plugin.getStatus();
+      if (result?.quotaRecovered && state.voiceQuotaBlocked) {
+        state.voiceQuotaBlocked = false;
+        state.voiceQuotaNextProbeAt = 0;
+        save();
+        await plugin.setVoiceQuotaState({ available: true });
+        status("سهمیه پاسخ صوتی برگشت؛ صدای فارسی دوباره فعال شد.");
+      }
       nativeWakeActive = Boolean(result?.active);
       nativeConversationActive = nativeWakeActive && Boolean(result?.conversationMode);
       if (nativeWakeActive) {
