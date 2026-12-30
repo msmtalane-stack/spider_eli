@@ -1,6 +1,10 @@
 package com.msm.eli;
 
 import android.Manifest;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.util.Base64;
 import android.app.NotificationManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -269,6 +273,85 @@ public class EliWakeWordPlugin extends Plugin {
         JSObject result = new JSObject();
         result.put("active", false);
         call.resolve(result);
+    }
+
+    @PluginMethod
+    public void captureOwnerVoiceAudio(PluginCall call) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            call.reject("برای ثبت صدای مالک، مجوز میکروفون لازم است.");
+            return;
+        }
+        final Context appContext = getContext().getApplicationContext();
+        final SharedPreferences prefs = appContext.getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
+        final boolean wasActive = isWakeServiceRunning();
+        final boolean wasConversation = prefs.getBoolean("conversation_mode_active", false);
+        final int durationMs = Math.max(2500, Math.min(7000, call.getInt("durationMs", 4200)));
+        new Thread(() -> {
+            AudioRecord recorder = null;
+            try {
+                if (wasActive) {
+                    appContext.stopService(new Intent(appContext, EliWakeWordService.class));
+                    Thread.sleep(650L);
+                }
+                final int sampleRate = 16000;
+                final int minBuffer = AudioRecord.getMinBufferSize(sampleRate,
+                    AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                if (minBuffer <= 0) throw new IllegalStateException("میکروفون اندروید آماده ضبط نیست.");
+                recorder = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                    sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
+                    Math.max(minBuffer, 8192));
+                if (recorder.getState() != AudioRecord.STATE_INITIALIZED)
+                    throw new IllegalStateException("راه‌اندازی ضبط‌کننده بومی اندروید ناموفق بود.");
+                recorder.startRecording();
+                ByteArrayOutputStream pcm = new ByteArrayOutputStream(sampleRate * durationMs / 500);
+                byte[] buffer = new byte[4096];
+                long deadline = System.currentTimeMillis() + durationMs;
+                while (System.currentTimeMillis() < deadline) {
+                    int read = recorder.read(buffer, 0, buffer.length);
+                    if (read > 0) pcm.write(buffer, 0, read);
+                    else if (read < 0) throw new IllegalStateException("خواندن صدای میکروفون ناموفق بود: " + read);
+                }
+                recorder.stop();
+                byte[] audio = pcm.toByteArray();
+                if (audio.length < sampleRate * 2) throw new IllegalStateException("صدای کافی از میکروفون دریافت نشد.");
+                JSObject result = new JSObject();
+                result.put("pcmBase64", Base64.encodeToString(audio, Base64.NO_WRAP));
+                result.put("sampleRate", sampleRate);
+                result.put("durationMs", durationMs);
+                call.resolve(result);
+            } catch (Exception error) {
+                call.reject("ضبط بومی صدای مالک ناموفق بود: " +
+                    (error.getMessage() == null ? "خطای میکروفون" : error.getMessage()), error);
+            } finally {
+                if (recorder != null) {
+                    try { if (recorder.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) recorder.stop(); } catch (Exception ignored) {}
+                    try { recorder.release(); } catch (Exception ignored) {}
+                }
+                if (wasActive) {
+                    try {
+                        Thread.sleep(500L);
+                        Intent resume = new Intent(appContext, EliWakeWordService.class);
+                        resume.putExtra("direct_mode", false);
+                        resume.putExtra("conversation_mode", wasConversation);
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) appContext.startForegroundService(resume);
+                        else appContext.startService(resume);
+                    } catch (Exception restartError) {
+                        android.util.Log.e("ELI", "Could not resume wake service after owner voice capture", restartError);
+                    }
+                }
+            }
+        }, "ELI-Owner-Voice-Capture").start();
+    }
+
+    private boolean isWakeServiceRunning() {
+        try {
+            android.app.ActivityManager manager = (android.app.ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+            if (manager == null) return false;
+            for (android.app.ActivityManager.RunningServiceInfo info : manager.getRunningServices(Integer.MAX_VALUE)) {
+                if (EliWakeWordService.class.getName().equals(info.service.getClassName())) return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
     }
 
     @PluginMethod
