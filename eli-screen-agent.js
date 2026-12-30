@@ -60,8 +60,12 @@
         const mayChangePackage=step.allowAppChange||["home","recents","notifications","quickSettings","lockScreen"].includes(step.action);
         if(after.packageName!==current.packageName&&!mayChangePackage)throw new Error("برنامه فعال تغییر کرد، اما برای این گام مجوز تغییر برنامه داده نشده بود؛ ادامه مأموریت متوقف شد.");
         if(step.verifyContains&&!norm(after.text).includes(norm(step.verifyContains)))throw new Error("نشانه تأیید مورد انتظار پس از گام «"+step.title+"» پیدا نشد.");
+        let verification="command_acknowledged";
+        if(step.verifyContains)verification="expected_text_observed";
+        else if(step.action==="type"&&step.value&&norm(after.text).includes(norm(step.value)))verification="entered_text_observed";
+        else if(after.packageName!==current.packageName||norm(after.text)!==norm(current.text))verification="screen_changed";
         current=after;
-        history.push({step:i+1,title:step.title,success:true,packageName:after.packageName});
+        history.push({step:i+1,title:step.title,success:true,verification,packageName:after.packageName});
       };
       if(isRisky){
         if(typeof root.eliScreenAgentConfirm!=="function")throw new Error("درگاه تأیید صوتی در دسترس نیست؛ عملیات حساس اجرا نشد.");
