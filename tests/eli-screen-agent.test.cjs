@@ -179,6 +179,9 @@ test("Persian natural-language app and device commands are routed to screen agen
     "گوگل رو بیار بالا",
     "این برنامه رو اجرا کن",
     "بهش پیام بده",
+    "الی با سارا تو تلگرام چت کن",
+    "به آخرین پیام جواب بده",
+    "در تلگرام بهش پاسخ بده",
     "آهنگ بعدی",
     "گوشی رو قفل کن",
     "الی تنظیمات رو هیدن کن",
@@ -191,6 +194,14 @@ test("Persian natural-language app and device commands are routed to screen agen
     assert.equal(sandbox.classify(phrase), false, phrase);
 });
 
+
+test("delegated chat is limited to visible context and per-message spoken approval", () => {
+  const worker = fs.readFileSync("worker.js", "utf8");
+  assert.match(worker, /پیام‌های قابل مشاهده همان گفت‌وگو/);
+  assert.match(worker, /در حافظه ذخیره نشود/);
+  assert.match(worker, /ارسال پیام فقط پس از تأیید صوتی روشن همان پیام/);
+  assert.match(worker, /هیچ پیام یا واقعیتی را جعل نکن/);
+});
 
 test("hiding or showing a UI setting requires spoken approval", async () => {
   let approved = false;
