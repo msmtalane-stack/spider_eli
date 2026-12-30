@@ -581,8 +581,11 @@
   };
   // Dynamic screen plans pause at sensitive steps and await a spoken decision.
   window.eliScreenAgentConfirm = (label, action) => new Promise((resolve, reject) => {
+    const actionLabel = String(label || "عملیات حساس");
+    const needsDeviceIdentity = /حذف|پاک|ارسال|انتشار|پرداخت|خرید|لغو اشتراک|تغییر رمز|رمز عبور|delete|send|publish|pay|purchase|unsubscribe|password/i.test(actionLabel);
     pendingAction = {
-      label: String(label || "عملیات حساس"),
+      label: actionLabel,
+      requiresBiometric: needsDeviceIdentity,
       run: async () => {
         try { const result = await action(); resolve(result); return result; }
         catch (error) { reject(error); throw error; }
