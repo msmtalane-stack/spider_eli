@@ -35,9 +35,9 @@ function draw(t){
  if(canvas.hidden)return;resize();gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
  gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.n);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
  const speaking=scene.classList.contains("is-speaking"),blink=(Math.sin(t*.0017)+1)/2>.992,blinkScale=blink?.10:1;
- const idle=Math.sin(t*.00065)*.025,head=mul(T(0,.35,-4.15),mul(RY(yaw+idle),RX(pitch+Math.sin(t*.0009)*.014)));
+ const idle=Math.sin(t*.00065)*.035,thinkingPose=scene.classList.contains("mood-thinking"),happyPose=scene.classList.contains("mood-happy")||scene.classList.contains("mood-excited"),headTilt=Math.sin(t*.0013)*.018+(thinkingPose?-.045:0),head=mul(T(Math.sin(t*.0008)*.025,.35+Math.sin(t*.0011)*.025,-4.15),mul(RY(yaw+idle+(thinkingPose?.10:0)),mul(RX(pitch+Math.sin(t*.0009)*.022),RZ(headTilt))));
  // Half-body ninja silhouette: fitted armored shoulders, chest and high collar.
- const torso=mul(head,T(0,-1.23,-.02));
+ const torso=mul(mul(head,T(0,-1.23,-.02)),RZ(Math.sin(t*.00105)*.012+(talking?Math.sin(t*.004)*.012:0)));
  part(torso,[0,-.17,0],[.88,.62,.43],null,C.suit,.8);
  part(torso,[-.62,.02,.02],[.38,.47,.42],RZ(-.22),C.suitHi,.9);
  part(torso,[.62,.02,.02],[.38,.47,.42],RZ(.22),C.suitHi,.9);
@@ -91,13 +91,13 @@ function draw(t){
  const wave=Math.sin(t*.0022),breath=Math.sin(t*.0011);
  for(const side of [-1,1]){
    const shoulderX=side*.78;
-   const lift=thinking?-.48+(wave*.035):talking?-.16+Math.sin(t*.006+side)*.10:-.10+breath*.035;
+   const lift=thinking?(side===1?-.78+wave*.045:-.22+wave*.025):talking?(side===1?-.38+Math.sin(t*.006)*.30:-.12+Math.sin(t*.006+1.4)*.12):happyPose?(side===1?-.20+Math.sin(t*.003)*.10:-.12+breath*.04):-.10+breath*.035;
    const upper=mul(torso,T(shoulderX,.18,.01));
    part(upper,[side*.16,-.25,0],[.23,.43,.25],RZ(side*(.18+lift*.22)),C.suitHi,.8);
    const elbow=mul(upper,T(side*.24,-.56,.04));
    part(elbow,[side*.025,-.18,.015],[.19,.39,.19],RZ(side*(.10+lift*.35)),C.suit,.75);
    const wrist=mul(elbow,T(side*.04,-.48,.04));
-   part(wrist,[0,-.10,.035],[.15,.19,.15],null,C.skinLight,.8);
+   part(wrist,[0,-.10,.035],[.15,.19,.15],RZ(talking&&side===1?Math.sin(t*.006)*.16:thinking&&side===1?-.18:0),C.skinLight,.8);
  }
 }
 function loop(t){if(t-lastFrame>32){draw(t);lastFrame=t;}requestAnimationFrame(loop);}
