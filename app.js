@@ -393,6 +393,33 @@
     speechAudioUrl = audioUrl;
     speechAudio = audio;
     audio.preload = "auto"; audio.playsInline = true;
+    // Keep browser playback on the normal media output path and improve quiet TTS
+    // without changing microphone capture or the native Voice Chat lifecycle.
+    audio.volume = 1;
+    let speechGainContext = null;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        speechGainContext = new AudioContextClass();
+        const source = speechGainContext.createMediaElementSource(audio);
+        const compressor = speechGainContext.createDynamicsCompressor();
+        compressor.threshold.value = -20;
+        compressor.knee.value = 16;
+        compressor.ratio.value = 3;
+        compressor.attack.value = 0.004;
+        compressor.release.value = 0.22;
+        const gain = speechGainContext.createGain();
+        gain.gain.value = 1.35;
+        source.connect(compressor);
+        compressor.connect(gain);
+        gain.connect(speechGainContext.destination);
+        if (speechGainContext.state === "suspended") await speechGainContext.resume();
+      }
+    } catch (audioRouteError) {
+      console.warn("ELI speaker gain enhancement unavailable; using standard media playback:", audioRouteError);
+      try { await speechGainContext?.close(); } catch (_) {}
+      speechGainContext = null;
+    }
     if ($("avatarStatus")) $("avatarStatus").textContent = "الی در حال صحبت است...";
     $("eliAvatarScene")?.classList.add("is-speaking");
     const ended = new Promise((resolve, reject) => {
@@ -1909,7 +1936,7 @@
       const plugin = nativeDevicePlugin();
       const webTargets = {
         "تلگرام": "https://t.me/", "telegram": "https://t.me/",
-        "واتساپ": "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=https%3A%2F%2Fwww.whatsapp.com%2Fdownload;end", "واتس اپ": "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=https%3A%2F%2Fwww.whatsapp.com%2Fdownload;end", "whatsapp": "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=https%3A%2F%2Fwww.whatsapp.com%2Fdownload;end",
+        "واتساپ": "https://wa.me/", "واتس اپ": "https://wa.me/", "whatsapp": "https://wa.me/",
         "واتساپ بیزینس": "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=https%3A%2F%2Fwww.whatsapp.com%2Fbusiness;end",
         "اینستاگرام": "https://www.instagram.com/", "اینستا": "https://www.instagram.com/", "instagram": "https://www.instagram.com/",
         "یوتیوب": "https://www.youtube.com/", "youtube": "https://www.youtube.com/",
