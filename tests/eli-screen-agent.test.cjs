@@ -180,7 +180,9 @@ test("Persian natural-language app and device commands are routed to screen agen
     "این برنامه رو اجرا کن",
     "بهش پیام بده",
     "آهنگ بعدی",
-    "گوشی رو قفل کن"
+    "گوشی رو قفل کن",
+    "الی تنظیمات رو هیدن کن",
+    "این گزینه رو مخفی کن"
   ]) assert.equal(sandbox.classify(phrase), true, phrase);
   for (const phrase of ["سلام الی", "امروز هوا چطوره", "یه داستان تعریف کن"])
     assert.equal(sandbox.classify(phrase), false, phrase);
