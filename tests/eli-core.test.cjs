@@ -929,6 +929,19 @@ test("ELI real-time voice chat uses secure Live API tokens and WebRTC audio", ()
 });
 
 
+test("real-time voice waits for Android/browser microphone release before opening WebRTC capture", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const release = app.slice(app.indexOf("async function releaseRealtimeMicrophoneOwnership"), app.indexOf("async function stopRealtimeLiveVoice"));
+  const start = app.slice(app.indexOf("async function startRealtimeLiveVoice"), app.indexOf("function syncRealtimeVoiceUI"));
+  assert.match(release, /await plugin\.getStatus\(\)/);
+  assert.match(release, /await plugin\.stop\(\)/);
+  assert.match(release, /setTimeout\(resolve, 350\)/);
+  assert.match(release, /stopListening\(\)/);
+  assert.ok(start.indexOf("await releaseRealtimeMicrophoneOwnership()") < start.indexOf("getUserMedia"));
+  assert.match(app, /realtimeMicHandoffBlocked/);
+  assert.match(app, /MIC_HANDOFF_FAILED/);
+});
+
 test("APK packaging includes every script referenced by index.html", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const prep = fs.readFileSync("scripts/prepare-android.js", "utf8");
