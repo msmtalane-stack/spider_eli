@@ -7,6 +7,10 @@ on:
     branches: [main]
     paths:
       - "app.js"
+      - "eli-screen-agent.js"
+      - "sw.js"
+      - "eli-*.js"
+      - "index.html"
       - "index.html"
       - "style.css"
       - "worker.js"
