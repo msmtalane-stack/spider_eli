@@ -793,9 +793,9 @@ test("ELI refreshes the browser command cache and replaces microphone notificati
   const html = fs.readFileSync("index.html", "utf8");
   const sw = fs.readFileSync("sw.js", "utf8");
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.ok(html.includes("app.js?v=20261230-device-control-v3"));
-  assert.ok(sw.includes("eli-command-router-20261230-screen-agent-v10"));
-  assert.ok(sw.includes("app.js?v=20261230-owner-voice-v8"));
+  assert.ok(html.includes("app.js?v=20261231-adaptive-learning-v1"));
+  assert.ok(sw.includes("eli-command-router-20261231-adaptive-learning-v1"));
+  assert.ok(sw.includes("app.js?v=20261231-adaptive-learning-v1"));
   assert.ok(service.includes("eli_wake_listener_silent_haptic_v3"));
   assert.ok(service.includes("channel.setSound(null, null)"));
   assert.ok(service.includes("channel.enableVibration(false)"));

@@ -1,4 +1,4 @@
-const CACHE = "eli-command-router-20261230-screen-agent-v10";
+const CACHE = "eli-command-router-20261231-adaptive-learning-v1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,7 +6,7 @@ const ASSETS = [
   "./rock3d.js?v=20261229-camera-settings-v1",
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
-  "./eli-intelligence.js?v=20261230-goal-engine-v3",
+  "./eli-intelligence.js?v=20261231-adaptive-learning-v1",
   "./eli-network.js?v=20261230-quota-state-v2",
   "./eli-task-memory.js?v=20261226-task-memory-v2",
   "./eli-environment-map.js?v=20261226-environment-map-v1",
@@ -17,7 +17,7 @@ const ASSETS = [
   "./eli-screen-agent.js?v=20261230-screen-agent-v6",
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
   "./eli-command-normalizer.js?v=20261227-persian-commands-v2",
-  "./app.js?v=20261230-owner-voice-v8",
+  "./app.js?v=20261231-adaptive-learning-v1",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"
