@@ -1,0 +1,54 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+function load(fakePlugin, confirm) {
+  const window = {
+    Capacitor: { Plugins: { EliDeviceControl: fakePlugin } },
+    eliScreenAgentConfirm: confirm
+  };
+  vm.runInNewContext(fs.readFileSync("eli-screen-agent.js", "utf8"), {
+    window, Object, String, Array, Error, Promise, Date, RegExp, Math
+  });
+  return window.ELIScreenAgent;
+}
+
+test("dynamic screen agent reads active app context without guessing unavailable data", async () => {
+  const api = load({ getActiveScreen: async () => ({ packageName: "com.example.chat", text: "گفتگو | ارسال | پیوست" }) });
+  const screen = await api.inspect();
+  assert.equal(screen.packageName, "com.example.chat");
+  assert.match(screen.text, /ارسال/);
+  assert.throws(() => api.validatePlan({ objective: "x", steps: [{ action: "delete", target: "chat" }] }));
+});
+
+test("screen agent executes a safe unique-target step and verifies its result", async () => {
+  let screen = "صفحه اصلی | تنظیمات";
+  const api = load({
+    getActiveScreen: async () => ({ packageName: "com.example", text: screen }),
+    accessibilityCommand: async args => { assert.equal(args.text, "تنظیمات"); screen = "تنظیمات | حساب"; return { success: true }; }
+  });
+  const result = await api.run({ objective: "open settings", steps: [{ action: "tap", target: "تنظیمات", title: "بازکردن تنظیمات", verifyContains: "حساب" }] });
+  assert.equal(result.success, true);
+  assert.equal(result.completedSteps, 1);
+});
+
+test("sensitive screen steps cannot run until the spoken approval bridge resolves", async () => {
+  let screen = "پیام جدید | ارسال";
+  let approved = false;
+  const api = load({
+    getActiveScreen: async () => ({ packageName: "com.example.chat", text: screen }),
+    accessibilityCommand: async () => { assert.equal(approved, true); screen = "ارسال شد"; return { success: true }; }
+  }, async (label, action) => { assert.match(label, /ارسال/); approved = true; return action(); });
+  const result = await api.run({ objective: "send message", steps: [{ action: "tap", target: "ارسال", title: "ارسال پیام" }] });
+  assert.equal(result.completedSteps, 1);
+});
+
+test("screen agent halts if the active app changes during a mission", async () => {
+  let reads = 0;
+  const api = load({
+    getActiveScreen: async () => ({ packageName: ++reads === 1 ? "com.example.a" : "com.example.b", text: "ادامه" }),
+    accessibilityCommand: async () => ({ success: true })
+  });
+  await assert.rejects(api.run({ objective: "continue", steps: [{ action: "tap", target: "ادامه" }] }), /برنامه فعال تغییر کرد/);
+});
