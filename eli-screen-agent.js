@@ -8,7 +8,7 @@
   const MAX_STEPS=20,MAX_TEXT=7000;
   const clean=(v,n=240)=>String(v==null?"":v).replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,n);
   const norm=v=>clean(v,500).replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200f]/g,"").toLocaleLowerCase("fa");
-  const risky=/حذف|پاک(?:سازی|کردن)?|ارسال|انتشار|پرداخت|خرید|ثبت نهایی|لغو اشتراک|تغییر رمز|رمز عبور|تماس بگیر|فعال(?:سازی)?|غیرفعال(?:سازی)?|خاموش|روشن|مجوز|دسترسی|تغییر تنظیم|delete|send|publish|pay|purchase|unsubscribe|password|enable|disable|permission|settings change/i;
+  const risky=/حذف|پاک(?:سازی|کردن)?|ارسال|انتشار|پرداخت|خرید|ثبت نهایی|لغو اشتراک|تغییر رمز|رمز عبور|تماس بگیر|فعال(?:سازی)?|غیرفعال(?:سازی)?|خاموش|روشن|قفل|اسکرین ?شات|مجوز|دسترسی|تغییر تنظیم|delete|send|publish|pay|purchase|unsubscribe|password|enable|disable|permission|settings change|lock screen|screenshot/i;
   function plugin(){
     const p=root.Capacitor&&root.Capacitor.Plugins&&root.Capacitor.Plugins.EliDeviceControl;
     if(!p)throw new Error("کنترل دسترس‌پذیری اندروید در این نسخه در دسترس نیست.");
@@ -30,7 +30,7 @@
     const steps=plan.steps.map((s,i)=>{
       if(!s||typeof s!=="object")throw new Error("گام "+(i+1)+" معتبر نیست.");
       const action=clean(s.action,30),target=clean(s.target,180),value=clean(s.value,1000),appName=clean(s.appName,180),section=clean(s.section,30);
-      if(!["tap","type","scrollDown","scrollUp","swipeUp","swipeDown","swipeLeft","swipeRight","back","home","recents","notifications","quickSettings","openApp","openSettings"].includes(action))throw new Error("عملیات گام "+(i+1)+" مجاز نیست.");
+      if(!["tap","type","scrollDown","scrollUp","swipeUp","swipeDown","swipeLeft","swipeRight","back","home","recents","notifications","quickSettings","openApp","openSettings","lockScreen","screenshot"].includes(action))throw new Error("عملیات گام "+(i+1)+" مجاز نیست.");
       if((action==="tap"||action==="type")&&!target)throw new Error("هدف گام "+(i+1)+" مشخص نیست.");
       if(action==="openApp"&&!appName)throw new Error("نام برنامه در گام "+(i+1)+" مشخص نیست.");
       if(action==="openSettings"&&!["general","display","sound","wifi","bluetooth","apps","location","battery"].includes(section||"general"))throw new Error("بخش تنظیمات در گام "+(i+1)+" مجاز نیست.");
