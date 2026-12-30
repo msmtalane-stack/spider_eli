@@ -1,4 +1,4 @@
-const CACHE = "eli-command-router-20261230-screen-agent-v10";
+const CACHE = "eli-command-router-20261231-connectivity-v1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -17,7 +17,7 @@ const ASSETS = [
   "./eli-screen-agent.js?v=20261230-screen-agent-v6",
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
   "./eli-command-normalizer.js?v=20261227-persian-commands-v2",
-  "./app.js?v=20261230-owner-voice-v8",
+  "./app.js?v=20261231-connectivity-v1",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"
