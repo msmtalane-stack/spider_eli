@@ -5,7 +5,7 @@
 (function(root){
   "use strict";
   if(root.ELISituationEngine)return;
-  const clean=(v,n=600)=>String(v==null?"":v).normalize("NFC").replace(/[\\u0000-\\u001f]/g," ").replace(/\\s+/g," ").trim().slice(0,n);
+  const clean=(v,n=600)=>String(v==null?"":v).normalize("NFC").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,n);
   const patterns=[
     {id:"trapped",label:"گیر افتادن یا محبوس‌شدن",re:/گیر افتادم|محبوس|حبس شدم|راه خروج ندارم|زیر آوار|داخل .* گیر|در .* گیر افتادم/},
     {id:"immediate_danger",label:"خطر فوری",re:/آتش|دود|گاز|برق.?گرفتگی|ریزش|انفجار|خفگی|خون.?ریزی|تهدید مستقیم/},
@@ -13,7 +13,6 @@
     {id:"navigation",label:"مسیر و جهت‌یابی",re:/گم شدم|مسیر|راه خروج|کجا برم|جهت|نقشه/},
     {id:"technical_problem",label:"مسئله فنی یا چندمرحله‌ای",re:/عیب.?یابی|تعمیر|ساخت|طراحی|حل کن|راه.?حل|چطور انجام/}
   ];
-  const immediate=/آتش|دود|گاز|برق.?گرفتگی|ریزش|انفجار|خفگی|خون.?ریزی|تهدید مستقیم/.test.bind(/آتش|دود|گاز|برق.?گرفتگی|ریزش|انفجار|خفگی|خون.?ریزی|تهدید مستقیم/);
   function assess(request,context){
     const text=clean(request,1600),ctx=context&&typeof context==="object"?context:{};
     const scenarios=patterns.filter(p=>p.re.test(text)).map(p=>({id:p.id,label:p.label}));
