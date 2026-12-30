@@ -14,7 +14,8 @@
     "openApp","listLaunchableApps","openSettings","openAppDetails","getDeviceStatus",
     "getActiveScreen","accessibilityCommand","requestRuntimePermission",
     "openAccessibilitySettings","openNotificationSettings","openNotificationAccessSettings",
-    "getRecentNotifications","adjustVolume","setBrightness","media","openFilePicker",
+    "getRecentNotifications","clearRecentNotifications","openNotificationSettings",
+    "adjustVolume","setBrightness","media","openFilePicker",
     "openSelectedFile","pickContact","dialNumber","composeSms","createContact",
     "createReminder","openUrl","shareText","requestBatteryOptimizationExemption"
   ];
