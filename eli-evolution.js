@@ -7,7 +7,7 @@
   "use strict";
   if(root.ELIEvolution)return;
   const STORE="eli-evolution-v1",DAY=86400000;
-  const clean=(v,n=240)=>String(v==null?"":v).replace(/[\\u0000-\\u001f]/g," ").replace(/\\s+/g," ").trim().slice(0,n);
+  const clean=(v,n=240)=>String(v==null?"":v).replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,n);
   const stamp=()=>new Date().toISOString();
   const dayKey=(date)=>new Date(date||Date.now()).toISOString().slice(0,10);
   function read(){
@@ -66,12 +66,12 @@
     const db=read(),today=dayKey();
     if(!force&&db.lastUpdateCheck&&db.lastUpdateCheck.date===today)return {skipped:true,check:db.lastUpdateCheck};
     const url=clean(manifestUrl,500);
-    if(!/^https:\\/\\//i.test(url))throw new Error("نشانی بررسی نسخه باید HTTPS باشد.");
+    if(!/^https:\/\//i.test(url))throw new Error("نشانی بررسی نسخه باید HTTPS باشد.");
     if(typeof root.fetch!=="function")throw new Error("بررسی نسخه در این محیط پشتیبانی نمی‌شود.");
     const response=await root.fetch(url,{method:"GET",cache:"no-store",headers:{Accept:"application/json"}});
     if(!response.ok)throw new Error("بررسی نسخه ناموفق بود: HTTP "+response.status);
     const manifest=await response.json();
-    if(!manifest||typeof manifest.version!=="string"||!/^\\d+\\.\\d+\\.\\d+$/.test(manifest.version))throw new Error("فهرست نسخه معتبر نیست.");
+    if(!manifest||typeof manifest.version!=="string"||!/^\d+\.\d+\.\d+$/.test(manifest.version))throw new Error("فهرست نسخه معتبر نیست.");
     const check={date:today,checkedAt:stamp(),version:manifest.version,releaseUrl:clean(manifest.releaseUrl,500),notes:clean(manifest.notes,800),updateAvailable:manifest.version!==clean(db.lastKnownRelease||"0.0.0",40)};
     db.lastUpdateCheck=check;db.lastKnownRelease=manifest.version;
     db.history.push({at:check.checkedAt,type:"update_check",version:check.version,updateAvailable:check.updateAvailable});
