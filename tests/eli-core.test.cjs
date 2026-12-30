@@ -957,14 +957,17 @@ test("APK packaging includes every script referenced by index.html", () => {
   for (const script of scripts) assert.ok(prep.includes("'" + script + "'"), "APK asset missing: " + script);
 });
 
-test("Owner voice settings use Android biometric fallback and protect all actions when enabled", () => {
+test("Owner voice enrollment and local speaker check live inside settings", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const app = fs.readFileSync("app.js", "utf8");
   assert.ok(html.includes('id="ownerVoiceSettings"'));
+  assert.ok(html.includes('id="ownerVoiceEnroll"'));
   assert.ok(html.includes('id="ownerVoiceVerify"'));
-  assert.ok(html.includes('id="ownerVoiceAllActions"'));
-  assert.ok(app.includes("ownerBiometricRequired"));
-  assert.ok(app.includes("plugin.authenticate({reason:\"آزمایش تأیید هویت صاحب ELI\"})"));
+  assert.ok(html.includes('id="ownerVoiceDelete"'));
+  assert.ok(app.includes("ownerVoiceProfile"));
+  assert.ok(app.includes("captureOwnerVoiceVector"));
+  assert.ok(app.includes("ownerVoiceSimilarity"));
+  assert.ok(app.includes("state.ownerVoiceProfile = null"));
   assert.ok(app.includes("!action?.requiresBiometric && !state.ownerBiometricRequired"));
 });
 
