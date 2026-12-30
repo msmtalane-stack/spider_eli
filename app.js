@@ -2243,7 +2243,12 @@
         success: success === true,
         reason: String(reason || "").slice(0, 240),
         evidence: String(evidence || "").slice(0, 240),
-        source
+        source,
+        context: {
+          platform: window.Capacitor?.getPlatform?.() === "android" ? "android" : "web",
+          network: navigator.onLine === false ? "offline" : "online",
+          appState: document.visibilityState === "hidden" ? "background" : "foreground"
+        }
       });
       return true;
     } catch (_) { return false; }
@@ -6197,11 +6202,26 @@
           host.appendChild(row);
         });
       }
+      if (status.pendingItems?.length) {
+        const heading = document.createElement("b");
+        heading.textContent = "پیشنهادهای بهبود بر اساس خطاهای واقعی";
+        host.appendChild(heading);
+        status.pendingItems.forEach(item => {
+          const row = document.createElement("div");
+          row.className = "eli-module-status-row";
+          const label = document.createElement("span");
+          label.textContent = item.title;
+          const value = document.createElement("small");
+          value.textContent = item.reason + " · برای بررسی؛ هنوز اعمال نشده";
+          row.append(label, value);
+          host.appendChild(row);
+        });
+      }
       if (status.lastDailyReview) {
         const daily = document.createElement("small");
         daily.textContent = "آخرین مرور: " + status.lastDailyReview.day +
           " · تلاش‌های امروز: " + status.lastDailyReview.attempts +
-          " · پیشنهادهای در انتظار: " + status.lastDailyReview.pendingProposals;
+          " · پیشنهاد تازه: " + (status.lastDailyReview.newProposals || 0) + " · پیشنهادهای در انتظار: " + status.lastDailyReview.pendingProposals;
         host.appendChild(daily);
       }
     } catch (error) {
