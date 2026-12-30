@@ -264,8 +264,7 @@
       const orientation=scan.orientation||{};
       const gate=scan.pulseQuality?.pulses?.[index]||{};rows.push([scan.timestamp||"",scan.sessionId||"",scan.folderName||"",scan.pulseCount??(scan.pulseDiagnostics||[]).length,scan.archivedAt||"",scan.angle??"",orientation.alpha??"",orientation.beta??"",orientation.gamma??"",orientation.absolute??"",pulse.pulse??index+1,scan.sampleRate||"",pulse.sampleCount??"",pulse.captureStartOffsetMs??"",pulse.timingSource||"",pulse.noiseWindowMs?.[0]??"",pulse.noiseWindowMs?.[1]??"",pulse.activeWindowMs?.[0]??"",pulse.activeWindowMs?.[1]??"",pulse.directCorrelation??metric.direct??"",metric.directOffsetErrorMs??"",pulse.secondaryCorrelation??metric.delayed??"",pulse.secondaryCandidate??metric.resolved??"",pulse.secondaryDelayMs??metric.delayMs??"",pulse.signalRms??"",pulse.noiseRms??"",pulse.activeRms??"",pulse.peak??"",pulse.snrDb??"",pulse.clipRate??"",pulse.motionStable??"",pulse.motionReport?.available??"",pulse.motionReport?.samples??"",pulse.motionReport?.accelerationSource||"",pulse.motionReport?.maxLinearAcceleration??"",pulse.motionReport?.maxRotationRate??"",pulse.motionReport?.stableDurationMs??"",pulse.motionReport?.reason||"",pulse.quality||"",gate.status||"",Array.isArray(gate.reasons)?gate.reasons.join(" | "):"",Array.isArray(gate.warnings)?gate.warnings.join(" | "):"",scan.pulseQuality?.usable??"",metric.delayed??"",metric.delayMs??""]);
     }));
-    const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r
-");
+    const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
     downloadEchoFile("eli-echo-diagnostics-" + new Date().toISOString().replace(/[:.]/g, "-") + ".csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
     $("echoStatus").textContent = "گزارش CSV شاخص‌های هر پالس آماده شد؛ شکل موج کامل در خروجی JSON قرار دارد.";
   }
@@ -308,9 +307,7 @@
   function splitSpeechText(value, max = 800) {
     const clean = persianSpeechText(value);
     if (!clean) return [];
-    const sentences = clean.match(/[^.!؟?
-]+[.!؟?]?|
-+/g) || [clean];
+    const sentences = clean.match(/[^.!؟?\n]+[.!؟?]?|\n+/g) || [clean];
     const chunks = []; let part = "";
     for (const sentence of sentences) {
       const next = (part + " " + sentence).trim();
@@ -1726,11 +1723,9 @@
           : { mapUrl: "https://maps.google.com/?q=" + encodeURIComponent(position.latitude + "," + position.longitude) };
         if (alsoSave) say("موقعیت روی همین گوشی ذخیره شد. دقت تقریبی " + Math.round(position.accuracy) + " متر.");
         if (locationShareRequest) {
-          const shareText = "موقعیت من: " + item.mapUrl + "
-مختصات: " +
+          const shareText = "موقعیت من: " + item.mapUrl + "\nمختصات: " +
             position.latitude.toFixed(6) + ", " + position.longitude.toFixed(6) +
-            "
-دقت تقریبی GPS: " + Math.round(position.accuracy) + " متر";
+            "\nدقت تقریبی GPS: " + Math.round(position.accuracy) + " متر";
           pendingAction = {
             requiresBiometric: false,
             label: "بازکردن پنجره اشتراک‌گذاری موقعیت؛ انتخاب مخاطب و ارسال نهایی با خودت",
@@ -2172,8 +2167,7 @@
         state.aiQuotaBlocked = false;
         state.aiQuotaNextProbeAt = 0;
         save();
-        const recoveredText = "پاسخ درخواست ذخیره‌شده:
-" + reply;
+        const recoveredText = "پاسخ درخواست ذخیره‌شده:\n" + reply;
         if (pending.destination === "avatar") addAvatarMessage("assistant", recoveredText);
         else addMessage("assistant", recoveredText);
         setMessage(recoveredText);
@@ -2304,9 +2298,7 @@
       return;
     }
     if (workshopIntent?.started) {
-      question += "
-
-کاربر کارگاه زنده عیب‌یابی و آموزش تعمیر/ساخت را شروع کرده است.";
+      question += "\n\nکاربر کارگاه زنده عیب‌یابی و آموزش تعمیر/ساخت را شروع کرده است.";
       if (stream) {
         visionTask = "repair";
         state.cameraAnalysisEnabled = true;
@@ -2315,14 +2307,10 @@
         startVisionLoop();
       }
     } else if (workshopIntent?.next) {
-      question += "
-
-کاربر مرحله بعد کارگاه را درخواست کرده است.";
+      question += "\n\nکاربر مرحله بعد کارگاه را درخواست کرده است.";
     }
     if (workshopIntent?.profile) {
-      question += "
-
-وضعیت کارگاه زنده: " + JSON.stringify(workshopIntent.profile) +
+      question += "\n\nوضعیت کارگاه زنده: " + JSON.stringify(workshopIntent.profile) +
         ". نقش تو مربی عملیِ عیب‌یابی و ساخت هستی. از تصویر/صوت واقعی موجود فقط چیزهای قابل مشاهده را توصیف کن؛ اگر دوربین/تصویر در این درخواست در دسترس نیست، ادعا نکن چیزی را می‌بینی و از کاربر عکس واضح، برچسب، مدل یا اندازه‌گیری بخواه. اول قطعه/دستگاه و کاربرد احتمالی را شناسایی کن و میزان اطمینان را بگو؛ سپس علائم، علت‌های محتمل را از قطعی جدا کن، از ساده‌ترین بررسی کم‌خطر شروع کن، ابزار و قطعات لازم، مراحل شماره‌دار، تست پس از تعمیر و پیشگیری را شرح بده. هر مرحله را کوتاه کن و قبل از قدم بعدی نتیجه را بپرس. برق شهر، باتری لیتیومی متورم/آسیب‌دیده، خازن ولتاژ بالا، گاز/سوخت، ترمز/فرمان خودرو، تجهیزات پزشکی، سازه باربر و مواد سمی پرخطرند: دستور عملی خطرناک یا کار زنده روی مدار برق‌دار نده؛ خاموش‌کردن و ایمن‌سازی را مقدم بدان و در صورت نیاز تعمیرکار مجاز پیشنهاد کن. هرگز کاربر را به اتصال کوتاه، دورزدن فیوز/حفاظت، تخلیه دستی خازن، دستکاری گاز یا آزمون خطرناک هدایت نکن. برای ساخت، نقشه متنی، فهرست مواد، اندازه‌ها، ابزار، ترتیب مونتاژ و آزمون را متناسب با سطح او بده و استاندارد/ظرفیت واقعی را حدس نزن. کار را به یک گام قابل بررسی تقسیم کن؛ عکس و اندازه‌گیری را قبل از نتیجه قطعی درخواست کن.";
     }
     const trainingIntent = destination === "main" ? handleTrainingIntent(question) : null;
@@ -2332,21 +2320,16 @@
     }
     let enrichedQuestion = question;
     if (voiceMeta?.speechAssessment) {
-      enrichedQuestion += "
-
-گزارش دریافت گفتار: جمله پس از مکث‌های کافی هنوز احتمالاً ناتمام یا دارای تپق/خطای تشخیص گفتار بود. متن را با زمینه گفتگو تفسیر کن، اما کلمات حذف‌شده را جعل نکن. اگر منظور با اطمینان از زمینه روشن است ادامه بده؛ اگر روشن نیست، با یک پرسش کوتاه و مهربان از کاربر بخواه حرفش را کامل کند. هرگز مکث یا تپق را به‌عنوان فرمان قطعی اجرا نکن.";
+      enrichedQuestion += "\n\nگزارش دریافت گفتار: جمله پس از مکث‌های کافی هنوز احتمالاً ناتمام یا دارای تپق/خطای تشخیص گفتار بود. متن را با زمینه گفتگو تفسیر کن، اما کلمات حذف‌شده را جعل نکن. اگر منظور با اطمینان از زمینه روشن است ادامه بده؛ اگر روشن نیست، با یک پرسش کوتاه و مهربان از کاربر بخواه حرفش را کامل کند. هرگز مکث یا تپق را به‌عنوان فرمان قطعی اجرا نکن.";
     }
     // Context-aware goal engine: resolve references from recent dialogue and flag terms
     // that may need research. This is advisory context only; it cannot execute actions.
     if (window.ELIContextEngine) {
       try {
         const contextAnalysis = window.ELIContextEngine.analyze(question, getConversationContext());
-        enrichedQuestion += "
-
-تحلیل زمینه و هدف ELI (پیشنهادی، نه قطعی): " +
+        enrichedQuestion += "\n\nتحلیل زمینه و هدف ELI (پیشنهادی، نه قطعی): " +
           JSON.stringify(contextAnalysis) +
-          "
-اگر مرجع قبلی روشن و یکتا است از آن برای فهم درخواست ناقص استفاده کن. اگر چند مرجع محتمل یا مرجع نامشخص است فقط یک سؤال کوتاه برای رفع ابهام بپرس؛ حدس را واقعیت اعلام نکن. اگر اصطلاح ناشناخته یا مبهم است، پیش از نتیجه‌گیری آن را با جست‌وجو بررسی کن و منابع/احتمال‌ها را از هم تفکیک کن. هدف را به عملیات کوچک تبدیل کن، فقط ابزارهای واقعی و ثبت‌شده را انتخاب کن، برای اقدام حساس تأیید صریح بگیر و نتیجه را با خروجی واقعی ابزار راستی‌آزمایی کن.";
+          "\nاگر مرجع قبلی روشن و یکتا است از آن برای فهم درخواست ناقص استفاده کن. اگر چند مرجع محتمل یا مرجع نامشخص است فقط یک سؤال کوتاه برای رفع ابهام بپرس؛ حدس را واقعیت اعلام نکن. اگر اصطلاح ناشناخته یا مبهم است، پیش از نتیجه‌گیری آن را با جست‌وجو بررسی کن و منابع/احتمال‌ها را از هم تفکیک کن. هدف را به عملیات کوچک تبدیل کن، فقط ابزارهای واقعی و ثبت‌شده را انتخاب کن، برای اقدام حساس تأیید صریح بگیر و نتیجه را با خروجی واقعی ابزار راستی‌آزمایی کن.";
       } catch (contextError) { console.warn("ELI context engine:", contextError); }
     }
     // Persistent task context: planner may use saved progress, but never execute it.
@@ -2361,12 +2344,9 @@
             blockers: task.blockers, lastResult: task.lastResult,
             resumePolicy: "manual_confirmation"
           }));
-          enrichedQuestion += "
-
-وضعیت مأموریت‌های ذخیره‌شده (صرفاً زمینه، نه مجوز اجرا): " +
+          enrichedQuestion += "\n\nوضعیت مأموریت‌های ذخیره‌شده (صرفاً زمینه، نه مجوز اجرا): " +
             JSON.stringify(context) +
-            "
-از این وضعیت برای ادامه گفتگو استفاده کن؛ گام انجام‌نشده را انجام‌شده فرض نکن. هیچ اقدام حساس یا بیرونی بدون تأیید روشن و تازه اجرا نشود.";
+            "\nاز این وضعیت برای ادامه گفتگو استفاده کن؛ گام انجام‌نشده را انجام‌شده فرض نکن. هیچ اقدام حساس یا بیرونی بدون تأیید روشن و تازه اجرا نشود.";
         }
       } catch (error) { console.warn("ELI task memory context:", error); }
     }
@@ -2379,12 +2359,9 @@
             label: point.label, direction: point.direction, kind: point.kind,
             confidence: point.confidence, source: point.source
           }));
-          enrichedQuestion += "
-
-نقشه حافظه محیط ELI (یادداشت‌های محلی و نسبی کاربر، نه اندازه‌گیری حسگر): " +
+          enrichedQuestion += "\n\nنقشه حافظه محیط ELI (یادداشت‌های محلی و نسبی کاربر، نه اندازه‌گیری حسگر): " +
             JSON.stringify({ count: environment.count, points }) +
-            "
-از این نقشه فقط به‌عنوان زمینه تقریبی استفاده کن؛ فاصله، ابعاد، مختصات دقیق یا وضعیت فعلی مانع را از آن استنتاج نکن. یادداشت قدیمی را مشاهده زنده فرض نکن و برای تصمیم ایمنی، مشاهده تازه و تأیید کاربر بخواه.";
+            "\nاز این نقشه فقط به‌عنوان زمینه تقریبی استفاده کن؛ فاصله، ابعاد، مختصات دقیق یا وضعیت فعلی مانع را از آن استنتاج نکن. یادداشت قدیمی را مشاهده زنده فرض نکن و برای تصمیم ایمنی، مشاهده تازه و تأیید کاربر بخواه.";
         }
       } catch (environmentError) { console.warn("ELI environment map context:", environmentError); }
     }
@@ -2395,39 +2372,27 @@
         const intelligenceDecision = typeof window.ELIIntelligence.decide === "function"
           ? window.ELIIntelligence.decide(question, capabilitySnapshot)
           : window.ELIIntelligence.plan(question, capabilitySnapshot);
-        enrichedQuestion += "
-
-تصمیم‌یار تطبیقی الی (نسخه ماژولار): " +
+        enrichedQuestion += "\n\nتصمیم‌یار تطبیقی الی (نسخه ماژولار): " +
           JSON.stringify(intelligenceDecision) +
-          "
-این تصمیم‌یار فقط تحلیل و پیشنهاد می‌دهد؛ هیچ قابلیت دستگاهی را خودکار اجرا نکن. وضعیت ابزار و مجوز را واقعی بررسی کن، محدودیت‌ها و گزینه‌های جایگزین را توضیح بده، برای اقدام حساس تأیید روشن بگیر و نتیجه اندازه‌گیری‌نشده را قطعی اعلام نکن.";
+          "\nاین تصمیم‌یار فقط تحلیل و پیشنهاد می‌دهد؛ هیچ قابلیت دستگاهی را خودکار اجرا نکن. وضعیت ابزار و مجوز را واقعی بررسی کن، محدودیت‌ها و گزینه‌های جایگزین را توضیح بده، برای اقدام حساس تأیید روشن بگیر و نتیجه اندازه‌گیری‌نشده را قطعی اعلام نکن.";
       } catch (intelligenceError) {
         console.warn("ELI Intelligence planner:", intelligenceError);
       }
     }
-    if (trainingIntent?.started) enrichedQuestion += "
-
-درخواست شروع دوره آموزشی ثبت شد.";
-    if (trainingIntent?.next) enrichedQuestion += "
-
-کاربر جلسه بعد را درخواست کرده است؛ آموزش را از جلسه " + trainingIntent.profile.lesson + " ادامه بده.";
+    if (trainingIntent?.started) enrichedQuestion += "\n\nدرخواست شروع دوره آموزشی ثبت شد.";
+    if (trainingIntent?.next) enrichedQuestion += "\n\nکاربر جلسه بعد را درخواست کرده است؛ آموزش را از جلسه " + trainingIntent.profile.lesson + " ادامه بده.";
     if (trainingIntent?.profile) {
       const p = trainingIntent.profile;
-      enrichedQuestion += "
-
-وضعیت مربی آموزشی پایدار ELI: رشته=" + p.discipline + "؛ سطح=" + p.level + "؛ شماره جلسه=" + p.lesson +
+      enrichedQuestion += "\n\nوضعیت مربی آموزشی پایدار ELI: رشته=" + p.discipline + "؛ سطح=" + p.level + "؛ شماره جلسه=" + p.lesson +
         ". نقش تو مربی آموزشی مرحله‌ای هستی. ابتدا سطح و هدف را در صورت نیاز با حداقل سؤال ضروری روشن کن؛ درس را با گرم‌کردن، مهارت پایه، تمرین ساده، تعداد/مدت امن، خطاهای رایج، سردکردن و تکلیف جلسه بعد ساختاربندی کن. برای هنرهای رزمی فقط تکنیک‌های پایه، فرم، تعادل، حرکت پا، گارد دفاعی، کنترل، تمرین انفرادی یا تمرین دونفره با رضایت و نظارت مربی ارائه کن؛ روش آسیب‌زدن، ضربه مؤثر به نقاط حساس، خفه‌کردن، قفل مفصل، خلع‌سلاح یا غلبه در نزاع واقعی آموزش نده. برای حرکات پرخطر، پرتاب، سلاح، مبارزه آزاد یا حرکات آکروباتیک، مربی حضوری، تجهیزات محافظ و محیط تخصصی لازم است و آموزش عملی را به آن‌ها ارجاع بده. آسیب، درد تیز، سرگیجه یا تنگی نفس غیرعادی یعنی توقف تمرین. ادعا نکن حرکت کاربر را دیده‌ای مگر ویدئوی واقعی دریافت شده باشد. هر درس متناسب با مبتدی و با پیشرفت تدریجی باشد.";
     }
     if (/پژواک|اکو|بازتاب صوتی/i.test(question)) {
       const readout = $("echoReadout")?.textContent || "";
       const notice = $("eaNotice")?.textContent || "";
       const metrics = ["eaMulti","eaChange","eaAnomaly","eaBands","eaConfidence"].map(id => $(id)?.textContent || "").filter(Boolean).join("؛ ");
-      enrichedQuestion += "
-
-زمینه ابزار پژواک سنگ: این ابزار فقط اختلاف بازتاب صوتی و پایداری پالس‌ها را مقایسه می‌کند و تصویر یا عمق واقعی داخل سنگ نمی‌سازد. وضعیت ثبت فعلی: " +
+      enrichedQuestion += "\n\nزمینه ابزار پژواک سنگ: این ابزار فقط اختلاف بازتاب صوتی و پایداری پالس‌ها را مقایسه می‌کند و تصویر یا عمق واقعی داخل سنگ نمی‌سازد. وضعیت ثبت فعلی: " +
         [readout, notice, metrics].filter(Boolean).join(" | ") +
-        "
-لطفاً نظر فنی و صریح بده: چه چیزی قابل اتکاست، چه چیزی نیست و قدم بعدی چیست.";
+        "\nلطفاً نظر فنی و صریح بده: چه چیزی قابل اتکاست، چه چیزی نیست و قدم بعدی چیست.";
     }
     sending = true;
     if (recognition) { const current = recognition; recognition = null; try { current.onend = null; current.stop(); } catch (_) {} }
@@ -2476,8 +2441,7 @@
         const quotaIds = quotaViolations.map(item => String(item?.quotaId || "")).filter(Boolean);
         const quotaKind = quotaIds.some(id => /PerDay/i.test(id)) ? "روزانه" : quotaIds.some(id => /PerMinute/i.test(id)) ? "دقیقه‌ای" : "نامشخص";
         const quotaDetailText = quotaViolations.length
-          ? "
-نوع محدودیت شناسایی‌شده: " + quotaKind + " (" + quotaIds.slice(0, 3).join("، ") + ")."
+          ? "\nنوع محدودیت شناسایی‌شده: " + quotaKind + " (" + quotaIds.slice(0, 3).join("، ") + ")."
             + (error?.retryDelay ? " زمان پیشنهادی گوگل برای تلاش دوباره: " + String(error.retryDelay).slice(0, 40) + "." : "")
             + (error?.requestId ? " شناسه پیگیری: " + String(error.requestId).slice(0, 120) + "." : "")
           : "";
@@ -2563,8 +2527,7 @@
           const reply = await postChat(String(item.question || ""), getConversationContext());
           if (!reply.trim()) throw new Error("پاسخ خالی دریافت شد");
           state.offlineQueue = state.offlineQueue.filter(entry => entry.id !== item.id);
-          addMessage("assistant", "پاسخِ درخواست ذخیره‌شده:
-" + reply);
+          addMessage("assistant", "پاسخِ درخواست ذخیره‌شده:\n" + reply);
           syncNativeConversationContext();
           recovered++;
           save();
@@ -2617,8 +2580,7 @@
       const lines = report.checks.map(item => ((item && item.ok) ? "✓ " : "✗ ") + (item?.label || item?.id || "آزمون نامشخص") + ": " + (item?.detail || "جزئیات دریافت نشد"));
       if (repair?.actions?.length) lines.push("بازیابی امن: " + repair.actions.map(item => (item.ok ? "✓ " : "✗ ") + (item.detail || item.id || "اقدام نامشخص")).join("؛ "));
       const summary = report.coreOnline ? "هسته الی پاسخ می‌دهد. " : (!report.online ? "اتصال شبکه دستگاه برقرار نیست. " : "اینترنت دستگاه گزارش شده، اما هسته پاسخ سالم نمی‌دهد. ");
-      const result = summary + (failed.length ? "موارد نیازمند توجه: " + failed.map(item => item?.label || item?.id || "آزمون نامشخص").join("، ") + ". " : "آزمون‌های ثبت‌شده موفق بودند. ") + lines.join("
-");
+      const result = summary + (failed.length ? "موارد نیازمند توجه: " + failed.map(item => item?.label || item?.id || "آزمون نامشخص").join("، ") + ". " : "آزمون‌های ثبت‌شده موفق بودند. ") + lines.join("\n");
       status(report.coreOnline ? "عیب‌یابی کامل · هسته آنلاین" : "عیب‌یابی کامل · مشکل اتصال هسته");
       showResult(result);
       if (announce) say(result, !report.coreOnline);
@@ -4835,14 +4797,8 @@
         : "هنوز اسکن چندجهته‌ای ثبت نشده است.";
       const directionReport=window.ELIEEchoCalibration?.summarizeDirections(currentEchoScans().filter(scan=>scan.directionAccepted!==false));
       if(directionReport){
-        resultsNode.textContent+="
-
-بررسی وضعیت نسبی گوشی (تخمینی):
-"+directionReport.lines.join("
-")
-          +(directionReport.duplicates.length?"
-هشدار: جهت‌های "+directionReport.duplicates.join("، ")+" از نظر وضعیت گوشی به جهت مرجع نزدیک‌اند؛ چرخش فیزیکی را دوباره بررسی کن.":"")+"
-"+directionReport.note;
+        resultsNode.textContent+="\n\nبررسی وضعیت نسبی گوشی (تخمینی):\n"+directionReport.lines.join("\n")
+          +(directionReport.duplicates.length?"\nهشدار: جهت‌های "+directionReport.duplicates.join("، ")+" از نظر وضعیت گوشی به جهت مرجع نزدیک‌اند؛ چرخش فیزیکی را دوباره بررسی کن.":"")+"\n"+directionReport.note;
       }
     }
   }
@@ -4894,12 +4850,7 @@
       ". اختلاف زاویه فقط چرخش گوشی را می‌سنجد؛ جهت انتشار/بازتاب صوت یا مختصات جسم را تعیین نمی‌کند.";
     const headline="خلاصه این آزمایش: "+validDirections+" جهت از ۵ جهت، حداقل سه پالس معتبر دارند؛ "+done+" جهت ثبت شده و "+(5-done)+" جهت هنوز ثبت نشده است.";
     const next=redoDirections?"گام پیشنهادی: ابتدا جهت‌هایی را که کمتر از سه پالس معتبر دارند دوباره ثبت کن.":"گام پیشنهادی: جهت‌های ثبت‌نشده را کامل کن؛ اگر پالس هشدار‌دار داری، برای دقت بیشتر تکرار همان جهت مفید است.";
-    host.textContent=headline+"
-"+orientationSummary+"
-"+lines.join("
-")+"
-"+next+"
-این گزارش فقط کیفیت ضبط و وضعیت حسگر جهت‌سنج را ارزیابی می‌کند؛ از آن مکان‌یابی، عمق یا وجود جسم داخل سنگ نتیجه نمی‌شود.";
+    host.textContent=headline+"\n"+orientationSummary+"\n"+lines.join("\n")+"\n"+next+"\nاین گزارش فقط کیفیت ضبط و وضعیت حسگر جهت‌سنج را ارزیابی می‌کند؛ از آن مکان‌یابی، عمق یا وجود جسم داخل سنگ نتیجه نمی‌شود.";
   }
   function renderEchoHistory(){
     const host=$("echoHistoryList");
@@ -5003,16 +4954,12 @@
     const refSummary=window.ELIEEchoCalibration?.summarize(reference);
     if(!refSummary){host.textContent="ثبت مرجع اطلاعات کافی ندارد؛ حداقل سه پالس معتبر لازم است. یک ثبت تازه بگیر و مرجع را دوباره تعیین کن.";return;}
     const refLine="مرجع: جهت "+refSummary.angle+" · میانگین RMS "+refSummary.meanRms.toFixed(6)+" · SNR "+refSummary.meanSnr.toFixed(1)+" dB";
-    if(!latest||latest.timestamp===reference.timestamp){host.textContent=refLine+"
-برای مقایسه، یک ثبت دیگر از همان جهت و با همان تنظیمات بگیر.";return;}
+    if(!latest||latest.timestamp===reference.timestamp){host.textContent=refLine+"\nبرای مقایسه، یک ثبت دیگر از همان جهت و با همان تنظیمات بگیر.";return;}
     const result=window.ELIEEchoCalibration?.compare(reference,latest);
-    if(!result||!result.valid){host.textContent=refLine+"
-آخرین ثبت: "+(result?.reason||"قابل مقایسه نیست.");return;}
-    let report=refLine+"
-تکرارپذیری شاخص‌های ضبط: "+result.score+"٪ · تغییر میانگین RMS: "+result.rmsDrift.toFixed(1)+"٪ · تغییر SNR: "+result.snrDrift.toFixed(1)+" dB"+(result.delayDrift===null?"":" · تغییر تأخیر کاندیدا: "+result.delayDrift.toFixed(2)+" ms");
+    if(!result||!result.valid){host.textContent=refLine+"\nآخرین ثبت: "+(result?.reason||"قابل مقایسه نیست.");return;}
+    let report=refLine+"\nتکرارپذیری شاخص‌های ضبط: "+result.score+"٪ · تغییر میانگین RMS: "+result.rmsDrift.toFixed(1)+"٪ · تغییر SNR: "+result.snrDrift.toFixed(1)+" dB"+(result.delayDrift===null?"":" · تغییر تأخیر کاندیدا: "+result.delayDrift.toFixed(2)+" ms");
     if(reference.rawDataId&&latest.rawDataId&&reference.rawDataId!==latest.rawDataId){
-      host.textContent=report+"
-در حال مقایسه شکل موج خام پالس‌های ثبت‌شده...";
+      host.textContent=report+"\nدر حال مقایسه شکل موج خام پالس‌های ثبت‌شده...";
       try{
         const captures=await readEchoWaveforms();
         const refCapture=captures.find(item=>item.id===reference.rawDataId),curCapture=captures.find(item=>item.id===latest.rawDataId);
@@ -5025,18 +4972,12 @@
           refCapture.angle=reference.angle;curCapture.angle=latest.angle;
           refCapture.audioSettings=reference.audioSettings;curCapture.audioSettings=latest.audioSettings;
           const wave=window.ELIEEchoCalibration.compareWaveforms(refCapture,curCapture);
-          report+="
-"+(wave.valid?"شباهت الگوی شکل موج خام: "+wave.score+"٪ ("+wave.pulses.length+" جفت پالس)":"مقایسه موج خام انجام نشد: "+wave.reason);
-          if(wave.valid)report+="
-"+wave.note;
-        }else report+="
-موج خام یکی از دو ثبت در حافظه پیدا نشد؛ فقط شاخص‌های خلاصه مقایسه شدند.";
-      }catch(error){report+="
-خواندن موج خام ناموفق بود؛ فقط شاخص‌های خلاصه مقایسه شدند.";}
-    }else report+="
-شناسه موج خام برای یکی از ثبت‌ها موجود نیست؛ مقایسه شکل موج خام ممکن نیست.";
-    host.textContent=report+"
-"+result.note;
+          report+="\n"+(wave.valid?"شباهت الگوی شکل موج خام: "+wave.score+"٪ ("+wave.pulses.length+" جفت پالس)":"مقایسه موج خام انجام نشد: "+wave.reason);
+          if(wave.valid)report+="\n"+wave.note;
+        }else report+="\nموج خام یکی از دو ثبت در حافظه پیدا نشد؛ فقط شاخص‌های خلاصه مقایسه شدند.";
+      }catch(error){report+="\nخواندن موج خام ناموفق بود؛ فقط شاخص‌های خلاصه مقایسه شدند.";}
+    }else report+="\nشناسه موج خام برای یکی از ثبت‌ها موجود نیست؛ مقایسه شکل موج خام ممکن نیست.";
+    host.textContent=report+"\n"+result.note;
   }
   $("echoSetReference")?.addEventListener("click",()=>{
     const latest=(state.echoScans||[]).filter(scan=>scan&&!scan.archivedAt).slice(-1)[0];
@@ -5363,12 +5304,8 @@
     const pulseLines=pulseDiagnostics.map((item,index)=>{
       const q=pulseQuality.pulses[index]||{};
       return "پالس "+item.pulse+": "+(q.status||item.quality)+" | سیگنال "+Number(item.signalRms).toFixed(5)+" | نویز "+Number(item.noiseRms).toFixed(5)+" | SNR "+Number(item.snrDb).toFixed(1)+" dB | قله "+Number(item.peak).toFixed(3)+" | اشباع "+(Number(item.clipRate)*100).toFixed(2)+"٪ | هم‌ترازی "+Number(item.captureStartOffsetMs).toFixed(1)+"ms ("+item.timingSource+")"+(q.reasons?.length?" | علت رد: "+q.reasons.join("، "):"")+(q.warnings?.length?" | هشدار: "+q.warnings.join("، "):"");
-    }).join("
-");
-    const diag=$("eaDiagnostics");if(diag)diag.textContent="تنظیمات ورودی: "+trackSettings+"
-"+pulseQuality.summary+"
-تفسیر: SNR فقط نسبت سطح پنجره فعال به کف نویز است؛ معیار تشخیص جسم نیست. پالس‌های ردشده در میانگین این جهت وارد نمی‌شوند.
-"+(pulseLines||"جزئیات پالس در دسترس نیست.");
+    }).join("\n");
+    const diag=$("eaDiagnostics");if(diag)diag.textContent="تنظیمات ورودی: "+trackSettings+"\n"+pulseQuality.summary+"\nتفسیر: SNR فقط نسبت سطح پنجره فعال به کف نویز است؛ معیار تشخیص جسم نیست. پالس‌های ردشده در میانگین این جهت وارد نمی‌شوند.\n"+(pulseLines||"جزئیات پالس در دسترس نیست.");
     return {mean,rawMean,stability,rawCv,normalized,clipRate,audioSettings,pulseQuality,usable:qualityUsable};
   }
   function findDuplicateEchoDirection(orientation){
