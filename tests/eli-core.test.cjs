@@ -24,6 +24,7 @@ test("voice command router ignores ambient speech and accepts only explicit ELI 
   assert.match(service, /MIN_COMMAND_CONFIDENCE = 0\.62f/);
   assert.match(service, /confidence < MIN_COMMAND_CONFIDENCE/);
   assert.match(service, /boolean commandAfterWake = awaitingCommand && now <= commandDeadline/);
+  assert.match(service, /commandDeadline = System\.currentTimeMillis\(\) \+ 5000L/);
   assert.match(service, /accept the next utterance/);
   assert.match(service, /externalReplyPending = true;\s*sendWake\(text, true\)/);
   assert.match(service, /handleTranscript\(matches\.get\(0\), confidence\)/);
