@@ -1086,6 +1086,22 @@
     }, 45000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
+  function sanitizeScreenContextForCloud(context) {
+    if (!context || typeof context !== "object") return context;
+    const sensitive = /رمز(?: عبور| ورود| یکبار مصرف)?|گذرواژه|password|passcode|otp|cvv|cvc|شماره کارت|کارت بانکی|شماره شبا|کد تایید|کد تأیید|verification code|security code|token|secret/i;
+    const email = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi;
+    const phone = /(?:\\+?\\d[\\d\\s().-]{7,}\\d)/g;
+    const longDigits = /\\b\\d{12,19}\\b/g;
+    const parts = String(context.text || "").split(/\\s*\\|\\s*/).filter(part => !sensitive.test(part));
+    const text = parts.map(part => part
+      .replace(email, "[ایمیل پنهان شد]")
+      .replace(phone, "[شماره تماس پنهان شد]")
+      .replace(longDigits, "[عدد حساس پنهان شد]")
+      .replace(/([?&](?:token|key|code|auth|session)=)[^&\\s]+/ig, "$1[پنهان شد]"))
+      .join(" | ").slice(0, 4500);
+    return { ...context, text };
+  }
+
   async function postChat(message, history = getConversationContext()) {
     const screenActionRequested = /باز ?(?:کن|ش کن)|برو (?:به|داخل)|وارد شو|برگرد|روی .{1,80} (?:بزن|کلیک کن|لمس کن)|لمس کن|کلیک کن|اسکرول|پایین ببر|بالا ببر|بنویس|وارد کن|پر کن|ارسال کن|بفرست|پیام بده|پیام بفرست|تماس بگیر|زنگ بزن|حذف کن|پاک کن|خالی کن|تنظیم کن|فعال کن|غیرفعال کن|روشن کن|خاموش کن|کم کن|زیاد کن|عوض کن|تغییر بده|انتخاب کن|جستجو کن|سرچ کن|دانلود کن|ذخیره کن|کپی کن|بچسبان|پخش کن|متوقف کن|رد کن|قبول کن|اشتراک ?گذاری|اسکرین ?شات|عکس بگیر|عکس بفرست|برنامه(?: رو| را)? باز|گوشی رو|گوشی را/i.test(message);
     let screenContext = null;
@@ -1096,7 +1112,7 @@
     const data = await coreRequest("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies, screenActionRequested, screenContext, useGoogleSearch: /جستجو|سرچ|تحقیق|اینترنت|گوگل|وب ?سایت|سایت ها|پیدا کن|بررسی کن|مقایسه کن|منبع|لینک|آخرین|جدیدترین|قیمت|آب ?و ?هوا|هوا چطوره|هوا چجوره|چند درجه|پیش ?بینی هوا|بارندگی|دمای هوا|وضعیت فعلی|امروز چه خبر|الان چند|امروز چند/i.test(message) })
+      body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies, screenActionRequested, screenContext: sanitizeScreenContextForCloud(screenContext), useGoogleSearch: /جستجو|سرچ|تحقیق|اینترنت|گوگل|وب ?سایت|سایت ها|پیدا کن|بررسی کن|مقایسه کن|منبع|لینک|آخرین|جدیدترین|قیمت|آب ?و ?هوا|هوا چطوره|هوا چجوره|چند درجه|پیش ?بینی هوا|بارندگی|دمای هوا|وضعیت فعلی|امروز چه خبر|الان چند|امروز چند/i.test(message) })
     }, 45000);
     const reply = String(data.reply || "پاسخی دریافت نشد.");
     if (screenActionRequested && screenContext && !screenContext.unavailable) {
