@@ -73,6 +73,7 @@ test("pending actions are voice-confirmed only after the ELI wake phrase", () =>
   const wake = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   assert.match(app, /nativeVoiceTurn = true;[\s\S]*?await ask\(command\)/);
   assert.match(app, /if \(!nativeVoiceTurn\) \{[\s\S]*?تأیید این عملیات فقط با فرمان صوتی/);
+  assert.match(app, /requiresBiometric: needsDeviceIdentity/);
   assert.doesNotMatch(html, /id="approvePendingAction"|id="cancelPendingAction"/);
   assert.match(wake, /Every accepted turn has passed the explicit ELI wake-word gate/);
 });
