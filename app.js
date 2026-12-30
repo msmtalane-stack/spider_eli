@@ -1089,15 +1089,15 @@
   function sanitizeScreenContextForCloud(context) {
     if (!context || typeof context !== "object") return context;
     const sensitive = /رمز(?: عبور| ورود| یکبار مصرف)?|گذرواژه|password|passcode|otp|cvv|cvc|شماره کارت|کارت بانکی|شماره شبا|کد تایید|کد تأیید|verification code|security code|token|secret/i;
-    const email = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi;
-    const phone = /(?:\\+?\\d[\\d\\s().-]{7,}\\d)/g;
-    const longDigits = /\\b\\d{12,19}\\b/g;
-    const parts = String(context.text || "").split(/\\s*\\|\\s*/).filter(part => !sensitive.test(part));
+    const email = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+    const phone = /(?:\+?\d[\d\s().-]{7,}\d)/g;
+    const longDigits = /\b\d{12,19}\b/g;
+    const parts = String(context.text || "").split(/\s*\\|\s*/).filter(part => !sensitive.test(part));
     const text = parts.map(part => part
       .replace(email, "[ایمیل پنهان شد]")
       .replace(phone, "[شماره تماس پنهان شد]")
       .replace(longDigits, "[عدد حساس پنهان شد]")
-      .replace(/([?&](?:token|key|code|auth|session)=)[^&\\s]+/ig, "$1[پنهان شد]"))
+      .replace(/([?&](?:token|key|code|auth|session)=)[^&\s]+/ig, "$1[پنهان شد]"))
       .join(" | ").slice(0, 4500);
     return { ...context, text };
   }
