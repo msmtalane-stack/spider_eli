@@ -104,7 +104,7 @@ function loop(t){if(t-lastFrame>32){draw(t);lastFrame=t;}requestAnimationFrame(l
 canvas.addEventListener("pointerdown",e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener("pointermove",e=>{if(!drag)return;yaw+=(e.clientX-lastX)*.009;pitch=Math.max(-.55,Math.min(.55,pitch+(e.clientY-lastY)*.008));lastX=e.clientX;lastY=e.clientY;});
 canvas.addEventListener("pointerup",()=>drag=false);canvas.addEventListener("pointercancel",()=>drag=false);
-canvas.hidden=false;const old=document.querySelector(".eli-head");if(old)old.style.display="none";
+canvas.hidden=false;
 if("ResizeObserver" in window){const ro=new ResizeObserver(resize);ro.observe(canvas);}else window.addEventListener("resize",resize);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)resize();});
 requestAnimationFrame(loop);
