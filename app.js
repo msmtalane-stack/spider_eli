@@ -2962,6 +2962,49 @@
       peer.addEventListener("icegatheringstatechange", check);
     });
   }
+  let realtimeMicHandoffBlocked = false;
+  async function releaseRealtimeMicrophoneOwnership() {
+    const plugin = nativeWakePlugin();
+    let serviceActive = nativeWakeActive || nativeConversationActive || nativeOneShotActive;
+    if (plugin && typeof plugin.getStatus === "function") {
+      try {
+        const nativeStatus = await plugin.getStatus();
+        serviceActive = serviceActive || Boolean(nativeStatus?.active);
+      } catch (error) {
+        if (serviceActive) {
+          const failure = new Error("وضعیت سرویس شنود قبلی مشخص نشد؛ برای جلوگیری از تداخل میکروفون، گفتگوی زنده شروع نشد.");
+          failure.code = "MIC_HANDOFF_FAILED";
+          throw failure;
+        }
+      }
+    }
+    if (serviceActive) {
+      if (!plugin || typeof plugin.stop !== "function") {
+        const failure = new Error("سرویس شنود قبلی قابل توقف امن نیست؛ میکروفون به گفتگوی زنده تحویل داده نشد.");
+        failure.code = "MIC_HANDOFF_FAILED";
+        throw failure;
+      }
+      try {
+        await plugin.stop();
+      } catch (error) {
+        const failure = new Error("توقف سرویس شنود قبلی ناموفق بود؛ برای جلوگیری از تداخل، میکروفون باز نشد.");
+        failure.code = "MIC_HANDOFF_FAILED";
+        throw failure;
+      }
+      nativeWakeActive = false;
+      nativeConversationActive = false;
+      nativeOneShotActive = false;
+      state.handsFreeEnabled = false;
+      state.voiceConversationEnabled = false;
+      save();
+      // stopService() resolves the Capacitor call before Android necessarily finishes
+      // onDestroy() and releases SpeechRecognizer/Vosk's AudioRecord.
+      await new Promise(resolve => setTimeout(resolve, 350));
+    }
+    stopListening();
+    // Browser SpeechRecognition releases its input asynchronously after abort/stop.
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
   async function stopRealtimeLiveVoice() {
     realtimeLiveActive = false;
     realtimeLiveConnecting = false;
@@ -2980,6 +3023,7 @@
   }
   async function startRealtimeLiveVoice() {
     if (realtimeLiveActive || realtimeLiveConnecting) return true;
+    realtimeMicHandoffBlocked = false;
     if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === "undefined") {
       status("گفتگوی زندهٔ بلادرنگ در این مرورگر پشتیبانی نمی‌شود؛ حالت سازگار فعال می‌شود.");
       return false;
@@ -2988,8 +3032,9 @@
     realtimeLiveSpeaking = false;
     syncRealtimeVoiceUI();
     stopSpeaking();
-    stopListening();
     try {
+      status("در حال آزادسازی میکروفون و آماده‌سازی گفتگوی زنده...");
+      await releaseRealtimeMicrophoneOwnership();
       status("در حال آماده‌سازی گفتگوی زنده...");
       const response = await fetch(CORE_URL + "/api/live/session", {
         method:"POST", headers:{"Content-Type":"application/json"},
@@ -3069,6 +3114,11 @@
     } catch (error) {
       await stopRealtimeLiveVoice();
       const message = String(error?.message || error);
+      if (error?.code === "MIC_HANDOFF_FAILED") {
+        realtimeMicHandoffBlocked = true;
+        status(message);
+        return false;
+      }
       status("گفتگوی بلادرنگ فعلاً وصل نشد؛ حالت سازگار فعال می‌شود: " + message.slice(0,90));
       return false;
     }
@@ -3112,6 +3162,7 @@
   async function toggleRealtimeVoice() {
     if (realtimeLiveActive || realtimeLiveConnecting) await stopRealtimeLiveVoice();
     else if (!await startRealtimeLiveVoice()) {
+      if (realtimeMicHandoffBlocked) { syncRealtimeVoiceUI(); return; }
       await listenToggle();
       status("حالت جایگزین فعال شد؛ این حالت پیوسته است اما بلادرنگِ صوتی نیست.");
     }
