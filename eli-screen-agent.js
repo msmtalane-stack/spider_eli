@@ -28,10 +28,13 @@
     if(!objective||!Array.isArray(plan.steps)||!plan.steps.length||plan.steps.length>MAX_STEPS)throw new Error("طرح باید هدف و بین ۱ تا ۲۰ گام داشته باشد.");
     const steps=plan.steps.map((s,i)=>{
       if(!s||typeof s!=="object")throw new Error("گام "+(i+1)+" معتبر نیست.");
-      const action=clean(s.action,30),target=clean(s.target,180),value=clean(s.value,1000);
-      if(!["tap","type","scrollDown","scrollUp","back","home"].includes(action))throw new Error("عملیات گام "+(i+1)+" مجاز نیست.");
+      const action=clean(s.action,30),target=clean(s.target,180),value=clean(s.value,1000),appName=clean(s.appName,180),section=clean(s.section,30);
+      if(!["tap","type","scrollDown","scrollUp","swipeUp","swipeDown","swipeLeft","swipeRight","back","home","recents","notifications","quickSettings","openApp","openSettings"].includes(action))throw new Error("عملیات گام "+(i+1)+" مجاز نیست.");
       if((action==="tap"||action==="type")&&!target)throw new Error("هدف گام "+(i+1)+" مشخص نیست.");
-      return {action,target,value,verifyContains:clean(s.verifyContains,180),title:clean(s.title||action,180),allowAppChange:s.allowAppChange===true};
+      if(action==="openApp"&&!appName)throw new Error("نام برنامه در گام "+(i+1)+" مشخص نیست.");
+      if(action==="openSettings"&&!["general","display","sound","wifi","bluetooth","apps","location","battery"].includes(section||"general"))throw new Error("بخش تنظیمات در گام "+(i+1)+" مجاز نیست.");
+      if(s.allowAppChange===true&&action!=="openApp")throw new Error("تغییر برنامه فقط برای گام openApp مجاز است.");
+      return {action,target,value,appName,section,verifyContains:clean(s.verifyContains,180),title:clean(s.title||action,180),allowAppChange:s.allowAppChange===true};
     });
     return Object.freeze({objective,steps});
   }
@@ -47,8 +50,10 @@
         let result;
         if(step.action==="tap")result=await p.accessibilityCommand({action:"clickText",text:step.target});
         else if(step.action==="type")result=await p.accessibilityCommand({action:"setText",text:step.target,value:step.value});
+        else if(step.action==="openApp")result=await p.openApp({name:step.appName});
+        else if(step.action==="openSettings")result=await p.openSettings({section:step.section||"general"});
         else result=await p.accessibilityCommand({action:step.action});
-        if(!result||result.success!==true)throw new Error("اندروید اجرای گام «"+step.title+"» را تأیید نکرد.");
+        if(!result||(result.success!==true&&result.opened!==true))throw new Error("اندروید اجرای گام «"+step.title+"» را تأیید نکرد.");
         await new Promise(resolve=>setTimeout(resolve,450));
         const after=await inspect();
         if(after.packageName!==current.packageName&&!step.allowAppChange)throw new Error("برنامه فعال بدون مجوز تغییر کرد؛ ادامه مأموریت متوقف شد.");
