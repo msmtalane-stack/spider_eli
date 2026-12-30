@@ -21,7 +21,7 @@
   ];
   const riskRules = [
     {id:"delete",level:"high",re:/حذف|پاک.?کردن|خالی.?کردن|فرمت/},
-    {id:"external_communication",level:"high",re:/ارسال|فرستادن|پیام بده|تماس بگیر|انتشار|اشتراک.?گذاری/},
+    {id:"external_communication",level:"high",re:/ارسال|فرستادن|بفرست|پیام بده|تماس بگیر|انتشار|اشتراک.?گذاری/},
     {id:"financial",level:"high",re:/خرید|پرداخت|انتقال وجه|واریز/},
     {id:"security_or_access",level:"high",re:/رمز|گذرواژه|قفل|مجوز|دسترسی|جفت.?سازی|اتصال به/},
     {id:"device_change",level:"medium",re:/روشن کن|خاموش کن|فعال کن|غیرفعال کن|تغییر بده|تنظیم کن/}
