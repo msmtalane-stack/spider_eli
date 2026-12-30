@@ -88,17 +88,20 @@ public class EliAccessibilityService extends AccessibilityService {
     }
 
     public boolean setText(String target, String value) {
+        if (target == null || target.trim().isEmpty()) return false;
         AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null || target == null) return false;
-        List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(target);
-        if (nodes == null) return false;
+        if (root == null) return false;
+        List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(target.trim());
+        if (nodes == null || nodes.isEmpty()) return false;
+        List<AccessibilityNodeInfo> editable = new java.util.ArrayList<>();
         for (AccessibilityNodeInfo node : nodes) {
-            if (node.isEditable() && node.isEnabled()) {
-                Bundle args = new Bundle(); args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value == null ? "" : value);
-                return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
-            }
+            if (node != null && node.isEditable() && node.isEnabled()) editable.add(node);
         }
-        return false;
+        // Never type into the first of several matching fields; ambiguity must stop the action.
+        if (editable.size() != 1) return false;
+        Bundle args = new Bundle();
+        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value == null ? "" : value);
+        return editable.get(0).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
     }
 
     public boolean swipe(String direction) {
