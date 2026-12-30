@@ -24,5 +24,5 @@ test("Wi-Fi scan is surfaced in ELI settings and Persian voice command",()=>{
  assert.match(html,/id="scanWifiNetworks"/);
  assert.match(html,/id="wifiNetworksList"/);
  assert.match(app,/plugin\.scanWifiNetworks\(\)/);
- assert.match(app,/شبکه(?:های| ها) وای.?فای/);
+ assert.match(app,/جست‌وجوی شبکه‌های وای‌فای را شروع کردم/);
 });
