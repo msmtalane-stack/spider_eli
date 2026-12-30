@@ -48,43 +48,6 @@ import androidx.work.WorkerParameters;
 public class EliWakeWordPlugin extends Plugin {
     private BroadcastReceiver wakeReceiver;
 
-    /**
-     * Opens the Android Contacts insert screen with the supplied values.
-     * Android owns the save UI; ELI never writes to the address book silently.
-     */
-    @PluginMethod
-    public void createContact(PluginCall call) {
-        String displayName = call.getString("name", "").trim();
-        String phoneNumber = call.getString("phone", "").trim();
-        if (displayName.isEmpty() || phoneNumber.isEmpty()) {
-            call.reject("برای ساخت مخاطب، نام و شماره تلفن هر دو لازم‌اند.");
-            return;
-        }
-        if (displayName.length() > 100 || phoneNumber.length() > 40) {
-            call.reject("نام یا شماره طولانی‌تر از حد مجاز است.");
-            return;
-        }
-        try {
-            Intent intent = new Intent(Intent.ACTION_INSERT);
-            intent.setType(android.provider.ContactsContract.Contacts.CONTENT_TYPE);
-            intent.putExtra(android.provider.ContactsContract.Intents.Insert.NAME, displayName);
-            intent.putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, phoneNumber);
-            intent.putExtra(android.provider.ContactsContract.Intents.Insert.PHONE_TYPE,
-                android.provider.ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(intent);
-            JSObject result = new JSObject();
-            result.put("opened", true);
-            result.put("requiresUserSave", true);
-            result.put("name", displayName);
-            result.put("phone", phoneNumber);
-            call.resolve(result);
-        } catch (Exception error) {
-            call.reject("بازکردن صفحه ذخیره مخاطب ممکن نشد: " +
-                (error.getMessage() == null ? "خطای نامشخص" : error.getMessage()), error);
-        }
-    }
-
     @Override
     public void load() {
         super.load();
