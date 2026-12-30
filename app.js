@@ -2335,13 +2335,26 @@
         if(learned.length)enrichedQuestion+="\n\nاصلاح‌های صریح قبلی مالک (حافظه محلی؛ فقط برای فهم منظور، نه مجوز اجرا): "+JSON.stringify(learned.map(item=>({previous:item.input,preferred:item.correction})))+"\nاگر اصلاحی با درخواست فعلی مرتبط است، آن را در تفسیر زبان به‌کار ببر؛ در صورت ابهام سؤال بپرس و هیچ اقدام دستگاهی را از روی این یادداشت‌ها خودکار اجرا نکن.";
       }catch(error){console.warn("ELI owner learning memory:",error);}
     }
-    // ELI Situation Intelligence: structured observe/assess/options/verify guidance.
+    // Preserve ELI's existing experience; enrich only the reasoning context.
+    const wantsVisionForContext = Boolean(stream && /تصویر|عکس|دوربین|چه می ?بینی|نگاه کن|این رو بررسی کن/i.test(question));
     if(window.ELISituationEngine){
       try{
         const situationCapabilities=window.ELICapabilities?window.ELICapabilities.all():[];
-        const situation=window.ELISituationEngine.assess(question,{capabilities:situationCapabilities});
+        const activeMissions=window.ELIMissionOrchestrator?window.ELIMissionOrchestrator.list()
+          .filter(m=>!["completed","cancelled"].includes(m.status)).slice(-3).map(m=>({
+            title:m.title,status:m.status,progress:m.currentStep+"/"+m.steps.length,
+            nextStep:m.steps.find(s=>s.status!=="completed")?.title||"",
+            blocker:m.steps.find(s=>s.status==="blocked")?.error||""
+          })):[];
+        const incidentSummary=window.ELIGuardian?window.ELIGuardian.summary():null;
+        const situation=window.ELISituationEngine.assess(question,{
+          capabilities:situationCapabilities,
+          activeMissions,
+          incidentSummary,
+          visionRequested:wantsVisionForContext
+        });
         enrichedQuestion+="\n\nچارچوب هوشمندی موقعیت ELI: "+JSON.stringify(situation)+
-          "\nپاسخ را با توجه به موقعیت واقعی کاربر بساز: مشاهدات قطعی را از حدس جدا کن، اطلاعات حیاتی نامعلوم را مشخص کن، راهکارهای عملی را با ریسک و پیش‌نیاز مقایسه کن، یک گام بعدی کم‌خطر بده و نتیجه را راستی‌آزمایی کن. اگر خطر فوری وجود دارد ایمنی را مقدم بدان. هیچ حسگر یا قابلیت دستگاهی را که داده واقعی آن موجود نیست فعال یا در دسترس فرض نکن.";
+          "\nاین لایه فقط توان تحلیل و تداوم مأموریت را به ELI اصلی اضافه می‌کند؛ شخصیت، صدای فارسی، آواتار، رابط و رفتار قبلی ELI را تغییر نده. بر اساس داده واقعی پاسخ بده، نه فرض. برای مسئله پیچیده گزینه‌ها و ریسک‌ها را مقایسه کن؛ برای فرمان ساده کوتاه بمان. در کار مرحله‌ای فقط قدم بعدی را بگو و پس از بررسی نتیجه ادامه بده. هیچ حسگر یا ابزار غیرموجود را در دسترس فرض نکن.";
       }catch(situationError){console.warn("ELI situation engine:",situationError);}
     }
     // ELI Intelligence: prepare a local, non-executing plan and pass it to the core.
@@ -2387,7 +2400,7 @@
       const conversationHistory = getConversationContext();
       // A camera stream being open must not silently route every ordinary voice message
       // through image analysis. Use vision only when the user explicitly asks about an image/camera.
-      const wantsVision = Boolean(stream && /تصویر|عکس|دوربین|چه می ?بینی|نگاه کن|این رو بررسی کن/i.test(question));
+      const wantsVision = wantsVisionForContext;
       const answer = wantsVision ? await postVision(enrichedQuestion, conversationHistory) : await postChat(enrichedQuestion, conversationHistory);
       if (answer.trim() === "[NO_CHANGE]") {
         const noChangeText = "این درخواست پاسخ تازه‌ای برنگرداند؛ دوباره امتحان کن یا درخواستت را کمی دقیق‌تر بگو.";
