@@ -263,7 +263,7 @@ test("screen agent supports native lock and screenshot actions with spoken appro
 
 
 test("screen agent distinguishes observed screen changes from Android command acknowledgement", async () => {
-  let screen = "صفحه اصلی";
+  let screen = "صفحه اصلی | تنظیمات";
   const api = load({
     getActiveScreen: async () => ({packageName:"com.example",text:screen}),
     accessibilityCommand: async () => { screen = "تنظیمات | حساب"; return {success:true}; }
