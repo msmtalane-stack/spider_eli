@@ -2340,8 +2340,8 @@
       try{
         const situationCapabilities=window.ELICapabilities?window.ELICapabilities.all():[];
         const situation=window.ELISituationEngine.assess(question,{capabilities:situationCapabilities});
-        enrichedQuestion+="\\n\\nچارچوب هوشمندی موقعیت ELI: "+JSON.stringify(situation)+
-          "\\nپاسخ را با توجه به موقعیت واقعی کاربر بساز: مشاهدات قطعی را از حدس جدا کن، اطلاعات حیاتی نامعلوم را مشخص کن، راهکارهای عملی را با ریسک و پیش‌نیاز مقایسه کن، یک گام بعدی کم‌خطر بده و نتیجه را راستی‌آزمایی کن. اگر خطر فوری وجود دارد ایمنی را مقدم بدان. هیچ حسگر یا قابلیت دستگاهی را که داده واقعی آن موجود نیست فعال یا در دسترس فرض نکن.";
+        enrichedQuestion+="\n\nچارچوب هوشمندی موقعیت ELI: "+JSON.stringify(situation)+
+          "\nپاسخ را با توجه به موقعیت واقعی کاربر بساز: مشاهدات قطعی را از حدس جدا کن، اطلاعات حیاتی نامعلوم را مشخص کن، راهکارهای عملی را با ریسک و پیش‌نیاز مقایسه کن، یک گام بعدی کم‌خطر بده و نتیجه را راستی‌آزمایی کن. اگر خطر فوری وجود دارد ایمنی را مقدم بدان. هیچ حسگر یا قابلیت دستگاهی را که داده واقعی آن موجود نیست فعال یا در دسترس فرض نکن.";
       }catch(situationError){console.warn("ELI situation engine:",situationError);}
     }
     // ELI Intelligence: prepare a local, non-executing plan and pass it to the core.
