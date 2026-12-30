@@ -65,8 +65,9 @@
   let realtimeLiveActive = false;
   let realtimeLiveConnecting = false;
   let realtimeLiveSpeaking = false;
-  // Preserve the user's selected native listening mode while the live WebRTC
-  // session temporarily owns the microphone.
+  let ownerVoiceCaptureActive = false;
+  // Preserve the user's selected native listening mode while another audio
+  // workflow temporarily owns the microphone.
   let realtimeRestoreHandsFree = false;
   let realtimeRestoreConversation = false;
   const realtimeLiveTranscripts = new Map();
@@ -4328,11 +4329,38 @@
   $("ownerVoiceBack")?.addEventListener("click", () => showPanel(false));
 
   async function captureOwnerVoiceVector() {
-    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) throw new Error("ضبط صدا در این نسخه یا مرورگر پشتیبانی نمی‌شود.");
-    const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    let context;
+    if (ownerVoiceCaptureActive) throw new Error("ضبط نمونه دیگری در حال انجام است؛ کمی صبر کن.");
+    if (realtimeLiveActive || realtimeLiveConnecting) throw new Error("ابتدا مکالمه زنده را پایان بده، سپس نمونه صدای مالک را ثبت کن.");
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!navigator.mediaDevices?.getUserMedia || !AudioContextClass) throw new Error("ضبط صدا در این نسخه یا مرورگر پشتیبانی نمی‌شود.");
+    ownerVoiceCaptureActive = true;
+    const plugin = nativeWakePlugin();
+    const restoreConversation = Boolean(nativeConversationActive || state.voiceConversationEnabled);
+    const restoreHandsFree = Boolean(nativeWakeActive && !restoreConversation || state.handsFreeEnabled);
+    let stream = null;
+    let context = null;
     try {
-      context = new AudioContext();
+      // Android's native recognizer/Vosk and WebView getUserMedia must never
+      // compete for the microphone. Pause the native owner before enrollment.
+      let nativeWasActive = nativeWakeActive || nativeConversationActive || nativeOneShotActive;
+      if (plugin && typeof plugin.getStatus === "function") {
+        try {
+          const statusInfo = await plugin.getStatus();
+          nativeWasActive = nativeWasActive || Boolean(statusInfo?.active);
+        } catch (_) {}
+      }
+      if (nativeWasActive) {
+        if (!plugin || typeof plugin.stop !== "function") throw new Error("سرویس شنود اندروید میکروفون را آزاد نکرد؛ ابتدا شنود را خاموش کن.");
+        await plugin.stop();
+        nativeWakeActive = false;
+        nativeConversationActive = false;
+        nativeOneShotActive = false;
+        await new Promise(resolve => setTimeout(resolve, 550));
+      }
+      stopListening();
+      await new Promise(resolve => setTimeout(resolve, 300));
+      stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+      context = new AudioContextClass();
       await context.resume();
       const source = context.createMediaStreamSource(stream);
       const analyser = context.createAnalyser();
@@ -4371,8 +4399,13 @@
       const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0)) || 1;
       return vector.map(value => Number((value / norm).toFixed(7)));
     } finally {
-      stream.getTracks().forEach(track => track.stop());
+      if (stream) stream.getTracks().forEach(track => { try { track.stop(); } catch (_) {} });
       if (context && context.state !== "closed") await context.close().catch(() => {});
+      ownerVoiceCaptureActive = false;
+      // Restore only the mode that was active before enrollment; never leave
+      // the app silently without its previously enabled listening service.
+      if (restoreConversation) await startNativeConversation();
+      else if (restoreHandsFree) await startNativeHandsFree();
     }
   }
   function ownerVoiceSimilarity(a, b) {
