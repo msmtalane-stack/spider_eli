@@ -351,6 +351,30 @@ public class EliDeviceControlPlugin extends Plugin {
         } catch (Exception e) { call.reject("فهرست برنامه‌های قابل اجرا دریافت نشد: " + e.getMessage(), e); }
     }
 
+    @PluginMethod public void openAppSettings(PluginCall call) {
+        String name = call.getString("name", "").trim().toLowerCase(java.util.Locale.ROOT);
+        String pkg = name;
+        if (name.equals("واتساپ") || name.equals("واتس اپ") || name.equals("whatsapp")) pkg = "com.whatsapp";
+        else if (name.equals("واتساپ بیزینس") || name.equals("whatsapp business")) pkg = "com.whatsapp.w4b";
+        else if (name.equals("تلگرام") || name.equals("telegram")) pkg = "org.telegram.messenger";
+        else if (name.equals("اینستاگرام") || name.equals("اینستا") || name.equals("instagram")) pkg = "com.instagram.android";
+        else if (name.equals("کروم") || name.equals("chrome") || name.equals("مرورگر")) pkg = "com.android.chrome";
+        else if (name.equals("یوتیوب") || name.equals("youtube")) pkg = "com.google.android.youtube";
+        else {
+            PackageManager pm = getContext().getPackageManager();
+            try {
+                for (ApplicationInfo info : pm.getInstalledApplications(PackageManager.GET_META_DATA)) {
+                    CharSequence label = pm.getApplicationLabel(info);
+                    if (label != null && label.toString().equalsIgnoreCase(name)) { pkg = info.packageName; break; }
+                }
+            } catch (Exception ignored) {}
+        }
+        if (pkg.isEmpty() || getContext().getPackageManager().getLaunchIntentForPackage(pkg) == null) {
+            call.reject("برنامه نصب‌شده‌ای با این نام پیدا نشد: " + name); return;
+        }
+        launch(call, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)));
+    }
+
     @PluginMethod public void openAppDetails(PluginCall call) {
         String packageName = call.getString("packageName", "").trim();
         if (packageName.isEmpty() || packageName.contains(" ")) { call.reject("شناسه برنامه معتبر نیست."); return; }
