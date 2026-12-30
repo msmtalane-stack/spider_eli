@@ -2439,7 +2439,7 @@
       } catch (error) { say("ذخیره اصلاح ناموفق بود: " + String(error?.message || error), false); }
       return;
     }
-    if (/^(?:الی\s+)?چی\s+یاد\s+گرفتی\\??$/i.test(normalizedQuestion) && window.ELILearning) {
+    if (/^(?:الی\s+)?چی\s+یاد\s+گرفتی\??$/i.test(normalizedQuestion) && window.ELILearning) {
       const learned = window.ELILearning.list();
       say(learned.length ? "تا الان " + learned.length + " اصلاح صریح از تو ذخیره شده است. آخرین مورد: " + learned[0].input + " ← " + learned[0].correction : "هنوز اصلاح شخصی‌ای ذخیره نشده است. برای آموزش بگو: «الی یاد بگیر: عبارت قبلی => عبارت درست».", false);
       status("گزارش حافظه یادگیری");
