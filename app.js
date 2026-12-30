@@ -1097,7 +1097,8 @@
         const parsed = JSON.parse(reply);
         if (parsed && parsed.eli_action_plan && window.eliRunScreenPlan) {
           const userFacing = String(parsed.reply || "طرح اجرایی آماده شد.");
-          await window.eliRunScreenPlan(parsed.eli_action_plan);
+          // Do not block the native wake-event queue while waiting for a later spoken approval.
+          window.eliRunScreenPlan(parsed.eli_action_plan).catch(error => say("اجرای مأموریت صفحه متوقف شد: " + String(error?.message || error).slice(0, 220), false));
           return userFacing;
         }
       } catch (error) {
