@@ -8,7 +8,11 @@ fs.mkdirSync(out, { recursive: true });
 
 const assets = [
   'index.html',
-  'eli-echo-geometry.js',\n  'eli-echo-spatial.js',\n  'eli-command-normalizer.js',\n  'eli-gps-navigation.js',\n  'app.js',
+  'eli-echo-geometry.js',
+  'eli-echo-spatial.js',
+  'eli-command-normalizer.js',
+  'eli-gps-navigation.js',
+  'app.js',
   'style.css',
   'rock3d.js',
   'eli3d.js',
@@ -68,7 +72,8 @@ if (fs.existsSync(manifestPath)) {
     .filter(permission => !xml.includes('name="' + permission + '"'))
     .map(permission => '    <uses-permission android:name="' + permission + '" />')
     .join('\n');
-  if (additions) xml = xml.replace('<application', additions + '\n    <application');
+  if (additions) xml = xml.replace('<application', additions + '
+    <application');
   xml = xml.replace(/android:label="[^"]*"/, 'android:label="ELI"');
   const serviceDeclaration = [
     '        <service',
@@ -80,10 +85,12 @@ if (fs.existsSync(manifestPath)) {
   ].join('\n');
   const notificationListener = '        <service android:name=".EliNotificationListener" android:label="ELI Notification Access" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>';
   if (!xml.includes('android:name=".EliNotificationListener"')) {
-    xml = xml.replace('</application>', notificationListener + '\n    </application>');
+    xml = xml.replace('</application>', notificationListener + '
+    </application>');
   }
   if (!xml.includes('android:name=".EliWakeWordService"')) {
-    xml = xml.replace('</application>', serviceDeclaration + '\n    </application>');
+    xml = xml.replace('</application>', serviceDeclaration + '
+    </application>');
   }
   fs.writeFileSync(manifestPath, xml);
 }
