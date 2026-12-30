@@ -349,6 +349,16 @@
         </div>
         <button id="eliModuleRefresh" class="secondary-button" type="button">به‌روزرسانی وضعیت</button>
       </section>
+      <section id="eliEvolutionPanel" class="settings-tool-group" aria-label="تکامل و به‌روزرسانی روزانه الی">
+        <b>تکامل روزانه ELI</b>
+        <small>هر روز قابلیت‌ها و خطاها را مرور می‌کند و نسخه‌های جدید را بررسی می‌کند. هیچ کد یا مجوزی بدون تأیید مالک نصب یا تغییر نمی‌کند.</small>
+        <div class="settings-actions">
+          <button id="eliEvolutionReview" class="secondary-button" type="button">ارزیابی روزانه قابلیت‌ها</button>
+          <button id="eliEvolutionUpdate" class="secondary-button" type="button">بررسی نسخه جدید</button>
+        </div>
+        <div id="eliEvolutionStatus" class="connectivity-help" aria-live="polite">هنوز ارزیابی روزانه انجام نشده است.</div>
+        <div id="eliEvolutionProposals" class="connectivity-help" aria-live="polite">پیشنهادهای بهبود پس از ارزیابی اینجا نمایش داده می‌شوند.</div>
+      </section>
       <label class="check-row"><input id="voiceEnabled" type="checkbox" checked><span>پاسخ صوتی الی فعال باشد</span></label>
       <label class="check-row"><input id="handsFreeEnabled" type="checkbox"><span>بیدارباش صوتی با گفتن «الی» (نسخه اندروید)</span></label>
       <button id="installPersianVoiceModel" class="secondary-button" type="button">نصب موتور گفتار پیوسته فارسی (حدود ۵۳ مگابایت)</button>
@@ -482,6 +492,7 @@
   <script src="./rock3d.js?v=20261229-rock-shell-v2"></script>
   <script src="./eli3d.js?v=20261230-fallback-fix-v4"></script>
   <script src="./eli-capabilities.js?v=20261226-module-state-v2"></script>
+  <script src="./eli-evolution.js?v=20261230-daily-evolution-v1"></script>
   <script src="./eli-intelligence.js?v=20261230-goal-engine-v2"></script>
   <script src="./eli-network.js?v=20261230-quota-state-v2"></script>
   <script src="./eli-task-memory.js?v=20261226-task-memory-v2"></script>
