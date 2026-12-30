@@ -771,22 +771,26 @@ test("WhatsApp voice aliases launch the installed Android app instead of a Googl
   assert.match(app, /browser_fallback_url=https%3A%2F%2Fwww\.whatsapp\.com%2Fdownload/);
 });
 
-test("native voice conversation accepts speech without repeating the ELI wake word", () => {
+test("continuous voice stays listening but only routes speech addressed to ELI", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.match(service, /else if \(conversationMode\) \{\s*\/\/ A user-started continuous voice session[\s\S]*?text = text\.trim\(\);/);
   const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
-  assert.match(handler, /if \(isUiVisible\(\)\) \{[\s\S]*?sendWake\(text, true\);[\s\S]*?\} else if \(!tryHandleBackgroundDeviceCommand\(text\)\) \{[\s\S]*?answerInBackground\(text\);/);
-  assert.match(handler, /if \(!isUiVisible\(\)\) \{\s*if \(!tryHandleBackgroundDeviceCommand\(text\)\) answerInBackground\(text\);/);
+  assert.match(handler, /compile\("\(\^\|\[\\\\\\\\s،,؛.!؟\]\)\(\?:الی\|ایلی\|eli\)/);
+  assert.match(handler, /else if \(commandAfterWake\)/);
+  assert.match(handler, /Continuous mode controls session lifetime, not command authorization/);
+  assert.match(handler, /Ignore conversations, TV, music and other sounds unless addressed to ELI/);
+  assert.doesNotMatch(handler, /else if \(conversationMode\) \{[\s\S]*?accept each spoken turn/);
+  assert.match(handler, /if \(conversationMode\) \{/);
+  assert.match(handler, /sendWake\(text, true\)/);
+  assert.match(handler, /awaitingCommand = true/);
 });
-
 
 test("ELI refreshes the browser command cache and keeps microphone notifications silent", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const sw = fs.readFileSync("sw.js", "utf8");
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.match(html, /app\.js\?v=20261230-owner-voice-duplex-v21/);
-  assert.match(sw, /eli-command-router-20261230-v28/);
-  assert.match(sw, /app\.js\?v=20261230-owner-voice-duplex-v21/);
+  assert.match(html, /app\.js\?v=20261230-wake-gate-v23/);
+  assert.match(sw, /eli-command-router-20261230-v29/);
+  assert.match(sw, /app\.js\?v=20261230-wake-gate-v23/);
   assert.match(service, /eli_wake_listener_silent_v2/);
   assert.match(service, /channel\.setSound\(null, null\)/);
   assert.match(service, /channel\.enableVibration\(false\)/);
