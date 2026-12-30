@@ -33,7 +33,7 @@
       if((action==="tap"||action==="type")&&!target)throw new Error("هدف گام "+(i+1)+" مشخص نیست.");
       if(action==="openApp"&&!appName)throw new Error("نام برنامه در گام "+(i+1)+" مشخص نیست.");
       if(action==="openSettings"&&!["general","display","sound","wifi","bluetooth","apps","location","battery"].includes(section||"general"))throw new Error("بخش تنظیمات در گام "+(i+1)+" مجاز نیست.");
-      if(s.allowAppChange===true&&action!=="openApp")throw new Error("تغییر برنامه فقط برای گام openApp مجاز است.");
+      if(s.allowAppChange===true&&action!=="openApp"&&action!=="openSettings")throw new Error("تغییر برنامه فقط برای بازکردن برنامه یا تنظیمات مجاز است.");
       return {action,target,value,appName,section,verifyContains:clean(s.verifyContains,180),title:clean(s.title||action,180),allowAppChange:s.allowAppChange===true};
     });
     return Object.freeze({objective,steps});
