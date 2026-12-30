@@ -52,16 +52,14 @@
     if(typeof root.eliDeviceBrainReply==="function") root.eliDeviceBrainReply(message);
     else if(typeof root.dispatchEvent==="function") root.dispatchEvent(new CustomEvent("eli-device-brain-message",{detail:{message}}));
   }
-  async function handle(input){
+  function handle(input){
     const q=normal(input),p=plugin();
     if(!q) return false;
     const inspectIntent=/^(?:گزارش کامل گوشی|گزارش قابلیت های گوشی|قابلیت های گوشی رو بررسی کن|الی همه قابلیت های گوشی رو بررسی کن|خودت رو بررسی کن)$/i.test(q);
     if(inspectIntent){
       if(!p){speak("این بررسی کامل به نسخه اندروید ELI نیاز دارد؛ سایت به سخت‌افزار و تنظیمات سیستمی دسترسی ندارد.");return true;}
-      try{
-        const data=await inspect(),d=data.device||{};
-        const count=data.apps.length;
-        const ready=Object.entries(d).filter(([k,v])=>v===true).map(([k])=>k);
+      inspect().then(data=>{
+        const d=data.device||{},count=data.apps.length;
         const summary="بررسی اولیه گوشی انجام شد. "+count+" برنامه قابل اجرا شناسایی شد. "+
           "باتری "+(d.batteryPercent>=0?d.batteryPercent+" درصد":"نامشخص")+
           "؛ دسترس‌پذیری "+(d.accessibilityEnabled?"فعال":"غیرفعال")+
@@ -71,18 +69,17 @@
           "؛ وای‌فای "+(d.wifiState===3?"روشن":d.wifiState===1?"خاموش":"نامشخص")+
           ". این گزارش فقط دسترسی‌های قابل مشاهده را نشان می‌دهد؛ مجوزهای جدید باید از خود اندروید صادر شوند.";
         speak(summary);
-      }catch(e){speak("بررسی کامل انجام نشد: "+(e?.message||"خطای ناشناخته"));}
+      }).catch(e=>speak("بررسی کامل انجام نشد: "+(e?.message||"خطای ناشناخته")));
       return true;
     }
     const appMatch=q.match(/^(?:(?:الی )?(?:برنامه|اپلیکیشن) )?(.{2,70}?)(?: رو| را)? (?:باز کن|اجرا کن|برو داخلش|برو توش)$/i);
     if(appMatch){
       if(!p||typeof p.openApp!=="function"){speak("بازکردن مستقیم برنامه‌ها به نسخه اندروید ELI نیاز دارد.");return true;}
       const name=appMatch[1].trim().replace(/^(?:برنامه|اپلیکیشن) /,"");
-      try{
-        const result=await p.openApp({name});
+      Promise.resolve(p.openApp({name})).then(result=>{
         if(result?.opened===false) throw new Error(result.message||"اندروید برنامه را باز نکرد.");
         speak("درخواست بازکردن "+(result?.appName||name)+" به اندروید تحویل شد.");
-      }catch(e){speak("برنامه باز نشد: "+(e?.message||"برنامه پیدا نشد یا قابل اجرا نیست."));}
+      }).catch(e=>speak("برنامه باز نشد: "+(e?.message||"برنامه پیدا نشد یا قابل اجرا نیست.")));
       return true;
     }
     const settingsMatch=q.match(/^(?:الی )?(?:برو به |باز کن )?(?:تنظیمات )?(.{2,45}?) تنظیمات(?: رو)? باز کن$/i);
@@ -90,16 +87,15 @@
       if(!p||typeof p.openSettings!=="function"){speak("تنظیمات سیستمی فقط از نسخه اندروید قابل بازکردن است.");return true;}
       const section=SETTINGS[settingsMatch[1].trim()];
       if(!section){speak("بخش تنظیمات مشخص نیست؛ نام بخش را دقیق‌تر بگو.");return true;}
-      try{await p.openSettings({section});speak("تنظیمات "+settingsMatch[1]+" باز شد.");}
-      catch(e){speak("بازکردن تنظیمات ناموفق بود: "+(e?.message||"خطای اندروید"));}
+      Promise.resolve(p.openSettings({section})).then(()=>speak("تنظیمات "+settingsMatch[1]+" باز شد."))
+        .catch(e=>speak("بازکردن تنظیمات ناموفق بود: "+(e?.message||"خطای اندروید")));
       return true;
     }
     if(/^(?:الی )?(?:صفحه فعلی رو بخون|ببین الان تو کدوم صفحه ام|محتوای صفحه رو بررسی کن)$/i.test(q)){
       if(!p||typeof p.getActiveScreen!=="function"){speak("خواندن صفحه به سرویس دسترس‌پذیری نسخه اندروید نیاز دارد.");return true;}
-      try{
-        const screen=await p.getActiveScreen();
-        speak(screen?.text?"متن قابل مشاهده صفحه: "+String(screen.text).slice(0,1600):"متن قابل خواندن در صفحه فعلی پیدا نشد.");
-      }catch(e){speak("خواندن صفحه ممکن نشد: "+(e?.message||"سرویس دسترس‌پذیری فعال نیست."));}
+      Promise.resolve(p.getActiveScreen()).then(screen=>
+        speak(screen?.text?"متن قابل مشاهده صفحه: "+String(screen.text).slice(0,1600):"متن قابل خواندن در صفحه فعلی پیدا نشد.")
+      ).catch(e=>speak("خواندن صفحه ممکن نشد: "+(e?.message||"سرویس دسترس‌پذیری فعال نیست.")));
       return true;
     }
     return false;
