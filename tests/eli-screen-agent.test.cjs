@@ -260,3 +260,40 @@ test("screen agent supports native lock and screenshot actions with spoken appro
   assert.deepEqual(calls, ["lockScreen", "screenshot"]);
   assert.equal(result.completedSteps, 2);
 });
+
+
+test("screen agent distinguishes observed screen changes from Android command acknowledgement", async () => {
+  let screen = "صفحه اصلی";
+  const api = load({
+    getActiveScreen: async () => ({packageName:"com.example",text:screen}),
+    accessibilityCommand: async () => { screen = "تنظیمات | حساب"; return {success:true}; }
+  });
+  const result = await api.run({objective:"open settings",steps:[{action:"tap",target:"تنظیمات",title:"بازکردن تنظیمات"}]});
+  assert.equal(result.history[0].verification,"screen_changed");
+});
+
+test("screen agent never describes an unchanged screen as verified", async () => {
+  const api = load({
+    getActiveScreen: async () => ({packageName:"com.example",text:"صفحه اصلی | تنظیمات"}),
+    accessibilityCommand: async () => ({success:true})
+  });
+  const result = await api.run({objective:"tap settings",steps:[{action:"tap",target:"تنظیمات",title:"انتخاب تنظیمات"}]});
+  assert.equal(result.completedSteps,1);
+  assert.equal(result.history[0].verification,"command_acknowledged");
+});
+
+test("screen agent records explicit expected-text verification", async () => {
+  let screen = "پیام جدید";
+  const api = load({
+    getActiveScreen: async () => ({packageName:"com.example",text:screen}),
+    accessibilityCommand: async () => {screen="پیام جدید | پیش‌نویس ذخیره شد";return {success:true};}
+  });
+  const result = await api.run({objective:"save draft",steps:[{action:"tap",target:"ذخیره",title:"ذخیره پیش‌نویس",verifyContains:"پیش‌نویس ذخیره شد"}]});
+  assert.equal(result.history[0].verification,"expected_text_observed");
+});
+
+test("spoken mission summary separates verified steps from command-only acknowledgements", () => {
+  const app=fs.readFileSync("app.js","utf8");
+  assert.match(app,/const verified=result\.history\.filter\(item=>item\.verification!=="command_acknowledged"\)\.length/);
+  assert.match(app,/فقط تأیید اجرای فرمان اندروید را دریافت کرد/);
+});
