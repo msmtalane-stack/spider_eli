@@ -1,0 +1,36 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+function makeEngine(){
+ const store=new Map();
+ const window={localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}};
+ vm.runInNewContext(fs.readFileSync("eli-learning-engine.js","utf8"),{window,Date,Math,JSON});
+ return window.ELILearningEngine;
+}
+test("learning engine records only explicit outcomes and derives evidence-based reliability",()=>{
+ const e=makeEngine();
+ e.recordAttempt({goal:"open app",tool:"openApp",success:true,evidence:"Android returned opened"});
+ e.recordAttempt({goal:"open app",tool:"openApp",success:false,reason:"app not found"});
+ const row=e.analyze()[0];
+ assert.equal(row.total,2);assert.equal(row.successRate,50);assert.equal(row.commonFailure,"app not found");
+});
+test("learning engine proposals require approval and a passing test before tested status",()=>{
+ const e=makeEngine(),p=e.propose({title:"Improve app matching",reason:"Repeated app-not-found failures"});
+ assert.equal(p.status,"pending");
+ assert.throws(()=>e.recordProposalTest(p.id,{passed:true}),/پیشنهاد پیدا نشد/);
+ const approved=e.approveProposal(p.id);assert.equal(approved.status,"approved");
+ assert.equal(e.recordProposalTest(p.id,{passed:true,summary:"unit tests passed"}).status,"tested");
+});
+test("daily review reports repeat failures and never changes code or permissions",()=>{
+ const e=makeEngine();
+ for(let i=0;i<3;i++)e.recordAttempt({goal:"navigate",tool:"gps",success:false,reason:"location permission missing"});
+ const r=e.dailyReview();
+ assert.equal(r.lowReliability[0].successRate,0);
+ assert.equal(r.automaticCodeChanges,0);assert.equal(r.automaticActions,0);
+ assert.equal(e.status().automaticPermissionChanges,false);
+});
+test("learning engine is included in web and Android asset lists",()=>{
+ const html=fs.readFileSync("index.html","utf8"),prep=fs.readFileSync("scripts/prepare-android.js","utf8");
+ assert.match(html,/eli-learning-engine\.js/);assert.match(prep,/'eli-learning-engine\.js'/);
+});
