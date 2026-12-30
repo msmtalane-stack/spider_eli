@@ -674,7 +674,7 @@
     }
   }
   function vibrateMicOpened() {
-    try { if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(35); } catch (_) {}
+    try { if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate([45, 65, 45]); } catch (_) {}
   }
   function scheduleAvatarRecognitionRestart(delay = 650) {
     if (avatarRecognitionRetryTimer) clearTimeout(avatarRecognitionRetryTimer);
