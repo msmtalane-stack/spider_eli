@@ -1,7 +1,7 @@
 name: ELI tests
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, feature/eli-goal-engine-v1]
   pull_request:
     branches: [main, master]
 jobs:
