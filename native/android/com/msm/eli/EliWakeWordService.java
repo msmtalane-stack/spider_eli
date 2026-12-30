@@ -13,6 +13,8 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.Vibrator;
+import android.os.VibrationEffect;
 import android.media.MediaPlayer;
 import android.media.AudioManager;
 import android.view.KeyEvent;
@@ -52,7 +54,7 @@ public class EliWakeWordService extends Service {
     public static final String ACTION_RESUME_AFTER_REPLY = "com.msm.eli.RESUME_AFTER_REPLY";
     public static final String ACTION_MONITOR_REPLY = "com.msm.eli.MONITOR_REPLY";
     public static final String ACTION_BARGE_IN = "com.msm.eli.BARGE_IN";
-    private static final String CHANNEL_ID = "eli_wake_listener_silent_v2";
+    private static final String CHANNEL_ID = "eli_wake_listener_silent_haptic_v3";
     private static final int NOTIFICATION_ID = 7104;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SpeechRecognizer recognizer;
@@ -181,6 +183,7 @@ public class EliWakeWordService extends Service {
         followUpMode = false;
         if (recognizer == null && voskSpeechService == null) createRecognizer();
         startRecognition();
+        vibrateMicOpened();
         return START_STICKY;
     }
 
@@ -1121,6 +1124,18 @@ public class EliWakeWordService extends Service {
     private void updateNotification(String message) {
         NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification(message));
+    }
+
+    private void vibrateMicOpened() {
+        try {
+            Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (vibrator == null || !vibrator.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createWaveform(new long[]{0, 45, 65, 45}, -1));
+            } else {
+                vibrator.vibrate(new long[]{0, 45, 65, 45}, -1);
+            }
+        } catch (Exception ignored) {}
     }
 
     private void createNotificationChannel() {
