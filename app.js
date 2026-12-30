@@ -1092,7 +1092,7 @@
     const email = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
     const phone = /(?:\+?\d[\d\s().-]{7,}\d)/g;
     const longDigits = /\b\d{12,19}\b/g;
-    const parts = String(context.text || "").split(/\s*\\|\s*/).filter(part => !sensitive.test(part));
+    const parts = String(context.text || "").split(/\s*\|\s*/).filter(part => !sensitive.test(part));
     const text = parts.map(part => part
       .replace(email, "[ایمیل پنهان شد]")
       .replace(phone, "[شماره تماس پنهان شد]")
