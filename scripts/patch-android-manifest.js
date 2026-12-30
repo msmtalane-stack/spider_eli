@@ -15,6 +15,7 @@ const permissions = [
   { name: 'android.permission.FOREGROUND_SERVICE_MICROPHONE' },
   { name: 'android.permission.WRITE_SETTINGS' },
   { name: 'android.permission.ACCESS_WIFI_STATE' },
+  { name: 'android.permission.CHANGE_WIFI_STATE' },
   { name: 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' },
   { name: 'android.permission.WAKE_LOCK' },
   // Android 12+ requires nearby-device scan and connect runtime permissions.

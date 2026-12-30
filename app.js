@@ -1710,6 +1710,13 @@
         .catch(error => say("وضعیت پژواک خوانده نشد: " + String(error?.message || error), false));
       return true;
     }
+    if (/^(?:الی )?(?:شبکه(?:های| ها) وای.?فای (?:اطراف|نزدیک)(?: رو)? پیدا کن|وای.?فای رو اسکن کن|شبکه(?:های| ها) اطراف رو جست.?وجو کن|شبکه(?:های| ها) وای.?فای رو نشون بده)$/i.test(q)) {
+      $("connectivityWorkspace")?.classList.remove("hidden");
+      showPanel(false);
+      scanWifiNetworks();
+      say("جست‌وجوی شبکه‌های وای‌فای را شروع کردم.");
+      return true;
+    }
     if (/^(?:الی )?(?:دستگاه(?:های| ها) بلوتوث (?:اطراف|نزدیک)(?: رو)? پیدا کن|دستگاه(?:های| ها) اطراف رو اسکن کن|بلوتوث رو اسکن کن|دستگاه(?:های| ها) جدید بلوتوث رو پیدا کن)$/i.test(q)) {
       $("connectivityWorkspace")?.classList.remove("hidden");
       showPanel(false);
@@ -2795,6 +2802,56 @@
   $("openWifiSettings")?.addEventListener("click", () => openNativeConnectivity("wifi"));
   $("openBluetoothSettings")?.addEventListener("click", () => openNativeConnectivity("bluetooth"));
   $("refreshConnectivity")?.addEventListener("click", refreshConnectivityStatus);
+  async function scanWifiNetworks() {
+    const output = $("wifiNetworksList"), plugin = connectivityPlugin();
+    if (!output) return;
+    if (!plugin || typeof plugin.scanWifiNetworks !== "function") {
+      output.textContent = "اسکن شبکه‌های وای‌فای به نسخه اندروید جدید ELI نیاز دارد.";
+      return;
+    }
+    const button = $("scanWifiNetworks");
+    if (button) { button.disabled = true; button.textContent = "در حال جست‌وجو..."; }
+    output.textContent = "در حال درخواست اسکن از اندروید؛ ممکن است سرویس موقعیت مکانی و اجازه آن لازم باشد.";
+    try {
+      const result = await plugin.scanWifiNetworks();
+      const networks = Array.isArray(result.networks) ? result.networks : [];
+      recordEliLearningOutcome("جست‌وجوی شبکه‌های وای‌فای اطراف", "connectivity.wifi.scanWifiNetworks", true, "", "تعداد شبکه‌های دریافتی: " + networks.length + "؛ نتیجه تازه: " + (result.freshResults === true), "wifi");
+      output.replaceChildren();
+      const note = document.createElement("small");
+      note.textContent = result.freshResults ? "نتایج اسکن تازه" : "نتایج ممکن است از حافظه قبلی اندروید باشند؛ اسکن تازه تضمین نشده است.";
+      output.appendChild(note);
+      if (!networks.length) {
+        const empty = document.createElement("div");
+        empty.textContent = "شبکه‌ای دریافت نشد. وای‌فای و سرویس موقعیت مکانی را بررسی کن.";
+        output.appendChild(empty);
+        return;
+      }
+      networks.sort((a,b) => Number(b.rssi || -120) - Number(a.rssi || -120));
+      networks.forEach(network => {
+        const row = document.createElement("div");
+        row.className = "paired-device-row";
+        const info = document.createElement("div");
+        const name = document.createElement("b");
+        name.textContent = network.ssid || "شبکه پنهان";
+        const detail = document.createElement("small");
+        const quality = Number.isFinite(Number(network.rssi)) ? "سیگنال " + network.rssi + " dBm" : "";
+        const band = Number(network.frequencyMhz) >= 5000 ? "۵ گیگاهرتز" : Number(network.frequencyMhz) >= 2400 ? "۲٫۴ گیگاهرتز" : "";
+        detail.textContent = [network.secure ? "محافظت‌شده" : "بدون تشخیص حفاظت", band, quality].filter(Boolean).join(" · ");
+        info.append(name, detail);
+        row.appendChild(info);
+        output.appendChild(row);
+      });
+      const limitation = document.createElement("small");
+      limitation.textContent = result.scanLimitNotice || "انتخاب و اتصال شبکه در تنظیمات رسمی اندروید انجام می‌شود.";
+      output.appendChild(limitation);
+    } catch (error) {
+      recordEliLearningOutcome("جست‌وجوی شبکه‌های وای‌فای اطراف", "connectivity.wifi.scanWifiNetworks", false, error?.message || "اسکن ناموفق", "", "wifi");
+      output.textContent = "اسکن ناموفق بود: " + (error.message || "مجوز موقعیت مکانی یا روشن‌بودن وای‌فای لازم است.");
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "جست‌وجوی دوباره شبکه‌ها"; }
+    }
+  }
+  $("scanWifiNetworks")?.addEventListener("click", scanWifiNetworks);
   async function scanBluetoothDevices() {
     const output = $("discoveredBluetoothList");
     const plugin = connectivityPlugin();

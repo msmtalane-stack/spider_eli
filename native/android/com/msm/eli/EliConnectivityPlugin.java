@@ -30,7 +30,8 @@ import java.util.Map;
 @CapacitorPlugin(name = "EliConnectivity", permissions = {
     @Permission(alias = "bluetoothConnect", strings = { Manifest.permission.BLUETOOTH_CONNECT }),
     @Permission(alias = "bluetoothScan", strings = { Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT }),
-    @Permission(alias = "bluetoothLocation", strings = { Manifest.permission.ACCESS_FINE_LOCATION })
+    @Permission(alias = "bluetoothLocation", strings = { Manifest.permission.ACCESS_FINE_LOCATION }),
+    @Permission(alias = "wifiScanLocation", strings = { Manifest.permission.ACCESS_FINE_LOCATION })
 })
 public class EliConnectivityPlugin extends Plugin {
     private final Handler scanHandler = new Handler(Looper.getMainLooper());
@@ -38,6 +39,9 @@ public class EliConnectivityPlugin extends Plugin {
     private PluginCall activeScanCall;
     private final Map<String, JSObject> discoveredDevices = new LinkedHashMap<>();
     private boolean receiverRegistered = false;
+    private BroadcastReceiver wifiScanReceiver;
+    private PluginCall activeWifiScanCall;
+    private final Handler wifiScanHandler = new Handler(Looper.getMainLooper());
 
     @PluginMethod
     public void getStatus(PluginCall call) {
@@ -284,6 +288,106 @@ public class EliConnectivityPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void scanWifiNetworks(PluginCall call) {
+        if (activeWifiScanCall != null) {
+            call.reject("اسکن وای‌فای دیگری در حال اجراست؛ کمی صبر کن.");
+            return;
+        }
+        if (getPermissionState("wifiScanLocation") != PermissionState.GRANTED) {
+            requestPermissionForAlias("wifiScanLocation", call, "wifiScanLocationPermissionCallback");
+            return;
+        }
+        beginWifiScan(call);
+    }
+
+    @PermissionCallback
+    private void wifiScanLocationPermissionCallback(PluginCall call) {
+        if (getPermissionState("wifiScanLocation") != PermissionState.GRANTED) {
+            call.reject("برای مشاهده شبکه‌های اطراف، اجازه موقعیت مکانی هنگام استفاده لازم است.");
+            return;
+        }
+        beginWifiScan(call);
+    }
+
+    private void beginWifiScan(PluginCall call) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                Settings.Secure.getInt(getContext().getContentResolver(), Settings.Secure.LOCATION_MODE, 0)
+                    == Settings.Secure.LOCATION_MODE_OFF) {
+                call.reject("برای اسکن شبکه‌های وای‌فای، سرویس موقعیت مکانی گوشی باید روشن باشد.");
+                return;
+            }
+            WifiManager wifi = (WifiManager) getContext().getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wifi == null) { call.reject("سرویس وای‌فای در این دستگاه در دسترس نیست."); return; }
+            if (!wifi.isWifiEnabled()) { call.reject("وای‌فای خاموش است؛ ابتدا آن را روشن کن."); return; }
+            activeWifiScanCall = call;
+            wifiScanReceiver = new BroadcastReceiver() {
+                @Override public void onReceive(Context context, Intent intent) {
+                    if (WifiManager.SCAN_RESULTS_AVAILABLE_ACTION.equals(intent.getAction())) {
+                        boolean updated = intent.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, false);
+                        finishWifiScan(null, updated);
+                    }
+                }
+            };
+            ContextCompat.registerReceiver(getContext(), wifiScanReceiver,
+                new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION), ContextCompat.RECEIVER_EXPORTED);
+            boolean started = wifi.startScan();
+            if (!started) {
+                // Android 10+ throttles background scans. Return the OS-provided cached list,
+                // clearly marked as cached instead of claiming a fresh scan.
+                wifiScanHandler.postDelayed(() -> finishWifiScan(null, false), 1200);
+            } else {
+                wifiScanHandler.postDelayed(() -> finishWifiScan(null, false), 12000);
+            }
+        } catch (SecurityException error) {
+            finishWifiScan("مجوز یا دسترسی لازم برای اسکن وای‌فای صادر نشده است.", false);
+        } catch (Exception error) {
+            finishWifiScan("اسکن وای‌فای ناموفق بود: " + error.getMessage(), false);
+        }
+    }
+
+    private void finishWifiScan(String error, boolean updated) {
+        wifiScanHandler.removeCallbacksAndMessages(null);
+        if (wifiScanReceiver != null) {
+            try { getContext().unregisterReceiver(wifiScanReceiver); } catch (Exception ignored) { }
+        }
+        wifiScanReceiver = null;
+        PluginCall call = activeWifiScanCall;
+        activeWifiScanCall = null;
+        if (call == null) return;
+        if (error != null) { call.reject(error); return; }
+        try {
+            WifiManager wifi = (WifiManager) getContext().getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            JSArray networks = new JSArray();
+            if (wifi != null) {
+                for (android.net.wifi.ScanResult network : wifi.getScanResults()) {
+                    if (network == null) continue;
+                    JSObject item = new JSObject();
+                    item.put("ssid", network.SSID == null || network.SSID.isEmpty() ? "شبکه پنهان" : network.SSID);
+                    item.put("bssid", network.BSSID == null ? "" : network.BSSID);
+                    item.put("rssi", network.level);
+                    item.put("frequencyMhz", network.frequency);
+                    item.put("capabilities", network.capabilities == null ? "" : network.capabilities);
+                    item.put("secure", network.capabilities != null &&
+                        (network.capabilities.contains("WPA") || network.capabilities.contains("WEP") ||
+                         network.capabilities.contains("SAE") || network.capabilities.contains("EAP")));
+                    networks.put(item);
+                }
+            }
+            JSObject result = new JSObject();
+            result.put("networks", networks);
+            result.put("count", networks.length());
+            result.put("freshResults", updated);
+            result.put("scanLimitNotice", "اندروید ممکن است اسکن را محدود کند؛ نتیجه می‌تواند از حافظه قبلی سیستم باشد.");
+            call.resolve(result);
+        } catch (SecurityException exception) {
+            call.reject("اندروید اجازه خواندن نتایج اسکن وای‌فای را نداد.", exception);
+        } catch (Exception exception) {
+            call.reject("خواندن شبکه‌های وای‌فای ناموفق بود: " + exception.getMessage(), exception);
+        }
+    }
+
+    @PluginMethod
     public void openWifiSettings(PluginCall call) {
         try {
             Intent intent = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
@@ -314,6 +418,7 @@ public class EliConnectivityPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         if (activeScanCall != null) finishBluetoothScan("اسکن با بسته‌شدن صفحه متوقف شد.");
+        if (activeWifiScanCall != null) finishWifiScan("اسکن وای‌فای با بسته‌شدن صفحه متوقف شد.", false);
         super.handleOnDestroy();
     }
 }
