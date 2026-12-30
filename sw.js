@@ -1,4 +1,4 @@
-const CACHE = "eli-command-router-20261230-verified-screen-v12";
+const CACHE = "eli-command-router-20261230-device-approval-v13";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,7 +8,7 @@ const ASSETS = [
   "./rock3d.js?v=20261229-rock-shell-v2",
   "./eli3d.js?v=20261230-fallback-fix-v4",
   "./eli-capabilities.js?v=20261226-module-state-v2",
-  "./eli-device-brain.js?v=20261230-device-brain-v3",
+  "./eli-device-brain.js?v=20261230-device-brain-v4",
   "./eli-intelligence.js?v=20261230-goal-engine-v3",
   "./eli-network.js?v=20261230-quota-state-v2",
   "./eli-task-memory.js?v=20261226-task-memory-v2",
