@@ -30,7 +30,7 @@ test("v3 extracts web search, message recipient and missing details",()=>{
   assert.equal(brain.inferGoal("برای کسی پیام بفرست").needsClarification,true);
   const incomplete=brain.inferGoal("برای کسی پیام بفرست");
   assert.equal(incomplete.action,"send_message");
-  assert.deepEqual(incomplete.requiredSlots,["message_text","recipient"]);
+  assert.deepEqual(Array.from(incomplete.requiredSlots),["message_text","recipient"]);
   const parsed=brain.inferGoal("پیام سلام خوبی به سارا بفرست");
   assert.equal(parsed.action,"send_message");
   assert.equal(parsed.query,"سلام خوبی");
