@@ -72,6 +72,7 @@
   let nativeBargeInListener = null;
   let nativeBargeInDetected = false;
   let nativeWakeHandling = false;
+  let nativeVoiceTurn = false;
   let lastNativeWakeId = 0;
   const nativeWakeQueue = [];
   const nativeWakeQueuedIds = new Set();
@@ -2301,6 +2302,10 @@
       return;
     }
     if (pendingAction) {
+      if (!nativeVoiceTurn) {
+        say("برای امنیت، تأیید این عملیات فقط با فرمان صوتی پس از صدا زدن «الی» پذیرفته می‌شود؛ لمس دکمه یا متن کافی نیست.", false);
+        return;
+      }
       const decision = normalizedQuestion;
       const permissionAction = /اجازه|مجوز|دسترسی|وارد شدن|ورود به/.test(normalizeEliCommand(pendingAction.label || ""));
       if (/^(صبر کن|فعلا صبر کن|فعلاً صبر کن|دست نگه دار|فعلا دست نزن|فعلاً دست نزن)$/i.test(decision)) {
@@ -2331,7 +2336,7 @@
         if (typeof pendingAction.cancel === "function") { try { pendingAction.cancel(); } catch (_) {} }
         pendingAction = null; updatePendingConfirmation(); say("درخواست لغو شد."); return;
       }
-      say("برای «" + pendingAction.label + "» بگو «تأیید» یا «لغو»، یا از دکمه‌های روی صفحه استفاده کن.");
+      say("برای «" + pendingAction.label + "» پس از صدا زدن «الی»، بگو «تأیید» یا «لغو».");
       return;
     }
     if (handleMemoryCommand(normalizedQuestion)) return;
@@ -2782,7 +2787,9 @@
     }
     nativeBargeInDetected = false;
     stopSpeaking();
-    await ask(command);
+    nativeVoiceTurn = true;
+    try { await ask(command); }
+    finally { nativeVoiceTurn = false; }
     // Native recognition stays active during speech and filters acoustic echoes.
     // If speech is disabled or no reply was produced, explicitly resume listening.
     const speechDeadline = Date.now() + 90000;
