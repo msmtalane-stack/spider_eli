@@ -46,7 +46,7 @@
       const step=checked.steps[i];
       if(step.action==="tap"&&!current.text.includes(step.target))throw new Error("هدف «"+step.target+"» در صفحه فعلی دیده نمی‌شود؛ گام متوقف شد.");
       if(step.action==="type"&&!current.text.includes(step.target))throw new Error("فیلد «"+step.target+"» در صفحه فعلی دیده نمی‌شود؛ گام متوقف شد.");
-      const isRisky=risky.test(step.title+" "+step.target+" "+step.value);
+      const isRisky=risky.test(step.action+" "+step.title+" "+step.target+" "+step.value);
       const execute=async()=>{
         let result;
         if(step.action==="tap")result=await p.accessibilityCommand({action:"clickText",text:step.target});
