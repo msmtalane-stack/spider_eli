@@ -69,7 +69,7 @@
       action="open_app";target=normalize((open&&open[1])||app||value.replace(/\s*(?:رو)?\s*باز کن$/,""));confidence=0.91;
     } else if(close){action="close_app";target=normalize(close[1]);confidence=0.87;}
     else if(search){action="web_search";query=normalize(search[1]);target=query;confidence=0.88;}
-    else if(send){action="send_message";target=normalize(send[2]);query=normalize(send[1]);confidence=0.84;}
+    else if(send){action="send_message";target=normalize(send[2]||send[1]||"");query=normalize(send[2]?send[1]:"");confidence=0.84;}
     else if(del){action="delete_data";target=normalize(del[1]);confidence=0.82;}
     else if(/(?:مسیر|راهنمایی مسیر|ببرم|مسیریابی)/u.test(value)){action="navigate";confidence=0.82;}
     else if(ids.includes("location")){action="get_location";confidence=0.8;}
