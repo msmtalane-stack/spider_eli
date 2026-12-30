@@ -368,8 +368,9 @@ public class EliConnectivityPlugin extends Plugin {
                     item.put("rssi", network.level);
                     item.put("frequencyMhz", network.frequency);
                     item.put("capabilities", network.capabilities == null ? "" : network.capabilities);
-                    item.put("secure", network.capabilities != null && !network.capabilities.contains("[ESS]") ||
-                        (network.capabilities != null && (network.capabilities.contains("WPA") || network.capabilities.contains("WEP") || network.capabilities.contains("SAE") || network.capabilities.contains("EAP"))));
+                    item.put("secure", network.capabilities != null &&
+                        (network.capabilities.contains("WPA") || network.capabilities.contains("WEP") ||
+                         network.capabilities.contains("SAE") || network.capabilities.contains("EAP")));
                     networks.put(item);
                 }
             }
