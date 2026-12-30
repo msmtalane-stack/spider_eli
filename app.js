@@ -2560,7 +2560,7 @@
       try {
         const capabilitySnapshot = window.ELICapabilities ? window.ELICapabilities.all() : [];
         const intelligenceDecision = typeof window.ELIIntelligence.decide === "function"
-          ? window.ELIIntelligence.decide(question, capabilitySnapshot)
+          ? window.ELIIntelligence.decide(question, capabilitySnapshot, { platform: window.Capacitor?.getPlatform?.() === "android" ? "android" : "web", network: navigator.onLine === false ? "offline" : "online", appState: document.visibilityState === "hidden" ? "background" : "foreground" })
           : window.ELIIntelligence.plan(question, capabilitySnapshot);
         enrichedQuestion += "\n\nتصمیم‌یار تطبیقی الی (نسخه ماژولار): " +
           JSON.stringify(intelligenceDecision) +
