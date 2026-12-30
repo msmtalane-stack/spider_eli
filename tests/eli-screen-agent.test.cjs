@@ -189,6 +189,23 @@ test("Persian natural-language app and device commands are routed to screen agen
 });
 
 
+test("hiding or showing a UI setting requires spoken approval", async () => {
+  let approved = false;
+  const api = load({
+    getActiveScreen: async () => ({ packageName: "com.example.settings", text: "تنظیمات | نمایش" }),
+    accessibilityCommand: async () => ({ success: true })
+  }, async (label, action) => {
+    assert.match(label, /هیدن/);
+    approved = true;
+    return action();
+  });
+  const result = await api.run({ objective: "hide a setting", steps: [
+    { action: "tap", target: "نمایش", title: "هیدن کردن تنظیمات" }
+  ]});
+  assert.equal(approved, true);
+  assert.equal(result.completedSteps, 1);
+});
+
 test("screen agent supports native lock and screenshot actions with spoken approval", async () => {
   const calls = [];
   const api = load({
