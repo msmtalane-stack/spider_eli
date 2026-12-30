@@ -54,6 +54,7 @@ public class EliWakeWordService extends Service {
     public static final String ACTION_RESUME_AFTER_REPLY = "com.msm.eli.RESUME_AFTER_REPLY";
     public static final String ACTION_MONITOR_REPLY = "com.msm.eli.MONITOR_REPLY";
     public static final String ACTION_BARGE_IN = "com.msm.eli.BARGE_IN";
+    public static final String ACTION_STOPPED = "com.msm.eli.WAKE_SERVICE_STOPPED";
     private static final String CHANNEL_ID = "eli_wake_listener_silent_haptic_v3";
     private static final int NOTIFICATION_ID = 7104;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -1177,6 +1178,7 @@ public class EliWakeWordService extends Service {
             try { wakeLock.release(); } catch (Exception ignored) {}
         }
         wakeLock = null;
+        sendBroadcast(new Intent(ACTION_STOPPED).setPackage(getPackageName()));
         super.onDestroy();
     }
 
