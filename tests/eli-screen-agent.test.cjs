@@ -190,7 +190,7 @@ test("Persian natural-language app and device commands are routed to screen agen
 test("screen agent supports native lock and screenshot actions with spoken approval", async () => {
   const calls = [];
   const api = load({
-    getActiveScreen: async () => ({ packageName: "com.example.launcher", text: "صفحه اصلی" }),
+    getActiveScreen: async () => ({ packageName: calls.includes("lockScreen") ? "com.android.systemui" : "com.example.launcher", text: "صفحه اصلی" }),
     accessibilityCommand: async ({action}) => { calls.push(action); return {success:true}; }
   }, async (label, action) => { assert.match(label, /قفل|اسکرین/); return action(); });
   const result = await api.run({ objective: "secure and capture device", steps: [
