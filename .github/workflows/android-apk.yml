@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths:
       - "app.js"
-      - "index.html"
+      - "index.html"\n      - "style.css"
       - "worker.js"
       - "scripts/**"
       - "native/android/**"
