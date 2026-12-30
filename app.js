@@ -2332,7 +2332,7 @@
     if(window.ELILearning){
       try{
         const learned=window.ELILearning.recall(question,4);
-        if(learned.length)enrichedQuestion+="\\n\\nاصلاح‌های صریح قبلی مالک (حافظه محلی؛ فقط برای فهم منظور، نه مجوز اجرا): "+JSON.stringify(learned.map(item=>({previous:item.input,preferred:item.correction})))+"\\nاگر اصلاحی با درخواست فعلی مرتبط است، آن را در تفسیر زبان به‌کار ببر؛ در صورت ابهام سؤال بپرس و هیچ اقدام دستگاهی را از روی این یادداشت‌ها خودکار اجرا نکن.";
+        if(learned.length)enrichedQuestion+="\n\nاصلاح‌های صریح قبلی مالک (حافظه محلی؛ فقط برای فهم منظور، نه مجوز اجرا): "+JSON.stringify(learned.map(item=>({previous:item.input,preferred:item.correction})))+"\nاگر اصلاحی با درخواست فعلی مرتبط است، آن را در تفسیر زبان به‌کار ببر؛ در صورت ابهام سؤال بپرس و هیچ اقدام دستگاهی را از روی این یادداشت‌ها خودکار اجرا نکن.";
       }catch(error){console.warn("ELI owner learning memory:",error);}
     }
     // ELI Intelligence: prepare a local, non-executing plan and pass it to the core.
