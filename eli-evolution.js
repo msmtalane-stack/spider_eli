@@ -55,7 +55,7 @@
     const title=clean(proposal&&proposal.title,120),description=clean(proposal&&proposal.description,600);
     if(!title||!description)throw new Error("عنوان و توضیح پیشنهاد لازم است.");
     const db=read();
-    const duplicate=db.proposals.find(item=>item.status==="awaiting_owner"&&item.title===title&&item.description===description);
+    const duplicate=db.proposals.find(item=>item.title===title&&item.description===description);
     if(duplicate)return duplicate;
     const id="evo-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
     const item={id,title,description,source:clean(proposal.source||"daily-review",80),status:"awaiting_owner",createdAt:stamp(),decisionAt:null};
