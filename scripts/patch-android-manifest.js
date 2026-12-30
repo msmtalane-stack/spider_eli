@@ -17,7 +17,8 @@ const permissions = [
   { name: 'android.permission.ACCESS_WIFI_STATE' },
   { name: 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' },
   { name: 'android.permission.WAKE_LOCK' },
-  // Android 12+ requires BLUETOOTH_CONNECT to read adapter state and paired devices.
+  // Android 12+ requires nearby-device scan and connect runtime permissions.
+  { name: 'android.permission.BLUETOOTH_SCAN' },
   { name: 'android.permission.BLUETOOTH_CONNECT' },
   // Legacy Bluetooth permissions are limited to Android 11 and below.
   { name: 'android.permission.BLUETOOTH', maxSdkVersion: 30 },

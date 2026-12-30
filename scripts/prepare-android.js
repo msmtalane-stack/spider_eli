@@ -21,6 +21,7 @@ const assets = [
   'eli-intelligence.js',
   'eli-network.js',
   'eli-task-memory.js',
+  'eli-learning-engine.js',
   'eli-environment-map.js',
   'eli-guardian.js',
   'eli-execution.js',

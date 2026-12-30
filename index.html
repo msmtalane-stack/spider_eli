@@ -348,6 +348,13 @@
         </div>
         <button id="eliModuleRefresh" class="secondary-button" type="button">به‌روزرسانی وضعیت</button>
       </section>
+      <section id="eliLearningCenter" class="settings-tool-group" aria-label="مرکز یادگیری و بهبود الی">
+        <b>یادگیری و بهبود ELI</b>
+        <small>ثبت نتیجه مأموریت‌ها، شناسایی خطاهای تکراری و پیشنهاد اصلاح؛ بدون تغییر خودکار کد یا مجوزها</small>
+        <div id="eliLearningSummary" class="connectivity-help" aria-live="polite">در انتظار بررسی حافظه یادگیری...</div>
+        <div id="eliLearningPatterns" class="eli-module-status-list" aria-live="polite"></div>
+        <button id="eliLearningRefresh" class="secondary-button" type="button">تحلیل دوباره و گزارش روزانه</button>
+      </section>
       <label class="check-row"><input id="voiceEnabled" type="checkbox" checked><span>پاسخ صوتی الی فعال باشد</span></label>
       <label class="check-row"><input id="handsFreeEnabled" type="checkbox"><span>بیدارباش صوتی با گفتن «الی» (نسخه اندروید)</span></label>
       <button id="installPersianVoiceModel" class="secondary-button" type="button">نصب موتور گفتار پیوسته فارسی (حدود ۵۳ مگابایت)</button>
@@ -411,7 +418,12 @@
       <button id="openBluetoothSettings" class="primary-button" type="button">تنظیمات بلوتوث</button>
     </article>
     <section class="connectivity-card" style="display:block">
-      <div><b>دستگاه‌های جفت‌شده</b><small>فقط دستگاه‌هایی که قبلاً در تنظیمات اندروید جفت شده‌اند</small></div>
+      <div><b>دستگاه‌های اطراف</b><small>اسکن ۱۵ ثانیه‌ای؛ نام، شناسه و قدرت سیگنال در صورت پشتیبانی</small></div>
+      <button id="scanBluetoothDevices" class="primary-button" type="button">جست‌وجوی دستگاه‌های اطراف</button>
+      <div id="discoveredBluetoothList" class="connectivity-help" aria-live="polite">برای شروع، جست‌وجوی دستگاه‌ها را بزن.</div>
+    </section>
+    <section class="connectivity-card" style="display:block">
+      <div><b>دستگاه‌های جفت‌شده</b><small>فهرست دستگاه‌هایی که قبلاً با گوشی جفت شده‌اند</small></div>
       <button id="loadPairedBluetooth" class="secondary-button" type="button">نمایش دستگاه‌های جفت‌شده</button>
       <div id="pairedBluetoothList" class="connectivity-help" aria-live="polite">هنوز فهرست دستگاه‌ها دریافت نشده است.</div>
     </section>
@@ -485,6 +497,7 @@
   <script src="./eli-intelligence.js?v=20261230-goal-engine-v3"></script>
   <script src="./eli-network.js?v=20261230-quota-state-v2"></script>
   <script src="./eli-task-memory.js?v=20261226-task-memory-v2"></script>
+  <script src="./eli-learning-engine.js?v=20261231-learning-v1"></script>
   <script src="./eli-environment-map.js?v=20261226-environment-map-v1"></script>
   <script src="./eli-guardian.js?v=20261227-guardian-lifecycle-v2"></script>
   <script src="./eli-execution.js?v=20261226-execution-v1"></script>

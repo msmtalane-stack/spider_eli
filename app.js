@@ -1710,6 +1710,13 @@
         .catch(error => say("وضعیت پژواک خوانده نشد: " + String(error?.message || error), false));
       return true;
     }
+    if (/^(?:الی )?(?:دستگاه(?:های| ها) بلوتوث (?:اطراف|نزدیک)(?: رو)? پیدا کن|دستگاه(?:های| ها) اطراف رو اسکن کن|بلوتوث رو اسکن کن|دستگاه(?:های| ها) جدید بلوتوث رو پیدا کن)$/i.test(q)) {
+      $("connectivityWorkspace")?.classList.remove("hidden");
+      showPanel(false);
+      scanBluetoothDevices();
+      say("جست‌وجوی دستگاه‌های اطراف بلوتوث را شروع کردم.");
+      return true;
+    }
     if (/^(?:الی )?(?:دستگاه(?:های| ها) بلوتوث جفت(?:شده| شده)(?: رو)? (?:نشون بده|نمایش بده)|فهرست دستگاه(?:های| ها) جفت(?:شده| شده) بلوتوث(?: رو)?(?: بگو| نشون بده)?)$/i.test(q)) {
       $("connectivityWorkspace")?.classList.remove("hidden");
       showPanel(false);
@@ -2226,6 +2233,24 @@
     panel.hidden = !pendingAction;
     if (title && pendingAction) title.textContent = "نیاز به تأیید: " + pendingAction.label;
   }
+  function recordEliLearningOutcome(goal, tool, success, reason = "", evidence = "", source = "runtime") {
+    try {
+      const learning = window.ELILearningEngine;
+      if (!learning || typeof learning.recordAttempt !== "function") return false;
+      learning.recordAttempt({
+        goal: String(goal || "unspecified task").slice(0, 120),
+        tool: String(tool || "unknown-tool").slice(0, 120),
+        success: success === true,
+        reason: String(reason || "").slice(0, 240),
+        evidence: String(evidence || "").slice(0, 240),
+        source
+      });
+      return true;
+    } catch (_) { return false; }
+  }
+  // The daily review runs when ELI is opened; Android background scheduling is a separate, later phase.
+  try { window.ELILearningEngine?.dailyReview?.(); } catch (_) {}
+
   function queueGatewayAction(request, onSuccess) {
     const gateway = window.ELIExecution;
     if (!gateway) {
@@ -2239,9 +2264,15 @@
         label: request.summary,
         gatewayToken: prepared.token,
         run: async () => {
-          const result = await gateway.confirm(prepared.token);
-          if (typeof onSuccess === "function") onSuccess(result.result);
-          return result;
+          try {
+            const result = await gateway.confirm(prepared.token);
+            recordEliLearningOutcome(request.summary, String(request.capability || "unknown") + "." + String(request.method || "execute"), true, "", "درگاه اجرای امن نتیجه موفق برگرداند.", "execution-gateway");
+            if (typeof onSuccess === "function") onSuccess(result.result);
+            return result;
+          } catch (error) {
+            recordEliLearningOutcome(request.summary, String(request.capability || "unknown") + "." + String(request.method || "execute"), false, error?.message || "execution failed", "", "execution-gateway");
+            throw error;
+          }
         }
       };
       updatePendingConfirmation();
@@ -2764,6 +2795,73 @@
   $("openWifiSettings")?.addEventListener("click", () => openNativeConnectivity("wifi"));
   $("openBluetoothSettings")?.addEventListener("click", () => openNativeConnectivity("bluetooth"));
   $("refreshConnectivity")?.addEventListener("click", refreshConnectivityStatus);
+  async function scanBluetoothDevices() {
+    const output = $("discoveredBluetoothList");
+    const plugin = connectivityPlugin();
+    if (!output) return;
+    if (!plugin || typeof plugin.scanDevices !== "function") {
+      output.textContent = "اسکن دستگاه‌ها به نسخه اندروید جدید ELI نیاز دارد.";
+      return;
+    }
+    const button = $("scanBluetoothDevices");
+    if (button) { button.disabled = true; button.textContent = "در حال جست‌وجو..."; }
+    output.textContent = "اسکن بلوتوث تا ۱۵ ثانیه ادامه دارد؛ دستگاه‌ها را در حالت قابل‌شناسایی قرار بده.";
+    try {
+      const result = await plugin.scanDevices();
+      const devices = Array.isArray(result.devices) ? result.devices : [];
+      recordEliLearningOutcome("جست‌وجوی دستگاه‌های بلوتوث اطراف", "connectivity.bluetooth.scanDevices", true, "", "اسکن بومی کامل شد؛ تعداد دستگاه‌ها: " + devices.length, "bluetooth");
+      output.replaceChildren();
+      if (!devices.length) {
+        output.textContent = "دستگاهی پیدا نشد. بلوتوث و حالت قابل‌شناسایی دستگاه مقصد را بررسی کن.";
+        return;
+      }
+      devices.forEach(device => {
+        const row = document.createElement("div");
+        row.className = "paired-device-row";
+        const info = document.createElement("div");
+        const name = document.createElement("b");
+        name.textContent = device.name || "دستگاه بدون نام";
+        const detail = document.createElement("small");
+        detail.textContent = (device.address || "") + (Number.isFinite(Number(device.rssi)) ? " · سیگنال " + device.rssi + " dBm" : "");
+        info.append(name, detail);
+        row.appendChild(info);
+        if (Number(device.bondState) !== 12) {
+          const pair = document.createElement("button");
+          pair.type = "button";
+          pair.className = "secondary-button";
+          pair.textContent = "درخواست جفت‌سازی";
+          pair.addEventListener("click", async () => {
+            pair.disabled = true;
+            pair.textContent = "درخواست...";
+            try {
+              const paired = await plugin.pairDevice({ address: device.address });
+              recordEliLearningOutcome("درخواست جفت‌سازی دستگاه بلوتوث", "connectivity.bluetooth.pairDevice", paired.accepted === true, paired.accepted ? "" : "Android pairing request rejected", "درخواست جفت‌سازی به سیستم‌عامل ارسال شد؛ نتیجه نهایی باید در تنظیمات اندروید تأیید شود.", "bluetooth");
+              pair.textContent = paired.alreadyPaired ? "جفت شده" : paired.accepted ? "در انتظار تأیید اندروید" : "رد شد";
+              say(paired.message || (paired.alreadyPaired ? "این دستگاه قبلاً جفت شده است." : "درخواست جفت‌سازی به اندروید ارسال شد؛ تأیید سیستم را انجام بده."));
+              window.setTimeout(loadPairedBluetooth, 2500);
+            } catch (error) {
+              recordEliLearningOutcome("درخواست جفت‌سازی دستگاه بلوتوث", "connectivity.bluetooth.pairDevice", false, error?.message || "pairing failed", "", "bluetooth");
+              pair.disabled = false;
+              pair.textContent = "تلاش دوباره";
+              say("جفت‌سازی انجام نشد: " + (error.message || "خطای بلوتوث"), false);
+            }
+          });
+          row.appendChild(pair);
+        } else {
+          const paired = document.createElement("small");
+          paired.textContent = "قبلاً جفت شده";
+          row.appendChild(paired);
+        }
+        output.appendChild(row);
+      });
+    } catch (error) {
+      recordEliLearningOutcome("جست‌وجوی دستگاه‌های بلوتوث اطراف", "connectivity.bluetooth.scanDevices", false, error?.message || "اسکن ناموفق", "", "bluetooth");
+      output.textContent = "اسکن ناموفق بود: " + (error.message || "مجوز بلوتوث یا موقعیت لازم است.");
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "جست‌وجوی دوباره"; }
+    }
+  }
+  $("scanBluetoothDevices")?.addEventListener("click", scanBluetoothDevices);
   async function loadPairedBluetooth() {
     const output = $("pairedBluetoothList");
     const plugin = connectivityPlugin();
@@ -2799,7 +2897,15 @@
   function runDeviceTouch(method, args = {}, success = "فرمان به گوشی ارسال شد.") {
     const plugin = nativeDevicePlugin();
     if (!plugin || typeof plugin[method] !== "function") { say("برای کنترل مستقیم گوشی، نسخه اندروید جدید ELI لازم است.", false); return; }
-    Promise.resolve(plugin[method](args)).then(() => say(success)).catch(error => say("عملیات انجام نشد: " + (error?.message || "خطای اندروید"), false));
+    Promise.resolve(plugin[method](args))
+      .then(() => {
+        recordEliLearningOutcome(method, "native-device-control." + method, true, "", "درخواست Native Android با موفقیت پاسخ داد.", "native-device-control");
+        say(success);
+      })
+      .catch(error => {
+        recordEliLearningOutcome(method, "native-device-control." + method, false, error?.message || "خطای اندروید", "", "native-device-control");
+        say("عملیات انجام نشد: " + (error?.message || "خطای اندروید"), false);
+      });
   }
   $("devicePlay")?.addEventListener("click", () => runDeviceTouch("media", {action:"play"}, "فرمان پخش موسیقی ارسال شد."));
   $("devicePause")?.addEventListener("click", () => runDeviceTouch("media", {action:"pause"}, "فرمان توقف پخش ارسال شد."));
@@ -5926,6 +6032,14 @@
         }
         return nativeConnectivity.getPairedDevices();
       },
+      scanDevices: async () => {
+        if (!nativeConnectivity || typeof nativeConnectivity.scanDevices !== "function") throw new Error("اسکن بلوتوث در نسخه فعلی نصب نیست.");
+        return nativeConnectivity.scanDevices();
+      },
+      pairDevice: async args => {
+        if (!nativeConnectivity || typeof nativeConnectivity.pairDevice !== "function") throw new Error("جفت‌سازی بلوتوث در نسخه فعلی نصب نیست.");
+        return nativeConnectivity.pairDevice(args);
+      },
       openSettings: async () => {
         if (!nativeConnectivity) throw new Error("تنظیمات بلوتوث فقط در نسخه اندروید پشتیبانی‌شده در دسترس است.");
         return nativeConnectivity.openBluetoothSettings();
@@ -6049,6 +6163,56 @@
     window.ELICapabilities.subscribe(renderEliModuleCenter);
     renderEliModuleCenter();
   }
+
+  function renderEliLearningCenter() {
+    const summary = $("eliLearningSummary"), host = $("eliLearningPatterns");
+    const learning = window.ELILearningEngine;
+    if (!summary || !host) return;
+    if (!learning) { summary.textContent = "موتور یادگیری در این نسخه بارگیری نشده است."; return; }
+    try {
+      const status = learning.status();
+      const patterns = learning.analyze();
+      const attempts = patterns.reduce((n, item) => n + item.total, 0);
+      const successes = patterns.reduce((n, item) => n + item.successes, 0);
+      const rate = attempts ? Math.round(successes / attempts * 100) : null;
+      summary.textContent = "ثبت تجربه‌ها: " + status.records + " · الگوها: " + status.proposals +
+        " پیشنهاد · نرخ موفقیت نمونه‌های ثبت‌شده: " + (rate === null ? "هنوز داده‌ای ثبت نشده" : rate + "%") +
+        " · تغییر خودکار کد و مجوزها: غیرفعال.";
+      host.replaceChildren();
+      if (!patterns.length) {
+        const empty = document.createElement("div");
+        empty.className = "eli-module-status-row";
+        empty.textContent = "هنوز نتیجه اجرای واقعی برای یادگیری ثبت نشده است.";
+        host.appendChild(empty);
+      } else {
+        patterns.slice(0, 8).forEach(item => {
+          const row = document.createElement("div");
+          row.className = "eli-module-status-row";
+          const label = document.createElement("span");
+          label.textContent = item.goal + " · " + item.tool;
+          const value = document.createElement("small");
+          value.textContent = item.successRate + "% موفق · " + item.total + " اجرا" +
+            (item.commonFailure ? " · خطای پرتکرار: " + item.commonFailure : "");
+          row.append(label, value);
+          host.appendChild(row);
+        });
+      }
+      if (status.lastDailyReview) {
+        const daily = document.createElement("small");
+        daily.textContent = "آخرین مرور: " + status.lastDailyReview.day +
+          " · تلاش‌های امروز: " + status.lastDailyReview.attempts +
+          " · پیشنهادهای در انتظار: " + status.lastDailyReview.pendingProposals;
+        host.appendChild(daily);
+      }
+    } catch (error) {
+      summary.textContent = "خواندن گزارش یادگیری ناموفق بود: " + (error?.message || "خطای نامشخص");
+    }
+  }
+  $("eliLearningRefresh")?.addEventListener("click", () => {
+    try { window.ELILearningEngine?.dailyReview?.(); } catch (_) {}
+    renderEliLearningCenter();
+  });
+  renderEliLearningCenter();
 
   function renderGuardianReport(report){
     const output=$("guardianIncidentResult");if(!output||!report)return;
