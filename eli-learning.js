@@ -6,14 +6,14 @@
   "use strict";
   if(root.ELILearning)return;
   const KEY="eli-owner-learning-v1",MAX=200,LIMIT=5;
-  const clean=(v,n=500)=>String(v==null?"":v).normalize("NFC").replace(/[\\u0000-\\u001f]/g," ").replace(/\\s+/g," ").trim().slice(0,n);
+  const clean=(v,n=500)=>String(v==null?"":v).normalize("NFC").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,n);
   const stamp=()=>new Date().toISOString();
   function read(){
     try{const db=JSON.parse(root.localStorage.getItem(KEY)||"null");if(db&&db.version===1&&Array.isArray(db.items))return {version:1,items:db.items.filter(x=>x&&typeof x.id==="string"&&typeof x.input==="string"&&typeof x.correction==="string").slice(-MAX)};}catch(_){}
     return {version:1,items:[]};
   }
   function write(db){root.localStorage.setItem(KEY,JSON.stringify(db));}
-  function tokens(value){return new Set(clean(value,1000).toLocaleLowerCase("fa").replace(/[^\\p{L}\\p{N}]+/gu," ").split(/\\s+/).filter(x=>x.length>2));}
+  function tokens(value){return new Set(clean(value,1000).toLocaleLowerCase("fa").replace(/[^\p{L}\p{N}]+/gu," ").split(/\s+/).filter(x=>x.length>2));}
   function add(input,correction){
     const source=clean(input),preferred=clean(correction);
     if(source.length<2||preferred.length<2)throw new Error("عبارت قبلی و اصلاح موردنظر را کامل بنویس.");
