@@ -1,15 +1,13 @@
 name: Build Eli Android APK
 
-# APK builds run only after the validation steps below pass; manual builds remain available.
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - "app.js"
-      - "eli-screen-agent.js"
-      - "sw.js"
       - "eli-*.js"
+      - "sw.js"
       - "index.html"
       - "style.css"
       - "worker.js"
@@ -18,12 +16,27 @@ on:
       - "tests/**"
       - "package.json"
       - ".github/workflows/android-apk.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app.js"
+      - "eli-*.js"
+      - "sw.js"
+      - "index.html"
+      - "style.css"
+      - "worker.js"
+      - "scripts/**"
+      - "native/android/**"
+      - "tests/**"
+      - "package.json"
+      - ".github/workflows/android-apk.yml"
+
 permissions:
   contents: read
 
 concurrency:
-  group: eli-android-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  queue: max
 
 jobs:
   build:
@@ -35,23 +48,30 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Validate JavaScript syntax
+      - name: Validate JavaScript syntax and automated tests
         run: |
           node --check app.js
+          node --check eli-capabilities.js
+          node --check eli-device-brain.js
+          node --check eli-intelligence.js
+          node --check eli-network.js
           node --check eli-task-memory.js
           node --check eli-environment-map.js
           node --check eli-guardian.js
-          node --test tests/*.test.cjs
-          node --check eli-network.js
-          node --check eli-intelligence.js
-          node --check eli-capabilities.js
           node --check eli-execution.js
           node --check eli-mission-orchestrator.js
           node --check eli-mission-planner.js
+          node --check eli-screen-agent.js
           node --check eli-echo-calibration.js
+          node --check eli-command-normalizer.js
+          node --check eli-gps-navigation.js
+          node --check eli-echo-geometry.js
+          node --check eli-echo-spatial.js
+          node --check rock3d.js
           node --check scripts/prepare-android.js
           node --check scripts/patch-android-manifest.js
           node --input-type=module --check < worker.js
+          npm test
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -59,14 +79,9 @@ jobs:
           java-version: 21
       - name: Install dependencies
         run: npm install
-      - name: Repair and inspect npm dependency advisories
-        run: |
-          npm audit fix || true
-          npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{name:x.name,title:x.title,range:x.range,url:x.url})}))"
       - name: Generate Android project
         run: npx cap add android
-      - name: Copy Eli app and sync Capacitor
+      - name: Copy ELI app and sync Capacitor
         run: npm run build:android
       - name: Build debug APK
         working-directory: android
