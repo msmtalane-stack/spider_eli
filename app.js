@@ -75,6 +75,7 @@
   let sending = false;
   let currentRequestWantsResponse = false;
   let pendingAction = null;
+  let pendingContactDraft = null;
   let blankMode = false;
   let mediaRecorder = null;
   let recordedChunks = [];
@@ -1165,6 +1166,46 @@
     const digits = value => String(value).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const run = (promise, success) => Promise.resolve(promise).then(result => say(result?.message || success)).catch(error => say("اجرای فرمان ناموفق بود: " + (error?.message || "خطای اندروید"), false));
     const unavailable = () => say("این فرمان به نسخه اندروید به‌روز ELI نیاز دارد؛ نسخه وب امکان کنترل مستقیم گوشی را ندارد.", false);
+    if (pendingContactDraft) {
+      if (/^(?:لغو|بیخیال|بی خیال|انصراف)$/i.test(q)) {
+        pendingContactDraft = null;
+        say("ساخت مخاطب لغو شد.");
+        return true;
+      }
+      if (pendingContactDraft.stage === "name") {
+        const name = q.replace(/^(?:اسمش|اسم|نامش|نام)\\s*/i, "").trim();
+        if (!name || name.length > 100 || /^(?:مخاطب جدید بساز)$/i.test(name)) {
+          say("اسم مخاطب را واضح بگو؛ یا بگو لغو.");
+          return true;
+        }
+        pendingContactDraft.name = name;
+        pendingContactDraft.stage = "phone";
+        say("شماره تلفنش را بگو.");
+        return true;
+      }
+      if (pendingContactDraft.stage === "phone") {
+        const phone = digits(q).replace(/[^+0-9]/g, "");
+        if (!/^\\+?\\d{7,15}$/.test(phone)) {
+          say("شماره معتبر نیست. شماره را با کد کشور یا بدون آن دوباره بگو.");
+          return true;
+        }
+        const draft = pendingContactDraft;
+        pendingContactDraft = null;
+        if (!plugin || typeof plugin.createContact !== "function") {
+          say("ساخت مخاطب در این نسخه اندروید در دسترس نیست.", false);
+          return true;
+        }
+        run(plugin.createContact({ name: draft.name, phone }), "فرم ذخیره مخاطب «" + draft.name + "» باز شد؛ ذخیره نهایی را در دفترچه تلفن تأیید کن.");
+        return true;
+      }
+    }
+    if (/^(?:الی )?(?:مخاطب جدید بساز|یه مخاطب جدید بساز|یک مخاطب جدید بساز)$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      pendingContactDraft = { stage: "name", name: "" };
+      say("حتماً. اسم مخاطب را بگو.");
+      return true;
+    }
+
     const media = q.match(/^(?:الی )?(?:آهنگ|موسیقی) (?:رو )?(پخش کن|ادامه بده|متوقف کن|مکث کن|بعدی|قبلی)$/i);
     if (media) {
       if (!plugin) { unavailable(); return true; }
