@@ -34,3 +34,12 @@ test("learning engine is included in web and Android asset lists",()=>{
  const html=fs.readFileSync("index.html","utf8"),prep=fs.readFileSync("scripts/prepare-android.js","utf8");
  assert.match(html,/eli-learning-engine\.js/);assert.match(prep,/'eli-learning-engine\.js'/);
 });
+
+test("real execution gateway and native device results are connected to learning ledger UI",()=>{
+ const app=fs.readFileSync("app.js","utf8"),html=fs.readFileSync("index.html","utf8");
+ assert.match(app,/recordEliLearningOutcome\(request\.summary/);
+ assert.match(app,/recordEliLearningOutcome\(method, "native-device-control\."/);
+ assert.match(app,/function renderEliLearningCenter\(\)/);
+ assert.match(html,/id="eliLearningCenter"/);
+ assert.match(html,/id="eliLearningRefresh"/);
+});
