@@ -77,6 +77,31 @@ public class EliAccessibilityService extends AccessibilityService {
         return false;
     }
 
+    public boolean tap(float x, float y, long durationMs) {
+        if (android.os.Build.VERSION.SDK_INT < 24) return false;
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        if (x < 0 || y < 0 || x >= metrics.widthPixels || y >= metrics.heightPixels) return false;
+        Path path = new Path(); path.moveTo(x, y);
+        GestureDescription.StrokeDescription stroke =
+            new GestureDescription.StrokeDescription(path, 0, Math.max(80, Math.min(durationMs, 1200)));
+        return dispatchGesture(new GestureDescription.Builder().addStroke(stroke).build(), null, null);
+    }
+
+    public boolean clickFocused() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return false;
+        AccessibilityNodeInfo focused = root.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+        if (focused == null) focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+        if (focused == null) return false;
+        AccessibilityNodeInfo current = focused;
+        while (current != null) {
+            if (current.isClickable() && current.isEnabled())
+                return current.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            current = current.getParent();
+        }
+        return false;
+    }
+
     public boolean swipe(String direction) {
         if (android.os.Build.VERSION.SDK_INT < 24) return false;
         Path path = new Path();
