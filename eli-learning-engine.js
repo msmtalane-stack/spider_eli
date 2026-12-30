@@ -81,7 +81,7 @@
     const review={day:day(),generatedAt:now(),attempts:db.records.filter(x=>x.day===day()).length,totalRecorded:db.records.length,patterns:stats.length,repeatFailures:failed.map(x=>({goal:x.goal,tool:x.tool,count:x.failures,commonFailure:x.commonFailure})),lowReliability:weak.map(x=>({goal:x.goal,tool:x.tool,successRate:x.successRate,samples:x.total})),newProposals,pendingProposals:db.proposals.filter(x=>x.status==="pending").length,automaticCodeChanges:0,automaticActions:0};
     db.lastDailyReview=review;write(db);return snapshot(review);
   }
-  function status(){const db=read();return {version:"1.0.0",storage:"local-device",records:db.records.length,proposals:db.proposals.length,pendingProposals:db.proposals.filter(x=>x.status==="pending").length,lastDailyReview:snapshot(db.lastDailyReview),learningMode:"evidence-only",automaticCodeChanges:false,automaticPermissionChanges:false};}
+  function status(){const db=read();return {version:"2.0.0",storage:"local-device",records:db.records.length,proposals:db.proposals.length,pendingProposals:db.proposals.filter(x=>x.status==="pending").length,pendingItems:db.proposals.filter(x=>x.status==="pending").slice(-8).map(p=>({id:p.id,title:p.title,reason:p.reason})),lastDailyReview:snapshot(db.lastDailyReview),learningMode:"context-aware-evidence",automaticCodeChanges:false,automaticPermissionChanges:false};}
   function clear(){root.localStorage.removeItem(KEY);return status();}
   root.ELILearningEngine=Object.freeze({version:"2.0.0",recordAttempt,analyze,recommend,propose,approveProposal,recordProposalTest,dailyReview,status,clear});
 })(window);
