@@ -1310,6 +1310,59 @@
   }
   function runLocalCommand(raw) {
     const q = normalizeEliCommand(raw);
+    const weatherRequest = q.match(/^(?:گزارش |وضعیت )?(?:آب و هوا|هوا)(?:ی امروز)?(?: (?:در|شهر) (.+))?$/i);
+    if (weatherRequest) {
+      const city = String(weatherRequest[1] || "").trim();
+      const reportWeather = async (latitude, longitude, placeLabel) => {
+        try {
+          const endpoint = "https://api.open-meteo.com/v1/forecast?latitude=" + encodeURIComponent(latitude) +
+            "&longitude=" + encodeURIComponent(longitude) +
+            "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m,weather_code" +
+            "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=auto";
+          const response = await fetch(endpoint);
+          if (!response.ok) throw new Error("سرویس هواشناسی پاسخ معتبر نداد.");
+          const data = await response.json();
+          const current = data.current || {}, daily = data.daily || {};
+          const weatherNames = {0:"آسمان صاف",1:"عمدتاً صاف",2:"کمی ابری",3:"ابری",45:"مه‌آلود",48:"مه یخ‌زده",51:"نم‌نم باران",53:"بارش نم‌نم",55:"بارش ریز شدید",61:"باران خفیف",63:"باران",65:"باران شدید",71:"برف خفیف",73:"بارش برف",75:"برف شدید",80:"رگبار خفیف",81:"رگبار",82:"رگبار شدید",95:"رعدوبرق",96:"رعدوبرق همراه تگرگ",99:"رعدوبرق شدید"};
+          const description = weatherNames[Number(current.weather_code)] || "وضعیت متغیر";
+          const temp = Math.round(Number(current.temperature_2m));
+          const feels = Math.round(Number(current.apparent_temperature));
+          const high = Math.round(Number(daily.temperature_2m_max?.[0]));
+          const low = Math.round(Number(daily.temperature_2m_min?.[0]));
+          const rain = Number(daily.precipitation_probability_max?.[0]);
+          const wind = Math.round(Number(current.wind_speed_10m));
+          const humidity = Math.round(Number(current.relative_humidity_2m));
+          const message = "گزارش آب‌وهوا برای " + placeLabel + ": " + description +
+            ". دمای فعلی " + temp + " درجه و دمای احساسی " + feels + " درجه است. " +
+            "بیشینه امروز " + high + " و کمینه " + low + " درجه. رطوبت " + humidity +
+            " درصد، سرعت باد " + wind + " کیلومتر بر ساعت" +
+            (Number.isFinite(rain) ? " و احتمال بارش " + Math.round(rain) + " درصد" : "") + ".";
+          setMessage(message); say(message, true, false);
+        } catch (error) {
+          say("گزارش آب‌وهوا دریافت نشد: " + (error?.message || "اتصال به سرویس هواشناسی برقرار نشد."), false);
+        }
+      };
+      if (city) {
+        (async () => {
+          try {
+            const response = await fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(city) + "&count=1&language=fa&format=json");
+            if (!response.ok) throw new Error("جست‌وجوی شهر ناموفق بود.");
+            const result = await response.json(), place = result.results?.[0];
+            if (!place) throw new Error("این شهر پیدا نشد؛ نام شهر را دقیق‌تر بگو.");
+            await reportWeather(place.latitude, place.longitude, place.name);
+          } catch (error) { say(error?.message || "نام شهر شناسایی نشد.", false); }
+        })();
+      } else if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          position => reportWeather(position.coords.latitude, position.coords.longitude, "موقعیت فعلی گوشی"),
+          () => say("برای گزارش هوای محل فعلی، اجازه مکان را بده؛ یا نام شهر را بگو. مثال: گزارش آب‌وهوا در تهران.", false),
+          { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }
+        );
+      } else {
+        say("مکان‌یابی در این مرورگر در دسترس نیست؛ نام شهر را بگو. مثال: گزارش آب‌وهوا در تهران.", false);
+      }
+      return true;
+    }
     const taskMemory = window.ELITaskMemory;
     const missionAPI = window.ELIMissionOrchestrator;
     const environmentMap = window.ELIEnvironmentMap;
