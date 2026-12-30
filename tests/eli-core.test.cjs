@@ -19,19 +19,20 @@ test("spoken permission decisions support allow, deny and wait while reducing co
 
 
 
-test("background voice commands filter uncertain speech and reach the app command router", () => {
+test("voice command router ignores ambient speech and accepts only explicit ELI wake phrase", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   assert.match(service, /MIN_COMMAND_CONFIDENCE = 0\.62f/);
   assert.match(service, /confidence < MIN_COMMAND_CONFIDENCE/);
-  assert.match(service, /if \(wakeAt > 12\) return;/);
   assert.match(service, /boolean commandAfterWake = awaitingCommand && now <= commandDeadline/);
-  assert.match(service, /accept the next utterance for/);
+  assert.match(service, /accept the next utterance/);
   assert.match(service, /externalReplyPending = true;\s*sendWake\(text, true\)/);
   assert.match(service, /handleTranscript\(matches\.get\(0\), confidence\)/);
   assert.match(service, /CONFIDENCE_SCORES/);
   const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
-  assert.match(handler, /else if \(conversationMode\)/);
-  assert.match(handler, /accept each spoken turn without requiring the wake word again/);
+  assert.match(handler, /if \(wakeMatcher\.find\(\)\)/);
+  assert.match(handler, /else if \(commandAfterWake\)/);
+  assert.match(handler, /Ignore conversations, TV, music and other sounds unless addressed to ELI/);
+  assert.doesNotMatch(handler, /else if \(conversationMode\) \{[\s\S]*?accept each spoken turn/);
   assert.match(handler, /answerInBackground\(text\)/);
 });
 
