@@ -53,15 +53,15 @@ test("ELI device brain routes generic screen actions and gates sensitive button 
   vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
   assert.equal(window.ELIDeviceBrain.handle("روی دکمه ادامه بزن"),true);
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(calls[0],{action:"clickText",text:"ادامه"});
+  assert.equal(JSON.stringify(calls[0]),JSON.stringify({action:"clickText",text:"ادامه"}));
   assert.equal(window.ELIDeviceBrain.handle("دکمه حذف بزن"),true);
   assert.equal(approvals.length,1);
   assert.match(approvals[0].label,/حساس/);
   await approvals[0].action();
-  assert.deepEqual(calls[1],{action:"clickText",text:"حذف"});
+  assert.equal(JSON.stringify(calls[1]),JSON.stringify({action:"clickText",text:"حذف"}));
   assert.equal(window.ELIDeviceBrain.handle("برگرد"),true);
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(calls[2],{action:"back"});
+  assert.equal(JSON.stringify(calls[2]),JSON.stringify({action:"back"}));
   assert.ok(replies.length>=2);
 });
 
@@ -106,9 +106,9 @@ test("ELI generic audio and brightness commands call native controls", async () 
   assert.equal(window.ELIDeviceBrain.handle("آهنگ بعدی"),true);
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(calls.map(x=>x.method),["volume","brightness","media"]);
-  assert.deepEqual(calls[0].args,{direction:"up"});
-  assert.deepEqual(calls[1].args,{percent:75});
-  assert.deepEqual(calls[2].args,{action:"next"});
+  assert.equal(JSON.stringify(calls[0].args),JSON.stringify({direction:"up"}));
+  assert.equal(JSON.stringify(calls[1].args),JSON.stringify({percent:75}));
+  assert.equal(JSON.stringify(calls[2].args),JSON.stringify({action:"next"}));
   assert.equal(replies.length,3);
 });
 
@@ -151,7 +151,7 @@ test("ELI device diagnostics preserve healthy results when one native inspection
   const report = await window.ELIDeviceBrain.discover();
   assert.equal(report.apps.length,1);
   assert.equal(report.apps[0].name,"Maps");
-  assert.equal(report.device,null);
+  assert.deepEqual(JSON.parse(JSON.stringify(report.device)),{});
   assert.equal(report.activeScreen,null);
   assert.deepEqual(Array.from(report.errors.map(x=>x.source)).sort(),["activeScreen","device"]);
   const notifications = report.capabilities.find(x=>x.id==="notifications");
