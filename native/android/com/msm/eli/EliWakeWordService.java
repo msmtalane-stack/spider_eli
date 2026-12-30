@@ -440,27 +440,30 @@ public class EliWakeWordService extends Service {
         long now = System.currentTimeMillis();
         boolean commandAfterWake = awaitingCommand && now <= commandDeadline;
         if (awaitingCommand && !commandAfterWake) awaitingCommand = false;
-        int wakeAt = text.indexOf("الی");
+        // The microphone session can remain open continuously, but ambient speech
+        // must never become a command. Require ELI as a standalone wake word for
+        // every new turn; only the immediate follow-up after saying "ELI" alone
+        // is accepted without repeating the wake word.
+        java.util.regex.Matcher wakeMatcher = java.util.regex.Pattern
+            .compile("(^|[\\\\s،,؛.!؟])(?:الی|ایلی|eli)(?=$|[\\\\s،,؛.!؟])", java.util.regex.Pattern.CASE_INSENSITIVE)
+            .matcher(text);
         boolean explicitWakePhrase = false;
-        int wakeLength = 3;
-        if (wakeAt < 0) { wakeAt = text.indexOf("ایلی"); wakeLength = 4; }
-        if (wakeAt < 0) { wakeAt = text.indexOf("eli"); wakeLength = 3; }
-        if (wakeAt >= 0) {
+        if (wakeMatcher.find()) {
+            int wakeAt = wakeMatcher.start() + wakeMatcher.group(1).length();
             if (wakeAt > 12) return;
             explicitWakePhrase = true;
+            int wakeLength = wakeMatcher.group().trim().length();
             text = (text.substring(0, wakeAt) + " " + text.substring(wakeAt + wakeLength)).trim();
             text = text.replaceFirst("^[،,\\s]+", "").trim();
         } else if (commandAfterWake) {
             explicitWakePhrase = true;
-            // After the user explicitly says ELI, accept the next utterance for
-            // nine seconds without forcing them to repeat the wake word.
+            // After the user explicitly says ELI alone, accept the next utterance
+            // for nine seconds while keeping the microphone session alive.
             awaitingCommand = false;
             text = text.trim();
-        } else if (conversationMode) {
-            // A user-started continuous voice session is a real conversation:
-            // accept each spoken turn without requiring the wake word again.
-            text = text.trim();
         } else {
+            // Continuous mode controls session lifetime, not command authorization.
+            // Ignore conversations, TV, music and other sounds unless addressed to ELI.
             return;
         }
         if (text.isEmpty()) {
@@ -472,8 +475,7 @@ public class EliWakeWordService extends Service {
             scheduleRestart(180);
             return;
         }
-        // Continuous conversation mode accepts normal turns; wake-word mode still
-        // requires the explicit ELI phrase before routing a background command.
+        // Every accepted turn has passed the explicit ELI wake-word gate.
         followUpMode = false;
         awaitingCommand = false;
         if (conversationMode) {
