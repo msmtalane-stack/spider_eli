@@ -1,4 +1,4 @@
-const CACHE = "eli-command-router-20261230-device-approval-v13";
+const CACHE = "eli-command-router-20261230-safe-direct-actions-v14";
 const ASSETS = [
   "./",
   "./index.html",
@@ -21,7 +21,7 @@ const ASSETS = [
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
   "./eli-command-normalizer.js?v=20261227-persian-commands-v2",
   "./eli-gps-navigation.js?v=20261227-gps-v1",
-  "./app.js?v=20261230-device-control-v3",
+  "./app.js?v=20261230-device-control-v4",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"
