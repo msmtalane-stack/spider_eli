@@ -155,12 +155,12 @@
     }
     if(/^(?:الی )?(?:صفحه رو قفل کن|گوشی رو قفل کن|قفل صفحه)$/i.test(q)){
       if(!p||typeof p.accessibilityCommand!=="function"){speak("قفل‌کردن صفحه به دسترس‌پذیری فعال نیاز دارد.");return true;}
-      execute(p.accessibilityCommand({action:"lockScreen"}),"فرمان قفل صفحه ارسال شد.");
+      const action=()=>p.accessibilityCommand({action:"lockScreen"});\n      if(typeof root.eliDeviceBrainConfirm==="function"){root.eliDeviceBrainConfirm("قفل‌کردن صفحه گوشی",action);speak("برای قفل‌کردن صفحه، تأیید صوتی لازم است.");}\n      else speak("درگاه تأیید در دسترس نیست؛ قفل صفحه اجرا نشد.");
       return true;
     }
     if(/^(?:الی )?(?:از صفحه عکس بگیر|اسکرین شات بگیر|عکس از صفحه بگیر)$/i.test(q)){
       if(!p||typeof p.accessibilityCommand!=="function"){speak("گرفتن تصویر صفحه به دسترس‌پذیری فعال نیاز دارد.");return true;}
-      execute(p.accessibilityCommand({action:"screenshot"}),"درخواست تصویر صفحه ارسال شد.");
+      const action=()=>p.accessibilityCommand({action:"screenshot"});\n      if(typeof root.eliDeviceBrainConfirm==="function"){root.eliDeviceBrainConfirm("گرفتن تصویر از صفحه فعلی گوشی",action);speak("برای ثبت تصویر صفحه، تأیید صوتی لازم است.");}\n      else speak("درگاه تأیید در دسترس نیست؛ تصویر صفحه ثبت نشد.");
       return true;
     }
     const appMatch=q.match(/^(?:(?:الی )?(?:برنامه|اپلیکیشن) )?(.{2,70}?)(?: رو| را)? (?:باز کن|اجرا کن|برو داخلش|برو توش)$/i);
