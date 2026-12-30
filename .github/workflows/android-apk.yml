@@ -11,7 +11,6 @@ on:
       - "sw.js"
       - "eli-*.js"
       - "index.html"
-      - "index.html"
       - "style.css"
       - "worker.js"
       - "scripts/**"
