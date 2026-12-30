@@ -57,7 +57,8 @@
         if(!result||(result.success!==true&&result.opened!==true))throw new Error("اندروید اجرای گام «"+step.title+"» را تأیید نکرد.");
         await new Promise(resolve=>setTimeout(resolve,450));
         const after=await inspect();
-        if(after.packageName!==current.packageName&&!step.allowAppChange)throw new Error("برنامه فعال تغییر کرد، اما برای این گام مجوز تغییر برنامه داده نشده بود؛ ادامه مأموریت متوقف شد.");
+        const mayChangePackage=step.allowAppChange||["home","recents","notifications","quickSettings","lockScreen"].includes(step.action);
+        if(after.packageName!==current.packageName&&!mayChangePackage)throw new Error("برنامه فعال تغییر کرد، اما برای این گام مجوز تغییر برنامه داده نشده بود؛ ادامه مأموریت متوقف شد.");
         if(step.verifyContains&&!norm(after.text).includes(norm(step.verifyContains)))throw new Error("نشانه تأیید مورد انتظار پس از گام «"+step.title+"» پیدا نشد.");
         current=after;
         history.push({step:i+1,title:step.title,success:true,packageName:after.packageName});
