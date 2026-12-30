@@ -31,16 +31,15 @@
       const action=clean(s.action,30),target=clean(s.target,180),value=clean(s.value,1000);
       if(!["tap","type","scrollDown","scrollUp","back","home"].includes(action))throw new Error("عملیات گام "+(i+1)+" مجاز نیست.");
       if((action==="tap"||action==="type")&&!target)throw new Error("هدف گام "+(i+1)+" مشخص نیست.");
-      return {action,target,value,verifyContains:clean(s.verifyContains,180),title:clean(s.title||action,180)};
+      return {action,target,value,verifyContains:clean(s.verifyContains,180),title:clean(s.title||action,180),allowAppChange:s.allowAppChange===true};
     });
     return Object.freeze({objective,steps});
   }
   async function run(plan){
     const checked=validatePlan(plan),p=plugin(),history=[];
-    let initial=await inspect(),current=initial;
+    let current=await inspect();
     for(let i=0;i<checked.steps.length;i++){
       const step=checked.steps[i];
-      if(current.packageName!==initial.packageName)throw new Error("برنامه فعال در میانه مأموریت تغییر کرد؛ برای جلوگیری از اقدام در برنامه اشتباه، اجرا متوقف شد.");
       if(step.action==="tap"&&!current.text.includes(step.target))throw new Error("هدف «"+step.target+"» در صفحه فعلی دیده نمی‌شود؛ گام متوقف شد.");
       if(step.action==="type"&&!current.text.includes(step.target))throw new Error("فیلد «"+step.target+"» در صفحه فعلی دیده نمی‌شود؛ گام متوقف شد.");
       const isRisky=risky.test(step.title+" "+step.target+" "+step.value);
@@ -52,7 +51,7 @@
         if(!result||result.success!==true)throw new Error("اندروید اجرای گام «"+step.title+"» را تأیید نکرد.");
         await new Promise(resolve=>setTimeout(resolve,450));
         const after=await inspect();
-        if(after.packageName!==initial.packageName)throw new Error("برنامه فعال تغییر کرد؛ ادامه مأموریت متوقف شد.");
+        if(after.packageName!==current.packageName&&!step.allowAppChange)throw new Error("برنامه فعال بدون مجوز تغییر کرد؛ ادامه مأموریت متوقف شد.");
         if(step.verifyContains&&!norm(after.text).includes(norm(step.verifyContains)))throw new Error("نشانه تأیید مورد انتظار پس از گام «"+step.title+"» پیدا نشد.");
         current=after;
         history.push({step:i+1,title:step.title,success:true,packageName:after.packageName});
