@@ -3,15 +3,23 @@ name: ELI Core Tests
 on:
   push:
     branches: [main]
+    paths:
+      - "**/*.js"
+      - "**/*.java"
+      - "**/*.xml"
+      - "**/*.cjs"
+      - "package.json"
+      - ".github/workflows/**"
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: eli-tests-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  queue: max
 
 jobs:
   test:
@@ -27,6 +35,7 @@ jobs:
         run: |
           node --check app.js
           node --check eli-capabilities.js
+          node --check eli-device-brain.js
           node --check eli-intelligence.js
           node --check eli-network.js
           node --check eli-task-memory.js
@@ -35,6 +44,7 @@ jobs:
           node --check eli-execution.js
           node --check eli-mission-orchestrator.js
           node --check eli-mission-planner.js
+          node --check eli-screen-agent.js
           node --check eli-echo-calibration.js
           node --check eli-command-normalizer.js
           node --check eli-gps-navigation.js

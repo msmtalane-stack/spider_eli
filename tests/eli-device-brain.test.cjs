@@ -111,3 +111,23 @@ test("ELI generic audio and brightness commands call native controls", async () 
   assert.deepEqual(calls[2].args,{action:"next"});
   assert.equal(replies.length,3);
 });
+
+
+test("ELI device brain exposes every native notification method in its capability inventory", () => {
+  const plugin = {
+    getRecentNotifications: async () => ({items:[]}),
+    openNotificationAccessSettings: async () => ({opened:true}),
+    clearRecentNotifications: async () => ({cleared:true})
+  };
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}}};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"), {
+    window,
+    CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}
+  });
+  const notifications = window.ELIDeviceBrain.capabilityInventory().find(item=>item.id==="notifications");
+  assert.equal(notifications.available,true);
+  assert.deepEqual(Array.from(notifications.methods),[
+    "getRecentNotifications","openNotificationAccessSettings","clearRecentNotifications"
+  ]);
+  assert.deepEqual(Array.from(notifications.missing),[]);
+});
