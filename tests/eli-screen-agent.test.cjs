@@ -9,7 +9,7 @@ function load(fakePlugin, confirm) {
     eliScreenAgentConfirm: confirm
   };
   vm.runInNewContext(fs.readFileSync("eli-screen-agent.js", "utf8"), {
-    window, Object, String, Array, Error, Promise, Date, RegExp, Math
+    window, Object, String, Array, Error, Promise, Date, RegExp, Math, setTimeout: callback => { callback(); return 0; }
   });
   return window.ELIScreenAgent;
 }
@@ -92,7 +92,7 @@ test("generic executor can open any installed app through Android package discov
 });
 
 test("generic executor can open Android settings and perform global system actions", async () => {
-  let screen = "صفحه اصلی";
+  let screen = "صفحه اصلی | تنظیمات";
   const calls = [];
   const api = load({
     getActiveScreen: async () => ({ packageName: "com.example", text: screen }),
@@ -283,7 +283,7 @@ test("screen agent never describes an unchanged screen as verified", async () =>
 });
 
 test("screen agent records explicit expected-text verification", async () => {
-  let screen = "پیام جدید";
+  let screen = "پیام جدید | ذخیره";
   const api = load({
     getActiveScreen: async () => ({packageName:"com.example",text:screen}),
     accessibilityCommand: async () => {screen="پیام جدید | پیش‌نویس ذخیره شد";return {success:true};}
