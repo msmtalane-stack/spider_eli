@@ -37,6 +37,7 @@ function draw(t){
  const speaking=scene.classList.contains("is-speaking"),blink=(Math.sin(t*.0017)+1)/2>.992,blinkScale=blink?.10:1;
  const idle=Math.sin(t*.00065)*.035,thinkingPose=scene.classList.contains("mood-thinking"),happyPose=scene.classList.contains("mood-happy")||scene.classList.contains("mood-excited"),headTilt=Math.sin(t*.0013)*.018+(thinkingPose?-.045:0),head=mul(T(Math.sin(t*.0008)*.025,.35+Math.sin(t*.0011)*.025,-4.15),mul(RY(yaw+idle+(thinkingPose?.10:0)),mul(RX(pitch+Math.sin(t*.0009)*.022),RZ(headTilt))));
  // Half-body ninja silhouette: fitted armored shoulders, chest and high collar.
+ const talking=scene.classList.contains("is-speaking");
  const torso=mul(mul(head,T(0,-1.23,-.02)),RZ(Math.sin(t*.00105)*.012+(talking?Math.sin(t*.004)*.012:0)));
  part(torso,[0,-.17,0],[.88,.62,.43],null,C.suit,.8);
  part(torso,[-.62,.02,.02],[.38,.47,.42],RZ(-.22),C.suitHi,.9);
@@ -87,7 +88,6 @@ function draw(t){
  part(torso,[0,-1.19,.30],[.34,.035,.035],null,C.edge,1.1);
  // Shoulders, upper arms, forearms and hands move independently for idle / thinking / speech.
  const thinking=scene.classList.contains("mood-thinking");
- const talking=scene.classList.contains("is-speaking");
  const wave=Math.sin(t*.0022),breath=Math.sin(t*.0011);
  for(const side of [-1,1]){
    const shoulderX=side*.78;
