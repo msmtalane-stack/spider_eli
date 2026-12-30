@@ -72,3 +72,42 @@ test("ELI routes device-brain feedback and approvals into its existing UI confir
   assert.match(app,/pendingAction = \{ label: String\(label/);
   assert.match(app,/updatePendingConfirmation\(\);/);
 });
+
+test("ELI dynamically discovers only methods present on the installed native plugin", async () => {
+  const plugin = {
+    getDeviceStatus: async () => ({batteryPercent:55,accessibilityEnabled:true,locationPermission:false,bluetooth:"on",wifiState:3}),
+    listLaunchableApps: async () => ({apps:[{name:"Maps",packageName:"maps"}]}),
+    getActiveScreen: async () => ({text:"Home"}),
+    adjustVolume: async () => ({success:true}),
+    media: async () => ({success:true})
+  };
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}}};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  const found = await window.ELIDeviceBrain.discover();
+  assert.equal(found.apps.length,1);
+  assert.equal(found.access.accessibility,true);
+  assert.equal(found.access.location,false);
+  assert.equal(found.access.bluetooth,"on");
+  assert.ok(found.capabilities.find(x=>x.id==="audio").available);
+  assert.equal(found.capabilities.find(x=>x.id==="display").available,false);
+});
+
+test("ELI generic audio and brightness commands call native controls", async () => {
+  const calls = [], replies = [];
+  const plugin = {
+    adjustVolume: async args => { calls.push({method:"volume",args}); return {success:true}; },
+    setBrightness: async args => { calls.push({method:"brightness",args}); return {success:true}; },
+    media: async args => { calls.push({method:"media",args}); return {success:true}; }
+  };
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}},eliDeviceBrainReply:m=>replies.push(m)};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  assert.equal(window.ELIDeviceBrain.handle("صدا رو زیاد کن"),true);
+  assert.equal(window.ELIDeviceBrain.handle("روشنایی روی ۷۵ درصد تنظیم کن"),true);
+  assert.equal(window.ELIDeviceBrain.handle("آهنگ بعدی"),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(calls.map(x=>x.method),["volume","brightness","media"]);
+  assert.deepEqual(calls[0].args,{direction:"up"});
+  assert.deepEqual(calls[1].args,{percent:75});
+  assert.deepEqual(calls[2].args,{action:"next"});
+  assert.equal(replies.length,3);
+});
