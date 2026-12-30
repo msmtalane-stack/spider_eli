@@ -26,6 +26,7 @@ const assets = [
   'eli-execution.js',
   'eli-mission-orchestrator.js',
   'eli-mission-planner.js',
+  'eli-screen-agent.js',
   'eli-echo-calibration.js',
   'manifest.webmanifest',
   'icon.svg',
