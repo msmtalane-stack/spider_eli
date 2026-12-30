@@ -66,3 +66,13 @@ test("screen agent permits an explicitly planned transition to another app", asy
   ] });
   assert.equal(result.finalScreen.packageName, "com.example.messenger");
 });
+
+test("pending actions are voice-confirmed only after the ELI wake phrase", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  const wake = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
+  assert.match(app, /nativeVoiceTurn = true;[\\s\\S]*?await ask\\(command\\)/);
+  assert.match(app, /if \\(!nativeVoiceTurn\\) \\{[\\s\\S]*?تأیید این عملیات فقط با فرمان صوتی/);
+  assert.doesNotMatch(html, /id="approvePendingAction"|id="cancelPendingAction"/);
+  assert.match(wake, /Every accepted turn has passed the explicit ELI wake-word gate/);
+});
