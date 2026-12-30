@@ -17,6 +17,7 @@ const assets = [
   'rock3d.js',
   'eli3d.js',
   'eli-capabilities.js',
+  'eli-device-brain.js',
   'eli-intelligence.js',
   'eli-network.js',
   'eli-task-memory.js',
