@@ -195,8 +195,11 @@ test("device brain requires spoken approval before lock-screen and screenshot ac
 
 test("legacy direct command router gates lock and screenshot behind pending approval", () => {
   const app=fs.readFileSync("app.js","utf8");
-  const lock=app.match(/if\(\/\^\(\?:الی \)\?\(\?:قفل صفحه\|گوشی رو قفل کن\)\$\/i\.test\(q\)\)\{([^}]+)\}/);
-  const screenshot=app.match(/if\(\/\^\(\?:الی \)\?\(\?:اسکرین شات بگیر\|از صفحه عکس بگیر\)\$\/i\.test\(q\)\)\{([^}]+)\}/);
-  assert.ok(lock && lock[1].includes("pendingAction") && lock[1].includes("updatePendingConfirmation"));
-  assert.ok(screenshot && screenshot[1].includes("pendingAction") && screenshot[1].includes("updatePendingConfirmation"));
+  const lockStart=app.indexOf('if(/^(?:الی )?(?:قفل صفحه|گوشی رو قفل کن)$/i.test(q)){');
+  const screenshotStart=app.indexOf('if(/^(?:الی )?(?:اسکرین شات بگیر|از صفحه عکس بگیر)$/i.test(q)){');
+  assert.ok(lockStart>=0 && screenshotStart>lockStart);
+  const lock=app.slice(lockStart,app.indexOf("return true;}",lockStart));
+  const screenshot=app.slice(screenshotStart,app.indexOf("return true;}",screenshotStart));
+  assert.ok(lock.includes("pendingAction") && lock.includes("updatePendingConfirmation"));
+  assert.ok(screenshot.includes("pendingAction") && screenshot.includes("updatePendingConfirmation"));
 });
