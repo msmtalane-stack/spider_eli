@@ -44,6 +44,7 @@ jobs:
           node --check eli-capabilities.js
           node --check eli-evolution.js
           node --check eli-learning.js
+          node --check eli-situation-engine.js
           node --check eli-execution.js
           node --check eli-mission-orchestrator.js
           node --check eli-mission-planner.js
