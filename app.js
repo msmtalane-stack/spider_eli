@@ -6164,6 +6164,56 @@
     renderEliModuleCenter();
   }
 
+  function renderEliLearningCenter() {
+    const summary = $("eliLearningSummary"), host = $("eliLearningPatterns");
+    const learning = window.ELILearningEngine;
+    if (!summary || !host) return;
+    if (!learning) { summary.textContent = "موتور یادگیری در این نسخه بارگیری نشده است."; return; }
+    try {
+      const status = learning.status();
+      const patterns = learning.analyze();
+      const attempts = patterns.reduce((n, item) => n + item.total, 0);
+      const successes = patterns.reduce((n, item) => n + item.successes, 0);
+      const rate = attempts ? Math.round(successes / attempts * 100) : null;
+      summary.textContent = "ثبت تجربه‌ها: " + status.records + " · الگوها: " + status.proposals +
+        " پیشنهاد · نرخ موفقیت نمونه‌های ثبت‌شده: " + (rate === null ? "هنوز داده‌ای ثبت نشده" : rate + "%") +
+        " · تغییر خودکار کد و مجوزها: غیرفعال.";
+      host.replaceChildren();
+      if (!patterns.length) {
+        const empty = document.createElement("div");
+        empty.className = "eli-module-status-row";
+        empty.textContent = "هنوز نتیجه اجرای واقعی برای یادگیری ثبت نشده است.";
+        host.appendChild(empty);
+      } else {
+        patterns.slice(0, 8).forEach(item => {
+          const row = document.createElement("div");
+          row.className = "eli-module-status-row";
+          const label = document.createElement("span");
+          label.textContent = item.goal + " · " + item.tool;
+          const value = document.createElement("small");
+          value.textContent = item.successRate + "% موفق · " + item.total + " اجرا" +
+            (item.commonFailure ? " · خطای پرتکرار: " + item.commonFailure : "");
+          row.append(label, value);
+          host.appendChild(row);
+        });
+      }
+      if (status.lastDailyReview) {
+        const daily = document.createElement("small");
+        daily.textContent = "آخرین مرور: " + status.lastDailyReview.day +
+          " · تلاش‌های امروز: " + status.lastDailyReview.attempts +
+          " · پیشنهادهای در انتظار: " + status.lastDailyReview.pendingProposals;
+        host.appendChild(daily);
+      }
+    } catch (error) {
+      summary.textContent = "خواندن گزارش یادگیری ناموفق بود: " + (error?.message || "خطای نامشخص");
+    }
+  }
+  $("eliLearningRefresh")?.addEventListener("click", () => {
+    try { window.ELILearningEngine?.dailyReview?.(); } catch (_) {}
+    renderEliLearningCenter();
+  });
+  renderEliLearningCenter();
+
   function renderGuardianReport(report){
     const output=$("guardianIncidentResult");if(!output||!report)return;
     output.replaceChildren();
