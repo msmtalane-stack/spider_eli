@@ -31,5 +31,5 @@ test("Bluetooth scan and pair are exposed to the UI and Persian voice command",(
  assert.match(html,/discoveredBluetoothList/);
  assert.match(app,/plugin\.scanDevices\(\)/);
  assert.match(app,/plugin\.pairDevice\(\{ address: device\.address \}\)/);
- assert.match(app,/دستگاه(?:های| ها) بلوتوث/);
+ assert.match(app,/جست‌وجوی دستگاه‌های اطراف بلوتوث را شروع کردم/);
 });
