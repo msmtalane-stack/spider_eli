@@ -84,12 +84,10 @@ if (fs.existsSync(manifestPath)) {
   ].join('\n');
   const notificationListener = '        <service android:name=".EliNotificationListener" android:label="ELI Notification Access" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>';
   if (!xml.includes('android:name=".EliNotificationListener"')) {
-    xml = xml.replace('</application>', notificationListener + '
-    </application>');
+    xml = xml.replace('</application>', notificationListener + '\n    </application>');
   }
   if (!xml.includes('android:name=".EliWakeWordService"')) {
-    xml = xml.replace('</application>', serviceDeclaration + '
-    </application>');
+    xml = xml.replace('</application>', serviceDeclaration + '\n    </application>');
   }
   fs.writeFileSync(manifestPath, xml);
 }
