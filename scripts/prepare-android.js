@@ -72,8 +72,7 @@ if (fs.existsSync(manifestPath)) {
     .filter(permission => !xml.includes('name="' + permission + '"'))
     .map(permission => '    <uses-permission android:name="' + permission + '" />')
     .join('\n');
-  if (additions) xml = xml.replace('<application', additions + '
-    <application');
+  if (additions) xml = xml.replace('<application', additions + '\n    <application');
   xml = xml.replace(/android:label="[^"]*"/, 'android:label="ELI"');
   const serviceDeclaration = [
     '        <service',
