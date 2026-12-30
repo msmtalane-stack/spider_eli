@@ -573,7 +573,7 @@
   }
   // Bridge device-brain replies into ELI's existing response pipeline.
   // Voice Chat and wake-word services are deliberately not modified.
-  window.eliDeviceBrainReply = message => say(String(message || ""), true, true);
+  window.eliDeviceBrainReply = message => say(String(message || ""), state.silentExecutionEnabled === false || currentRequestWantsResponse, true);
   window.eliDeviceBrainConfirm = (label, action) => {
     pendingAction = { label: String(label || "عملیات حساس"), run: action };
     updatePendingConfirmation();
