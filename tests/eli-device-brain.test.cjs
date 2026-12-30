@@ -120,7 +120,7 @@ test("ELI notification capability inventory includes every implemented native no
     assert.match(native, new RegExp("@PluginMethod\\s+public void " + method + "\\s*\\("), "Native plugin must implement " + method);
     assert.match(brain, new RegExp('"' + method + '"'), "Device brain must discover " + method);
   }
-  assert.ok(brain.includes('id:"notifications",label:"اعلان‌ها",methods:["getRecentNotifications","openNotificationAccessSettings","clearRecentNotifications"]'));
+  assert.ok(brain.includes('id:"notifications",label:"اعلان‌ها",methods:["getRecentNotifications","openNotificationSettings","openNotificationAccessSettings","clearRecentNotifications"]'));
 });
 
 test("ELI device brain reports notification controls when native methods are present", () => {
@@ -163,10 +163,14 @@ test("ELI device diagnostics preserve healthy results when one native inspection
 test("ELI device brain registry stays in sync with all native Android plugin methods", () => {
   const brain = fs.readFileSync("eli-device-brain.js", "utf8");
   const native = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
-  const registry = brain.match(/const METHODS=\\[([\\s\\S]*?)\\];/);
-  assert.ok(registry, "Device brain method registry must exist");
-  const registered = new Set(Array.from(registry[1].matchAll(/"([A-Za-z][A-Za-z0-9]+)"/g), match => match[1]));
-  const nativeMethods = Array.from(native.matchAll(/@PluginMethod\\s+public void\\s+(\\w+)\\s*\\(/g), match => match[1]);
+  const start = brain.indexOf("const METHODS=[");
+  const end = brain.indexOf("];", start);
+  assert.ok(start >= 0 && end > start, "Device brain method registry must exist");
+  const registered = new Set(brain.slice(start, end).split('"').filter((value, index) => index % 2 === 1));
+  const nativeMethods = native.split("@PluginMethod").slice(1).map(block => {
+    const signature = block.split("public void ")[1];
+    return signature ? signature.split("(")[0].trim() : "";
+  }).filter(Boolean);
   assert.ok(nativeMethods.length >= 20, "Native device-control plugin method inventory unexpectedly shrank");
   for (const method of nativeMethods) assert.ok(registered.has(method), "Missing native method in device brain: " + method);
 });
