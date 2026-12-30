@@ -27,3 +27,20 @@ test("engine does not invent sensor availability",()=>{
  assert.deepEqual(Array.from(result.capabilitySnapshot.ready),[]);
  assert.match(result.safety.noInventedSensors,/مگر داده واقعی/);
 });
+
+test("situation layer preserves ELI identity and uses mission continuity",()=>{
+ const result=load().assess("ادامه مأموریت قبلی",{
+  activeMissions:[{title:"عیب‌یابی گوشی",status:"in_progress",progress:"2/4",nextStep:"بررسی اتصال"}],
+  incidentSummary:{open:1,urgent:0},
+  visionRequested:false
+ });
+ assert.match(result.instruction,/همان ELI هستی/);
+ assert.equal(result.suppliedEvidence.activeMissions[0].nextStep,"بررسی اتصال");
+ assert.equal(result.suppliedEvidence.visionRequested,false);
+ assert.match(result.companionBehavior.oneStepAtATime,/گام بعدی/);
+});
+test("simple requests remain concise while complex requests get structured options",()=>{
+ const api=load();
+ assert.ok(api.assess("سلام").requiredOutput.includes("پاسخ مستقیم"));
+ assert.ok(api.assess("برای تعمیر و عیب‌یابی دستگاه راهکار بده").requiredOutput.includes("گزینه‌های عملی و مقایسه ریسک"));
+});
