@@ -5890,7 +5890,7 @@
       const parts=[];
       if(review)parts.push("آخرین ارزیابی: "+review.date+" · قابلیت‌های آماده: "+review.readyCount+"/"+review.capabilityCount+" · شکاف‌ها: "+review.gaps.length);
       else parts.push("ارزیابی روزانه هنوز انجام نشده است.");
-      if(update)parts.push("آخرین بررسی نسخه: "+update.date+" · نسخه "+update.version+(update.updateAvailable?" · نسخه جدید شناسایی شد":" · نسخه بررسی‌شده"));
+      if(update)parts.push("آخرین بررسی نسخه: "+update.date+" · نسخه نصب‌شده "+update.installedVersion+" · آخرین نسخه "+update.version+(update.updateAvailable?" · ارتقا موجود است":update.releaseBehind?" · نسخه منتشرشده قدیمی‌تر است":" · به‌روز است"));
       host.textContent=parts.join("\n");
     }
     if(!proposalsHost)return;
@@ -5926,7 +5926,7 @@
     const api=window.ELIEvolution,host=$("eliEvolutionStatus");if(!api)return;
     if(host)host.textContent="در حال بررسی نسخه منتشرشده…";
     try{
-      await api.checkUpdates("https://raw.githubusercontent.com/msmtalane-stack/spider_eli/main/eli-update-manifest.json",!!force);
+      await api.checkUpdates("https://raw.githubusercontent.com/msmtalane-stack/spider_eli/main/eli-update-manifest.json",!!force,"1.0.0");
       renderEliEvolution();
     }catch(error){if(host)host.textContent="بررسی نسخه انجام نشد: "+(error.message||error)+" · قابلیت‌های فعلی بدون تغییر می‌مانند.";}
   }
