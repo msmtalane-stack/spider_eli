@@ -134,3 +134,27 @@ test("ELI device brain reports notification controls when native methods are pre
   assert.equal(notifications.available, true);
   assert.deepEqual(Array.from(notifications.missing), []);
 });
+
+
+test("ELI device diagnostics preserve healthy results when one native inspection method fails", async () => {
+  const plugin = {
+    getDeviceStatus: async () => { throw new Error("device status unavailable"); },
+    listLaunchableApps: async () => ({apps:[{name:"Maps",packageName:"maps"}]}),
+    getActiveScreen: async () => { throw new Error("accessibility service disabled"); },
+    openNotificationSettings: async () => ({opened:true}),
+    getRecentNotifications: async () => ({notifications:[]}),
+    openNotificationAccessSettings: async () => ({opened:true}),
+    clearRecentNotifications: async () => ({success:true})
+  };
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}}};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  const report = await window.ELIDeviceBrain.discover();
+  assert.equal(report.apps.length,1);
+  assert.equal(report.apps[0].name,"Maps");
+  assert.equal(report.device,null);
+  assert.equal(report.activeScreen,null);
+  assert.deepEqual(Array.from(report.errors.map(x=>x.source)).sort(),["activeScreen","device"]);
+  const notifications = report.capabilities.find(x=>x.id==="notifications");
+  assert.ok(notifications.methods.includes("openNotificationSettings"));
+  assert.deepEqual(Array.from(notifications.missing),[]);
+});
