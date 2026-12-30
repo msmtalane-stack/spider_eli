@@ -17,7 +17,13 @@
     }catch(_){}
     return {version:1,lastDailyReview:null,lastUpdateCheck:null,lastKnownRelease:null,proposals:[],history:[]};
   }
-  function write(db){root.localStorage.setItem(STORE,JSON.stringify(db));}
+  function write(db){try{root.localStorage.setItem(STORE,JSON.stringify(db));return true;}catch(error){throw new Error("ذخیره‌سازی تکامل الی در دسترس نیست: "+(error&&error.message||"storage unavailable"));}}
+  function compareVersions(a,b){
+    const parse=value=>String(value||"0.0.0").split(".").map(part=>Number(part)||0);
+    const left=parse(a),right=parse(b);
+    for(let i=0;i<3;i++){if((left[i]||0)>(right[i]||0))return 1;if((left[i]||0)<(right[i]||0))return -1;}
+    return 0;
+  }
   function capabilitySnapshot(){
     const registry=root.ELICapabilities;
     if(!registry||typeof registry.all!=="function")return [];
@@ -48,7 +54,10 @@
   function propose(proposal){
     const title=clean(proposal&&proposal.title,120),description=clean(proposal&&proposal.description,600);
     if(!title||!description)throw new Error("عنوان و توضیح پیشنهاد لازم است.");
-    const db=read(),id="evo-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
+    const db=read();
+    const duplicate=db.proposals.find(item=>item.status==="awaiting_owner"&&item.title===title&&item.description===description);
+    if(duplicate)return duplicate;
+    const id="evo-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
     const item={id,title,description,source:clean(proposal.source||"daily-review",80),status:"awaiting_owner",createdAt:stamp(),decisionAt:null};
     db.proposals.push(item);db.proposals=db.proposals.slice(-100);write(db);return item;
   }
@@ -62,7 +71,7 @@
     db.history.push({at:item.decisionAt,type:"owner_decision",proposalId:id,approved});
     write(db);return item;
   }
-  async function checkUpdates(manifestUrl,force){
+  async function checkUpdates(manifestUrl,force,currentVersion){
     const db=read(),today=dayKey();
     if(!force&&db.lastUpdateCheck&&db.lastUpdateCheck.date===today)return {skipped:true,check:db.lastUpdateCheck};
     const url=clean(manifestUrl,500);
@@ -82,5 +91,5 @@
     const db=read();
     return {lastDailyReview:db.lastDailyReview,lastUpdateCheck:db.lastUpdateCheck,proposals:db.proposals.slice().reverse(),history:db.history.slice(-20).reverse()};
   }
-  root.ELIEvolution=Object.freeze({version:"1.0.0",dailyReview,buildReview,propose,decide,checkUpdates,status});
+  root.ELIEvolution=Object.freeze({version:"1.1.0",dailyReview,buildReview,propose,decide,checkUpdates,status,compareVersions});
 })(window);
