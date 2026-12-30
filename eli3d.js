@@ -81,6 +81,24 @@ function draw(t){
  part(head,[0,-.39,.755],[.15,mouthOpen,.035],null,C.lip,1.1);
  part(head,[0,-.405,.787],[.075,mouthOpen*.42,.012],null,[.95,.58,.62],.8);
  part(head,[0,-.68,.22],[.42,.12,.17],null,C.skin,.55);
+ // Extended upper body to the navel: waist, abdomen and articulated arms.
+ part(torso,[0,-.78,.015],[.64,.52,.34],null,C.suit,.85);
+ part(torso,[0,-1.12,.025],[.57,.22,.31],null,C.suitHi,.7);
+ part(torso,[0,-1.19,.30],[.34,.035,.035],null,C.edge,1.1);
+ // Shoulders, upper arms, forearms and hands move independently for idle / thinking / speech.
+ const thinking=scene.classList.contains("mood-thinking");
+ const talking=scene.classList.contains("is-speaking");
+ const wave=Math.sin(t*.0022),breath=Math.sin(t*.0011);
+ for(const side of [-1,1]){
+   const shoulderX=side*.78;
+   const lift=thinking?-.48+(wave*.035):talking?-.16+Math.sin(t*.006+side)*.10:-.10+breath*.035;
+   const upper=mul(torso,T(shoulderX,.18,.01));
+   part(upper,[side*.16,-.25,0],[.23,.43,.25],RZ(side*(.18+lift*.22)),C.suitHi,.8);
+   const elbow=mul(upper,T(side*.24,-.56,.04));
+   part(elbow,[side*.025,-.18,.015],[.19,.39,.19],RZ(side*(.10+lift*.35)),C.suit,.75);
+   const wrist=mul(elbow,T(side*.04,-.48,.04));
+   part(wrist,[0,-.10,.035],[.15,.19,.15],null,C.skinLight,.8);
+ }
 }
 function loop(t){if(t-lastFrame>32){draw(t);lastFrame=t;}requestAnimationFrame(loop);}
 canvas.addEventListener("pointerdown",e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
