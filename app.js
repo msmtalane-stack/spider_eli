@@ -4676,45 +4676,91 @@
   $("ownerVoiceBack")?.addEventListener("click", () => showPanel(false));
 
   async function captureOwnerVoiceVector() {
+    const plugin = nativeWakePlugin();
+    if (plugin && typeof plugin.captureOwnerVoiceAudio === "function") {
+      const result = await plugin.captureOwnerVoiceAudio({ durationMs: 4200 });
+      if (!result?.pcmBase64 || !Number(result.sampleRate)) throw new Error("ضبط بومی اندروید داده صوتی معتبر برنگرداند.");
+      const binary = atob(result.pcmBase64);
+      const samples = new Float32Array(Math.floor(binary.length / 2));
+      for (let i = 0; i < samples.length; i++) {
+        const value = (binary.charCodeAt(i * 2) & 255) | ((binary.charCodeAt(i * 2 + 1) & 255) << 8);
+        samples[i] = value >= 32768 ? (value - 65536) / 32768 : value / 32768;
+      }
+      const sampleRate = Number(result.sampleRate), fftSize = 2048, hop = 1024;
+      const totals = new Array(24).fill(0), real = new Float64Array(fftSize), imag = new Float64Array(fftSize);
+      let frames = 0;
+      for (let offset = 0; offset + fftSize <= samples.length; offset += hop) {
+        let energy = 0;
+        for (let i = 0; i < fftSize; i++) {
+          const value = samples[offset + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (fftSize - 1)));
+          real[i] = value; imag[i] = 0; energy += value * value;
+        }
+        if (energy < 0.0008) continue;
+        for (let i = 1, j = 0; i < fftSize; i++) {
+          let bit = fftSize >> 1;
+          for (; j & bit; bit >>= 1) j ^= bit;
+          j ^= bit;
+          if (i < j) {
+            let t = real[i]; real[i] = real[j]; real[j] = t;
+            t = imag[i]; imag[i] = imag[j]; imag[j] = t;
+          }
+        }
+        for (let size = 2; size <= fftSize; size <<= 1) {
+          const angle = -2 * Math.PI / size, wr0 = Math.cos(angle), wi0 = Math.sin(angle);
+          for (let base = 0; base < fftSize; base += size) {
+            let wr = 1, wi = 0;
+            for (let j = 0; j < size / 2; j++) {
+              const even = base + j, odd = even + size / 2;
+              const tr = wr * real[odd] - wi * imag[odd], ti = wr * imag[odd] + wi * real[odd];
+              real[odd] = real[even] - tr; imag[odd] = imag[even] - ti;
+              real[even] += tr; imag[even] += ti;
+              const nextWr = wr * wr0 - wi * wi0; wi = wr * wi0 + wi * wr0; wr = nextWr;
+            }
+          }
+        }
+        const frame = new Array(24).fill(0);
+        let frameEnergy = 0;
+        for (let band = 0; band < 24; band++) {
+          const lowHz = 80 * Math.pow(4000 / 80, band / 24);
+          const highHz = 80 * Math.pow(4000 / 80, (band + 1) / 24);
+          const low = Math.max(1, Math.floor(lowHz * fftSize / sampleRate));
+          const high = Math.min(fftSize / 2, Math.max(low + 1, Math.ceil(highHz * fftSize / sampleRate)));
+          let sum = 0, count = 0;
+          for (let bin = low; bin < high; bin++) { sum += Math.hypot(real[bin], imag[bin]); count++; }
+          frame[band] = count ? sum / count : 0; frameEnergy += frame[band];
+        }
+        if (frameEnergy > 0) { for (let i = 0; i < 24; i++) totals[i] += frame[i] / frameEnergy; frames++; }
+      }
+      if (frames < 8) throw new Error("صدای گفتار کافی دریافت نشد؛ چهار ثانیه واضح و نزدیک صحبت کن.");
+      const vector = totals.map(value => value / frames);
+      const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0)) || 1;
+      return vector.map(value => Number((value / norm).toFixed(7)));
+    }
     if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) throw new Error("ضبط صدا در این نسخه یا مرورگر پشتیبانی نمی‌شود.");
     const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     let context;
     try {
       context = new AudioContext();
       await context.resume();
-      const source = context.createMediaStreamSource(stream);
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 2048;
-      analyser.smoothingTimeConstant = 0.15;
-      source.connect(analyser);
-      const bins = new Float32Array(analyser.frequencyBinCount);
-      const totals = new Array(24).fill(0);
-      let frames = 0;
-      const started = Date.now();
+      const source = context.createMediaStreamSource(stream), analyser = context.createAnalyser();
+      analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.15; source.connect(analyser);
+      const bins = new Float32Array(analyser.frequencyBinCount), totals = new Array(24).fill(0);
+      let frames = 0; const started = Date.now();
       while (Date.now() - started < 4200) {
         analyser.getFloatFrequencyData(bins);
-        let frameEnergy = 0;
-        const frame = [];
+        let frameEnergy = 0; const frame = [];
         for (let band = 0; band < 24; band++) {
-          const lowHz = 80 * Math.pow(4000 / 80, band / 24);
-          const highHz = 80 * Math.pow(4000 / 80, (band + 1) / 24);
+          const lowHz = 80 * Math.pow(4000 / 80, band / 24), highHz = 80 * Math.pow(4000 / 80, (band + 1) / 24);
           const low = Math.max(1, Math.floor(lowHz * analyser.fftSize / context.sampleRate));
           const high = Math.min(bins.length, Math.max(low + 1, Math.ceil(highHz * analyser.fftSize / context.sampleRate)));
-          let sum = 0, n = 0;
-          for (let i = low; i < high; i++) {
-            const amplitude = Number.isFinite(bins[i]) ? Math.pow(10, bins[i] / 20) : 0;
-            sum += amplitude; n++;
-          }
-          const value = n ? sum / n : 0;
-          frame.push(value); frameEnergy += value;
+          let sum = 0, count = 0;
+          for (let i = low; i < high; i++) { sum += Number.isFinite(bins[i]) ? Math.pow(10, bins[i] / 20) : 0; count++; }
+          const value = count ? sum / count : 0; frame.push(value); frameEnergy += value;
         }
-        if (frameEnergy > 0.002) {
-          for (let i = 0; i < 24; i++) totals[i] += frame[i] / frameEnergy;
-          frames++;
-        }
+        if (frameEnergy > 0.002) { for (let i = 0; i < 24; i++) totals[i] += frame[i] / frameEnergy; frames++; }
         await new Promise(resolve => setTimeout(resolve, 90));
       }
-      if (frames < 8) throw new Error("صدای گفتار کافی دریافت نشد؛ نزدیک‌تر و واضح‌تر صحبت کن و دوباره تلاش کن.");
+      if (frames < 8) throw new Error("صدای گفتار کافی دریافت نشد؛ نزدیک‌تر و واضح‌تر صحبت کن.");
       const vector = totals.map(value => value / frames);
       const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0)) || 1;
       return vector.map(value => Number((value / norm).toFixed(7)));
