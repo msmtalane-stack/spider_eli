@@ -33,6 +33,40 @@
       androidControlAvailable:Boolean(p)
     });
   }
+  const CATALOG=[
+    {id:"apps",label:"برنامه‌های نصب‌شده",methods:["listLaunchableApps","openApp","openAppDetails"],permission:"system"},
+    {id:"screen",label:"کنترل عمومی صفحه",methods:["getActiveScreen","accessibilityCommand"],permission:"accessibility"},
+    {id:"settings",label:"تنظیمات سیستم",methods:["openSettings"],permission:"system"},
+    {id:"audio",label:"صدا و رسانه",methods:["adjustVolume","media"],permission:"system"},
+    {id:"display",label:"روشنایی نمایشگر",methods:["setBrightness"],permission:"writeSettings"},
+    {id:"files",label:"انتخاب و بازکردن فایل",methods:["openFilePicker","openSelectedFile"],permission:"user_picker"},
+    {id:"notifications",label:"اعلان‌ها",methods:["getRecentNotifications","openNotificationAccessSettings","clearRecentNotifications"],permission:"notification_listener"},
+    {id:"contacts",label:"مخاطبین و تماس",methods:["pickContact","createContact","dialNumber"],permission:"user_confirmation"},
+    {id:"messaging",label:"آماده‌سازی پیامک",methods:["composeSms"],permission:"user_confirmation"},
+    {id:"reminders",label:"یادآورها",methods:["createReminder"],permission:"system"},
+    {id:"sharing",label:"اشتراک‌گذاری",methods:["shareText","openUrl"],permission:"user_confirmation"},
+    {id:"permissions",label:"مجوزها و دسترسی‌ها",methods:["requestRuntimePermission","openAccessibilitySettings","requestBatteryOptimizationExemption"],permission:"android_settings"},
+    {id:"device",label:"وضعیت سخت‌افزار",methods:["getDeviceStatus"],permission:"system"}
+  ];
+  function capabilityInventory(){
+    const methods=snapshot().availableMethods;
+    return CATALOG.map(item=>{
+      const available=item.methods.filter(method=>methods.includes(method));
+      return {id:item.id,label:item.label,available:available.length>0,methods:available,missing:item.methods.filter(method=>!methods.includes(method)),permission:item.permission};
+    });
+  }
+  async function discover(){
+    const data=await inspect(),d=data.device||{};
+    const inventory=capabilityInventory();
+    const access={
+      accessibility:d.accessibilityEnabled===true,camera:d.cameraPermission===true,
+      microphone:d.microphonePermission===true,location:d.locationPermission===true,
+      notifications:d.notificationPermission===true,
+      notificationListener:typeof d.notificationListenerEnabled==="boolean"?d.notificationListenerEnabled:null,
+      writeSettings:d.writeSettingsAllowed===true,bluetooth:d.bluetooth||"unknown",wifi:d.wifiState
+    };
+    return {capabilities:inventory,access,apps:data.apps,device:d,activeScreen:data.activeScreen};
+  }
   async function inspect(){
     const p=plugin();
     if(!p) throw new Error("کنترل کامل دستگاه فقط در نسخه اندروید ELI قابل بررسی است؛ سایت به‌تنهایی دسترسی سیستمی ندارد.");
@@ -76,6 +110,50 @@
           ". این گزارش فقط دسترسی‌های قابل مشاهده را نشان می‌دهد؛ مجوزهای جدید باید از خود اندروید صادر شوند.";
         speak(summary);
       }).catch(e=>speak("بررسی کامل انجام نشد: "+(e?.message||"خطای ناشناخته")));
+      return true;
+    }
+    if(/^(?:الی )?(?:چه کارهایی بلدی|قابلیت های گوشی|قابلیت های خودت|فهرست توانایی ها|امکانات گوشی رو بگو)$/i.test(q)){
+      if(!p){speak("نسخه وب به قابلیت‌های سیستمی گوشی دسترسی ندارد. برای فهرست واقعی، نسخه اندروید لازم است.");return true;}
+      discover().then(data=>{
+        const ready=data.capabilities.filter(x=>x.available).map(x=>x.label);
+        const blocked=data.capabilities.filter(x=>!x.available).map(x=>x.label);
+        speak("بررسی پویا انجام شد. "+data.apps.length+" برنامه قابل اجرا پیدا کردم. قابلیت‌های متصل: "+ready.join("، ")+
+          ". دسترسی‌پذیری "+(data.access.accessibility?"فعال":"غیرفعال")+
+          "؛ بلوتوث "+data.access.bluetooth+"؛ مجوز مکان "+(data.access.location?"مجاز":"نیازمند اجازه")+
+          (blocked.length?". بخش‌های نیازمند توسعه یا اتصال: "+blocked.join("، "):"")+
+          ". فهرست بر اساس متدهای واقعی نسخه نصب‌شده ساخته شده است.");
+      }).catch(e=>speak("کشف قابلیت‌ها ناموفق بود: "+(e?.message||"خطای اندروید")));
+      return true;
+    }
+    const volume=q.match(/^(?:الی )?(?:صدا رو |صدای گوشی رو )?(زیاد کن|بیشتر کن|کم کن|پایین بیار|قطع کن|بی صدا کن|وصل کن|از بی صدایی دربیار)$/i);
+    if(volume){
+      if(!p||typeof p.adjustVolume!=="function"){speak("کنترل صدا در این نسخه در دسترس نیست.");return true;}
+      const v=volume[1],direction=/زیاد|بیشتر/.test(v)?"up":/قطع|بی صدا/.test(v)?"mute":/وصل|در بی صدایی/.test(v)?"unmute":"down";
+      execute(p.adjustVolume({direction}),"درخواست تنظیم صدای گوشی اجرا شد.");
+      return true;
+    }
+    const brightness=q.match(/^(?:الی )?(?:روشنایی|نور صفحه)(?: رو)? (?:روی )?(\d{1,3}) ?(?:درصد)? (?:تنظیم کن|بذار|قرار بده)$/i);
+    if(brightness){
+      if(!p||typeof p.setBrightness!=="function"){speak("تنظیم روشنایی در این نسخه در دسترس نیست.");return true;}
+      const percent=Math.max(1,Math.min(100,Number(brightness[1])));
+      execute(p.setBrightness({percent}),"روشنایی روی "+percent+" درصد تنظیم شد یا صفحه مجوز آن باز شد.");
+      return true;
+    }
+    const media=q.match(/^(?:الی )?(?:موسیقی|آهنگ|پخش)(?: رو)? (پخش کن|متوقف کن|مکث کن|بعدی|قبلی)$/i);
+    if(media){
+      if(!p||typeof p.media!=="function"){speak("کنترل رسانه در این نسخه در دسترس نیست.");return true;}
+      const action=/بعدی/.test(media[1])?"next":/قبلی/.test(media[1])?"previous":/متوقف|مکث/.test(media[1])?"pause":"play";
+      execute(p.media({action}),"فرمان رسانه ارسال شد.");
+      return true;
+    }
+    if(/^(?:الی )?(?:صفحه رو قفل کن|گوشی رو قفل کن|قفل صفحه)$/i.test(q)){
+      if(!p||typeof p.accessibilityCommand!=="function"){speak("قفل‌کردن صفحه به دسترس‌پذیری فعال نیاز دارد.");return true;}
+      execute(p.accessibilityCommand({action:"lockScreen"}),"فرمان قفل صفحه ارسال شد.");
+      return true;
+    }
+    if(/^(?:الی )?(?:از صفحه عکس بگیر|اسکرین شات بگیر|عکس از صفحه بگیر)$/i.test(q)){
+      if(!p||typeof p.accessibilityCommand!=="function"){speak("گرفتن تصویر صفحه به دسترس‌پذیری فعال نیاز دارد.");return true;}
+      execute(p.accessibilityCommand({action:"screenshot"}),"درخواست تصویر صفحه ارسال شد.");
       return true;
     }
     const appMatch=q.match(/^(?:(?:الی )?(?:برنامه|اپلیکیشن) )?(.{2,70}?)(?: رو| را)? (?:باز کن|اجرا کن|برو داخلش|برو توش)$/i);
@@ -153,5 +231,5 @@
     }
     return false;
   }
-  root.ELIDeviceBrain=Object.freeze({version:"1.0.0",snapshot,inspect,handle});
+  root.ELIDeviceBrain=Object.freeze({version:"1.1.0",snapshot,inspect,discover,capabilityInventory,handle});
 })(window);
