@@ -21,7 +21,7 @@
   ];
   const riskRules = [
     {id:"delete",level:"high",re:/حذف|پاک.?کردن|خالی.?کردن|فرمت/},
-    {id:"external_communication",level:"high",re:/ارسال|فرستادن|پیام بده|تماس بگیر|انتشار|اشتراک.?گذاری/},
+    {id:"external_communication",level:"high",re:/ارسال|فرستادن|بفرست|پیام بده|تماس بگیر|انتشار|اشتراک.?گذاری/},
     {id:"financial",level:"high",re:/خرید|پرداخت|انتقال وجه|واریز/},
     {id:"security_or_access",level:"high",re:/رمز|گذرواژه|قفل|مجوز|دسترسی|جفت.?سازی|اتصال به/},
     {id:"device_change",level:"medium",re:/روشن کن|خاموش کن|فعال کن|غیرفعال کن|تغییر بده|تنظیم کن/}
@@ -63,13 +63,15 @@
     const search=value.match(/^(?:در گوگل|گوگل|وب|اینترنت)\s*(?:دنبال|جستجو کن|بگرد)?\s*(.+)$/u)
       || value.match(/^دنبال\s+(.+?)\s+(?:بگرد|جستجو کن)$/u);
     const send=value.match(/(?:پیام|متن)\s+(.+?)\s+(?:به|برای)\s+(.+)$/u);
+    const sendMissing=value.match(/^(?:برای|به)\s+(?:کسی|یک نفر|فردی)\s+پیام\s+(?:بفرست|ارسال کن|بده)$/u)||value.match(/^پیام\s+(?:بفرست|ارسال کن)$/u);
     const del=value.match(/(?:حذف|پاک کن|پاکش کن)\s+(.+)$/u);
     const app=detectApp(value);
     if(open||/^(?:الی\s+)?(?:برنامه\s+)?(?:تلگرام|واتساپ|گوگل|کروم|مرورگر|گالری|دوربین|تنظیمات)(?:\s+رو)?\s+باز کن$/u.test(value)){
       action="open_app";target=normalize((open&&open[1])||app||value.replace(/\s*(?:رو)?\s*باز کن$/,""));confidence=0.91;
     } else if(close){action="close_app";target=normalize(close[1]);confidence=0.87;}
     else if(search){action="web_search";query=normalize(search[1]);target=query;confidence=0.88;}
-    else if(send){action="send_message";target=normalize((send[2]||send[1]||"").replace(/\\s+(?:بفرست|ارسال کن|ارسال کنه)$/u,""));query=normalize(send[2]?send[1]:"");confidence=0.84;}
+    else if(send){action="send_message";target=normalize((send[2]||send[1]||"").replace(/\s+(?:بفرست|ارسال کن|ارسال کنه)$/u,""));query=normalize(send[2]?send[1]:"");confidence=0.84;}
+    else if(sendMissing){action="send_message";target="";query="";confidence=0.58;}
     else if(del){action="delete_data";target=normalize(del[1]);confidence=0.82;}
     else if(/(?:مسیر|راهنمایی مسیر|ببرم|مسیریابی)/u.test(value)){action="navigate";confidence=0.82;}
     else if(ids.includes("location")){action="get_location";confidence=0.8;}

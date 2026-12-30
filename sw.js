@@ -1,12 +1,15 @@
-const CACHE = "eli-command-router-20261230-screen-agent-v10";
+const CACHE = "eli-command-router-20261230-screen-transition-v17";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css?v=20261230-owner-voice-v3",
-  "./rock3d.js?v=20261229-camera-settings-v1",
-  "./eli3d.js?v=20261217-3",
+  "./eli-echo-geometry.js?v=20261227-parametric-v2",
+  "./eli-echo-spatial.js?v=20261227-spatial-gate-v1",
+  "./rock3d.js?v=20261229-rock-shell-v2",
+  "./eli3d.js?v=20261230-fallback-fix-v4",
   "./eli-capabilities.js?v=20261226-module-state-v2",
-  "./eli-intelligence.js?v=20261230-goal-engine-v3",
+  "./eli-device-brain.js?v=20261230-device-brain-v4",
+  "./eli-intelligence.js?v=20261230-goal-engine-v5",
   "./eli-network.js?v=20261230-quota-state-v2",
   "./eli-task-memory.js?v=20261226-task-memory-v2",
   "./eli-environment-map.js?v=20261226-environment-map-v1",
@@ -14,10 +17,11 @@ const ASSETS = [
   "./eli-execution.js?v=20261226-execution-v1",
   "./eli-mission-orchestrator.js?v=20261227-mission-memory-sync-v3",
   "./eli-mission-planner.js?v=20261230-intelligence-bridge-v2",
-  "./eli-screen-agent.js?v=20261230-screen-agent-v6",
+  "./eli-screen-agent.js?v=20261230-screen-agent-v4",
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
   "./eli-command-normalizer.js?v=20261227-persian-commands-v2",
-  "./app.js?v=20261230-owner-voice-v8",
+  "./eli-gps-navigation.js?v=20261227-gps-v1",
+  "./app.js?v=20261230-device-control-v4",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"

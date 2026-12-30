@@ -9,7 +9,7 @@ function load(fakePlugin, confirm) {
     eliScreenAgentConfirm: confirm
   };
   vm.runInNewContext(fs.readFileSync("eli-screen-agent.js", "utf8"), {
-    window, Object, String, Array, Error, Promise, Date, RegExp, Math
+    window, Object, String, Array, Error, Promise, Date, RegExp, Math, setTimeout: callback => { callback(); return 0; }
   });
   return window.ELIScreenAgent;
 }
@@ -92,7 +92,7 @@ test("generic executor can open any installed app through Android package discov
 });
 
 test("generic executor can open Android settings and perform global system actions", async () => {
-  let screen = "صفحه اصلی";
+  let screen = "صفحه اصلی | تنظیمات";
   const calls = [];
   const api = load({
     getActiveScreen: async () => ({ packageName: "com.example", text: screen }),
@@ -225,7 +225,7 @@ test("restore and unhide phrases are routed to screen agent", () => {
   const start = app.indexOf("function isScreenActionIntent");
   const end = app.indexOf("async function postChat", start);
   const sandbox = {};
-  vm.runInNewContext(app.slice(start, end) + "\\nglobalThis.classify = isScreenActionIntent;", sandbox);
+  vm.runInNewContext(app.slice(start, end) + "\nglobalThis.classify = isScreenActionIntent;", sandbox);
   for (const phrase of ["الی تنظیمات رو برگردون", "از حالت مخفی درش بیار", "نمایشش بده"])
     assert.equal(sandbox.classify(phrase), true, phrase);
 });
@@ -259,4 +259,50 @@ test("screen agent supports native lock and screenshot actions with spoken appro
   ]});
   assert.deepEqual(calls, ["lockScreen", "screenshot"]);
   assert.equal(result.completedSteps, 2);
+});
+
+
+test("screen agent distinguishes observed screen changes from Android command acknowledgement", async () => {
+  let screen = "صفحه اصلی | تنظیمات";
+  const api = load({
+    getActiveScreen: async () => ({packageName:"com.example",text:screen}),
+    accessibilityCommand: async () => { screen = "تنظیمات | حساب"; return {success:true}; }
+  });
+  const result = await api.run({objective:"open settings",steps:[{action:"tap",target:"تنظیمات",title:"بازکردن تنظیمات"}]});
+  assert.equal(result.history[0].verification,"screen_changed");
+});
+
+test("screen agent never describes an unchanged screen as verified", async () => {
+  const api = load({
+    getActiveScreen: async () => ({packageName:"com.example",text:"صفحه اصلی | تنظیمات"}),
+    accessibilityCommand: async () => ({success:true})
+  });
+  const result = await api.run({objective:"tap settings",steps:[{action:"tap",target:"تنظیمات",title:"انتخاب تنظیمات"}]});
+  assert.equal(result.completedSteps,1);
+  assert.equal(result.history[0].verification,"command_acknowledged");
+});
+
+test("screen agent records explicit expected-text verification", async () => {
+  let screen = "پیام جدید | ذخیره";
+  const api = load({
+    getActiveScreen: async () => ({packageName:"com.example",text:screen}),
+    accessibilityCommand: async () => {screen="پیام جدید | پیش‌نویس ذخیره شد";return {success:true};}
+  });
+  const result = await api.run({objective:"save draft",steps:[{action:"tap",target:"ذخیره",title:"ذخیره پیش‌نویس",verifyContains:"پیش‌نویس ذخیره شد"}]});
+  assert.equal(result.history[0].verification,"expected_text_observed");
+});
+
+test("spoken mission summary separates verified steps from command-only acknowledgements", () => {
+  const app=fs.readFileSync("app.js","utf8");
+  assert.match(app,/const verified=result\.history\.filter\(item=>item\.verification!=="command_acknowledged"\)\.length/);
+  assert.match(app,/فقط تأیید اجرای فرمان اندروید را دریافت کرد/);
+});
+
+
+test("screen agent rejects app and settings transitions unless explicitly allowed before execution", () => {
+  const api=load({});
+  assert.throws(()=>api.validatePlan({objective:"open app",steps:[{action:"openApp",appName:"تقویم"}]}),/باید در طرح به‌صورت صریح مجاز شده باشد/);
+  assert.throws(()=>api.validatePlan({objective:"open settings",steps:[{action:"openSettings",section:"wifi"}]}),/باید در طرح به‌صورت صریح مجاز شده باشد/);
+  assert.doesNotThrow(()=>api.validatePlan({objective:"open app",steps:[{action:"openApp",appName:"تقویم",allowAppChange:true}]}));
+  assert.doesNotThrow(()=>api.validatePlan({objective:"open settings",steps:[{action:"openSettings",section:"wifi",allowAppChange:true}]}));
 });

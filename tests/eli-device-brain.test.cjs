@@ -53,15 +53,15 @@ test("ELI device brain routes generic screen actions and gates sensitive button 
   vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
   assert.equal(window.ELIDeviceBrain.handle("روی دکمه ادامه بزن"),true);
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(calls[0],{action:"clickText",text:"ادامه"});
+  assert.equal(JSON.stringify(calls[0]),JSON.stringify({action:"clickText",text:"ادامه"}));
   assert.equal(window.ELIDeviceBrain.handle("دکمه حذف بزن"),true);
   assert.equal(approvals.length,1);
   assert.match(approvals[0].label,/حساس/);
   await approvals[0].action();
-  assert.deepEqual(calls[1],{action:"clickText",text:"حذف"});
+  assert.equal(JSON.stringify(calls[1]),JSON.stringify({action:"clickText",text:"حذف"}));
   assert.equal(window.ELIDeviceBrain.handle("برگرد"),true);
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(calls[2],{action:"back"});
+  assert.equal(JSON.stringify(calls[2]),JSON.stringify({action:"back"}));
   assert.ok(replies.length>=2);
 });
 
@@ -106,8 +106,97 @@ test("ELI generic audio and brightness commands call native controls", async () 
   assert.equal(window.ELIDeviceBrain.handle("آهنگ بعدی"),true);
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(calls.map(x=>x.method),["volume","brightness","media"]);
-  assert.deepEqual(calls[0].args,{direction:"up"});
-  assert.deepEqual(calls[1].args,{percent:75});
-  assert.deepEqual(calls[2].args,{action:"next"});
+  assert.equal(JSON.stringify(calls[0].args),JSON.stringify({direction:"up"}));
+  assert.equal(JSON.stringify(calls[1].args),JSON.stringify({percent:75}));
+  assert.equal(JSON.stringify(calls[2].args),JSON.stringify({action:"next"}));
   assert.equal(replies.length,3);
+});
+
+
+test("ELI notification capability inventory includes every implemented native notification control", () => {
+  const brain = fs.readFileSync("eli-device-brain.js", "utf8");
+  const native = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
+  for (const method of ["getRecentNotifications", "clearRecentNotifications", "openNotificationSettings", "openNotificationAccessSettings"]) {
+    assert.match(native, new RegExp("@PluginMethod\\s+public void " + method + "\\s*\\("), "Native plugin must implement " + method);
+    assert.match(brain, new RegExp('"' + method + '"'), "Device brain must discover " + method);
+  }
+  assert.ok(brain.includes('id:"notifications",label:"اعلان‌ها",methods:["getRecentNotifications","openNotificationSettings","openNotificationAccessSettings","clearRecentNotifications"]'));
+});
+
+test("ELI device brain reports notification controls when native methods are present", () => {
+  const methods = ["getRecentNotifications", "clearRecentNotifications", "openNotificationSettings", "openNotificationAccessSettings"];
+  const plugin = Object.fromEntries(methods.map(name => [name, async () => ({success:true})]));
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}}};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  const snapshot = window.ELIDeviceBrain.snapshot();
+  for (const method of methods) assert.ok(snapshot.availableMethods.includes(method), method + " should be discoverable");
+  const notifications = window.ELIDeviceBrain.capabilityInventory().find(item => item.id === "notifications");
+  assert.equal(notifications.available, true);
+  assert.deepEqual(Array.from(notifications.missing), []);
+});
+
+
+test("ELI device diagnostics preserve healthy results when one native inspection method fails", async () => {
+  const plugin = {
+    getDeviceStatus: async () => { throw new Error("device status unavailable"); },
+    listLaunchableApps: async () => ({apps:[{name:"Maps",packageName:"maps"}]}),
+    getActiveScreen: async () => { throw new Error("accessibility service disabled"); },
+    openNotificationSettings: async () => ({opened:true}),
+    getRecentNotifications: async () => ({notifications:[]}),
+    openNotificationAccessSettings: async () => ({opened:true}),
+    clearRecentNotifications: async () => ({success:true})
+  };
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}}};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  const report = await window.ELIDeviceBrain.discover();
+  assert.equal(report.apps.length,1);
+  assert.equal(report.apps[0].name,"Maps");
+  assert.deepEqual(JSON.parse(JSON.stringify(report.device)),{});
+  assert.equal(report.activeScreen,null);
+  assert.deepEqual(Array.from(report.errors.map(x=>x.source)).sort(),["activeScreen","device"]);
+  const notifications = report.capabilities.find(x=>x.id==="notifications");
+  assert.ok(notifications.methods.includes("openNotificationSettings"));
+  assert.deepEqual(Array.from(notifications.missing),[]);
+});
+
+
+test("ELI device brain registry stays in sync with all native Android plugin methods", () => {
+  const brain = fs.readFileSync("eli-device-brain.js", "utf8");
+  const native = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
+  const start = brain.indexOf("const METHODS=[");
+  const end = brain.indexOf("];", start);
+  assert.ok(start >= 0 && end > start, "Device brain method registry must exist");
+  const registered = new Set(brain.slice(start, end).split('"').filter((value, index) => index % 2 === 1));
+  const nativeMethods = native.split("@PluginMethod").slice(1).map(block => {
+    const signature = block.split("public void ")[1];
+    return signature ? signature.split("(")[0].trim() : "";
+  }).filter(Boolean);
+  assert.ok(nativeMethods.length >= 20, "Native device-control plugin method inventory unexpectedly shrank");
+  for (const method of nativeMethods) assert.ok(registered.has(method), "Missing native method in device brain: " + method);
+});
+
+
+test("device brain requires spoken approval before lock-screen and screenshot actions", () => {
+  const calls = [], approvals = [], replies = [];
+  const plugin = {accessibilityCommand: async args => {calls.push(args);return {success:true};}};
+  const window = {
+    Capacitor:{Plugins:{EliDeviceControl:plugin}},
+    eliDeviceBrainReply:message=>replies.push(message),
+    eliDeviceBrainConfirm:(label,action)=>approvals.push({label,action})
+  };
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  assert.equal(window.ELIDeviceBrain.handle("گوشی رو قفل کن"),true);
+  assert.equal(window.ELIDeviceBrain.handle("از صفحه عکس بگیر"),true);
+  assert.equal(calls.length,0,"neither privacy-sensitive action may run before approval");
+  assert.equal(approvals.length,2);
+  assert.match(approvals[0].label,/قفل/);
+  assert.match(approvals[1].label,/تصویر/);
+});
+
+test("legacy direct command router gates lock and screenshot behind pending approval", () => {
+  const app=fs.readFileSync("app.js","utf8");
+  assert.ok(app.includes('pendingAction={label:"قفل‌کردن صفحه گوشی"'));
+  assert.ok(app.includes('pendingAction={label:"گرفتن تصویر از صفحه فعلی گوشی"'));
+  assert.ok(app.includes("updatePendingConfirmation();say(\"برای قفل‌کردن صفحه"));
+  assert.ok(app.includes("updatePendingConfirmation();say(\"برای ثبت تصویر صفحه"));
 });

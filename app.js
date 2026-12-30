@@ -602,7 +602,9 @@
   window.eliRunScreenPlan = async plan => {
     if (!window.ELIScreenAgent) throw new Error("موتور درک صفحه بارگیری نشده است.");
     const result = await window.ELIScreenAgent.run(plan);
-    say("مأموریت صفحه با موفقیت تمام شد؛ "+result.completedSteps+" گام اجرا و بررسی شد.");
+    const verified=result.history.filter(item=>item.verification!=="command_acknowledged").length;
+    const acknowledged=result.completedSteps-verified;
+    say("مأموریت صفحه تمام شد؛ "+result.completedSteps+" گام اجرا شد. "+verified+" گام با مشاهده تغییر صفحه یا متن بررسی شد و "+acknowledged+" گام فقط تأیید اجرای فرمان اندروید را دریافت کرد.");
     return result;
   };
 
@@ -1103,7 +1105,7 @@
   }
 
   function isScreenActionIntent(message) {
-    return /باز ?(?:کن|ش کن)|برو (?:به|داخل|تو|توی)|ببر (?:به|داخل)|بیار (?:بالا|پایین)|اجرا کن|راه ?اندازی کن|وارد شو|برگرد|روی .{1,80} (?:بزن|کلیک کن|لمس کن)|لمس کن|کلیک کن|اسکرول|پایین ببر|بالا ببر|بنویس|وارد کن|پر کن|ارسال کن|بفرست|پیام بده|پیام بفرست|چت کن|چت کن با|با .{1,60} چت کن|جواب بده|پاسخ بده|بهش جواب بده|به او جواب بده|در تلگرام|در واتساپ|تماس بگیر|زنگ بزن|شماره بگیر|حذف کن|پاک کن|خالی کن|تنظیم کن|فعال کن|غیرفعال کن|روشن کن|خاموش کن|کم کن|زیاد کن|عوض کن|تغییر بده|انتخاب کن|جستجو کن|سرچ کن|دانلود کن|ذخیره کن|کپی کن|بچسبان|پخش کن|متوقف کن|آهنگ بعدی|آهنگ قبلی|رد کن|قبول کن|اشتراک ?گذاری|پنهان کن|مخفی کن|هیدن کن|مخفی‌سازی کن|از حالت مخفی دربیار|از حالت مخفی در بیار|برگردون|برگردان|نمایشش بده|آشکار کن|hide|unhide|show|restore|نمایش بده|قفل کن|قفل گوشی|اسکرین ?شات|اسکرین ?بگیر|عکس بگیر|عکس بفرست|برنامه(?: رو| را)? باز|گوشی رو|گوشی را/i.test(String(message || ""));
+    return /باز ?(?:کن|ش کن)|برو (?:به|داخل|تو|توی)|ببر (?:به|داخل)|بیار (?:بالا|پایین)|اجرا کن|راه ?اندازی کن|وارد شو|برگرد|روی .{1,80} (?:بزن|کلیک کن|لمس کن)|لمس کن|کلیک کن|اسکرول|پایین ببر|بالا ببر|بنویس|وارد کن|پر کن|ارسال کن|بفرست|پیام بده|پیام بفرست|چت کن|چت کن با|با .{1,60} چت کن|جواب بده|پاسخ بده|بهش جواب بده|به او جواب بده|در تلگرام|در واتساپ|تماس بگیر|زنگ بزن|شماره بگیر|حذف کن|پاک کن|خالی کن|تنظیم کن|فعال کن|غیرفعال کن|روشن کن|خاموش کن|کم کن|زیاد کن|عوض کن|تغییر بده|انتخاب کن|جستجو کن|سرچ کن|دانلود کن|ذخیره کن|کپی کن|بچسبان|پخش کن|متوقف کن|آهنگ بعدی|آهنگ قبلی|رد کن|قبول کن|اشتراک ?گذاری|پنهان کن|مخفی کن|هیدن کن|مخفی‌سازی کن|از حالت مخفی دربیار|از حالت مخفی در بیار|از حالت مخفی درش بیار|از مخفی درش بیار|برگردون|برگردان|نمایشش بده|آشکار کن|hide|unhide|show|restore|نمایش بده|قفل کن|قفل گوشی|اسکرین ?شات|اسکرین ?بگیر|عکس بگیر|عکس بفرست|برنامه(?: رو| را)? باز|گوشی رو|گوشی را/i.test(String(message || ""));
   }
 
   async function postChat(message, history = getConversationContext()) {
@@ -1355,8 +1357,8 @@
     if(gestureCommand){if(!plugin){unavailable();return true;}const dir=gestureCommand[1];const action=dir==="به بالا"?"swipeUp":dir==="به پایین"?"swipeDown":dir==="به چپ"?"swipeLeft":"swipeRight";run(plugin.accessibilityCommand({action}),"فرمان حرکت لمسی ارسال شد.");return true;}
     if(/^(?:الی )?(?:اعلان ها رو نشون بده|پنل اعلان ها رو باز کن|نوار اعلان ها رو باز کن)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"notifications"}),"درخواست نمایش اعلان‌ها ارسال شد.");return true;}
     if(/^(?:الی )?(?:تنظیمات سریع رو باز کن|پنل تنظیمات سریع رو باز کن)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"quickSettings"}),"درخواست نمایش تنظیمات سریع ارسال شد.");return true;}
-    if(/^(?:الی )?(?:قفل صفحه|گوشی رو قفل کن)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"lockScreen"}),"درخواست قفل صفحه ارسال شد.");return true;}
-    if(/^(?:الی )?(?:اسکرین شات بگیر|از صفحه عکس بگیر)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"screenshot"}),"درخواست ثبت تصویر صفحه ارسال شد.");return true;}
+    if(/^(?:الی )?(?:قفل صفحه|گوشی رو قفل کن)$/i.test(q)){if(!plugin){unavailable();return true;}pendingAction={label:"قفل‌کردن صفحه گوشی",run:()=>plugin.accessibilityCommand({action:"lockScreen"})};updatePendingConfirmation();say("برای قفل‌کردن صفحه، تأیید صوتی بگو؛ برای توقف، لغو بگو.");return true;}
+    if(/^(?:الی )?(?:اسکرین شات بگیر|از صفحه عکس بگیر)$/i.test(q)){if(!plugin){unavailable();return true;}pendingAction={label:"گرفتن تصویر از صفحه فعلی گوشی",run:()=>plugin.accessibilityCommand({action:"screenshot"})};updatePendingConfirmation();say("برای ثبت تصویر صفحه، تأیید صوتی بگو؛ برای توقف، لغو بگو.");return true;}
     if(/^(?:الی )?(?:سایت نزدیک|نزدیک) (?:رو )?(?:باز کن|برو داخلش)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:"https://msmtalane-stack.github.io/Nazdik/"}),"سایت نزدیک در مرورگر گوشی باز شد.");return true;}
     const urlMatch=q.match(/^(?:الی )?(?:این آدرس رو باز کن|وب سایت رو باز کن) (https?:\/\/\S+)$/i);
     if(urlMatch){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:urlMatch[1]}),"نشانی وب در مرورگر گوشی باز شد.");return true;}
