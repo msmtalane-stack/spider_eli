@@ -70,7 +70,15 @@
   }
   function dailyReview(){
     const db=read(),stats=analyze(),failed=stats.filter(x=>x.failures>0),weak=stats.filter(x=>x.total>=3&&x.successRate<80);
-    const review={day:day(),generatedAt:now(),attempts:db.records.filter(x=>x.day===day()).length,totalRecorded:db.records.length,patterns:stats.length,repeatFailures:failed.map(x=>({goal:x.goal,tool:x.tool,count:x.failures,commonFailure:x.commonFailure})),lowReliability:weak.map(x=>({goal:x.goal,tool:x.tool,successRate:x.successRate,samples:x.total})),pendingProposals:db.proposals.filter(x=>x.status==="pending").length,automaticCodeChanges:0,automaticActions:0};
+    let newProposals=0;
+    for(const item of weak){
+      const patternKey=item.goal+"::"+item.tool;
+      if(db.proposals.some(p=>p.patternKey===patternKey&&["pending","approved","tested"].includes(p.status)))continue;
+      db.proposals.push({id:"proposal-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),title:"بهبود مسیر: "+item.goal.slice(0,70),reason:"نرخ موفقیت "+item.successRate+"٪ در "+item.total+" اجرا؛ خطای پرتکرار: "+(item.commonFailure||"نامشخص")+". بررسی مسیر جایگزین لازم است.",patternKey,source:"automatic-learning-review",createdAt:now(),status:"pending",approvedAt:null,appliedAt:null,tests:[]});
+      newProposals++;
+    }
+    db.proposals=db.proposals.slice(-MAX_PROPOSALS);
+    const review={day:day(),generatedAt:now(),attempts:db.records.filter(x=>x.day===day()).length,totalRecorded:db.records.length,patterns:stats.length,repeatFailures:failed.map(x=>({goal:x.goal,tool:x.tool,count:x.failures,commonFailure:x.commonFailure})),lowReliability:weak.map(x=>({goal:x.goal,tool:x.tool,successRate:x.successRate,samples:x.total})),newProposals,pendingProposals:db.proposals.filter(x=>x.status==="pending").length,automaticCodeChanges:0,automaticActions:0};
     db.lastDailyReview=review;write(db);return snapshot(review);
   }
   function status(){const db=read();return {version:"1.0.0",storage:"local-device",records:db.records.length,proposals:db.proposals.length,pendingProposals:db.proposals.filter(x=>x.status==="pending").length,lastDailyReview:snapshot(db.lastDailyReview),learningMode:"evidence-only",automaticCodeChanges:false,automaticPermissionChanges:false};}
