@@ -89,7 +89,7 @@
     return {action,target,query,confidence,risks:risk,requiredSlots,needsClarification:requiredSlots.length>0};
   }
 
-  function plan(text,capabilities){
+  function plan(text,capabilities,context){
     const value=normalize(text),intents=classify(value),goal=inferGoal(value,intents);
     const caps=Array.isArray(capabilities)?capabilities:[];
     const byId=new Map(caps.map(item=>[item.id,item]));
@@ -121,8 +121,8 @@
       instruction:"این موتور فقط هدف و طرح را استخراج می‌کند؛ اجرای دستگاه فقط از درگاه ثبت‌شده، با مجوز معتبر و تأیید لازم مجاز است."
     });
   }
-  function decide(text,capabilities){
-    const base=plan(text,capabilities);
+  function decide(text,capabilities,context){
+    const base=plan(text,capabilities,context);
     const available=base.capabilityStatus.filter(item=>item.available);
     const unavailable=base.capabilityStatus.filter(item=>!item.available);
     const alternatives=[];
@@ -133,7 +133,7 @@
     try {
       const engine=root.ELILearningEngine;
       if(engine&&typeof engine.recommend==="function") {
-        learningGuidance=engine.recommend(base.objective,base.capabilityStatus.map(item=>({id:item.id,available:item.available})));
+        learningGuidance=engine.recommend(base.objective,base.capabilityStatus.map(item=>({id:item.id,available:item.available})),context);
       }
     } catch (_) {}
     return Object.freeze({
