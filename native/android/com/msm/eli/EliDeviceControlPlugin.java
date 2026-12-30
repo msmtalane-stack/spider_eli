@@ -425,7 +425,7 @@ public class EliDeviceControlPlugin extends Plugin {
         else if (action.equals("recents")) ok = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS);
         else if (action.equals("clickText")) ok = service.clickText(call.getString("text", ""));
         else if (action.equals("clickFocused")) ok = service.clickFocused();
-        else if (action.equals("tap")) ok = service.tap(call.getFloat("x", -1f), call.getFloat("y", -1f), call.getLong("durationMs", 120));
+        else if (action.equals("tap")) ok = service.tap(call.getInt("x", -1), call.getInt("y", -1), call.getInt("durationMs", 120));
 
         else if (action.equals("setText")) ok = service.setText(call.getString("text", ""), call.getString("value", ""));
         else if (action.equals("scrollDown")) ok = service.scroll(true);
