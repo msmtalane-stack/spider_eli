@@ -1,4 +1,4 @@
-const CACHE = "eli-command-router-20261230-message-intent-v15";
+const CACHE = "eli-command-router-20261230-message-intent-v16";
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,7 +9,7 @@ const ASSETS = [
   "./eli3d.js?v=20261230-fallback-fix-v4",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-device-brain.js?v=20261230-device-brain-v4",
-  "./eli-intelligence.js?v=20261230-goal-engine-v4",
+  "./eli-intelligence.js?v=20261230-goal-engine-v5",
   "./eli-network.js?v=20261230-quota-state-v2",
   "./eli-task-memory.js?v=20261226-task-memory-v2",
   "./eli-environment-map.js?v=20261226-environment-map-v1",
