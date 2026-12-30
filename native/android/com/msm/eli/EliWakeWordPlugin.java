@@ -267,14 +267,61 @@ public class EliWakeWordPlugin extends Plugin {
         }
     }
 
+    /**
+     * stopService() is asynchronous: returning from it does not mean SpeechRecognizer
+     * or Vosk has released AudioRecord. Wait for the service's onDestroy signal before
+     * allowing WebView/AudioRecord to claim the microphone.
+     */
+    private boolean stopWakeServiceAndWait(Context context, long timeoutMs) throws InterruptedException {
+        if (!isWakeServiceRunning()) {
+            context.stopService(new Intent(context, EliWakeWordService.class));
+            return true;
+        }
+        CountDownLatch stopped = new CountDownLatch(1);
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context ignored, Intent intent) {
+                if (intent != null && EliWakeWordService.ACTION_STOPPED.equals(intent.getAction())) {
+                    stopped.countDown();
+                }
+            }
+        };
+        IntentFilter filter = new IntentFilter(EliWakeWordService.ACTION_STOPPED);
+        boolean registered = false;
+        try {
+            if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            else context.registerReceiver(receiver, filter);
+            registered = true;
+            boolean requested = context.stopService(new Intent(context, EliWakeWordService.class));
+            if (!requested) return true;
+            return stopped.await(timeoutMs, TimeUnit.MILLISECONDS);
+        } finally {
+            if (registered) {
+                try { context.unregisterReceiver(receiver); } catch (Exception ignored) {}
+            }
+        }
+    }
+
     @PluginMethod
     public void stop(PluginCall call) {
-        getContext().getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
+        Context appContext = getContext().getApplicationContext();
+        appContext.getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE)
             .edit().putBoolean("conversation_mode_active", false).apply();
-        getContext().stopService(new Intent(getContext(), EliWakeWordService.class));
-        JSObject result = new JSObject();
-        result.put("active", false);
-        call.resolve(result);
+        new Thread(() -> {
+            try {
+                boolean released = stopWakeServiceAndWait(appContext, 3500L);
+                if (!released) {
+                    call.reject("سرویس شنود هنوز میکروفون را آزاد نکرده است؛ دوباره تلاش کن.");
+                    return;
+                }
+                JSObject result = new JSObject();
+                result.put("active", false);
+                result.put("microphoneReleased", true);
+                new Handler(Looper.getMainLooper()).post(() -> call.resolve(result));
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                new Handler(Looper.getMainLooper()).post(() -> call.reject("انتظار برای آزادشدن میکروفون قطع شد.", error));
+            }
+        }, "ELI-Stop-Wake-Service").start();
     }
 
     @PluginMethod
