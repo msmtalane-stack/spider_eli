@@ -1165,7 +1165,7 @@
     };
     const digits = value => String(value).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const run = (promise, success) => Promise.resolve(promise).then(result => say(result?.message || success)).catch(error => say("اجرای فرمان ناموفق بود: " + (error?.message || "خطای اندروید"), false));
-    const unavailable = () => say("این فرمان به نسخه اندروید به‌روز ELI نیاز دارد؛ نسخه وب امکان کنترل مستقیم گوشی را ندارد.", false);
+    const unavailable = () => say("کنترل مستقیم گوشی فقط در نسخه نصب‌شده اندروید و با فعال‌بودن مجوز لازم ممکن است؛ اگر ELI را از مرورگر باز کرده‌ای، آن را در برنامه اندروید اجرا کن.", false);
     if (pendingContactDraft) {
       if (/^(?:لغو|بیخیال|بی خیال|انصراف)$/i.test(q)) {
         pendingContactDraft = null;
@@ -1221,6 +1221,14 @@
     const volume=q.match(/^(?:الی )?(?:صدای گوشی|صدا)(?: رو)? (کم کن|زیاد کن|بی صدا کن|از بی صدا دربیار)$/i);
     if(volume){if(!plugin){unavailable();return true;}const dir=/زیاد/.test(volume[1])?"up":/بی صدا کن/.test(volume[1])?"mute":/در بی/.test(volume[1])?"unmute":"down";run(plugin.adjustVolume({direction:dir}),"صدای رسانه تنظیم شد.");return true;}
     const setting=q.match(/^(?:الی )?(?:(?:برو )?(?:به )?)?(?:تنظیمات(?: گوشی)? )?(?:قسمت )?(نمایشگر|صفحه نمایش|صدا|وای ?فای|بلوتوث|برنامه ها|موقعیت مکانی|باتری|گوشی) (?:رو )?(?:باز کن|برو)$/i);
+    const appSettings=q.match(/^(?:الی )?(?:برو )?(?:تنظیمات|اطلاعات برنامه|مجوزهای برنامه) (.+?)(?: رو)? باز کن$/i);
+    if(appSettings){
+      if(!plugin){unavailable();return true;}
+      const appName=appSettings[1].trim();
+      if(typeof plugin.openAppSettings!=="function"){say("کنترل تنظیمات این برنامه در نسخه نصب‌شده موجود نیست؛ پس از به‌روزرسانی دوباره امتحان کن.",false);return true;}
+      run(plugin.openAppSettings({name:appName}),"تنظیمات اندروید برای «"+appName+"» باز شد.");
+      return true;
+    }
     if(setting){if(!plugin){unavailable();return true;}const map={"نمایشگر":"display","صفحه نمایش":"display","صدا":"sound","وای فای":"wifi","وایفای":"wifi","بلوتوث":"bluetooth","برنامه ها":"apps","موقعیت مکانی":"location","باتری":"battery","گوشی":"general"};run(plugin.openSettings({section:map[setting[1]]||"general"}),"بخش تنظیمات گوشی باز شد.");return true;}
     if (/^(?:الی )?(?:وضعیت گوشی|وضعیت دستگاه)(?: رو)? بگو$/i.test(q)) {
       if (!plugin) { unavailable(); return true; }
@@ -1363,6 +1371,18 @@
     if(appOpen){if(!plugin){unavailable();return true;}run(plugin.openApp({name:appOpen[1].trim()}),"درخواست بازکردن برنامه ارسال شد.");return true;}
     const fieldText=q.match(/^(?:الی )?(?:داخل فیلد|در قسمت|داخل کادر) (.+?) بنویس (.+)$/i);
     if(fieldText){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"setText",text:fieldText[1].trim(),value:fieldText[2].trim()}),"متن برای فیلد انتخاب‌شده ارسال شد.");return true;}
+    const tapCoordinates=q.match(/^(?:الی )?(?:روی صفحه )?(?:در مختصات|نقطه) ([0-9۰-۹]+)[،, ]+([0-9۰-۹]+) (?:رو )?(?:لمس کن|بزن)$/i);
+    if(tapCoordinates){
+      if(!plugin){unavailable();return true;}
+      const x=Number(digits(tapCoordinates[1])),y=Number(digits(tapCoordinates[2]));
+      run(plugin.accessibilityCommand({action:"tap",x,y,durationMs:120}),"لمس نقطه در صفحه درخواست شد.");
+      return true;
+    }
+    if(/^(?:الی )?(?:روی گزینه انتخاب‌شده|روی مورد انتخاب‌شده) (?:بزن|کلیک کن)$/i.test(q)){
+      if(!plugin){unavailable();return true;}
+      run(plugin.accessibilityCommand({action:"clickFocused"}),"درخواست لمس مورد انتخاب‌شده ارسال شد.");
+      return true;
+    }
     const clickTarget=q.match(/^(?:الی )?(?:روی متن|روی دکمه|دکمه) (.+?) (?:بزن|کلیک کن)$/i);
     if(clickTarget){
       if(!plugin){unavailable();return true;}
