@@ -1221,7 +1221,7 @@
     const volume=q.match(/^(?:الی )?(?:صدای گوشی|صدا)(?: رو)? (کم کن|زیاد کن|بی صدا کن|از بی صدا دربیار)$/i);
     if(volume){if(!plugin){unavailable();return true;}const dir=/زیاد/.test(volume[1])?"up":/بی صدا کن/.test(volume[1])?"mute":/در بی/.test(volume[1])?"unmute":"down";run(plugin.adjustVolume({direction:dir}),"صدای رسانه تنظیم شد.");return true;}
     const setting=q.match(/^(?:الی )?(?:(?:برو )?(?:به )?)?(?:تنظیمات(?: گوشی)? )?(?:قسمت )?(نمایشگر|صفحه نمایش|صدا|وای ?فای|بلوتوث|برنامه ها|موقعیت مکانی|باتری|گوشی) (?:رو )?(?:باز کن|برو)$/i);
-    const appSettings=q.match(/^(?:الی )?(?:برو )?(?:تنظیمات|اطلاعات برنامه|مجوزهای برنامه) (.+?)(?: رو)? باز کن$/i);
+    const appSettings=q.match(/^(?:الی )?(?:(?:برو|وارد شو به) )?(?:تنظیمات|تنظیمات برنامه|اطلاعات برنامه|مجوزهای برنامه) (.+?)(?: رو)?(?: باز کن| برو| برو داخل)?$/i);
     if(appSettings){
       if(!plugin){unavailable();return true;}
       const appName=appSettings[1].trim();
@@ -1367,8 +1367,8 @@
     if(/^(?:الی )?(?:سایت نزدیک|نزدیک) (?:رو )?(?:باز کن|برو داخلش)$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:"https://msmtalane-stack.github.io/Nazdik/"}),"سایت نزدیک در مرورگر گوشی باز شد.");return true;}
     const urlMatch=q.match(/^(?:الی )?(?:این آدرس رو باز کن|وب سایت رو باز کن) (https?:\/\/\S+)$/i);
     if(urlMatch){if(!plugin){unavailable();return true;}run(plugin.openUrl({url:urlMatch[1]}),"نشانی وب در مرورگر گوشی باز شد.");return true;}
-    const appOpen=q.match(/^(?:الی )?(?:برنامه )(.+?)(?: رو| را)? (?:باز کن|اجرا کن)$/i);
-    if(appOpen){if(!plugin){unavailable();return true;}run(plugin.openApp({name:appOpen[1].trim()}),"درخواست بازکردن برنامه ارسال شد.");return true;}
+    const appOpen=q.match(/^(?:الی )?(?:(?:برنامه )(.+?)(?: رو| را)? (?:باز کن|اجرا کن)|(?:برو داخل|وارد) (.+?))$/i);
+    if(appOpen){if(!plugin){unavailable();return true;}run(plugin.openApp({name:(appOpen[1]||appOpen[2]).trim()}),"درخواست بازکردن برنامه ارسال شد.");return true;}
     const fieldText=q.match(/^(?:الی )?(?:داخل فیلد|در قسمت|داخل کادر) (.+?) بنویس (.+)$/i);
     if(fieldText){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"setText",text:fieldText[1].trim(),value:fieldText[2].trim()}),"متن برای فیلد انتخاب‌شده ارسال شد.");return true;}
     const tapCoordinates=q.match(/^(?:الی )?(?:روی صفحه )?(?:در مختصات|نقطه) ([0-9۰-۹]+)[،, ]+([0-9۰-۹]+) (?:رو )?(?:لمس کن|بزن)$/i);
