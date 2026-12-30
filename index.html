@@ -7,7 +7,7 @@
   <meta name="description" content="ELI - دستیار هوشمند شخصی با بینایی زنده و مکالمه صوتی">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="stylesheet" href="./style.css?v=20261230-owner-voice-v2">
+  <link rel="stylesheet" href="./style.css?v=20261230-owner-voice-v3">
   <title>ELI | دستیار هوشمند</title>
 </head>
 <body>
@@ -246,13 +246,18 @@
        </div>
        <section id="ownerVoiceSettings" class="settings-tool-group owner-voice-settings" aria-label="مدیریت صدای مالک">
          <div><b>🎙 مدیریت صدای مالک</b><small>امنیت هویت صاحب دستگاه</small></div>
-         <p id="ownerVoiceStatus" class="connectivity-help" aria-live="polite">احراز هویت امن از اثر انگشت، چهره یا رمز خود گوشی استفاده می‌کند. تشخیص بیومتریک خودِ صدا هنوز فعال نیست.</p>
-         <label class="check-row"><input id="ownerVoiceAllActions" type="checkbox"><span>درخواست تأیید هویت مالک برای همه فرمان‌های نیازمند تأیید</span></label>
-         <div class="settings-actions">
-           <button id="ownerVoiceVerify" class="primary-button" type="button">آزمایش تأیید هویت مالک</button>
-           <button id="ownerVoiceBack" class="secondary-button" type="button">بازگشت به تنظیمات</button>
+         <p id="ownerVoiceStatus" class="connectivity-help" aria-live="polite">برای ثبت صدای مالک، سه نمونهٔ جداگانه در محیط نسبتاً آرام ضبط کن. نمونه‌ها فقط روی همین گوشی ذخیره می‌شوند.</p>
+         <div class="owner-voice-enrollment">
+           <div class="owner-voice-progress"><b>وضعیت ثبت صدا</b><strong id="ownerVoiceSampleCount">۰ از ۳ نمونه</strong></div>
+           <div class="settings-actions">
+             <button id="ownerVoiceEnroll" class="primary-button" type="button">🎙 ثبت نمونه صدای مالک</button>
+             <button id="ownerVoiceVerify" class="secondary-button" type="button">آزمایش تشخیص صدا</button>
+             <button id="ownerVoiceDelete" class="secondary-button" type="button">حذف و ثبت دوباره</button>
+           </div>
          </div>
-         <small class="settings-hint">ضبط نمونه صدا به‌تنهایی احراز هویت نیست. تا زمان پیاده‌سازی و آزمون مدل تشخیص گوینده، الی صدای صاحب گوشی را به‌عنوان قفل امنیتی تأیید نمی‌کند.</small>
+         <label class="check-row"><input id="ownerVoiceAllActions" type="checkbox"><span>استفاده از قفل امن اندروید به‌عنوان تأیید پشتیبان فرمان‌های حساس</span></label>
+         <div class="settings-actions"><button id="ownerVoiceBack" class="secondary-button" type="button">بازگشت به تنظیمات</button></div>
+         <small class="settings-hint">تشخیص صدای این نسخه آزمایشی و محلی است؛ در برابر تقلید یا پخش صدای ضبط‌شده تضمین امنیتی ندارد و هنوز به‌تنهایی مجوز اجرای فرمان حساس نیست. برای امنیت این فرمان‌ها، تأیید پشتیبان اندروید را روشن نگه دار.</small>
        </section>
        <div class="settings-tool-group">
         <b>رنگ و ظاهر ELI</b><small>انتخاب پوسته ذخیره می‌شود و با بازشدن دوباره برنامه باقی می‌ماند.</small>
