@@ -774,7 +774,9 @@ test("WhatsApp voice aliases launch the installed Android app instead of a Googl
 test("continuous voice stays listening but only routes speech addressed to ELI", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
-  assert.match(handler, /compile\("\(\^\|\[\\\\\\\\s،,؛.!؟\]\)\(\?:الی\|ایلی\|eli\)/);
+  assert.ok(handler.includes("Pattern.CASE_INSENSITIVE"));
+  assert.ok(handler.includes("الی|ایلی|eli"));
+  assert.ok(handler.includes("(?=$|"));
   assert.match(handler, /else if \(commandAfterWake\)/);
   assert.match(handler, /Continuous mode controls session lifetime, not command authorization/);
   assert.match(handler, /Ignore conversations, TV, music and other sounds unless addressed to ELI/);
