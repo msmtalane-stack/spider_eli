@@ -1322,6 +1322,29 @@
       say("اعلان‌های ذخیره‌شده فقط از حافظه محلی ELI پاک می‌شوند. تأیید می‌کنی؟");
       return true;
     }
+
+    if (/^(?:الی )?(?:پروفایل|صفحه مشخصات) (?:مخاطب را در )?واتساپ باز کن$/i.test(q)) {
+      if (!plugin) { unavailable(); return true; }
+      if (typeof plugin.openWhatsAppChat !== "function" || typeof plugin.pickContact !== "function") {
+        say("این قابلیت به نسخه اندروید به‌روز ELI نیاز دارد.", false);
+        return true;
+      }
+      plugin.pickContact().then(contact => {
+        if (!contact?.number) { say("مخاطبی انتخاب نشد."); return; }
+        return plugin.openWhatsAppChat({ number: contact.number }).then(() => {
+          say("گفتگوی واتساپ با " + (contact.name || "مخاطب انتخاب‌شده") + " باز شد. تلاش می‌کنم صفحه مشخصاتش را هم باز کنم.", false);
+          setTimeout(() => {
+            if (typeof plugin.accessibilityCommand !== "function") return;
+            plugin.accessibilityCommand({ action: "clickText", text: contact.name || "" })
+              .then(result => say(result?.success
+                ? "صفحه مشخصات مخاطب در واتساپ باز شد؛ فقط اطلاعاتی را می‌بینی که خود مخاطب در تنظیمات حریم خصوصی‌اش قابل مشاهده کرده."
+                : "گفتگوی واتساپ باز شد؛ برای دیدن مشخصات، نام مخاطب را بالای صفحه لمس کن. اگر دسترس‌پذیری ELI فعال باشد، می‌توانم این مرحله را خودکار انجام بدهم."))
+              .catch(() => say("گفتگوی واتساپ باز شد؛ نام مخاطب را بالای صفحه لمس کن تا مشخصاتش نمایش داده شود."));
+          }, 1600);
+        });
+      }).catch(error => say("بازکردن مخاطب در واتساپ ناموفق بود: " + (error?.message || "خطای اندروید"), false));
+      return true;
+    }
     const contact=q.match(/^(?:الی )?مخاطب جدید بساز اسم (.+?) شماره ([+۰-۹٠-٩0-9 -]{7,})$/i);
     if(contact){if(!plugin){unavailable();return true;}const phone=digits(contact[2]).replace(/[ -]/g,"");run(plugin.createContact({name:contact[1].trim(),phone}),"فرم ساخت مخاطب باز شد؛ ذخیره نهایی را در صفحه مخاطبین تأیید کن.");return true;}
     const reminder=q.match(/^(?:الی )?یادآور (.+?) ساعت ([۰-۹0-9]{1,2}):([۰-۹0-9]{2}) بساز$/i);
