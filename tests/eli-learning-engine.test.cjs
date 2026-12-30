@@ -18,7 +18,7 @@ test("learning engine records only explicit outcomes and derives evidence-based 
 test("learning engine proposals require approval and a passing test before tested status",()=>{
  const e=makeEngine(),p=e.propose({title:"Improve app matching",reason:"Repeated app-not-found failures"});
  assert.equal(p.status,"pending");
- assert.throws(()=>e.recordProposalTest(p.id,{passed:true}),/پیشنهاد پیدا نشد/);
+ assert.throws(()=>e.recordProposalTest("missing-proposal",{passed:true}),/پیشنهاد پیدا نشد/);
  const approved=e.approveProposal(p.id);assert.equal(approved.status,"approved");
  assert.equal(e.recordProposalTest(p.id,{passed:true,summary:"unit tests passed"}).status,"tested");
 });
