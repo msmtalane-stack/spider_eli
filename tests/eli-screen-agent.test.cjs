@@ -182,7 +182,10 @@ test("Persian natural-language app and device commands are routed to screen agen
     "آهنگ بعدی",
     "گوشی رو قفل کن",
     "الی تنظیمات رو هیدن کن",
-    "این گزینه رو مخفی کن"
+    "این گزینه رو مخفی کن",
+    "الی تنظیمات رو برگردون",
+    "از حالت مخفی درش بیار",
+    "نمایشش بده"
   ]) assert.equal(sandbox.classify(phrase), true, phrase);
   for (const phrase of ["سلام الی", "امروز هوا چطوره", "یه داستان تعریف کن"])
     assert.equal(sandbox.classify(phrase), false, phrase);
@@ -201,6 +204,33 @@ test("hiding or showing a UI setting requires spoken approval", async () => {
   });
   const result = await api.run({ objective: "hide a setting", steps: [
     { action: "tap", target: "نمایش", title: "هیدن کردن تنظیمات" }
+  ]});
+  assert.equal(approved, true);
+  assert.equal(result.completedSteps, 1);
+});
+
+test("restore and unhide phrases are routed to screen agent", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const start = app.indexOf("function isScreenActionIntent");
+  const end = app.indexOf("async function postChat", start);
+  const sandbox = {};
+  vm.runInNewContext(app.slice(start, end) + "\\nglobalThis.classify = isScreenActionIntent;", sandbox);
+  for (const phrase of ["الی تنظیمات رو برگردون", "از حالت مخفی درش بیار", "نمایشش بده"])
+    assert.equal(sandbox.classify(phrase), true, phrase);
+});
+
+test("restoring a hidden setting is treated as a sensitive reversible change", async () => {
+  let approved = false;
+  const api = load({
+    getActiveScreen: async () => ({ packageName: "com.example.settings", text: "تنظیمات | نمایش | موارد مخفی" }),
+    accessibilityCommand: async () => ({ success: true })
+  }, async (label, action) => {
+    assert.match(label, /برگرداندن|برگردون|نمایش/);
+    approved = true;
+    return action();
+  });
+  const result = await api.run({ objective: "restore hidden setting", steps: [
+    { action: "tap", target: "موارد مخفی", title: "برگرداندن تنظیمات", verifyContains: "نمایش" }
   ]});
   assert.equal(approved, true);
   assert.equal(result.completedSteps, 1);
