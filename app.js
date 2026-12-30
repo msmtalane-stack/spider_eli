@@ -3003,7 +3003,7 @@
     }
     stopListening();
     // Browser SpeechRecognition releases its input asynchronously after abort/stop.
-    await new Promise(resolve => setTimeout(resolve, 150));
+    await new Promise(resolve => setTimeout(resolve, 300));
   }
   async function stopRealtimeLiveVoice() {
     realtimeLiveActive = false;
