@@ -1306,6 +1306,7 @@
     const tap=q.match(/^(?:الی )?(?:روی متن|دکمه) (.+?) (?:بزن|کلیک کن)$/i);
     if(tap){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"clickText",text:tap[1]}),"درخواست لمس متن به سرویس دسترس‌پذیری ارسال شد.");return true;}
     if(/^(?:الی )?برگرد به صفحه قبل$/i.test(q)){if(!plugin){unavailable();return true;}run(plugin.accessibilityCommand({action:"back"}),"فرمان بازگشت ارسال شد.");return true;}
+    if (window.ELIDeviceBrain && window.ELIDeviceBrain.handle(q)) return true;
     return false;
   }
   function runLocalCommand(raw) {
