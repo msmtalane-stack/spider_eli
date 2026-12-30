@@ -141,6 +141,23 @@ public class EliDeviceControlPlugin extends Plugin {
     }
 
 
+    @PluginMethod public void openWhatsAppChat(PluginCall call) {
+        String number = call.getString("number", "").replaceAll("[^+0-9]", "");
+        if (!number.matches("\\+?[0-9]{7,15}")) {
+            call.reject("شماره تلفن برای بازکردن واتساپ معتبر نیست.");
+            return;
+        }
+        String international = number.startsWith("+") ? number.substring(1) : number;
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + international));
+            intent.setPackage("com.whatsapp");
+            launch(call, intent);
+        } catch (Exception error) {
+            call.reject("بازکردن گفتگوی واتساپ ممکن نشد: " +
+                (error.getMessage() == null ? "خطای نامشخص" : error.getMessage()), error);
+        }
+    }
+
     @PluginMethod public void pickContact(PluginCall call) {
         Intent intent = new Intent(Intent.ACTION_PICK);
         intent.setDataAndType(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE);
