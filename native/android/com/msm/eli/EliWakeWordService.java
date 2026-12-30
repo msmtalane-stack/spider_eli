@@ -813,7 +813,9 @@ public class EliWakeWordService extends Service {
                     "این پیام در حالت مکالمه صوتی پس‌زمینه دریافت شده است. فقط پاسخ گفتگویی فارسی بده. " +
                     "هیچ فرمانی روی گوشی اجرا نکن، پیام یا محتوایی ارسال نکن، چیزی را حذف یا تغییر نده، " +
                     "و هرگز ادعا نکن عملی انجام شده است. اگر کاربر اجرای عملی می‌خواهد، توضیح بده برای " +
-                    "اجرای امن آن باید برنامه ELI باز شود و تأیید لازم انجام شود.\\n\\nپیام کاربر: " + command);
+                    "اجرای امن آن باید برنامه ELI باز شود و تأیید لازم انجام شود.
+
+پیام کاربر: " + command);
                 SharedPreferences contextPrefs = getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
                 org.json.JSONArray savedHistory;
                 org.json.JSONArray savedMemories;
