@@ -43,3 +43,26 @@ test("real execution gateway and native device results are connected to learning
  assert.match(html,/id="eliLearningCenter"/);
  assert.match(html,/id="eliLearningRefresh"/);
 });
+
+test("adaptive learning ranks available tools using repeated outcomes in matching conditions",()=>{
+ const e=makeEngine(),ctx={platform:"android",network:"offline",appState:"background"};
+ for(let i=0;i<3;i++)e.recordAttempt({goal:"Bluetooth",tool:"connectivity.bluetooth.openSettings",success:true,context:ctx});
+ for(let i=0;i<3;i++)e.recordAttempt({goal:"Bluetooth",tool:"connectivity.wifi.openSettings",success:false,context:ctx});
+ const result=e.recommend("Bluetooth",[{id:"connectivity.bluetooth",available:true},{id:"connectivity.wifi",available:true}],ctx);
+ assert.equal(result.selected.id,"connectivity.bluetooth");
+ assert.equal(result.selected.contextMatched,true);
+ assert.equal(e.recommend("Bluetooth",[{id:"connectivity.bluetooth",available:false}],ctx).selected,null);
+});
+test("daily review proposes a human-approved improvement after repeated failures",()=>{
+ const e=makeEngine();
+ for(let i=0;i<3;i++)e.recordAttempt({goal:"navigate",tool:"location.gps",success:false,reason:"permission missing"});
+ assert.equal(e.dailyReview().newProposals,1);
+ assert.equal(e.dailyReview().newProposals,0);
+ assert.equal(e.status().pendingItems.length,1);
+ assert.match(e.status().pendingItems[0].title,/بهبود مسیر/);
+});
+test("learning context stores only allowlisted environment fields",()=>{
+ const e=makeEngine();
+ const r=e.recordAttempt({goal:"test",tool:"testTool",success:true,context:{platform:"android",network:"online",appState:"foreground",location:"private",message:"private"}});
+ assert.deepEqual(JSON.parse(JSON.stringify(r.context)),{platform:"android",network:"online",appState:"foreground"});
+});

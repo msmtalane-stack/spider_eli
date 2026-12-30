@@ -89,7 +89,7 @@
     return {action,target,query,confidence,risks:risk,requiredSlots,needsClarification:requiredSlots.length>0};
   }
 
-  function plan(text,capabilities){
+  function plan(text,capabilities,context){
     const value=normalize(text),intents=classify(value),goal=inferGoal(value,intents);
     const caps=Array.isArray(capabilities)?capabilities:[];
     const byId=new Map(caps.map(item=>[item.id,item]));
@@ -121,24 +121,32 @@
       instruction:"این موتور فقط هدف و طرح را استخراج می‌کند؛ اجرای دستگاه فقط از درگاه ثبت‌شده، با مجوز معتبر و تأیید لازم مجاز است."
     });
   }
-  function decide(text,capabilities){
-    const base=plan(text,capabilities);
+  function decide(text,capabilities,context){
+    const base=plan(text,capabilities,context);
     const available=base.capabilityStatus.filter(item=>item.available);
     const unavailable=base.capabilityStatus.filter(item=>!item.available);
     const alternatives=[];
     if(available.length)alternatives.push({id:"assisted_tool",label:"استفاده از ابزار واقعی دستگاه",feasibility:"مشروط به مجوز و تأیید",prerequisites:available.map(item=>item.id),execution:"نیازمند تأیید صریح"});
     alternatives.push({id:"guided_manual",label:"راهنمایی مرحله‌ای",feasibility:"قابل انجام در گفتگو",prerequisites:["اطلاعات کافی از هدف"],execution:"بدون کنترل خودکار دستگاه"});
     if(unavailable.length)alternatives.push({id:"resolve_blocker",label:"رفع مانع ابزار",feasibility:"نیازمند بررسی اتصال، مجوز یا نسخه برنامه",prerequisites:unavailable.map(item=>item.id),execution:"بدون جعل وضعیت قابلیت"});
+    let learningGuidance=null;
+    try {
+      const engine=root.ELILearningEngine;
+      if(engine&&typeof engine.recommend==="function") {
+        learningGuidance=engine.recommend(base.objective,base.capabilityStatus.map(item=>({id:item.id,available:item.available})),context);
+      }
+    } catch (_) {}
     return Object.freeze({
-      version:"3.0.0",objective:base.objective,goal:base.goal,intents:base.intents,
+      version:"3.1.0",objective:base.objective,goal:base.goal,intents:base.intents,
+      learningGuidance,
       recommendedAlternative:available.length?"assisted_tool":"guided_manual",alternatives,
       blockers:unavailable.map(item=>({capability:item.id,reason:"قابلیت ثبت نشده، مجوز ندارد یا در وضعیت خطاست"})),
-      decisionBasis:"تحلیل هدف، ابهام درخواست، ریسک و وضعیت واقعی رجیستری قابلیت‌ها",
-      nextStep:base.goal.needsClarification?"پیش از اقدام، اطلاعات ناقص را با یک پرسش روشن کن.":available.length?"اقدام دقیق و پیامد آن را نشان بده و تأیید لازم را بگیر.":"محدودیت را اعلام کن و گام جایگزین یا رفع مانع پیشنهاد بده.",
+      decisionBasis:"تحلیل هدف، ابهام درخواست، ریسک، وضعیت واقعی قابلیت‌ها و سابقه نتایج ثبت‌شده",
+      nextStep:base.goal.needsClarification?"پیش از اقدام، اطلاعات ناقص را با یک پرسش روشن کن.":learningGuidance&&learningGuidance.selected&&learningGuidance.selected.successRate<80?"مسیر قبلی در نمونه‌های ثبت‌شده خطای بیشتری داشته؛ پیش‌نیاز و مسیر جایگزین را بررسی کن.":available.length?"اقدام دقیق و پیامد آن را نشان بده و تأیید لازم را بگیر.":"محدودیت را اعلام کن و گام جایگزین یا رفع مانع پیشنهاد بده.",
       stopConditions:["کاربر توقف یا لغو کرده است.","مجوز یا قابلیت لازم موجود نیست.","نتیجه اجرا قابل راستی‌آزمایی نیست."],
       requiresConfirmation:base.requiresConfirmation,riskLevel:base.riskLevel,
       executionPolicy:"analysis_only"
     });
   }
-  root.ELIIntelligence=Object.freeze({version:"3.0.0",normalize,classify,inferGoal,plan,decide});
+  root.ELIIntelligence=Object.freeze({version:"3.1.0",normalize,classify,inferGoal,plan,decide});
 })(window);

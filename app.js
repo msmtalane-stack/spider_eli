@@ -2250,7 +2250,12 @@
         success: success === true,
         reason: String(reason || "").slice(0, 240),
         evidence: String(evidence || "").slice(0, 240),
-        source
+        source,
+        context: {
+          platform: window.Capacitor?.getPlatform?.() === "android" ? "android" : "web",
+          network: navigator.onLine === false ? "offline" : "online",
+          appState: document.visibilityState === "hidden" ? "background" : "foreground"
+        }
       });
       return true;
     } catch (_) { return false; }
@@ -2425,6 +2430,21 @@
       say("برای «" + pendingAction.label + "» پس از صدا زدن «الی»، بگو «تأیید» یا «لغو».");
       return;
     }
+    const learningCommand = normalizedQuestion.match(/^(?:الی\s+)?یاد\s+بگیر\s*:\s*(.+?)\s*(?:=>|به\s+جای)\s*(.+)$/i);
+    if (learningCommand && window.ELILearning) {
+      try {
+        const saved = window.ELILearning.add(learningCommand[1], learningCommand[2]);
+        say(saved.updated ? "اصلاح قبلی‌ات به‌روزرسانی شد و در حافظه محلی ذخیره شد." : "این اصلاح را در حافظه محلی ذخیره کردم.", false);
+        status("اصلاح مالک در حافظه محلی ثبت شد");
+      } catch (error) { say("ذخیره اصلاح ناموفق بود: " + String(error?.message || error), false); }
+      return;
+    }
+    if (/^(?:الی\s+)?چی\s+یاد\s+گرفتی\??$/i.test(normalizedQuestion) && window.ELILearning) {
+      const learned = window.ELILearning.list();
+      say(learned.length ? "تا الان " + learned.length + " اصلاح صریح از تو ذخیره شده است. آخرین مورد: " + learned[0].input + " ← " + learned[0].correction : "هنوز اصلاح شخصی‌ای ذخیره نشده است. برای آموزش بگو: «الی یاد بگیر: عبارت قبلی => عبارت درست».", false);
+      status("گزارش حافظه یادگیری");
+      return;
+    }
     if (handleMemoryCommand(normalizedQuestion)) return;
     // Voice transcription may prepend a hearing-check phrase or confuse ELI with "Ali".
     // Strip that harmless prefix before routing device commands locally.
@@ -2514,12 +2534,33 @@
         }
       } catch (environmentError) { console.warn("ELI environment map context:", environmentError); }
     }
+    if (window.ELILearning) {
+      try {
+        const learned = window.ELILearning.recall(question, 4);
+        if (learned.length) enrichedQuestion += "\n\nاصلاح‌های صریح قبلی مالک (حافظه محلی؛ فقط برای فهم منظور، نه مجوز اجرا): " + JSON.stringify(learned.map(item => ({ previous: item.input, preferred: item.correction }))) + "\nاگر اصلاحی مرتبط است، در تفسیر زبان به‌کار ببر؛ در صورت ابهام سؤال بپرس و هیچ اقدام دستگاهی را از روی این یادداشت‌ها خودکار اجرا نکن.";
+      } catch (error) { console.warn("ELI owner learning memory:", error); }
+    }
+    const wantsVisionForContext = Boolean(stream && /تصویر|عکس|دوربین|چه می ?بینی|نگاه کن|این رو بررسی کن/i.test(question));
+    if (window.ELISituationEngine) {
+      try {
+        const situationCapabilities = window.ELICapabilities ? window.ELICapabilities.all() : [];
+        const activeMissions = window.ELIMissionOrchestrator ? window.ELIMissionOrchestrator.list()
+          .filter(m => !["completed", "cancelled"].includes(m.status)).slice(-3).map(m => ({
+            title: m.title, status: m.status, progress: m.currentStep + "/" + m.steps.length,
+            nextStep: m.steps.find(s => s.status !== "completed")?.title || "",
+            blocker: m.steps.find(s => s.status === "blocked")?.error || ""
+          })) : [];
+        const incidentSummary = window.ELIGuardian ? window.ELIGuardian.summary() : null;
+        const situation = window.ELISituationEngine.assess(question, { capabilities: situationCapabilities, activeMissions, incidentSummary, visionRequested: wantsVisionForContext });
+        enrichedQuestion += "\\n\\nچارچوب هوشمندی موقعیت ELI: " + JSON.stringify(situation) + "\\nاین لایه فقط تحلیل و تداوم مأموریت را تقویت می‌کند؛ بر اساس داده واقعی پاسخ بده، نه فرض. برای مسئله پیچیده گزینه‌ها و ریسک‌ها را مقایسه کن؛ برای فرمان ساده کوتاه بمان. هیچ حسگر یا ابزار غیرموجود را در دسترس فرض نکن.";
+      } catch (error) { console.warn("ELI situation engine:", error); }
+    }
     // ELI Intelligence: prepare a local, non-executing plan and pass it to the core.
     if (window.ELIIntelligence) {
       try {
         const capabilitySnapshot = window.ELICapabilities ? window.ELICapabilities.all() : [];
         const intelligenceDecision = typeof window.ELIIntelligence.decide === "function"
-          ? window.ELIIntelligence.decide(question, capabilitySnapshot)
+          ? window.ELIIntelligence.decide(question, capabilitySnapshot, { platform: window.Capacitor?.getPlatform?.() === "android" ? "android" : "web", network: navigator.onLine === false ? "offline" : "online", appState: document.visibilityState === "hidden" ? "background" : "foreground" })
           : window.ELIIntelligence.plan(question, capabilitySnapshot);
         enrichedQuestion += "\n\nتصمیم‌یار تطبیقی الی (نسخه ماژولار): " +
           JSON.stringify(intelligenceDecision) +
@@ -2557,7 +2598,7 @@
       const conversationHistory = getConversationContext();
       // A camera stream being open must not silently route every ordinary voice message
       // through image analysis. Use vision only when the user explicitly asks about an image/camera.
-      const wantsVision = Boolean(stream && /تصویر|عکس|دوربین|چه می ?بینی|نگاه کن|این رو بررسی کن/i.test(question));
+      const wantsVision = wantsVisionForContext;
       const answer = wantsVision ? await postVision(enrichedQuestion, conversationHistory) : await postChat(enrichedQuestion, conversationHistory);
       if (answer.trim() === "[NO_CHANGE]") {
         const noChangeText = "این درخواست پاسخ تازه‌ای برنگرداند؛ دوباره امتحان کن یا درخواستت را کمی دقیق‌تر بگو.";
@@ -6216,6 +6257,47 @@
     }));
   }
   $("eliModuleRefresh")?.addEventListener("click", renderEliModuleCenter);
+  function renderEliEvolution() {
+    const host = $("eliEvolutionStatus"), proposalsHost = $("eliEvolutionProposals"), api = window.ELIEvolution;
+    if (!api) return;
+    const data = api.status(), review = data.lastDailyReview, update = data.lastUpdateCheck;
+    if (host) {
+      const parts = [review ? "آخرین ارزیابی: " + review.date + " · قابلیت‌های آماده: " + review.readyCount + "/" + review.capabilityCount + " · شکاف‌ها: " + review.gaps.length : "ارزیابی روزانه هنوز انجام نشده است."];
+      if (update) parts.push("آخرین بررسی نسخه: " + update.date + " · نسخه نصب‌شده ۱٫۰٫۰ · آخرین نسخه " + update.version + (update.updateAvailable ? " · نسخه جدید موجود است" : " · بررسی شد"));
+      host.textContent = parts.join("\n");
+    }
+    if (!proposalsHost) return;
+    proposalsHost.replaceChildren();
+    const pending = data.proposals.filter(item => item.status === "awaiting_owner");
+    if (!pending.length) { proposalsHost.textContent = "پیشنهاد معوقی برای تأیید مالک وجود ندارد."; return; }
+    pending.forEach(item => {
+      const row = document.createElement("div"); row.className = "eli-module-status-row";
+      const label = document.createElement("span"); label.textContent = item.title + " — " + item.description;
+      const actions = document.createElement("div"); actions.className = "settings-actions";
+      const approve = document.createElement("button"); approve.type = "button"; approve.className = "secondary-button"; approve.textContent = "تأیید برای توسعه";
+      approve.addEventListener("click", () => { api.decide(item.id, true); renderEliEvolution(); });
+      const reject = document.createElement("button"); reject.type = "button"; reject.className = "secondary-button"; reject.textContent = "رد پیشنهاد";
+      reject.addEventListener("click", () => { api.decide(item.id, false); renderEliEvolution(); });
+      actions.append(approve, reject); row.append(label, actions); proposalsHost.append(row);
+    });
+  }
+  function runEliEvolutionReview(force) {
+    const api = window.ELIEvolution, host = $("eliEvolutionStatus"); if (!api) return;
+    try {
+      const result = api.dailyReview(!!force);
+      if (!result.skipped) result.review.gaps.forEach(gap => api.propose({ title: "بهبود قابلیت " + gap.capability, description: gap.reason + "؛ ابتدا علت بررسی و سپس تغییر پیشنهادی برای تأیید مالک ارائه شود.", source: "daily-capability-review" }));
+      renderEliEvolution();
+    } catch (error) { if (host) host.textContent = "ارزیابی انجام نشد: " + (error.message || error); }
+  }
+  async function runEliEvolutionUpdate(force) {
+    const api = window.ELIEvolution, host = $("eliEvolutionStatus"); if (!api) return;
+    if (host) host.textContent = "در حال بررسی نسخه منتشرشده…";
+    try { await api.checkUpdates("https://raw.githubusercontent.com/msmtalane-stack/spider_eli/main/eli-update-manifest.json", !!force, "1.0.0"); renderEliEvolution(); }
+    catch (error) { if (host) host.textContent = "بررسی نسخه انجام نشد: " + (error.message || error) + " · قابلیت‌های فعلی بدون تغییر می‌مانند."; }
+  }
+  $("eliEvolutionReview")?.addEventListener("click", () => runEliEvolutionReview(true));
+  $("eliEvolutionUpdate")?.addEventListener("click", () => runEliEvolutionUpdate(true));
+  runEliEvolutionReview(false); runEliEvolutionUpdate(false); renderEliEvolution();
   if (window.ELICapabilities?.subscribe) {
     window.ELICapabilities.subscribe(renderEliModuleCenter);
     renderEliModuleCenter();
@@ -6260,6 +6342,15 @@
           " · تلاش‌های امروز: " + status.lastDailyReview.attempts +
           " · پیشنهادهای در انتظار: " + status.lastDailyReview.pendingProposals;
         host.appendChild(daily);
+      }
+      if (status.pendingItems?.length) {
+        const heading = document.createElement("b"); heading.textContent = "پیشنهادهای بهبود بر اساس خطاهای واقعی"; host.appendChild(heading);
+        status.pendingItems.forEach(item => {
+          const row = document.createElement("div"); row.className = "eli-module-status-row";
+          const label = document.createElement("span"); label.textContent = item.title;
+          const value = document.createElement("small"); value.textContent = item.reason + " · برای بررسی؛ هنوز اعمال نشده";
+          row.append(label, value); host.appendChild(row);
+        });
       }
     } catch (error) {
       summary.textContent = "خواندن گزارش یادگیری ناموفق بود: " + (error?.message || "خطای نامشخص");
