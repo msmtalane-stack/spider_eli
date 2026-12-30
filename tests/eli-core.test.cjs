@@ -966,6 +966,14 @@ test("Owner voice settings use Android biometric fallback and protect all action
   assert.ok(app.includes("!action?.requiresBiometric && !state.ownerBiometricRequired"));
 });
 
+test("live voice remains silent until the standalone ELI wake word is spoken", () => {
+  const worker = fs.readFileSync("worker.js", "utf8");
+  assert.match(worker, /فقط وقتی کاربر نام «الی» را به‌صورت کلمه مستقل صدا می‌زند/);
+  assert.match(worker, /هیچ واکنش، تأیید، متن یا صدایی نشان نده/);
+  assert.match(worker, /کلمه الی را داخل واژه‌هایی مثل عالی/);
+  assert.match(worker, /پس از هر فرمان، دوباره در حالت شنود بی‌واکنش بمان/);
+});
+
 test("ELI live voice uses full-duplex model with supported thinking level", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
   assert.ok(worker.includes('model:"gemini-live-duplex-1"'));
