@@ -40,7 +40,7 @@
     const tasks=[
       typeof p.getDeviceStatus==="function"?p.getDeviceStatus():Promise.resolve(null),
       typeof p.listLaunchableApps==="function"?p.listLaunchableApps():Promise.resolve({apps:[]}),
-      typeof p.getActiveScreen==="function"?p.getActiveScreen().catch(()=>null):Promise.resolve(null)
+      typeof p.getActiveScreen==="function"?Promise.resolve(p.getActiveScreen()).catch(()=>null):Promise.resolve(null)
     ];
     const [device,apps,screen]=await Promise.all(tasks);
     result.device=device;
@@ -97,7 +97,7 @@
         .catch(e=>speak("بازکردن تنظیمات ناموفق بود: "+(e?.message||"خطای اندروید")));
       return true;
     }
-    const tap=q.match(/^(?:روی |دکمه |متن )(.{1,100}?) (?:بزن|کلیک کن|انتخاب کن)$/i);
+    const tap=q.match(/^(?:روی (?:متن |دکمه )?|دکمه |متن )(.{1,100}?) (?:بزن|کلیک کن|انتخاب کن)$/i);
     if(tap){
       if(!p||typeof p.accessibilityCommand!=="function"){speak("برای لمس عناصر برنامه‌ها، سرویس دسترس‌پذیری ELI باید در اندروید فعال باشد.");return true;}
       const target=tap[1].trim();
