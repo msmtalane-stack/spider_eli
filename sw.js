@@ -2,7 +2,7 @@ const CACHE = "eli-command-router-20261230-v28";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=20261227-echo-controls-v5",
+  "./style.css?v=20261230-owner-voice-v2",
   "./rock3d.js?v=20261229-camera-settings-v1",
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
