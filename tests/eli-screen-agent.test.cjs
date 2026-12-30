@@ -57,12 +57,12 @@ test("screen agent permits an explicitly planned transition to another app", asy
   let reads = 0;
   const api = load({
     getActiveScreen: async () => ++reads === 1
-      ? ({ packageName: "com.example.launcher", text: "پیام‌رسان" })
+      ? ({ packageName: "com.example.launcher", text: "صفحه اصلی" })
       : ({ packageName: "com.example.messenger", text: "گفتگو | ارسال" }),
-    accessibilityCommand: async () => ({ success: true })
+    openApp: async () => ({ opened: true, packageName: "com.example.messenger" })
   });
   const result = await api.run({ objective: "open messenger", steps: [
-    { action: "tap", target: "پیام‌رسان", title: "بازکردن پیام‌رسان", allowAppChange: true }
+    { action: "openApp", appName: "پیام‌رسان", title: "بازکردن پیام‌رسان", allowAppChange: true }
   ] });
   assert.equal(result.finalScreen.packageName, "com.example.messenger");
 });
