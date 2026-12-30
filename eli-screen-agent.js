@@ -19,8 +19,9 @@
     if(typeof p.getActiveScreen!=="function")throw new Error("خواندن صفحه فعال پشتیبانی نمی‌شود.");
     const raw=await p.getActiveScreen();
     const text=clean(raw&&raw.text,MAX_TEXT);
-    if(!text)throw new Error("صفحه فعال خالی است یا مجوز دسترس‌پذیری فعال نیست.");
-    return Object.freeze({packageName:clean(raw.packageName,180),text,observedAt:Date.now()});
+    const packageName=clean(raw&&raw.packageName,180);
+    if(!packageName)throw new Error("برنامه فعال یا سرویس دسترس‌پذیری قابل شناسایی نیست.");
+    return Object.freeze({packageName,text,observedAt:Date.now()});
   }
   function validatePlan(plan){
     if(!plan||typeof plan!=="object")throw new Error("طرح اجرایی معتبر نیست.");
