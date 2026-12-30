@@ -2335,6 +2335,15 @@
         if(learned.length)enrichedQuestion+="\n\nاصلاح‌های صریح قبلی مالک (حافظه محلی؛ فقط برای فهم منظور، نه مجوز اجرا): "+JSON.stringify(learned.map(item=>({previous:item.input,preferred:item.correction})))+"\nاگر اصلاحی با درخواست فعلی مرتبط است، آن را در تفسیر زبان به‌کار ببر؛ در صورت ابهام سؤال بپرس و هیچ اقدام دستگاهی را از روی این یادداشت‌ها خودکار اجرا نکن.";
       }catch(error){console.warn("ELI owner learning memory:",error);}
     }
+    // ELI Situation Intelligence: structured observe/assess/options/verify guidance.
+    if(window.ELISituationEngine){
+      try{
+        const situationCapabilities=window.ELICapabilities?window.ELICapabilities.all():[];
+        const situation=window.ELISituationEngine.assess(question,{capabilities:situationCapabilities});
+        enrichedQuestion+="\\n\\nچارچوب هوشمندی موقعیت ELI: "+JSON.stringify(situation)+
+          "\\nپاسخ را با توجه به موقعیت واقعی کاربر بساز: مشاهدات قطعی را از حدس جدا کن، اطلاعات حیاتی نامعلوم را مشخص کن، راهکارهای عملی را با ریسک و پیش‌نیاز مقایسه کن، یک گام بعدی کم‌خطر بده و نتیجه را راستی‌آزمایی کن. اگر خطر فوری وجود دارد ایمنی را مقدم بدان. هیچ حسگر یا قابلیت دستگاهی را که داده واقعی آن موجود نیست فعال یا در دسترس فرض نکن.";
+      }catch(situationError){console.warn("ELI situation engine:",situationError);}
+    }
     // ELI Intelligence: prepare a local, non-executing plan and pass it to the core.
     if (window.ELIIntelligence) {
       try {
