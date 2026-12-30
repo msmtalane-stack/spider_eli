@@ -2430,7 +2430,7 @@
       say("برای «" + pendingAction.label + "» پس از صدا زدن «الی»، بگو «تأیید» یا «لغو».");
       return;
     }
-    const learningCommand = normalizedQuestion.match(/^(?:الی\\s+)?یاد\\s+بگیر\\s*:\\s*(.+?)\\s*(?:=>|به\\s+جای)\\s*(.+)$/i);
+    const learningCommand = normalizedQuestion.match(/^(?:الی\s+)?یاد\s+بگیر\s*:\s*(.+?)\s*(?:=>|به\s+جای)\s*(.+)$/i);
     if (learningCommand && window.ELILearning) {
       try {
         const saved = window.ELILearning.add(learningCommand[1], learningCommand[2]);
@@ -2439,7 +2439,7 @@
       } catch (error) { say("ذخیره اصلاح ناموفق بود: " + String(error?.message || error), false); }
       return;
     }
-    if (/^(?:الی\\s+)?چی\\s+یاد\\s+گرفتی\\??$/i.test(normalizedQuestion) && window.ELILearning) {
+    if (/^(?:الی\s+)?چی\s+یاد\s+گرفتی\\??$/i.test(normalizedQuestion) && window.ELILearning) {
       const learned = window.ELILearning.list();
       say(learned.length ? "تا الان " + learned.length + " اصلاح صریح از تو ذخیره شده است. آخرین مورد: " + learned[0].input + " ← " + learned[0].correction : "هنوز اصلاح شخصی‌ای ذخیره نشده است. برای آموزش بگو: «الی یاد بگیر: عبارت قبلی => عبارت درست».", false);
       status("گزارش حافظه یادگیری");
@@ -2537,7 +2537,7 @@
     if (window.ELILearning) {
       try {
         const learned = window.ELILearning.recall(question, 4);
-        if (learned.length) enrichedQuestion += "\\n\\nاصلاح‌های صریح قبلی مالک (حافظه محلی؛ فقط برای فهم منظور، نه مجوز اجرا): " + JSON.stringify(learned.map(item => ({ previous: item.input, preferred: item.correction }))) + "\\nاگر اصلاحی مرتبط است، در تفسیر زبان به‌کار ببر؛ در صورت ابهام سؤال بپرس و هیچ اقدام دستگاهی را از روی این یادداشت‌ها خودکار اجرا نکن.";
+        if (learned.length) enrichedQuestion += "\n\nاصلاح‌های صریح قبلی مالک (حافظه محلی؛ فقط برای فهم منظور، نه مجوز اجرا): " + JSON.stringify(learned.map(item => ({ previous: item.input, preferred: item.correction }))) + "\nاگر اصلاحی مرتبط است، در تفسیر زبان به‌کار ببر؛ در صورت ابهام سؤال بپرس و هیچ اقدام دستگاهی را از روی این یادداشت‌ها خودکار اجرا نکن.";
       } catch (error) { console.warn("ELI owner learning memory:", error); }
     }
     const wantsVisionForContext = Boolean(stream && /تصویر|عکس|دوربین|چه می ?بینی|نگاه کن|این رو بررسی کن/i.test(question));
@@ -6264,7 +6264,7 @@
     if (host) {
       const parts = [review ? "آخرین ارزیابی: " + review.date + " · قابلیت‌های آماده: " + review.readyCount + "/" + review.capabilityCount + " · شکاف‌ها: " + review.gaps.length : "ارزیابی روزانه هنوز انجام نشده است."];
       if (update) parts.push("آخرین بررسی نسخه: " + update.date + " · نسخه نصب‌شده ۱٫۰٫۰ · آخرین نسخه " + update.version + (update.updateAvailable ? " · نسخه جدید موجود است" : " · بررسی شد"));
-      host.textContent = parts.join("\\n");
+      host.textContent = parts.join("\n");
     }
     if (!proposalsHost) return;
     proposalsHost.replaceChildren();
