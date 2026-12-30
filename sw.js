@@ -1,4 +1,4 @@
-const CACHE = "eli-command-router-20261230-owner-voice-v1";
+const CACHE = "eli-command-router-20261230-goal-engine-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,7 +6,7 @@ const ASSETS = [
   "./rock3d.js?v=20261229-camera-settings-v1",
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
-  "./eli-intelligence.js?v=20261230-goal-engine-v2",
+  "./eli-intelligence.js?v=20261230-goal-engine-v3",
   "./eli-network.js?v=20261230-quota-state-v2",
   "./eli-task-memory.js?v=20261226-task-memory-v2",
   "./eli-environment-map.js?v=20261226-environment-map-v1",
