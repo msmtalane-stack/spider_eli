@@ -1080,12 +1080,32 @@
     return String(data.reply || "پاسخی دریافت نشد.");
   }
   async function postChat(message, history = getConversationContext()) {
+    const screenActionRequested = /باز کن|بازش کن|برو (?:به|داخل)|وارد شو|روی .{1,60} بزن|لمس کن|کلیک کن|اسکرول|پایین ببر|بالا ببر|بنویس|وارد کن|پر کن|ارسال کن|بفرست|حذف کن|پاک کن|تنظیم کن|فعال کن|غیرفعال کن/i.test(message);
+    let screenContext = null;
+    if (screenActionRequested && window.ELIScreenAgent) {
+      try { screenContext = await window.ELIScreenAgent.inspect(); }
+      catch (error) { screenContext = { unavailable: true, reason: String(error?.message || error).slice(0, 180) }; }
+    }
     const data = await coreRequest("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies, useGoogleSearch: /جستجو|سرچ|تحقیق|اینترنت|گوگل|وب ?سایت|سایت ها|پیدا کن|بررسی کن|مقایسه کن|منبع|لینک|آخرین|جدیدترین|قیمت|آب ?و ?هوا|هوا چطوره|هوا چجوره|چند درجه|پیش ?بینی هوا|بارندگی|دمای هوا|وضعیت فعلی|امروز چه خبر|الان چند|امروز چند/i.test(message) })
+      body: JSON.stringify({ message, history: history.slice(-16), memories: state.memories.slice(-20), conciseReplies: state.conciseReplies, screenActionRequested, screenContext, useGoogleSearch: /جستجو|سرچ|تحقیق|اینترنت|گوگل|وب ?سایت|سایت ها|پیدا کن|بررسی کن|مقایسه کن|منبع|لینک|آخرین|جدیدترین|قیمت|آب ?و ?هوا|هوا چطوره|هوا چجوره|چند درجه|پیش ?بینی هوا|بارندگی|دمای هوا|وضعیت فعلی|امروز چه خبر|الان چند|امروز چند/i.test(message) })
     }, 45000);
-    return String(data.reply || "پاسخی دریافت نشد.");
+    const reply = String(data.reply || "پاسخی دریافت نشد.");
+    if (screenActionRequested && screenContext && !screenContext.unavailable) {
+      try {
+        const parsed = JSON.parse(reply);
+        if (parsed && parsed.eli_action_plan && window.eliRunScreenPlan) {
+          const userFacing = String(parsed.reply || "طرح اجرایی آماده شد.");
+          await window.eliRunScreenPlan(parsed.eli_action_plan);
+          return userFacing;
+        }
+      } catch (error) {
+        if (error instanceof SyntaxError) return reply;
+        throw error;
+      }
+    }
+    return reply;
   }
   function setBlankMode(enabled) {
     blankMode = Boolean(enabled);
