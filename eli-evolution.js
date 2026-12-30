@@ -81,7 +81,9 @@
     if(!response.ok)throw new Error("بررسی نسخه ناموفق بود: HTTP "+response.status);
     const manifest=await response.json();
     if(!manifest||typeof manifest.version!=="string"||!/^\d+\.\d+\.\d+$/.test(manifest.version))throw new Error("فهرست نسخه معتبر نیست.");
-    const check={date:today,checkedAt:stamp(),version:manifest.version,releaseUrl:clean(manifest.releaseUrl,500),notes:clean(manifest.notes,800),updateAvailable:manifest.version!==clean(db.lastKnownRelease||"0.0.0",40)};
+    const installed=clean(currentVersion||"0.0.0",40);
+    const relation=compareVersions(manifest.version,installed);
+    const check={date:today,checkedAt:stamp(),version:manifest.version,installedVersion:installed,releaseUrl:clean(manifest.releaseUrl,500),notes:clean(manifest.notes,800),updateAvailable:relation>0,releaseBehind:relation<0};
     db.lastUpdateCheck=check;db.lastKnownRelease=manifest.version;
     db.history.push({at:check.checkedAt,type:"update_check",version:check.version,updateAvailable:check.updateAvailable});
     db.history=db.history.slice(-100);write(db);
