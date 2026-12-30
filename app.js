@@ -602,7 +602,9 @@
   window.eliRunScreenPlan = async plan => {
     if (!window.ELIScreenAgent) throw new Error("موتور درک صفحه بارگیری نشده است.");
     const result = await window.ELIScreenAgent.run(plan);
-    say("مأموریت صفحه با موفقیت تمام شد؛ "+result.completedSteps+" گام اجرا و بررسی شد.");
+    const verified=result.history.filter(item=>item.verification!=="command_acknowledged").length;
+    const acknowledged=result.completedSteps-verified;
+    say("مأموریت صفحه تمام شد؛ "+result.completedSteps+" گام اجرا شد. "+verified+" گام با مشاهده تغییر صفحه یا متن بررسی شد و "+acknowledged+" گام فقط تأیید اجرای فرمان اندروید را دریافت کرد.");
     return result;
   };
 
