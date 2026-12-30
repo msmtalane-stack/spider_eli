@@ -100,7 +100,7 @@ test("generic executor can open Android settings and perform global system actio
     accessibilityCommand: async ({action}) => { calls.push(action); return { success: true }; }
   });
   await api.run({ objective: "system controls", steps: [
-    { action: "openSettings", section: "wifi", title: "بازکردن تنظیمات وای‌فای" },
+    { action: "openSettings", section: "wifi", title: "بازکردن تنظیمات وای‌فای", allowAppChange: true },
     { action: "quickSettings", title: "نمایش تنظیمات سریع" }
   ]});
   assert.deepEqual(calls, ["wifi", "quickSettings"]);
