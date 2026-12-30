@@ -1,0 +1,32 @@
+name: ELI Daily Health Review
+
+on:
+  schedule:
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eli-daily-health-review
+  cancel-in-progress: true
+
+jobs:
+  daily-health-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout latest ELI source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Run complete automated test suite
+        run: npm test
+      - name: Validate evolution engine syntax
+        run: node --check eli-evolution.js
+      - name: Validate main application syntax
+        run: node --check app.js
