@@ -9,7 +9,7 @@
   const PLUGIN_NAME="EliDeviceControl";
   const plugin=()=>root.Capacitor?.Plugins?.[PLUGIN_NAME]||null;
   const normal=value=>String(value||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک")
-    .replace(/[\u200c\u200f]/g," ").replace(/[؟?!.،,؛;]+$/g,"").replace(/\s+/g," ").trim().toLowerCase();
+    .replace(/[\u200c\u200f]/g," ").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[؟?!.،,؛;]+$/g,"").replace(/\s+/g," ").trim().toLowerCase();
   const METHODS=[
     "openApp","listLaunchableApps","openSettings","openAppDetails","getDeviceStatus",
     "getActiveScreen","accessibilityCommand","requestRuntimePermission",
