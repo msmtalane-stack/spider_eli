@@ -64,6 +64,7 @@
       || value.match(/^دنبال\s+(.+?)\s+(?:بگرد|جستجو کن)$/u);
     const send=value.match(/(?:پیام|متن)\s+(.+?)\s+(?:به|برای)\s+(.+)$/u);
     const sendMissing=value.match(/^(?:برای|به)\s+(?:کسی|یک نفر|فردی)\s+پیام\s+(?:بفرست|ارسال کن|بده)$/u)||value.match(/^پیام\s+(?:بفرست|ارسال کن)$/u);
+    const del=value.match(/(?:حذف|پاک کن|پاکش کن)\s+(.+)$/u);
     const app=detectApp(value);
     if(open||/^(?:الی\s+)?(?:برنامه\s+)?(?:تلگرام|واتساپ|گوگل|کروم|مرورگر|گالری|دوربین|تنظیمات)(?:\s+رو)?\s+باز کن$/u.test(value)){
       action="open_app";target=normalize((open&&open[1])||app||value.replace(/\s*(?:رو)?\s*باز کن$/,""));confidence=0.91;
