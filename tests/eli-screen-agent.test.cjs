@@ -164,3 +164,24 @@ test("screen context sent to cloud redacts credentials and personal identifiers"
   assert.ok(result.text.includes("جستجو"));
   assert.doesNotMatch(result.text, /123456|test@example\.com|989121234567/);
 });
+
+
+test("Persian natural-language app and device commands are routed to screen agent", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const start = app.indexOf("function isScreenActionIntent");
+  const end = app.indexOf("async function postChat", start);
+  assert.ok(start >= 0 && end > start, "shared screen intent classifier must exist");
+  const sandbox = {};
+  vm.runInNewContext(app.slice(start, end) + "\nglobalThis.classify = isScreenActionIntent;", sandbox);
+  for (const phrase of [
+    "الی تلگرام رو باز کن",
+    "برو تو تنظیمات وای‌فای",
+    "گوگل رو بیار بالا",
+    "این برنامه رو اجرا کن",
+    "بهش پیام بده",
+    "آهنگ بعدی",
+    "گوشی رو قفل کن"
+  ]) assert.equal(sandbox.classify(phrase), true, phrase);
+  for (const phrase of ["سلام الی", "امروز هوا چطوره", "یه داستان تعریف کن"])
+    assert.equal(sandbox.classify(phrase), false, phrase);
+});
