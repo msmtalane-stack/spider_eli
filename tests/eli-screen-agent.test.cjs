@@ -126,3 +126,25 @@ test("device setting changes require the spoken approval bridge", async () => {
   assert.equal(approved, true);
   assert.equal(result.completedSteps, 1);
 });
+
+
+test("screen agent can launch an app even when the current screen exposes no text", async () => {
+  let packageName = "com.example.launcher";
+  const api = load({
+    getActiveScreen: async () => ({ packageName, text: "" }),
+    openApp: async ({name}) => { assert.equal(name, "تقویم"); packageName = "com.android.calendar"; return { opened: true, packageName }; }
+  });
+  const screen = await api.inspect();
+  assert.equal(screen.text, "");
+  const result = await api.run({ objective: "open calendar", steps: [
+    { action: "openApp", appName: "تقویم", title: "بازکردن تقویم", allowAppChange: true }
+  ]});
+  assert.equal(result.finalScreen.packageName, "com.android.calendar");
+});
+
+test("screen agent still blocks text interaction when no visible target exists", async () => {
+  const api = load({ getActiveScreen: async () => ({ packageName: "com.example", text: "" }) });
+  await assert.rejects(api.run({ objective: "tap a hidden target", steps: [
+    { action: "tap", target: "تنظیمات" }
+  ]}), /هدف «تنظیمات» در صفحه فعلی دیده نمی‌شود/);
+});
