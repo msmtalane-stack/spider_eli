@@ -789,18 +789,18 @@ test("continuous voice stays listening but only routes speech addressed to ELI",
   assert.match(handler, /awaitingCommand = true/);
 });
 
-test("ELI refreshes the browser command cache and keeps microphone notifications silent", () => {
+test("ELI refreshes the browser command cache and replaces microphone notification sound with haptics", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const sw = fs.readFileSync("sw.js", "utf8");
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.match(html, /app\.js\?v=20261230-owner-voice-v1/);
-  assert.match(sw, /eli-command-router-20261230-owner-voice-v1/);
-  assert.match(sw, /app\.js\?v=20261230-owner-voice-v1/);
-  assert.match(service, /eli_wake_listener_silent_haptic_v3/);
-  assert.match(service, /channel\.setSound\(null, null\)/);
-  assert.match(service, /channel\.enableVibration\(false\)/);
-  assert.match(service, /VibrationEffect\.createWaveform/);
-  assert.match(service, /vibrateMicOpened\(\)/);
+  assert.ok(html.includes("app.js?v=20261230-owner-voice-v1"));
+  assert.ok(sw.includes("eli-command-router-20261230-owner-voice-v1"));
+  assert.ok(sw.includes("app.js?v=20261230-owner-voice-v1"));
+  assert.ok(service.includes("eli_wake_listener_silent_haptic_v3"));
+  assert.ok(service.includes("channel.setSound(null, null)"));
+  assert.ok(service.includes("channel.enableVibration(false)"));
+  assert.ok(service.includes("VibrationEffect.createWaveform"));
+  assert.ok(service.includes("vibrateMicOpened()"));
 });
 
 
