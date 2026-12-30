@@ -701,11 +701,11 @@ public class EliWakeWordService extends Service {
             return true;
         }
 
-        Matcher setting = Pattern.compile("^(?:(?:برو داخل )?تنظیمات(?: گوشی)?\\s+)?(وای فای|بلوتوث|موقعیت مکانی|مکان|صدا|برنامه ها|باتری)(?:\\s+(?:رو|را))?(?:\\s+(?:باز کن|برو))?$").matcher(command);
+        Matcher setting = Pattern.compile("^(?:(?:برو داخل )?تنظیمات(?: گوشی)?\\s+)?(وای فای|بلوتوث|موقعیت مکانی|مکان|صدا|برنامه ها|باتری)(?:\\s+(?:رو|را))?(?:\\s+(?:باز کن|برو|روشن کن|خاموش کن|فعال کن|غیرفعال کن))?$").matcher(command);
         if (setting.matches()) {
             String section = setting.group(1);
             Intent intent;
-            if (section.equals("وای فای")) intent = new Intent(Settings.ACTION_WIFI_SETTINGS);
+            if (section.equals("وای فای")) intent = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q\n                ? new Intent(Settings.Panel.ACTION_WIFI) : new Intent(Settings.ACTION_WIFI_SETTINGS);
             else if (section.equals("بلوتوث")) intent = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
             else if (section.equals("موقعیت مکانی") || section.equals("مکان")) intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
             else if (section.equals("صدا")) intent = new Intent(Settings.ACTION_SOUND_SETTINGS);
@@ -714,7 +714,7 @@ public class EliWakeWordService extends Service {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try {
                 startActivity(intent);
-                updateNotification("تنظیمات " + section + " باز شد");
+                updateNotification((section.equals("وای فای") || section.equals("بلوتوث"))\n                    ? "پنل تنظیمات " + section + " باز شد؛ تغییر نهایی را در کنترل اندروید انجام بده"\n                    : "تنظیمات " + section + " باز شد");
             } catch (Exception error) {
                 updateNotification("بازکردن تنظیمات ممکن نشد");
             }
