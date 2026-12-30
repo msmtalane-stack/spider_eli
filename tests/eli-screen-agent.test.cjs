@@ -77,3 +77,38 @@ test("pending actions are voice-confirmed only after the ELI wake phrase", () =>
   assert.doesNotMatch(html, /id="approvePendingAction"|id="cancelPendingAction"/);
   assert.match(wake, /Every accepted turn has passed the explicit ELI wake-word gate/);
 });
+
+
+test("generic executor can open any installed app through Android package discovery", async () => {
+  let packageName = "com.example.launcher";
+  const api = load({
+    getActiveScreen: async () => ({ packageName, text: "صفحه اصلی" }),
+    openApp: async ({name}) => { assert.equal(name, "تقویم"); packageName = "com.android.calendar"; return { opened: true, packageName }; }
+  });
+  const result = await api.run({ objective: "open calendar", steps: [
+    { action: "openApp", appName: "تقویم", title: "بازکردن تقویم", allowAppChange: true }
+  ]});
+  assert.equal(result.finalScreen.packageName, "com.android.calendar");
+});
+
+test("generic executor can open Android settings and perform global system actions", async () => {
+  let screen = "صفحه اصلی";
+  const calls = [];
+  const api = load({
+    getActiveScreen: async () => ({ packageName: "com.example", text: screen }),
+    openSettings: async ({section}) => { calls.push(section); screen = "تنظیمات وای‌فای"; return { opened: true }; },
+    accessibilityCommand: async ({action}) => { calls.push(action); return { success: true }; }
+  });
+  await api.run({ objective: "system controls", steps: [
+    { action: "openSettings", section: "wifi", title: "بازکردن تنظیمات وای‌فای" },
+    { action: "quickSettings", title: "نمایش تنظیمات سریع" }
+  ]});
+  assert.deepEqual(calls, ["wifi", "quickSettings"]);
+});
+
+test("executor rejects app switching permission on non-app-launch actions", () => {
+  const api = load({ getActiveScreen: async () => ({ packageName: "x", text: "x" }) });
+  assert.throws(() => api.validatePlan({ objective: "bad", steps: [
+    { action: "tap", target: "x", allowAppChange: true }
+  ]}), /تغییر برنامه فقط/);
+});
