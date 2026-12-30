@@ -53,7 +53,7 @@ public class EliWakeWordPlugin extends Plugin {
      * Android owns the save UI; ELI never writes to the address book silently.
      */
     @PluginMethod
-    public void openContactCreate(PluginCall call) {
+    public void createContact(PluginCall call) {
         String displayName = call.getString("name", "").trim();
         String phoneNumber = call.getString("phone", "").trim();
         if (displayName.isEmpty() || phoneNumber.isEmpty()) {
