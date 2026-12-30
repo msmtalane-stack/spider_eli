@@ -1710,6 +1710,13 @@
         .catch(error => say("وضعیت پژواک خوانده نشد: " + String(error?.message || error), false));
       return true;
     }
+    if (/^(?:الی )?(?:دستگاه(?:های| ها) بلوتوث (?:اطراف|نزدیک)(?: رو)? پیدا کن|دستگاه(?:های| ها) اطراف رو اسکن کن|بلوتوث رو اسکن کن|دستگاه(?:های| ها) جدید بلوتوث رو پیدا کن)$/i.test(q)) {
+      $("connectivityWorkspace")?.classList.remove("hidden");
+      showPanel(false);
+      scanBluetoothDevices();
+      say("جست‌وجوی دستگاه‌های اطراف بلوتوث را شروع کردم.");
+      return true;
+    }
     if (/^(?:الی )?(?:دستگاه(?:های| ها) بلوتوث جفت(?:شده| شده)(?: رو)? (?:نشون بده|نمایش بده)|فهرست دستگاه(?:های| ها) جفت(?:شده| شده) بلوتوث(?: رو)?(?: بگو| نشون بده)?)$/i.test(q)) {
       $("connectivityWorkspace")?.classList.remove("hidden");
       showPanel(false);
@@ -2764,6 +2771,69 @@
   $("openWifiSettings")?.addEventListener("click", () => openNativeConnectivity("wifi"));
   $("openBluetoothSettings")?.addEventListener("click", () => openNativeConnectivity("bluetooth"));
   $("refreshConnectivity")?.addEventListener("click", refreshConnectivityStatus);
+  async function scanBluetoothDevices() {
+    const output = $("discoveredBluetoothList");
+    const plugin = connectivityPlugin();
+    if (!output) return;
+    if (!plugin || typeof plugin.scanDevices !== "function") {
+      output.textContent = "اسکن دستگاه‌ها به نسخه اندروید جدید ELI نیاز دارد.";
+      return;
+    }
+    const button = $("scanBluetoothDevices");
+    if (button) { button.disabled = true; button.textContent = "در حال جست‌وجو..."; }
+    output.textContent = "اسکن بلوتوث تا ۱۵ ثانیه ادامه دارد؛ دستگاه‌ها را در حالت قابل‌شناسایی قرار بده.";
+    try {
+      const result = await plugin.scanDevices();
+      const devices = Array.isArray(result.devices) ? result.devices : [];
+      output.replaceChildren();
+      if (!devices.length) {
+        output.textContent = "دستگاهی پیدا نشد. بلوتوث و حالت قابل‌شناسایی دستگاه مقصد را بررسی کن.";
+        return;
+      }
+      devices.forEach(device => {
+        const row = document.createElement("div");
+        row.className = "paired-device-row";
+        const info = document.createElement("div");
+        const name = document.createElement("b");
+        name.textContent = device.name || "دستگاه بدون نام";
+        const detail = document.createElement("small");
+        detail.textContent = (device.address || "") + (Number.isFinite(Number(device.rssi)) ? " · سیگنال " + device.rssi + " dBm" : "");
+        info.append(name, detail);
+        row.appendChild(info);
+        if (Number(device.bondState) !== 12) {
+          const pair = document.createElement("button");
+          pair.type = "button";
+          pair.className = "secondary-button";
+          pair.textContent = "درخواست جفت‌سازی";
+          pair.addEventListener("click", async () => {
+            pair.disabled = true;
+            pair.textContent = "درخواست...";
+            try {
+              const paired = await plugin.pairDevice({ address: device.address });
+              pair.textContent = paired.alreadyPaired ? "جفت شده" : paired.accepted ? "در انتظار تأیید اندروید" : "رد شد";
+              say(paired.message || (paired.alreadyPaired ? "این دستگاه قبلاً جفت شده است." : "درخواست جفت‌سازی به اندروید ارسال شد؛ تأیید سیستم را انجام بده."));
+              window.setTimeout(loadPairedBluetooth, 2500);
+            } catch (error) {
+              pair.disabled = false;
+              pair.textContent = "تلاش دوباره";
+              say("جفت‌سازی انجام نشد: " + (error.message || "خطای بلوتوث"), false);
+            }
+          });
+          row.appendChild(pair);
+        } else {
+          const paired = document.createElement("small");
+          paired.textContent = "قبلاً جفت شده";
+          row.appendChild(paired);
+        }
+        output.appendChild(row);
+      });
+    } catch (error) {
+      output.textContent = "اسکن ناموفق بود: " + (error.message || "مجوز بلوتوث یا موقعیت لازم است.");
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "جست‌وجوی دوباره"; }
+    }
+  }
+  $("scanBluetoothDevices")?.addEventListener("click", scanBluetoothDevices);
   async function loadPairedBluetooth() {
     const output = $("pairedBluetoothList");
     const plugin = connectivityPlugin();
@@ -5925,6 +5995,14 @@
           throw new Error("فهرست دستگاه‌های جفت‌شده در این نسخه اندروید پشتیبانی نمی‌شود.");
         }
         return nativeConnectivity.getPairedDevices();
+      },
+      scanDevices: async () => {
+        if (!nativeConnectivity || typeof nativeConnectivity.scanDevices !== "function") throw new Error("اسکن بلوتوث در نسخه فعلی نصب نیست.");
+        return nativeConnectivity.scanDevices();
+      },
+      pairDevice: async args => {
+        if (!nativeConnectivity || typeof nativeConnectivity.pairDevice !== "function") throw new Error("جفت‌سازی بلوتوث در نسخه فعلی نصب نیست.");
+        return nativeConnectivity.pairDevice(args);
       },
       openSettings: async () => {
         if (!nativeConnectivity) throw new Error("تنظیمات بلوتوث فقط در نسخه اندروید پشتیبانی‌شده در دسترس است.");
