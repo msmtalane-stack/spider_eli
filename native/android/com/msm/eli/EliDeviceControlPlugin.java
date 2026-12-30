@@ -79,11 +79,14 @@ public class EliDeviceControlPlugin extends Plugin {
         Intent i = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
         if (i == null && !(name.equals("موسیقی") || name.equals("آهنگ") || name.equals("music"))) {
             try {
-                List<ApplicationInfo> installed = pm.getInstalledApplications(PackageManager.GET_META_DATA);
-                for (ApplicationInfo info : installed) {
-                    CharSequence label = pm.getApplicationLabel(info);
-                    if (label != null && label.toString().toLowerCase().contains(name)) {
-                        Intent candidate = pm.getLaunchIntentForPackage(info.packageName);
+                Intent launcherQuery = new Intent(Intent.ACTION_MAIN, null);
+                launcherQuery.addCategory(Intent.CATEGORY_LAUNCHER);
+                List<android.content.pm.ResolveInfo> installed = pm.queryIntentActivities(launcherQuery, 0);
+                for (android.content.pm.ResolveInfo info : installed) {
+                    if (info.activityInfo == null) continue;
+                    CharSequence label = info.loadLabel(pm);
+                    if (label != null && label.toString().toLowerCase(java.util.Locale.ROOT).contains(name)) {
+                        Intent candidate = pm.getLaunchIntentForPackage(info.activityInfo.packageName);
                         if (candidate != null) { i = candidate; break; }
                     }
                 }
