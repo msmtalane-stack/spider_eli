@@ -158,3 +158,15 @@ test("ELI device diagnostics preserve healthy results when one native inspection
   assert.ok(notifications.methods.includes("openNotificationSettings"));
   assert.deepEqual(Array.from(notifications.missing),[]);
 });
+
+
+test("ELI device brain registry stays in sync with all native Android plugin methods", () => {
+  const brain = fs.readFileSync("eli-device-brain.js", "utf8");
+  const native = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
+  const registry = brain.match(/const METHODS=\\[([\\s\\S]*?)\\];/);
+  assert.ok(registry, "Device brain method registry must exist");
+  const registered = new Set(Array.from(registry[1].matchAll(/"([A-Za-z][A-Za-z0-9]+)"/g), match => match[1]));
+  const nativeMethods = Array.from(native.matchAll(/@PluginMethod\\s+public void\\s+(\\w+)\\s*\\(/g), match => match[1]);
+  assert.ok(nativeMethods.length >= 20, "Native device-control plugin method inventory unexpectedly shrank");
+  for (const method of nativeMethods) assert.ok(registered.has(method), "Missing native method in device brain: " + method);
+});
