@@ -41,7 +41,7 @@ test("voice command router ignores ambient speech and accepts only explicit ELI 
 test("app launching works from browser links when native Capacitor plugin is unavailable", () => {
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /https:\/\/t\.me\//);
-  assert.match(app, /intent:\/\/send\/#Intent;scheme=whatsapp;package=com\.whatsapp/);
+  assert.match(app, /https:\/\/wa\.me\//);
   assert.match(app, /https:\/\/www\.instagram\.com\//);
   assert.match(app, /window\.location\.href = webTarget/);
   assert.match(app, /plugin\.openApp\(\{ name: appName \}\)/);
