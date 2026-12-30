@@ -52,6 +52,12 @@
     if(typeof root.eliDeviceBrainReply==="function") root.eliDeviceBrainReply(message);
     else if(typeof root.dispatchEvent==="function") root.dispatchEvent(new CustomEvent("eli-device-brain-message",{detail:{message}}));
   }
+  function execute(promise,success){
+    Promise.resolve(promise).then(result=>{
+      if(result && (result.success===false || result.opened===false)) throw new Error(result.message||"اندروید عملیات را تأیید نکرد.");
+      speak(result?.message||success);
+    }).catch(error=>speak("اجرای فرمان ناموفق بود: "+(error?.message||"خطای اندروید")));
+  }
   function handle(input){
     const q=normal(input),p=plugin();
     if(!q) return false;
@@ -89,6 +95,53 @@
       if(!section){speak("بخش تنظیمات مشخص نیست؛ نام بخش را دقیق‌تر بگو.");return true;}
       Promise.resolve(p.openSettings({section})).then(()=>speak("تنظیمات "+settingsMatch[1]+" باز شد."))
         .catch(e=>speak("بازکردن تنظیمات ناموفق بود: "+(e?.message||"خطای اندروید")));
+      return true;
+    }
+    const tap=q.match(/^(?:روی |دکمه |متن )(.{1,100}?) (?:بزن|کلیک کن|انتخاب کن)$/i);
+    if(tap){
+      if(!p||typeof p.accessibilityCommand!=="function"){speak("برای لمس عناصر برنامه‌ها، سرویس دسترس‌پذیری ELI باید در اندروید فعال باشد.");return true;}
+      const target=tap[1].trim();
+      const sensitive=/(حذف|پاک ?کن|ارسال|پرداخت|خرید|تماس|انتشار|فرمت|بازنشانی|مسدود|لغو اشتراک|خروج از حساب|delete|send|pay|purchase|call|post|format|reset|block)/i.test(target);
+      const action=()=>p.accessibilityCommand({action:"clickText",text:target});
+      if(sensitive && typeof root.eliDeviceBrainConfirm==="function"){
+        root.eliDeviceBrainConfirm("لمس گزینه حساس «"+target+"»",action);
+        speak("این گزینه می‌تواند عملیات حساس انجام دهد. برای ادامه تأیید لازم است.");
+      }else execute(action(),"روی گزینه «"+target+"» لمس شد.");
+      return true;
+    }
+    const type=q.match(/^(?:داخل |در )(.{1,80}?) (?:بنویس|وارد کن) (.+)$/i);
+    if(type){
+      if(!p||typeof p.accessibilityCommand!=="function"){speak("برای نوشتن در برنامه‌ها، دسترس‌پذیری ELI باید فعال باشد.");return true;}
+      execute(p.accessibilityCommand({action:"setText",text:type[1].trim(),value:type[2].trim()}),"متن به فیلد انتخاب‌شده ارسال شد.");
+      return true;
+    }
+    const gestures=[
+      [/^(?:الی )?(?:برگرد|بازگشت|صفحه قبل)$/i,"back","به صفحه قبل برگشتم."],
+      [/^(?:الی )?(?:برو خانه|صفحه اصلی گوشی|خانه گوشی)$/i,"home","به صفحه اصلی گوشی برگشتم."],
+      [/^(?:الی )?(?:برنامه های اخیر|اپ های باز|برنامه های باز)$/i,"recents","نمای برنامه‌های اخیر باز شد."],
+      [/^(?:الی )?(?:اعلان ها|پنل اعلان ها)(?: رو)? باز کن$/i,"notifications","پنل اعلان‌ها باز شد."],
+      [/^(?:الی )?(?:تنظیمات سریع|پنل سریع)(?: رو)? باز کن$/i,"quickSettings","تنظیمات سریع باز شد."],
+      [/^(?:الی )?(?:صفحه رو )?(?:پایین ببر|اسکرول پایین|برو پایین)$/i,"scrollDown","صفحه به پایین پیمایش شد."],
+      [/^(?:الی )?(?:صفحه رو )?(?:بالا ببر|اسکرول بالا|برو بالا)$/i,"scrollUp","صفحه به بالا پیمایش شد."],
+      [/^(?:الی )?(?:به بالا بکش|صفحه رو به بالا بکش)$/i,"swipeUp","حرکت به بالا انجام شد."],
+      [/^(?:الی )?(?:به پایین بکش|صفحه رو به پایین بکش)$/i,"swipeDown","حرکت به پایین انجام شد."]
+    ];
+    const gesture=gestures.find(([pattern])=>pattern.test(q));
+    if(gesture){
+      if(!p||typeof p.accessibilityCommand!=="function"){speak("این کنترل به سرویس دسترس‌پذیری ELI در اندروید نیاز دارد.");return true;}
+      execute(p.accessibilityCommand({action:gesture[1]}),gesture[2]);
+      return true;
+    }
+    const appInfo=q.match(/^(?:الی )?(?:اطلاعات برنامه|جزئیات برنامه) (.+?) رو باز کن$/i);
+    if(appInfo){
+      if(!p||typeof p.openAppDetails!=="function"){speak("بازکردن جزئیات برنامه به نسخه اندروید ELI نیاز دارد.");return true;}
+      const apps=typeof p.listLaunchableApps==="function"?p.listLaunchableApps():Promise.resolve({apps:[]});
+      Promise.resolve(apps).then(result=>{
+        const target=normal(appInfo[1]);
+        const matches=(result?.apps||[]).filter(app=>normal(app.name)===target);
+        if(matches.length!==1) throw new Error(matches.length?"چند برنامه با این نام پیدا شد؛ نام دقیق‌تر را بگو.":"برنامه‌ای با این نام پیدا نشد.");
+        return p.openAppDetails({packageName:matches[0].packageName});
+      }).then(()=>speak("جزئیات برنامه باز شد.")).catch(error=>speak("بازکردن جزئیات برنامه ناموفق بود: "+(error?.message||"خطای اندروید")));
       return true;
     }
     if(/^(?:الی )?(?:صفحه فعلی رو بخون|ببین الان تو کدوم صفحه ام|محتوای صفحه رو بررسی کن)$/i.test(q)){
