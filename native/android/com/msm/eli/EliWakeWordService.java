@@ -468,7 +468,7 @@ public class EliWakeWordService extends Service {
         }
         if (text.isEmpty()) {
             awaitingCommand = true;
-            commandDeadline = System.currentTimeMillis() + 9000L;
+            commandDeadline = System.currentTimeMillis() + 5000L;
             if (isUiVisible()) sendWake("", false);
             updateNotification("الی بیدار شد · فرمانت را بگو");
             // Avoid speaking over the microphone; listen for the command immediately.
