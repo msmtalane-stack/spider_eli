@@ -1323,7 +1323,7 @@
       return true;
     }
 
-    if (/^(?:الی )?(?:پروفایل|صفحه مشخصات) (?:مخاطب را در )?واتساپ باز کن$/i.test(q)) {
+    if (/^(?:الی )?(?:(?:برو )?(?:داخل )?واتساپ )?(?:پروفایل|صفحه مشخصات) (?:یکی(?: از مخاطب ها)?|مخاطب)(?: رو)?(?: در واتساپ)? (?:باز کن|چک کن|بررسی کن)$/i.test(q)) {
       if (!plugin) { unavailable(); return true; }
       if (typeof plugin.openWhatsAppChat !== "function" || typeof plugin.pickContact !== "function") {
         say("این قابلیت به نسخه اندروید به‌روز ELI نیاز دارد.", false);
