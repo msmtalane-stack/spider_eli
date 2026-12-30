@@ -28,5 +28,5 @@ test("connectivity voice routing does not modify the live voice-chat implementat
   assert.match(app, /async function startRealtimeLiveVoice/);
   assert.match(app, /new RTCPeerConnection/);
   assert.match(service, /private void handleTranscript\(String raw, float confidence\)/);
-  assert.match(service, /private void tryHandleBackgroundDeviceCommand/);
+  assert.match(service, /private boolean tryHandleBackgroundDeviceCommand/);
 });
