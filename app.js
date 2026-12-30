@@ -4265,7 +4265,8 @@
       if (node) node.textContent = "آزمایش ناموفق بود: " + String(error?.message || error).slice(0,160);
     }
   });
-\n  $("voiceEnabled").checked = state.voiceEnabled;
+
+  $("voiceEnabled").checked = state.voiceEnabled;
   $("voiceEnabled").addEventListener("change", event => setVoiceEnabled(event.target.checked));
   for (const [id, key] of [["conciseReplies","conciseReplies"],["proactiveStart","proactiveStart"],["appLaunchEnabled","appLaunchEnabled"]]) {
     const control = $(id);
