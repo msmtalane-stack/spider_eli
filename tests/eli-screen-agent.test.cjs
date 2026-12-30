@@ -9,7 +9,7 @@ function load(fakePlugin, confirm) {
     eliScreenAgentConfirm: confirm
   };
   vm.runInNewContext(fs.readFileSync("eli-screen-agent.js", "utf8"), {
-    window, Object, String, Array, Error, Promise, Date, RegExp, Math
+    window, Object, String, Array, Error, Promise, Date, RegExp, Math, setTimeout, clearTimeout
   });
   return window.ELIScreenAgent;
 }
@@ -225,7 +225,7 @@ test("restore and unhide phrases are routed to screen agent", () => {
   const start = app.indexOf("function isScreenActionIntent");
   const end = app.indexOf("async function postChat", start);
   const sandbox = {};
-  vm.runInNewContext(app.slice(start, end) + "\\nglobalThis.classify = isScreenActionIntent;", sandbox);
+  vm.runInNewContext(app.slice(start, end) + "\nglobalThis.classify = isScreenActionIntent;", sandbox);
   for (const phrase of ["الی تنظیمات رو برگردون", "از حالت مخفی درش بیار", "نمایشش بده"])
     assert.equal(sandbox.classify(phrase), true, phrase);
 });
