@@ -11,6 +11,8 @@ import android.app.NotificationChannel;
 import android.app.PendingIntent;
 import java.io.InputStream;
 import java.io.ByteArrayOutputStream;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -278,9 +280,22 @@ public class EliWakeWordPlugin extends Plugin {
     @PluginMethod
     public void captureOwnerVoiceAudio(PluginCall call) {
         if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microphone", call, "ownerVoiceCapturePermissionCallback");
+            return;
+        }
+        beginOwnerVoiceCapture(call);
+    }
+
+    @PermissionCallback
+    private void ownerVoiceCapturePermissionCallback(PluginCall call) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
             call.reject("برای ثبت صدای مالک، مجوز میکروفون لازم است.");
             return;
         }
+        beginOwnerVoiceCapture(call);
+    }
+
+    private void beginOwnerVoiceCapture(PluginCall call) {
         final Context appContext = getContext().getApplicationContext();
         final SharedPreferences prefs = appContext.getSharedPreferences("eli_wake_word", Context.MODE_PRIVATE);
         final boolean wasActive = isWakeServiceRunning();
@@ -288,10 +303,21 @@ public class EliWakeWordPlugin extends Plugin {
         final int durationMs = Math.max(2500, Math.min(7000, call.getInt("durationMs", 4200)));
         new Thread(() -> {
             AudioRecord recorder = null;
+            BroadcastReceiver stoppedReceiver = null;
+            boolean receiverRegistered = false;
             try {
                 if (wasActive) {
+                    CountDownLatch stopped = new CountDownLatch(1);
+                    stoppedReceiver = new BroadcastReceiver() {
+                        @Override public void onReceive(Context context, Intent intent) { stopped.countDown(); }
+                    };
+                    IntentFilter filter = new IntentFilter(EliWakeWordService.ACTION_STOPPED);
+                    if (Build.VERSION.SDK_INT >= 33) appContext.registerReceiver(stoppedReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+                    else appContext.registerReceiver(stoppedReceiver, filter);
+                    receiverRegistered = true;
                     appContext.stopService(new Intent(appContext, EliWakeWordService.class));
-                    Thread.sleep(650L);
+                    if (!stopped.await(4, TimeUnit.SECONDS))
+                        throw new IllegalStateException("سرویس شنود پس‌زمینه به‌موقع میکروفون را آزاد نکرد.");
                 }
                 final int sampleRate = 16000;
                 final int minBuffer = AudioRecord.getMinBufferSize(sampleRate,
@@ -311,7 +337,6 @@ public class EliWakeWordPlugin extends Plugin {
                     if (read > 0) pcm.write(buffer, 0, read);
                     else if (read < 0) throw new IllegalStateException("خواندن صدای میکروفون ناموفق بود: " + read);
                 }
-                recorder.stop();
                 byte[] audio = pcm.toByteArray();
                 if (audio.length < sampleRate * 2) throw new IllegalStateException("صدای کافی از میکروفون دریافت نشد.");
                 JSObject result = new JSObject();
@@ -327,9 +352,11 @@ public class EliWakeWordPlugin extends Plugin {
                     try { if (recorder.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) recorder.stop(); } catch (Exception ignored) {}
                     try { recorder.release(); } catch (Exception ignored) {}
                 }
+                if (receiverRegistered && stoppedReceiver != null) {
+                    try { appContext.unregisterReceiver(stoppedReceiver); } catch (Exception ignored) {}
+                }
                 if (wasActive) {
                     try {
-                        Thread.sleep(500L);
                         Intent resume = new Intent(appContext, EliWakeWordService.class);
                         resume.putExtra("direct_mode", false);
                         resume.putExtra("conversation_mode", wasConversation);
