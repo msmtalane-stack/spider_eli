@@ -297,3 +297,12 @@ test("spoken mission summary separates verified steps from command-only acknowle
   assert.match(app,/const verified=result\.history\.filter\(item=>item\.verification!=="command_acknowledged"\)\.length/);
   assert.match(app,/فقط تأیید اجرای فرمان اندروید را دریافت کرد/);
 });
+
+
+test("screen agent rejects app and settings transitions unless explicitly allowed before execution", () => {
+  const api=load({});
+  assert.throws(()=>api.validatePlan({objective:"open app",steps:[{action:"openApp",appName:"تقویم"}]}),/باید در طرح به‌صورت صریح مجاز شده باشد/);
+  assert.throws(()=>api.validatePlan({objective:"open settings",steps:[{action:"openSettings",section:"wifi"}]}),/باید در طرح به‌صورت صریح مجاز شده باشد/);
+  assert.doesNotThrow(()=>api.validatePlan({objective:"open app",steps:[{action:"openApp",appName:"تقویم",allowAppChange:true}]}));
+  assert.doesNotThrow(()=>api.validatePlan({objective:"open settings",steps:[{action:"openSettings",section:"wifi",allowAppChange:true}]}));
+});
