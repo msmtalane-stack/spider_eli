@@ -2226,6 +2226,19 @@
       say("برای «" + pendingAction.label + "» بگو «تأیید» یا «لغو»، یا از دکمه‌های روی صفحه استفاده کن.");
       return;
     }
+    const learningCommand=normalizedQuestion.match(/^(?:الی\\s+)?یاد\\s+بگیر\\s*:\\s*(.+?)\\s*(?:=>|به\\s+جای)\\s*(.+)$/i);
+    if(learningCommand&&window.ELILearning){
+      try{
+        const saved=window.ELILearning.add(learningCommand[1],learningCommand[2]);
+        const reply=saved.updated?"اصلاح قبلی‌ات به‌روزرسانی شد و در حافظه محلی ذخیره شد.":"این اصلاح را در حافظه محلی ذخیره کردم.";
+        say(reply,false);status("اصلاح مالک در حافظه محلی ثبت شد");return;
+      }catch(error){say("ذخیره اصلاح ناموفق بود: "+String(error&&error.message||error),false);return;}
+    }
+    if(/^(?:الی\\s+)?چی\\s+یاد\\s+گرفتی\\??$/i.test(normalizedQuestion)&&window.ELILearning){
+      const learned=window.ELILearning.list();
+      const reply=learned.length?"تا الان "+learned.length+" اصلاح صریح از تو ذخیره شده است. آخرین مورد: "+learned[0].input+" ← "+learned[0].correction:"هنوز اصلاح شخصی‌ای ذخیره نشده است. برای آموزش بگو: «الی یاد بگیر: عبارت قبلی => عبارت درست».";
+      say(reply,false);status("گزارش حافظه یادگیری");return;
+    }
     if (handleMemoryCommand(normalizedQuestion)) return;
     // Voice transcription may prepend a hearing-check phrase or confuse ELI with "Ali".
     // Strip that harmless prefix before routing device commands locally.
@@ -2314,6 +2327,13 @@
             "\nاز این نقشه فقط به‌عنوان زمینه تقریبی استفاده کن؛ فاصله، ابعاد، مختصات دقیق یا وضعیت فعلی مانع را از آن استنتاج نکن. یادداشت قدیمی را مشاهده زنده فرض نکن و برای تصمیم ایمنی، مشاهده تازه و تأیید کاربر بخواه.";
         }
       } catch (environmentError) { console.warn("ELI environment map context:", environmentError); }
+    }
+    // Retrieve only explicit owner corrections relevant to this request. Notes are advisory, not executable rules.
+    if(window.ELILearning){
+      try{
+        const learned=window.ELILearning.recall(question,4);
+        if(learned.length)enrichedQuestion+="\\n\\nاصلاح‌های صریح قبلی مالک (حافظه محلی؛ فقط برای فهم منظور، نه مجوز اجرا): "+JSON.stringify(learned.map(item=>({previous:item.input,preferred:item.correction})))+"\\nاگر اصلاحی با درخواست فعلی مرتبط است، آن را در تفسیر زبان به‌کار ببر؛ در صورت ابهام سؤال بپرس و هیچ اقدام دستگاهی را از روی این یادداشت‌ها خودکار اجرا نکن.";
+      }catch(error){console.warn("ELI owner learning memory:",error);}
     }
     // ELI Intelligence: prepare a local, non-executing plan and pass it to the core.
     if (window.ELIIntelligence) {
