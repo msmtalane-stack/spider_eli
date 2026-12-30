@@ -112,3 +112,17 @@ test("executor rejects app switching permission on non-app-launch actions", () =
     { action: "tap", target: "x", allowAppChange: true }
   ]}), /تغییر برنامه فقط/);
 });
+
+
+test("device setting changes require the spoken approval bridge", async () => {
+  let approved = false;
+  const api = load({
+    getActiveScreen: async () => ({ packageName: "com.android.settings", text: "Wi-Fi روشن" }),
+    accessibilityCommand: async () => ({ success: true })
+  }, async (label, action) => { assert.match(label, /خاموش کردن وای‌فای/); approved = true; return action(); });
+  const result = await api.run({ objective: "turn off wifi", steps: [
+    { action: "tap", target: "Wi-Fi روشن", title: "خاموش کردن وای‌فای" }
+  ]});
+  assert.equal(approved, true);
+  assert.equal(result.completedSteps, 1);
+});
