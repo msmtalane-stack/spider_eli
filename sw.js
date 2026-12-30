@@ -1,4 +1,4 @@
-const CACHE = "eli-command-router-20261230-message-intent-v16";
+const CACHE = "eli-command-router-20261230-screen-transition-v17";
 const ASSETS = [
   "./",
   "./index.html",
@@ -17,7 +17,7 @@ const ASSETS = [
   "./eli-execution.js?v=20261226-execution-v1",
   "./eli-mission-orchestrator.js?v=20261227-mission-memory-sync-v3",
   "./eli-mission-planner.js?v=20261230-intelligence-bridge-v2",
-  "./eli-screen-agent.js?v=20261230-screen-agent-v3",
+  "./eli-screen-agent.js?v=20261230-screen-agent-v4",
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
   "./eli-command-normalizer.js?v=20261227-persian-commands-v2",
   "./eli-gps-navigation.js?v=20261227-gps-v1",
