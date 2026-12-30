@@ -380,10 +380,10 @@ public class EliConnectivityPlugin extends Plugin {
             result.put("freshResults", updated);
             result.put("scanLimitNotice", "اندروید ممکن است اسکن را محدود کند؛ نتیجه می‌تواند از حافظه قبلی سیستم باشد.");
             call.resolve(result);
-        } catch (SecurityException error) {
-            call.reject("اندروید اجازه خواندن نتایج اسکن وای‌فای را نداد.", error);
-        } catch (Exception error) {
-            call.reject("خواندن شبکه‌های وای‌فای ناموفق بود: " + error.getMessage(), error);
+        } catch (SecurityException exception) {
+            call.reject("اندروید اجازه خواندن نتایج اسکن وای‌فای را نداد.", exception);
+        } catch (Exception exception) {
+            call.reject("خواندن شبکه‌های وای‌فای ناموفق بود: " + exception.getMessage(), exception);
         }
     }
 
