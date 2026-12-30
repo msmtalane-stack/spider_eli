@@ -41,7 +41,7 @@
     {id:"audio",label:"صدا و رسانه",methods:["adjustVolume","media"],permission:"system"},
     {id:"display",label:"روشنایی نمایشگر",methods:["setBrightness"],permission:"writeSettings"},
     {id:"files",label:"انتخاب و بازکردن فایل",methods:["openFilePicker","openSelectedFile"],permission:"user_picker"},
-    {id:"notifications",label:"اعلان‌ها",methods:["getRecentNotifications","openNotificationAccessSettings","clearRecentNotifications"],permission:"notification_listener"},
+    {id:"notifications",label:"اعلان‌ها",methods:["getRecentNotifications","openNotificationSettings","openNotificationAccessSettings","clearRecentNotifications"],permission:"notification_listener"},
     {id:"contacts",label:"مخاطبین و تماس",methods:["pickContact","createContact","dialNumber"],permission:"user_confirmation"},
     {id:"messaging",label:"آماده‌سازی پیامک",methods:["composeSms"],permission:"user_confirmation"},
     {id:"reminders",label:"یادآورها",methods:["createReminder"],permission:"system"},
@@ -66,18 +66,24 @@
       notificationListener:typeof d.notificationListenerEnabled==="boolean"?d.notificationListenerEnabled:null,
       writeSettings:d.writeSettingsAllowed===true,bluetooth:d.bluetooth||"unknown",wifi:d.wifiState
     };
-    return {capabilities:inventory,access,apps:data.apps,device:d,activeScreen:data.activeScreen};
+    return {capabilities:inventory,access,apps:data.apps,device:d,activeScreen:data.activeScreen,errors:data.errors||[]};
   }
   async function inspect(){
     const p=plugin();
     if(!p) throw new Error("کنترل کامل دستگاه فقط در نسخه اندروید ELI قابل بررسی است؛ سایت به‌تنهایی دسترسی سیستمی ندارد.");
-    const result={capabilities:snapshot(),device:null,apps:[],activeScreen:null};
-    const tasks=[
-      typeof p.getDeviceStatus==="function"?p.getDeviceStatus():Promise.resolve(null),
-      typeof p.listLaunchableApps==="function"?p.listLaunchableApps():Promise.resolve({apps:[]}),
-      typeof p.getActiveScreen==="function"?Promise.resolve(p.getActiveScreen()).catch(()=>null):Promise.resolve(null)
-    ];
-    const [device,apps,screen]=await Promise.all(tasks);
+    const result={capabilities:snapshot(),device:null,apps:[],activeScreen:null,errors:[]};
+    const read=async(name,fn,fallback)=>{
+      try{return await fn();}
+      catch(error){
+        result.errors.push({source:name,message:String(error&&error.message||"خطای نامشخص").slice(0,240)});
+        return fallback;
+      }
+    };
+    const [device,apps,screen]=await Promise.all([
+      typeof p.getDeviceStatus==="function"?read("device",()=>p.getDeviceStatus(),null):Promise.resolve(null),
+      typeof p.listLaunchableApps==="function"?read("apps",()=>p.listLaunchableApps(),{apps:[]}):Promise.resolve({apps:[]}),
+      typeof p.getActiveScreen==="function"?read("activeScreen",()=>p.getActiveScreen(),null):Promise.resolve(null)
+    ]);
     result.device=device;
     result.apps=Array.isArray(apps?.apps)?apps.apps:[];
     result.activeScreen=screen;
