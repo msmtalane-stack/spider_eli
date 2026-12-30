@@ -766,12 +766,12 @@ test("Core client presents Gemini quota category and retry hints", () => {
   assert.match(app, /quotaViolations,/);
 });
 
-test("WhatsApp voice aliases launch the installed Android app instead of a Google search", () => {
+test("WhatsApp voice aliases prefer Android app launch and use a direct WhatsApp web fallback", () => {
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /requestedAppName/);
   assert.match(app, /requestedAppName\.replace\(\/\^گوگل\\s\+\/i, ""\)\.replace\(\/\\s\+گوگل\$\/i, ""\)/);
-  assert.match(app, /intent:\/\/send\/#Intent;scheme=whatsapp;package=com\.whatsapp/);
-  assert.match(app, /browser_fallback_url=https%3A%2F%2Fwww\.whatsapp\.com%2Fdownload/);
+  assert.match(app, /plugin\.openApp\(\{ name: appName \}\)/);
+  assert.match(app, /"واتساپ": "https:\/\/wa\.me\/", "واتس اپ": "https:\/\/wa\.me\/", "whatsapp": "https:\/\/wa\.me\//);
 });
 
 test("continuous voice stays listening but only routes speech addressed to ELI", () => {
@@ -793,9 +793,9 @@ test("ELI refreshes the browser command cache and replaces microphone notificati
   const html = fs.readFileSync("index.html", "utf8");
   const sw = fs.readFileSync("sw.js", "utf8");
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.ok(html.includes("app.js?v=20261230-owner-voice-v1"));
-  assert.ok(sw.includes("eli-command-router-20261230-owner-voice-v1"));
-  assert.ok(sw.includes("app.js?v=20261230-owner-voice-v1"));
+  assert.ok(html.includes("app.js?v=20261230-device-control-v3"));
+  assert.ok(sw.includes("eli-command-router-20261230-screen-agent-v10"));
+  assert.ok(sw.includes("app.js?v=20261230-owner-voice-v8"));
   assert.ok(service.includes("eli_wake_listener_silent_haptic_v3"));
   assert.ok(service.includes("channel.setSound(null, null)"));
   assert.ok(service.includes("channel.enableVibration(false)"));

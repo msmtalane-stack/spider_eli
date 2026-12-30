@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const plain = value => JSON.parse(JSON.stringify(value));
 
 test("ELI device brain is loaded in web and Android builds and routes generic device requests", () => {
   const html = fs.readFileSync("index.html", "utf8");
@@ -53,15 +54,15 @@ test("ELI device brain routes generic screen actions and gates sensitive button 
   vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
   assert.equal(window.ELIDeviceBrain.handle("روی دکمه ادامه بزن"),true);
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(calls[0],{action:"clickText",text:"ادامه"});
+  assert.deepEqual(plain(calls[0]),{action:"clickText",text:"ادامه"});
   assert.equal(window.ELIDeviceBrain.handle("دکمه حذف بزن"),true);
   assert.equal(approvals.length,1);
   assert.match(approvals[0].label,/حساس/);
   await approvals[0].action();
-  assert.deepEqual(calls[1],{action:"clickText",text:"حذف"});
+  assert.deepEqual(plain(calls[1]),{action:"clickText",text:"حذف"});
   assert.equal(window.ELIDeviceBrain.handle("برگرد"),true);
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(calls[2],{action:"back"});
+  assert.deepEqual(plain(calls[2]),{action:"back"});
   assert.ok(replies.length>=2);
 });
 
@@ -106,8 +107,8 @@ test("ELI generic audio and brightness commands call native controls", async () 
   assert.equal(window.ELIDeviceBrain.handle("آهنگ بعدی"),true);
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(calls.map(x=>x.method),["volume","brightness","media"]);
-  assert.deepEqual(calls[0].args,{direction:"up"});
-  assert.deepEqual(calls[1].args,{percent:75});
-  assert.deepEqual(calls[2].args,{action:"next"});
+  assert.deepEqual(plain(calls[0].args),{direction:"up"});
+  assert.deepEqual(plain(calls[1].args),{percent:75});
+  assert.deepEqual(plain(calls[2].args),{action:"next"});
   assert.equal(replies.length,3);
 });
