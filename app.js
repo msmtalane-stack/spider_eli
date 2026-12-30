@@ -2226,7 +2226,7 @@
       say("برای «" + pendingAction.label + "» بگو «تأیید» یا «لغو»، یا از دکمه‌های روی صفحه استفاده کن.");
       return;
     }
-    const learningCommand=normalizedQuestion.match(/^(?:الی\\s+)?یاد\\s+بگیر\\s*:\\s*(.+?)\\s*(?:=>|به\\s+جای)\\s*(.+)$/i);
+    const learningCommand=normalizedQuestion.match(/^(?:الی\s+)?یاد\s+بگیر\s*:\s*(.+?)\s*(?:=>|به\s+جای)\s*(.+)$/i);
     if(learningCommand&&window.ELILearning){
       try{
         const saved=window.ELILearning.add(learningCommand[1],learningCommand[2]);
@@ -2234,7 +2234,7 @@
         say(reply,false);status("اصلاح مالک در حافظه محلی ثبت شد");return;
       }catch(error){say("ذخیره اصلاح ناموفق بود: "+String(error&&error.message||error),false);return;}
     }
-    if(/^(?:الی\\s+)?چی\\s+یاد\\s+گرفتی\\??$/i.test(normalizedQuestion)&&window.ELILearning){
+    if(/^(?:الی\s+)?چی\s+یاد\s+گرفتی\??$/i.test(normalizedQuestion)&&window.ELILearning){
       const learned=window.ELILearning.list();
       const reply=learned.length?"تا الان "+learned.length+" اصلاح صریح از تو ذخیره شده است. آخرین مورد: "+learned[0].input+" ← "+learned[0].correction:"هنوز اصلاح شخصی‌ای ذخیره نشده است. برای آموزش بگو: «الی یاد بگیر: عبارت قبلی => عبارت درست».";
       say(reply,false);status("گزارش حافظه یادگیری");return;
