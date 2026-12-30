@@ -590,7 +590,11 @@
       cancel: () => reject(new Error("کاربر اجرای این گام را لغو کرد."))
     };
     updatePendingConfirmation();
-    say("برای ادامه این گام بگو «تأیید»؛ برای توقف بگو «لغو». نیازی به لمس صفحه نیست.");
+    const announceApproval = () => {
+      if (speechActive) { setTimeout(announceApproval, 250); return; }
+      say("برای ادامه این گام بگو «الی، تأیید»؛ برای توقف بگو «الی، لغو». نیازی به لمس صفحه نیست.");
+    };
+    setTimeout(announceApproval, 900);
   });
   window.eliRunScreenPlan = async plan => {
     if (!window.ELIScreenAgent) throw new Error("موتور درک صفحه بارگیری نشده است.");
