@@ -6,7 +6,7 @@
 (function(root){
   "use strict";
   if(root.ELISituationEngine)return;
-  const clean=(v,n=600)=>String(v==null?"":v).normalize("NFC").replace(/[\\u0000-\\u001f]/g," ").replace(/\\s+/g," ").trim().slice(0,n);
+  const clean=(v,n=600)=>String(v==null?"":v).normalize("NFC").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,n);
   const patterns=[
     {id:"trapped",label:"گیر افتادن یا محبوس‌شدن",re:/گیر افتادم|محبوس|حبس شدم|راه خروج ندارم|زیر آوار|داخل .{0,35} گیر|در .{0,35} گیر افتادم/},
     {id:"immediate_danger",label:"خطر فوری",re:/آتش|دود|گاز|برق.?گرفتگی|ریزش|انفجار|خفگی|خون.?ریزی|تهدید مستقیم/},
