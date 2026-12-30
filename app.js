@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const CORE_URL = "https://eli-core.msmtalane.workers.dev";
   const STORE = "eli-v1";
-  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, ownerBiometricRequired: false, modelTested: false, modelLastStatus: "untested", modelLastTestAt: 0, voiceQuotaBlocked: false, voiceQuotaNextProbeAt: 0, handsFreeEnabled: false, voiceConversationEnabled: false, silentExecutionEnabled: true, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
+  const defaults = { apiUrl: CORE_URL, memories: [], messages: [], echoScans: [], savedLocations: [], offlineQueue: [], trainingCoach: null, liveWorkshop: null, voiceEnabled: true, ownerBiometricRequired: false, ownerVoiceProfile: null, modelTested: false, modelLastStatus: "untested", modelLastTestAt: 0, voiceQuotaBlocked: false, voiceQuotaNextProbeAt: 0, handsFreeEnabled: false, voiceConversationEnabled: false, silentExecutionEnabled: true, cameraAnalysisEnabled: false, avatarEnabled: false, hiddenButtons: [], blankScreen: false, conciseReplies: true, proactiveStart: true, appLaunchEnabled: true };
   let state = { ...defaults, ...load() };
   // ELI uses one canonical production core. Ignore stale/custom URLs saved by older builds.
   state.apiUrl = CORE_URL;
@@ -4282,39 +4282,130 @@
     state.apiUrl = value; save(); showPanel(false); checkConnection(true);
   });
   const ownerVoiceAllActions = $("ownerVoiceAllActions");
+  const ownerVoiceStatus = $("ownerVoiceStatus");
+  const ownerVoiceSampleCount = $("ownerVoiceSampleCount");
+  function renderOwnerVoiceStatus(message) {
+    const count = Array.isArray(state.ownerVoiceProfile?.samples) ? state.ownerVoiceProfile.samples.length : 0;
+    if (ownerVoiceSampleCount) ownerVoiceSampleCount.textContent = count + " از ۳ نمونه";
+    if (ownerVoiceStatus && message) ownerVoiceStatus.textContent = message;
+  }
+  if (!state.ownerVoiceProfile || !Array.isArray(state.ownerVoiceProfile.samples)) state.ownerVoiceProfile = null;
+  renderOwnerVoiceStatus(state.ownerVoiceProfile
+    ? "پروفایل صدای مالک روی همین گوشی ذخیره شده است. برای بررسی، آزمایش تشخیص صدا را بزن."
+    : "برای ثبت صدای مالک، سه نمونهٔ جداگانه در محیط نسبتاً آرام ضبط کن. نمونه‌ها فقط روی همین گوشی ذخیره می‌شوند.");
   if (ownerVoiceAllActions) {
     ownerVoiceAllActions.checked = Boolean(state.ownerBiometricRequired);
     ownerVoiceAllActions.addEventListener("change", event => {
       state.ownerBiometricRequired = Boolean(event.target.checked);
       save();
-      const node = $("ownerVoiceStatus");
-      if (node) node.textContent = state.ownerBiometricRequired
-        ? "حفاظت فعال است: پیش از هر فرمان اجرایی، قفل امن اندروید درخواست می‌شود."
-        : "حفاظت پایه فعال است: عملیات حساس همچنان به تأیید هویت نیاز دارند.";
+      renderOwnerVoiceStatus(state.ownerBiometricRequired
+        ? "تأیید پشتیبان اندروید فعال شد؛ پیش از فرمان‌های حساس قفل امن گوشی درخواست می‌شود."
+        : "تأیید پشتیبان اندروید خاموش شد. تشخیص صدای آزمایشی فقط برای بررسی مالکیت صداست.");
     });
   }
   $("openOwnerVoiceSettings")?.addEventListener("click", () => {
     $("ownerVoiceSettings")?.scrollIntoView({behavior:"smooth",block:"start"});
   });
   $("ownerVoiceBack")?.addEventListener("click", () => showPanel(false));
+
+  async function captureOwnerVoiceVector() {
+    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) throw new Error("ضبط صدا در این نسخه یا مرورگر پشتیبانی نمی‌شود.");
+    const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    let context;
+    try {
+      context = new AudioContext();
+      await context.resume();
+      const source = context.createMediaStreamSource(stream);
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.15;
+      source.connect(analyser);
+      const bins = new Float32Array(analyser.frequencyBinCount);
+      const totals = new Array(24).fill(0);
+      let frames = 0;
+      const started = Date.now();
+      while (Date.now() - started < 4200) {
+        analyser.getFloatFrequencyData(bins);
+        let frameEnergy = 0;
+        const frame = [];
+        for (let band = 0; band < 24; band++) {
+          const lowHz = 80 * Math.pow(4000 / 80, band / 24);
+          const highHz = 80 * Math.pow(4000 / 80, (band + 1) / 24);
+          const low = Math.max(1, Math.floor(lowHz * analyser.fftSize / context.sampleRate));
+          const high = Math.min(bins.length, Math.max(low + 1, Math.ceil(highHz * analyser.fftSize / context.sampleRate)));
+          let sum = 0, n = 0;
+          for (let i = low; i < high; i++) {
+            const amplitude = Number.isFinite(bins[i]) ? Math.pow(10, bins[i] / 20) : 0;
+            sum += amplitude; n++;
+          }
+          const value = n ? sum / n : 0;
+          frame.push(value); frameEnergy += value;
+        }
+        if (frameEnergy > 0.002) {
+          for (let i = 0; i < 24; i++) totals[i] += frame[i] / frameEnergy;
+          frames++;
+        }
+        await new Promise(resolve => setTimeout(resolve, 90));
+      }
+      if (frames < 8) throw new Error("صدای گفتار کافی دریافت نشد؛ نزدیک‌تر و واضح‌تر صحبت کن و دوباره تلاش کن.");
+      const vector = totals.map(value => value / frames);
+      const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0)) || 1;
+      return vector.map(value => Number((value / norm).toFixed(7)));
+    } finally {
+      stream.getTracks().forEach(track => track.stop());
+      if (context && context.state !== "closed") await context.close().catch(() => {});
+    }
+  }
+  function ownerVoiceSimilarity(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== 24 || b.length !== 24) return 0;
+    return a.reduce((sum, value, index) => sum + value * b[index], 0);
+  }
+  $("ownerVoiceEnroll")?.addEventListener("click", async () => {
+    const button = $("ownerVoiceEnroll");
+    if (button) button.disabled = true;
+    try {
+      const current = Array.isArray(state.ownerVoiceProfile?.samples) ? state.ownerVoiceProfile.samples.slice(0, 2) : [];
+      renderOwnerVoiceStatus("در حال ضبط نمونه؛ حدود چهار ثانیه با صدای طبیعی صحبت کن...");
+      const vector = await captureOwnerVoiceVector();
+      current.push(vector);
+      if (current.length >= 3) {
+        const average = new Array(24).fill(0);
+        current.forEach(sample => sample.forEach((value, index) => average[index] += value / current.length));
+        const norm = Math.sqrt(average.reduce((sum, value) => sum + value * value, 0)) || 1;
+        state.ownerVoiceProfile = {version:1, samples:current, template:average.map(value => Number((value / norm).toFixed(7))), createdAt:Date.now()};
+        save();
+        renderOwnerVoiceStatus("سه نمونه ثبت شد و پروفایل صدا روی همین گوشی ذخیره شد. حالا آزمایش تشخیص صدا را انجام بده.");
+      } else {
+        state.ownerVoiceProfile = {version:1, samples:current, template:null, createdAt:Date.now()};
+        save();
+        renderOwnerVoiceStatus("نمونه " + current.length + " از ۳ ثبت شد؛ دوباره دکمه ثبت نمونه صدای مالک را بزن.");
+      }
+    } catch (error) {
+      renderOwnerVoiceStatus("ثبت نمونه انجام نشد: " + String(error?.message || error).slice(0,180));
+    } finally { if (button) button.disabled = false; }
+  });
   $("ownerVoiceVerify")?.addEventListener("click", async () => {
-    const node = $("ownerVoiceStatus");
-    const plugin = window.Capacitor?.Plugins?.EliBiometric;
-    if (!plugin?.authenticate) {
-      if (node) node.textContent = "این آزمایش فقط در نسخه اندروید ELI قابل انجام است.";
+    if (!state.ownerVoiceProfile?.template || state.ownerVoiceProfile.samples?.length < 3) {
+      renderOwnerVoiceStatus("ابتدا سه نمونه صدای مالک را ثبت کن؛ هنوز پروفایل کامل نیست.");
       return;
     }
-    if (node) node.textContent = "در انتظار تأیید هویت توسط قفل امن گوشی...";
+    const button = $("ownerVoiceVerify");
+    if (button) button.disabled = true;
     try {
-      const result = await plugin.authenticate({reason:"آزمایش تأیید هویت صاحب ELI"});
-      if (node) node.textContent = result?.authenticated
-        ? "تأیید هویت موفق بود. قفل امن گوشی مالک را تأیید کرد؛ این نتیجه، تشخیص صدای مالک نیست."
-        : result?.available === false
-          ? "قفل امن گوشی آماده نیست؛ ابتدا اثر انگشت، چهره یا رمز صفحه را در تنظیمات اندروید فعال کن."
-          : "تأیید هویت لغو شد؛ هیچ تغییری انجام نشد.";
+      renderOwnerVoiceStatus("برای آزمایش، چهار ثانیه با صدای معمولی صحبت کن...");
+      const vector = await captureOwnerVoiceVector();
+      const score = ownerVoiceSimilarity(vector, state.ownerVoiceProfile.template);
+      const matched = score >= 0.88;
+      renderOwnerVoiceStatus((matched ? "شباهت صوتی با نمونه‌های مالک دیده شد" : "صدا با نمونه‌های ثبت‌شده مطابقت کافی ندارد") + " · امتیاز شباهت: " + Math.round(score * 100) + "% · " + (matched ? "نتیجه آزمایشی مثبت" : "نتیجه منفی") + ". این بررسی امنیت قطعی نیست.");
     } catch (error) {
-      if (node) node.textContent = "آزمایش ناموفق بود: " + String(error?.message || error).slice(0,160);
-    }
+      renderOwnerVoiceStatus("آزمایش صدا انجام نشد: " + String(error?.message || error).slice(0,180));
+    } finally { if (button) button.disabled = false; }
+  });
+  $("ownerVoiceDelete")?.addEventListener("click", () => {
+    if (!confirm("نمونه‌ها و پروفایل صدای مالک از حافظه همین گوشی حذف شوند؟")) return;
+    state.ownerVoiceProfile = null;
+    save();
+    renderOwnerVoiceStatus("نمونه‌های صدای مالک حذف شدند. برای استفاده دوباره، سه نمونه جدید ثبت کن.");
   });
 
   $("voiceEnabled").checked = state.voiceEnabled;
