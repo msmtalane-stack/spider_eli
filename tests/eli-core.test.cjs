@@ -982,8 +982,11 @@ test("live voice remains silent until the standalone ELI wake word is spoken", (
   assert.match(worker, /پس از هر فرمان، دوباره در حالت شنود بی‌واکنش بمان/);
 });
 
-test("ELI live voice uses full-duplex model with supported thinking level", () => {
+test("ELI live voice uses multilingual model and explicitly configures Persian speech", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
-  assert.ok(worker.includes('model:"gemini-live-duplex-1"'));
+  assert.ok(worker.includes('model:"gemini-live-1"'));
+  assert.ok(!worker.includes('model:"gemini-live-duplex-1"'));
+  assert.ok(worker.includes('speech_config:[{voice:"Fola",language:"fa-IR"}]'));
+  assert.ok(worker.includes("فقط فارسی روان و طبیعی صحبت کن"));
   assert.ok(worker.includes('thinking_level:"medium"'));
 });
