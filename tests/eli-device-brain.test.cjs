@@ -174,3 +174,29 @@ test("ELI device brain registry stays in sync with all native Android plugin met
   assert.ok(nativeMethods.length >= 20, "Native device-control plugin method inventory unexpectedly shrank");
   for (const method of nativeMethods) assert.ok(registered.has(method), "Missing native method in device brain: " + method);
 });
+
+
+test("device brain requires spoken approval before lock-screen and screenshot actions", () => {
+  const calls = [], approvals = [], replies = [];
+  const plugin = {accessibilityCommand: async args => {calls.push(args);return {success:true};}};
+  const window = {
+    Capacitor:{Plugins:{EliDeviceControl:plugin}},
+    eliDeviceBrainReply:message=>replies.push(message),
+    eliDeviceBrainConfirm:(label,action)=>approvals.push({label,action})
+  };
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  assert.equal(window.ELIDeviceBrain.handle("گوشی رو قفل کن"),true);
+  assert.equal(window.ELIDeviceBrain.handle("از صفحه عکس بگیر"),true);
+  assert.equal(calls.length,0,"neither privacy-sensitive action may run before approval");
+  assert.equal(approvals.length,2);
+  assert.match(approvals[0].label,/قفل/);
+  assert.match(approvals[1].label,/تصویر/);
+});
+
+test("legacy direct command router gates lock and screenshot behind pending approval", () => {
+  const app=fs.readFileSync("app.js","utf8");
+  const lock=app.match(/if\(\/\^\(\?:الی \)\?\(\?:قفل صفحه\|گوشی رو قفل کن\)\$\/i\.test\(q\)\)\{([^}]+)\}/);
+  const screenshot=app.match(/if\(\/\^\(\?:الی \)\?\(\?:اسکرین شات بگیر\|از صفحه عکس بگیر\)\$\/i\.test\(q\)\)\{([^}]+)\}/);
+  assert.ok(lock && lock[1].includes("pendingAction") && lock[1].includes("updatePendingConfirmation"));
+  assert.ok(screenshot && screenshot[1].includes("pendingAction") && screenshot[1].includes("updatePendingConfirmation"));
+});
