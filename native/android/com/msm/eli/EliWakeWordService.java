@@ -445,7 +445,7 @@ public class EliWakeWordService extends Service {
         // every new turn; only the immediate follow-up after saying "ELI" alone
         // is accepted without repeating the wake word.
         java.util.regex.Matcher wakeMatcher = java.util.regex.Pattern
-            .compile("(^|[\\\\s،,؛.!؟])(?:الی|ایلی|eli)(?=$|[\\\\s،,؛.!؟])", java.util.regex.Pattern.CASE_INSENSITIVE)
+            .compile("(^|[\\s،,؛.!؟])(?:الی|ایلی|eli)(?=$|[\\s،,؛.!؟])", java.util.regex.Pattern.CASE_INSENSITIVE)
             .matcher(text);
         boolean explicitWakePhrase = false;
         if (wakeMatcher.find()) {
