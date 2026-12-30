@@ -117,10 +117,10 @@ test("ELI notification capability inventory includes every implemented native no
   const brain = fs.readFileSync("eli-device-brain.js", "utf8");
   const native = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
   for (const method of ["getRecentNotifications", "clearRecentNotifications", "openNotificationSettings", "openNotificationAccessSettings"]) {
-    assert.match(native, new RegExp("@PluginMethod\\s+public void " + method + "\\\\("), "Native plugin must implement " + method);
+    assert.match(native, new RegExp("@PluginMethod\\s+public void " + method + "\\s*\\("), "Native plugin must implement " + method);
     assert.match(brain, new RegExp('"' + method + '"'), "Device brain must discover " + method);
   }
-  assert.match(brain, /id:"notifications"[\\s\\S]*?methods:\\["getRecentNotifications","openNotificationAccessSettings","clearRecentNotifications"\\]/);
+  assert.ok(brain.includes('id:"notifications",label:"اعلان‌ها",methods:["getRecentNotifications","openNotificationAccessSettings","clearRecentNotifications"]'));
 });
 
 test("ELI device brain reports notification controls when native methods are present", () => {
