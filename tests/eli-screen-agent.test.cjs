@@ -52,3 +52,17 @@ test("screen agent halts if the active app changes during a mission", async () =
   });
   await assert.rejects(api.run({ objective: "continue", steps: [{ action: "tap", target: "ادامه" }] }), /برنامه فعال تغییر کرد/);
 });
+
+test("screen agent permits an explicitly planned transition to another app", async () => {
+  let reads = 0;
+  const api = load({
+    getActiveScreen: async () => ++reads === 1
+      ? ({ packageName: "com.example.launcher", text: "پیام‌رسان" })
+      : ({ packageName: "com.example.messenger", text: "گفتگو | ارسال" }),
+    accessibilityCommand: async () => ({ success: true })
+  });
+  const result = await api.run({ objective: "open messenger", steps: [
+    { action: "tap", target: "پیام‌رسان", title: "بازکردن پیام‌رسان", allowAppChange: true }
+  ] });
+  assert.equal(result.finalScreen.packageName, "com.example.messenger");
+});
