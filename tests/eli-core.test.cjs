@@ -937,7 +937,7 @@ test("real-time voice waits for Android/browser microphone release before openin
   assert.match(release, /await plugin\.stop\(\)/);
   assert.match(release, /setTimeout\(resolve, 350\)/);
   assert.match(release, /stopListening\(\)/);
-  assert.ok(start.indexOf("await releaseRealtimeMicrophoneOwnership()") < start.indexOf("getUserMedia"));
+  assert.ok(start.indexOf("await releaseRealtimeMicrophoneOwnership()") < start.indexOf("realtimeLiveMedia = await navigator.mediaDevices.getUserMedia"));
   assert.match(app, /realtimeMicHandoffBlocked/);
   assert.match(app, /MIC_HANDOFF_FAILED/);
 });
