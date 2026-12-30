@@ -5882,6 +5882,59 @@
     }));
   }
   $("eliModuleRefresh")?.addEventListener("click", renderEliModuleCenter);
+  function renderEliEvolution(){
+    const host=$("eliEvolutionStatus"),proposalsHost=$("eliEvolutionProposals"),api=window.ELIEvolution;
+    if(!api)return;
+    const status=api.status(),review=status.lastDailyReview,update=status.lastUpdateCheck;
+    if(host){
+      const parts=[];
+      if(review)parts.push("آخرین ارزیابی: "+review.date+" · قابلیت‌های آماده: "+review.readyCount+"/"+review.capabilityCount+" · شکاف‌ها: "+review.gaps.length);
+      else parts.push("ارزیابی روزانه هنوز انجام نشده است.");
+      if(update)parts.push("آخرین بررسی نسخه: "+update.date+" · نسخه "+update.version+(update.updateAvailable?" · نسخه جدید شناسایی شد":" · نسخه بررسی‌شده"));
+      host.textContent=parts.join("\n");
+    }
+    if(!proposalsHost)return;
+    proposalsHost.replaceChildren();
+    const pending=status.proposals.filter(item=>item.status==="awaiting_owner");
+    if(!pending.length){proposalsHost.textContent="پیشنهاد معوقی برای تأیید مالک وجود ندارد.";return;}
+    pending.forEach(item=>{
+      const row=document.createElement("div");row.className="eli-module-status-row";
+      const label=document.createElement("span");label.textContent=item.title+" — "+item.description;
+      const actions=document.createElement("div");actions.className="settings-actions";
+      const approve=document.createElement("button");approve.type="button";approve.className="secondary-button";approve.textContent="تأیید برای توسعه";
+      approve.addEventListener("click",()=>{api.decide(item.id,true);renderEliEvolution();});
+      const reject=document.createElement("button");reject.type="button";reject.className="secondary-button";reject.textContent="رد پیشنهاد";
+      reject.addEventListener("click",()=>{api.decide(item.id,false);renderEliEvolution();});
+      actions.append(approve,reject);row.append(label,actions);proposalsHost.append(row);
+    });
+  }
+  async function runEliEvolutionReview(force){
+    const api=window.ELIEvolution,host=$("eliEvolutionStatus");if(!api)return;
+    try{
+      const result=api.dailyReview(!!force),review=result.review;
+      if(!result.skipped){
+        review.gaps.forEach(gap=>api.propose({
+          title:"بهبود قابلیت "+gap.capability,
+          description:gap.reason+"؛ ابتدا علت بررسی و سپس تغییر پیشنهادی برای تأیید مالک ارائه شود.",
+          source:"daily-capability-review"
+        }));
+      }
+      renderEliEvolution();
+    }catch(error){if(host)host.textContent="ارزیابی انجام نشد: "+(error.message||error);}
+  }
+  async function runEliEvolutionUpdate(force){
+    const api=window.ELIEvolution,host=$("eliEvolutionStatus");if(!api)return;
+    if(host)host.textContent="در حال بررسی نسخه منتشرشده…";
+    try{
+      await api.checkUpdates("https://raw.githubusercontent.com/msmtalane-stack/spider_eli/main/eli-update-manifest.json",!!force);
+      renderEliEvolution();
+    }catch(error){if(host)host.textContent="بررسی نسخه انجام نشد: "+(error.message||error)+" · قابلیت‌های فعلی بدون تغییر می‌مانند.";}
+  }
+  $("eliEvolutionReview")?.addEventListener("click",()=>runEliEvolutionReview(true));
+  $("eliEvolutionUpdate")?.addEventListener("click",()=>runEliEvolutionUpdate(true));
+  runEliEvolutionReview(false);
+  runEliEvolutionUpdate(false);
+  renderEliEvolution();
   if (window.ELICapabilities?.subscribe) {
     window.ELICapabilities.subscribe(renderEliModuleCenter);
     renderEliModuleCenter();
