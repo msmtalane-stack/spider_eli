@@ -65,6 +65,10 @@
   let realtimeLiveActive = false;
   let realtimeLiveConnecting = false;
   let realtimeLiveSpeaking = false;
+  // Preserve the user's selected native listening mode while the live WebRTC
+  // session temporarily owns the microphone.
+  let realtimeRestoreHandsFree = false;
+  let realtimeRestoreConversation = false;
   const realtimeLiveTranscripts = new Map();
   let nativeWakeActive = false;
   let nativeConversationActive = false;
@@ -3019,7 +3023,20 @@
     if (realtimeLiveAudio) { try { realtimeLiveAudio.pause(); realtimeLiveAudio.srcObject = null; realtimeLiveAudio.remove(); } catch (_) {} }
     realtimeLiveAudio = null;
     listeningWanted = false;
+    state.voiceConversationEnabled = false;
+    save();
     updateMic();
+    // Return the microphone to the previously enabled native mode only after
+    // WebRTC has closed its tracks and peer connection.
+    const restoreConversation = realtimeRestoreConversation;
+    const restoreHandsFree = realtimeRestoreHandsFree;
+    realtimeRestoreConversation = false;
+    realtimeRestoreHandsFree = false;
+    if (restoreConversation) {
+      await startNativeConversation();
+    } else if (restoreHandsFree) {
+      await startNativeHandsFree();
+    }
   }
   async function startRealtimeLiveVoice() {
     if (realtimeLiveActive || realtimeLiveConnecting) return true;
@@ -3028,6 +3045,8 @@
       status("گفتگوی زندهٔ بلادرنگ در این مرورگر پشتیبانی نمی‌شود؛ حالت سازگار فعال می‌شود.");
       return false;
     }
+    realtimeRestoreHandsFree = Boolean(state.handsFreeEnabled);
+    realtimeRestoreConversation = Boolean(state.voiceConversationEnabled);
     realtimeLiveConnecting = true;
     realtimeLiveSpeaking = false;
     syncRealtimeVoiceUI();
