@@ -1,4 +1,5 @@
 
+// Owner voice settings regression coverage — 2026-12-30
 const test = require("node:test");
 
 
