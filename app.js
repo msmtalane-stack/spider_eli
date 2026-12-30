@@ -571,6 +571,14 @@
     if (!speak || !state.voiceEnabled || !text.trim()) return;
     speakText(text);
   }
+  // Bridge device-brain replies into ELI's existing response pipeline.
+  // Voice Chat and wake-word services are deliberately not modified.
+  window.eliDeviceBrainReply = message => say(String(message || ""), true, true);
+  window.eliDeviceBrainConfirm = (label, action) => {
+    pendingAction = { label: String(label || "عملیات حساس"), run: action };
+    updatePendingConfirmation();
+  };
+
   function testVoice() {
     if (!state.voiceEnabled) { say("ابتدا صدای الی را در تنظیمات فعال کن.", false); return; }
     const sample = "سلام، من الی هستم. صدای من فعاله و آماده‌ام باهات صحبت کنم.";
