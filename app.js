@@ -2233,6 +2233,24 @@
     panel.hidden = !pendingAction;
     if (title && pendingAction) title.textContent = "نیاز به تأیید: " + pendingAction.label;
   }
+  function recordEliLearningOutcome(goal, tool, success, reason = "", evidence = "", source = "runtime") {
+    try {
+      const learning = window.ELILearningEngine;
+      if (!learning || typeof learning.recordAttempt !== "function") return false;
+      learning.recordAttempt({
+        goal: String(goal || "unspecified task").slice(0, 120),
+        tool: String(tool || "unknown-tool").slice(0, 120),
+        success: success === true,
+        reason: String(reason || "").slice(0, 240),
+        evidence: String(evidence || "").slice(0, 240),
+        source
+      });
+      return true;
+    } catch (_) { return false; }
+  }
+  // The daily review runs when ELI is opened; Android background scheduling is a separate, later phase.
+  try { window.ELILearningEngine?.dailyReview?.(); } catch (_) {}
+
   function queueGatewayAction(request, onSuccess) {
     const gateway = window.ELIExecution;
     if (!gateway) {
@@ -2246,9 +2264,15 @@
         label: request.summary,
         gatewayToken: prepared.token,
         run: async () => {
-          const result = await gateway.confirm(prepared.token);
-          if (typeof onSuccess === "function") onSuccess(result.result);
-          return result;
+          try {
+            const result = await gateway.confirm(prepared.token);
+            recordEliLearningOutcome(request.summary, String(request.capability || "unknown") + "." + String(request.method || "execute"), true, "", "درگاه اجرای امن نتیجه موفق برگرداند.", "execution-gateway");
+            if (typeof onSuccess === "function") onSuccess(result.result);
+            return result;
+          } catch (error) {
+            recordEliLearningOutcome(request.summary, String(request.capability || "unknown") + "." + String(request.method || "execute"), false, error?.message || "execution failed", "", "execution-gateway");
+            throw error;
+          }
         }
       };
       updatePendingConfirmation();
@@ -2785,6 +2809,7 @@
     try {
       const result = await plugin.scanDevices();
       const devices = Array.isArray(result.devices) ? result.devices : [];
+      recordEliLearningOutcome("جست‌وجوی دستگاه‌های بلوتوث اطراف", "connectivity.bluetooth.scanDevices", true, "", "اسکن بومی کامل شد؛ تعداد دستگاه‌ها: " + devices.length, "bluetooth");
       output.replaceChildren();
       if (!devices.length) {
         output.textContent = "دستگاهی پیدا نشد. بلوتوث و حالت قابل‌شناسایی دستگاه مقصد را بررسی کن.";
@@ -2810,10 +2835,12 @@
             pair.textContent = "درخواست...";
             try {
               const paired = await plugin.pairDevice({ address: device.address });
+              recordEliLearningOutcome("درخواست جفت‌سازی دستگاه بلوتوث", "connectivity.bluetooth.pairDevice", paired.accepted === true, paired.accepted ? "" : "Android pairing request rejected", "درخواست جفت‌سازی به سیستم‌عامل ارسال شد؛ نتیجه نهایی باید در تنظیمات اندروید تأیید شود.", "bluetooth");
               pair.textContent = paired.alreadyPaired ? "جفت شده" : paired.accepted ? "در انتظار تأیید اندروید" : "رد شد";
               say(paired.message || (paired.alreadyPaired ? "این دستگاه قبلاً جفت شده است." : "درخواست جفت‌سازی به اندروید ارسال شد؛ تأیید سیستم را انجام بده."));
               window.setTimeout(loadPairedBluetooth, 2500);
             } catch (error) {
+              recordEliLearningOutcome("درخواست جفت‌سازی دستگاه بلوتوث", "connectivity.bluetooth.pairDevice", false, error?.message || "pairing failed", "", "bluetooth");
               pair.disabled = false;
               pair.textContent = "تلاش دوباره";
               say("جفت‌سازی انجام نشد: " + (error.message || "خطای بلوتوث"), false);
@@ -2828,6 +2855,7 @@
         output.appendChild(row);
       });
     } catch (error) {
+      recordEliLearningOutcome("جست‌وجوی دستگاه‌های بلوتوث اطراف", "connectivity.bluetooth.scanDevices", false, error?.message || "اسکن ناموفق", "", "bluetooth");
       output.textContent = "اسکن ناموفق بود: " + (error.message || "مجوز بلوتوث یا موقعیت لازم است.");
     } finally {
       if (button) { button.disabled = false; button.textContent = "جست‌وجوی دوباره"; }
@@ -2869,7 +2897,15 @@
   function runDeviceTouch(method, args = {}, success = "فرمان به گوشی ارسال شد.") {
     const plugin = nativeDevicePlugin();
     if (!plugin || typeof plugin[method] !== "function") { say("برای کنترل مستقیم گوشی، نسخه اندروید جدید ELI لازم است.", false); return; }
-    Promise.resolve(plugin[method](args)).then(() => say(success)).catch(error => say("عملیات انجام نشد: " + (error?.message || "خطای اندروید"), false));
+    Promise.resolve(plugin[method](args))
+      .then(() => {
+        recordEliLearningOutcome(method, "native-device-control." + method, true, "", "درخواست Native Android با موفقیت پاسخ داد.", "native-device-control");
+        say(success);
+      })
+      .catch(error => {
+        recordEliLearningOutcome(method, "native-device-control." + method, false, error?.message || "خطای اندروید", "", "native-device-control");
+        say("عملیات انجام نشد: " + (error?.message || "خطای اندروید"), false);
+      });
   }
   $("devicePlay")?.addEventListener("click", () => runDeviceTouch("media", {action:"play"}, "فرمان پخش موسیقی ارسال شد."));
   $("devicePause")?.addEventListener("click", () => runDeviceTouch("media", {action:"pause"}, "فرمان توقف پخش ارسال شد."));
