@@ -148,3 +148,19 @@ test("screen agent still blocks text interaction when no visible target exists",
     { action: "tap", target: "تنظیمات" }
   ]}), /هدف «تنظیمات» در صفحه فعلی دیده نمی‌شود/);
 });
+
+
+test("screen context sent to cloud redacts credentials and personal identifiers", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const start = app.indexOf("function sanitizeScreenContextForCloud");
+  const end = app.indexOf("async function postChat", start);
+  assert.ok(start >= 0 && end > start, "screen privacy sanitizer must exist");
+  const sandbox = {};
+  vm.runInNewContext(app.slice(start, end) + "\nglobalThis.sanitize = sanitizeScreenContextForCloud;", sandbox);
+  const result = sandbox.sanitize({ packageName: "com.example", text:
+    "صفحه اصلی | رمز عبور 123456 | ایمیل test@example.com | تماس +989121234567 | کارت 1234567812345678 | جستجو"
+  });
+  assert.ok(result.text.includes("صفحه اصلی"));
+  assert.ok(result.text.includes("جستجو"));
+  assert.doesNotMatch(result.text, /123456|test@example\.com|989121234567/);
+});
