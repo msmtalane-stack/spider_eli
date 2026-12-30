@@ -111,3 +111,26 @@ test("ELI generic audio and brightness commands call native controls", async () 
   assert.deepEqual(calls[2].args,{action:"next"});
   assert.equal(replies.length,3);
 });
+
+
+test("ELI notification capability inventory includes every implemented native notification control", () => {
+  const brain = fs.readFileSync("eli-device-brain.js", "utf8");
+  const native = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java", "utf8");
+  for (const method of ["getRecentNotifications", "clearRecentNotifications", "openNotificationSettings", "openNotificationAccessSettings"]) {
+    assert.match(native, new RegExp("@PluginMethod\\s+public void " + method + "\\\\("), "Native plugin must implement " + method);
+    assert.match(brain, new RegExp('"' + method + '"'), "Device brain must discover " + method);
+  }
+  assert.match(brain, /id:"notifications"[\\s\\S]*?methods:\\["getRecentNotifications","openNotificationAccessSettings","clearRecentNotifications"\\]/);
+});
+
+test("ELI device brain reports notification controls when native methods are present", () => {
+  const methods = ["getRecentNotifications", "clearRecentNotifications", "openNotificationSettings", "openNotificationAccessSettings"];
+  const plugin = Object.fromEntries(methods.map(name => [name, async () => ({success:true})]));
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}}};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  const snapshot = window.ELIDeviceBrain.snapshot();
+  for (const method of methods) assert.ok(snapshot.availableMethods.includes(method), method + " should be discoverable");
+  const notifications = window.ELIDeviceBrain.capabilityInventory().find(item => item.id === "notifications");
+  assert.equal(notifications.available, true);
+  assert.deepEqual(Array.from(notifications.missing), []);
+});
