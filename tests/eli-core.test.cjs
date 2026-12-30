@@ -793,12 +793,14 @@ test("ELI refreshes the browser command cache and keeps microphone notifications
   const html = fs.readFileSync("index.html", "utf8");
   const sw = fs.readFileSync("sw.js", "utf8");
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
-  assert.match(html, /app\\.js\\?v=20261230-owner-voice-v1/);
+  assert.match(html, /app\.js\?v=20261230-owner-voice-v1/);
   assert.match(sw, /eli-command-router-20261230-owner-voice-v1/);
-  assert.match(sw, /app\\.js\\?v=20261230-owner-voice-v1/);
+  assert.match(sw, /app\.js\?v=20261230-owner-voice-v1/);
   assert.match(service, /eli_wake_listener_silent_haptic_v3/);
   assert.match(service, /channel\.setSound\(null, null\)/);
   assert.match(service, /channel\.enableVibration\(false\)/);
+  assert.match(service, /VibrationEffect\.createWaveform/);
+  assert.match(service, /vibrateMicOpened\(\)/);
 });
 
 
