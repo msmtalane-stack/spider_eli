@@ -578,6 +578,25 @@
     pendingAction = { label: String(label || "عملیات حساس"), run: action };
     updatePendingConfirmation();
   };
+  // Dynamic screen plans pause at sensitive steps and await a spoken decision.
+  window.eliScreenAgentConfirm = (label, action) => new Promise((resolve, reject) => {
+    pendingAction = {
+      label: String(label || "عملیات حساس"),
+      run: async () => {
+        try { const result = await action(); resolve(result); return result; }
+        catch (error) { reject(error); throw error; }
+      },
+      cancel: () => reject(new Error("کاربر اجرای این گام را لغو کرد."))
+    };
+    updatePendingConfirmation();
+    say("برای ادامه این گام بگو «تأیید»؛ برای توقف بگو «لغو». نیازی به لمس صفحه نیست.");
+  });
+  window.eliRunScreenPlan = async plan => {
+    if (!window.ELIScreenAgent) throw new Error("موتور درک صفحه بارگیری نشده است.");
+    const result = await window.ELIScreenAgent.run(plan);
+    say("مأموریت صفحه با موفقیت تمام شد؛ "+result.completedSteps+" گام اجرا و بررسی شد.");
+    return result;
+  };
 
   function testVoice() {
     if (!state.voiceEnabled) { say("ابتدا صدای الی را در تنظیمات فعال کن.", false); return; }
