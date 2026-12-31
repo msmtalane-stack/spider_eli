@@ -570,7 +570,16 @@
     setAvatarEmotion(text);
     if (display) setMessage(text);
     if (!speak || !state.voiceEnabled || !text.trim()) return;
-    speakText(text);
+    // Speech output is best-effort only: a TTS/network/audio failure must never
+    // reject the command path or prevent the next microphone turn.
+    Promise.resolve().then(() => speakText(text)).catch(error => {
+      speechActive = false;
+      currentSpeechText = "";
+      $("eliAvatarScene")?.classList.remove("is-speaking");
+      if ($("avatarStatus")) $("avatarStatus").textContent = "پاسخ متنی فعال است؛ خروجی صوتی در دسترس نیست.";
+      status("فرمان پردازش شد؛ پخش صدا ناموفق بود: " + String(error?.message || error || "خطای صوتی").slice(0, 120));
+      syncRealtimeVoiceUI();
+    });
   }
   // Bridge device-brain replies into ELI's existing response pipeline.
   // Voice Chat and wake-word services are deliberately not modified.
@@ -3039,9 +3048,24 @@
     }
     nativeBargeInDetected = false;
     stopSpeaking();
-    nativeVoiceTurn = true;
-    try { await ask(command); }
-    finally { nativeVoiceTurn = false; }
+    // Do not discard a recognized voice command just because a previous request
+    // is still finishing. Input/command routing is independent from TTS output.
+    const requestWaitDeadline = Date.now() + 30000;
+    while (sending && Date.now() < requestWaitDeadline) {
+      await new Promise(resolve => setTimeout(resolve, 120));
+    }
+    if (sending) {
+      setMessage("فرمان شنیده شد، اما درخواست قبلی هنوز تمام نشده است؛ دوباره فرمان بده.");
+      status("فرمان دریافت شد؛ درخواست قبلی هنوز در حال پردازش است");
+    } else {
+      nativeVoiceTurn = true;
+      try { await ask(command); }
+      catch (error) {
+        const detail = String(error?.message || error || "خطای نامشخص").slice(0, 180);
+        setMessage("فرمان دریافت شد، اما پردازش آن با خطا روبه‌رو شد: " + detail);
+        status("خطای پردازش فرمان صوتی");
+      } finally { nativeVoiceTurn = false; }
+    }
     // Native recognition stays active during speech and filters acoustic echoes.
     // If speech is disabled or no reply was produced, explicitly resume listening.
     const speechDeadline = Date.now() + 90000;
