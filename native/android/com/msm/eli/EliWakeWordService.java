@@ -442,8 +442,10 @@ public class EliWakeWordService extends Service {
             return;
         }
         long now = System.currentTimeMillis();
-        boolean commandAfterWake = awaitingCommand && now <= commandDeadline;
-        if (awaitingCommand && !commandAfterWake) awaitingCommand = false;
+        boolean commandAfterWake = (awaitingCommand && now <= commandDeadline)
+            || (conversationMode && followUpMode && now <= followUpDeadline);
+        if (awaitingCommand && now > commandDeadline) awaitingCommand = false;
+        if (conversationMode && followUpMode && now > followUpDeadline) followUpMode = false;
         // The microphone session can remain open continuously, but ambient speech
         // must never become a command. Require ELI as a standalone wake word for
         // every new turn; only the immediate follow-up after saying "ELI" alone
@@ -461,9 +463,10 @@ public class EliWakeWordService extends Service {
             text = text.replaceFirst("^[،,\\s]+", "").trim();
         } else if (commandAfterWake) {
             explicitWakePhrase = true;
-            // After the user explicitly says ELI alone, accept the next utterance
-            // for nine seconds while keeping the microphone session alive.
+            // Accept the immediate command after the wake phrase, or a follow-up
+            // turn during the active in-app conversation window.
             awaitingCommand = false;
+            followUpMode = false;
             text = text.trim();
         } else {
             // Continuous mode controls session lifetime, not command authorization.
