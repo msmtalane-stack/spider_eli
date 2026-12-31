@@ -24,9 +24,9 @@ test("voice command router ignores ambient speech and accepts only explicit ELI 
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   assert.match(service, /MIN_COMMAND_CONFIDENCE = 0\.62f/);
   assert.match(service, /confidence < MIN_COMMAND_CONFIDENCE/);
-  assert.match(service, /boolean commandAfterWake = awaitingCommand && now <= commandDeadline/);
+  assert.match(service, /boolean commandAfterWake = \(awaitingCommand && now <= commandDeadline\)\s*\|\| \(conversationMode && followUpMode && now <= followUpDeadline\)/);
   assert.match(service, /commandDeadline = System\.currentTimeMillis\(\) \+ 5000L/);
-  assert.match(service, /accept the next utterance/);
+  assert.match(service, /Accept the immediate command after the wake phrase, or a follow-up/);
   assert.match(service, /externalReplyPending = true;\s*sendWake\(text, true\)/);
   assert.match(service, /handleTranscript\(matches\.get\(0\), confidence\)/);
   assert.match(service, /CONFIDENCE_SCORES/);
@@ -514,7 +514,7 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   assert.match(service, /ACTION_RESUME_AFTER_REPLY/);
   assert.ok(service.includes("followUpMode = true"));
   assert.ok(service.includes("followUpDeadline = System.currentTimeMillis() + 30000L"));
-  assert.ok(service.includes("boolean commandAfterWake = awaitingCommand && now <= commandDeadline"));
+  assert.ok(service.includes("boolean commandAfterWake = (awaitingCommand && now <= commandDeadline)"));
   const app = fs.readFileSync("app.js", "utf8");
   assert.ok(app.includes("if (nativeWakeActive && plugin && typeof plugin.resumeAfterReply"));
   assert.ok(app.includes("await plugin.resumeAfterReply();"));
