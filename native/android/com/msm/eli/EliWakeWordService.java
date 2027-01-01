@@ -96,6 +96,19 @@ public class EliWakeWordService extends Service {
         @Override public void run() { startRecognition(); }
     };
 
+    // SpeechRecognizer can occasionally emit onEndOfSpeech but never deliver
+    // onResults/onError (notably after network stalls). Recover the audio session
+    // instead of leaving the microphone apparently active but permanently idle.
+    private final Runnable recognitionWatchdog = new Runnable() {
+        @Override public void run() {
+            if (recognizer != null && !listening && !externalReplyPending && !directMode) {
+                updateNotification("پاسخ موتور گفتار نرسید؛ میکروفون در حال بازیابی است");
+                resetRecognizer();
+                scheduleRestart(350);
+            }
+        }
+    };
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -291,12 +304,22 @@ public class EliWakeWordService extends Service {
         recognizer = SpeechRecognizer.createSpeechRecognizer(this);
         localRecognition = false;
         recognizer.setRecognitionListener(new RecognitionListener() {
-            @Override public void onReadyForSpeech(android.os.Bundle params) { listening = true; }
+            @Override public void onReadyForSpeech(android.os.Bundle params) {
+                handler.removeCallbacks(recognitionWatchdog);
+                listening = true;
+            }
             @Override public void onBeginningOfSpeech() {}
             @Override public void onRmsChanged(float rmsdB) {}
             @Override public void onBufferReceived(byte[] buffer) {}
-            @Override public void onEndOfSpeech() { listening = false; }
+            @Override public void onEndOfSpeech() {
+                listening = false;
+                // Normally onResults follows shortly. If the provider hangs, recreate
+                // it after a generous grace period so natural pauses are not cut short.
+                handler.removeCallbacks(recognitionWatchdog);
+                handler.postDelayed(recognitionWatchdog, 12000L);
+            }
             @Override public void onError(int error) {
+                handler.removeCallbacks(recognitionWatchdog);
                 listening = false;
                 if (directMode) {
                     updateNotification("دریافت صدا ناموفق بود؛ دوباره تلاش کن");
@@ -316,6 +339,7 @@ public class EliWakeWordService extends Service {
                 }
             }
             @Override public void onResults(android.os.Bundle results) {
+                handler.removeCallbacks(recognitionWatchdog);
                 listening = false;
                 consecutiveRecognitionErrors = 0;
                 ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
@@ -352,6 +376,7 @@ public class EliWakeWordService extends Service {
 
     private void resetRecognizer() {
         handler.removeCallbacks(restartTask);
+        handler.removeCallbacks(recognitionWatchdog);
         stopVoskRecognizer();
         SpeechRecognizer previous = recognizer;
         recognizer = null;
