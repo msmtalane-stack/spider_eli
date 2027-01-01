@@ -1114,7 +1114,7 @@
       .replace(longDigits, "[عدد حساس پنهان شد]")
       .replace(/([?&](?:token|key|code|auth|session)=)[^&\s]+/ig, "$1[پنهان شد]"))
       .join(" | ").slice(0, 4500);
-    return { ...context, text };
+    return { ...context, text, elements: Array.isArray(context.elements) ? context.elements.slice(0,100) : [] };
   }
 
   function isScreenActionIntent(message) {
