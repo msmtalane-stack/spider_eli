@@ -203,3 +203,16 @@ test("SMS sending requires explicit confirmation and Android SEND_SMS permission
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(plain(calls[0]),{number:"09123456789",body:"سلام، حالت چطوره؟"});
 });
+
+
+test("incoming call answer and reject use the verified Android call UI", async () => {
+  const calls = [], replies = [];
+  const plugin = { accessibilityCommand: async args => { calls.push(args); return {success:true}; } };
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}},eliDeviceBrainReply:m=>replies.push(m)};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  assert.equal(window.ELIDeviceBrain.handle("تماس ورودی رو جواب بده"),true);
+  assert.equal(window.ELIDeviceBrain.handle("تماس رو رد کن"),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(plain(calls),[{action:"answerCall"},{action:"rejectCall"}]);
+  assert.equal(replies.length,2);
+});
