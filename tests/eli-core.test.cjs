@@ -980,8 +980,10 @@ test("live voice prompt tells ELI to ignore ambient speech and uncertain audio",
   assert.doesNotMatch(worker, /هرگز لازم نیست برای هر جمله دوباره نام/);
 });;
 
-test("ELI live voice uses full-duplex model with supported thinking level", () => {
+test("ELI live voice uses multilingual Live 1 model and Persian continuous-turn instructions", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
-  assert.ok(worker.includes('model:"gemini-live-duplex-1"'));
+  assert.ok(worker.includes('model:"gemini-live-1"'));
+  assert.ok(worker.includes("بدون نیاز به تکرار نام الی"));
+  assert.ok(worker.includes("مکالمه زنده"));
   assert.ok(worker.includes('thinking_level:"medium"'));
 });
