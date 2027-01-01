@@ -364,3 +364,19 @@ test("screen agent still rejects a target absent from both visible text and acce
     { action: "type", target: "کادر پیام", value: "سلام", title: "نوشتن پیام" }
   ]}), /فیلد «کادر پیام» در صفحه فعلی دیده نمی‌شود/);
 });
+
+test("natural navigation guidance distinguishes scrolling lists from moving between feed posts", () => {
+  const worker = fs.readFileSync("worker.js", "utf8");
+  assert.match(worker, /«برو پایین»[\s\S]*?scrollDown یا scrollUp/);
+  assert.match(worker, /«پست بعدی»[\s\S]*?swipeUp/);
+  assert.match(worker, /«برو مخاطب\/پروفایل» با «برو پایین» یکی نیست/);
+  assert.match(worker, /هرگز بی‌دلیل یک مخاطب را انتخاب نکن/);
+});
+
+test("native scrolling searches visible scrollable containers and falls back to a gesture", () => {
+  const native = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java", "utf8");
+  assert.match(native, /collectScrollableNodes\(root, candidates, 0\)/);
+  assert.match(native, /ACTION_SCROLL_FORWARD/);
+  assert.match(native, /return swipe\(down \? "up" : "down"\)/);
+  assert.match(native, /node\.isVisibleToUser\(\) && node\.isScrollable\(\)/);
+});
