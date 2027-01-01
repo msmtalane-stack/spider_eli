@@ -5,16 +5,16 @@ const fs = require("node:fs");
 const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 
-test("foreground voice conversation still requires an explicit ELI wake phrase for each new turn", () => {
-  assert.doesNotMatch(service, /else if \(conversationMode && isUiVisible\(\)\)/);
-  assert.match(service, /boolean commandAfterWake = awaitingCommand && now <= commandDeadline;/);
-  assert.match(service, /if \(wakeMatcher\.find\(\)\)/);
+test("foreground voice conversation accepts natural turns without repeating ELI", () => {
+  assert.match(service, /boolean foregroundConversationTurn = conversationMode && isUiVisible\(\)/);
+  assert.match(service, /else if \(foregroundConversationTurn\)/);
+  assert.match(service, /The user deliberately opened the live-chat UI/);
   assert.match(service, /if \(text\.isEmpty\(\)\) \{\s*awaitingCommand = true;/);
 });
 
-test("background and foreground voice both reject ambient speech without wake phrase", () => {
+test("background hands-free voice remains wake-word gated and rejects low-confidence speech", () => {
   assert.match(service, /if \(wakeMatcher\.find\(\)\)/);
-  assert.match(service, /else \{\s*\/\/ Without an explicit wake phrase or its short command window, ignore audio/);
+  assert.match(service, /Outside the visible conversation, background speech never becomes a command/);
   assert.match(service, /MIN_COMMAND_CONFIDENCE/);
 });
 
