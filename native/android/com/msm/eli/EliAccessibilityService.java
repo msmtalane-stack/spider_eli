@@ -295,6 +295,31 @@ public class EliAccessibilityService extends AccessibilityService {
     public boolean scroll(boolean down) {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return false;
-        return root.performAction(down ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+        java.util.List<AccessibilityNodeInfo> candidates = new java.util.ArrayList<>();
+        collectScrollableNodes(root, candidates, 0);
+        // Prefer the largest visible scroll container (feed, chat, or list).
+        java.util.Collections.sort(candidates, (a, b) -> Integer.compare(visibleArea(b), visibleArea(a)));
+        int action = down ? AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD.getId()
+                          : AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD.getId();
+        for (AccessibilityNodeInfo node : candidates) {
+            if (node.isEnabled() && node.performAction(action)) return true;
+        }
+        // Custom feeds sometimes expose no accessibility scroll action.
+        return swipe(down ? "up" : "down");
+    }
+
+    private void collectScrollableNodes(AccessibilityNodeInfo node, java.util.List<AccessibilityNodeInfo> out, int depth) {
+        if (node == null || depth > 24 || out.size() >= 120) return;
+        if (node.isVisibleToUser() && node.isScrollable()) out.add(node);
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) collectScrollableNodes(child, out, depth + 1);
+        }
+    }
+
+    private int visibleArea(AccessibilityNodeInfo node) {
+        Rect bounds = new Rect();
+        node.getBoundsInScreen(bounds);
+        return Math.max(0, bounds.width()) * Math.max(0, bounds.height());
     }
 }
