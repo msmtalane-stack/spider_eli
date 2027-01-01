@@ -34,6 +34,19 @@
   }
   function remove(id){const db=read(),before=db.items.length;db.items=db.items.filter(x=>x.id!==id);if(before===db.items.length)return false;write(db);return true;}
   function clear(){const db=read(),count=db.items.length;db.items=[];write(db);return count;}
-  function status(){return {count:read().items.length,storage:"local-device",modelTraining:false};}
-  root.ELILearning=Object.freeze({add,list,recall,remove,clear,status});
+  const LAST_KEY="eli-owner-learning-last-command-v1";
+  function setLastCommand(input){const value=clean(input,300);if(value.length>1)root.localStorage.setItem(LAST_KEY,JSON.stringify({input:value,at:Date.now()}));return true;}
+  function learnCorrection(corrected){
+    const value=clean(corrected,300);let previous=null;
+    try{previous=JSON.parse(root.localStorage.getItem(LAST_KEY)||"null");}catch(_){}
+    if(!previous||!previous.input||Date.now()-Number(previous.at||0)>15*60*1000)throw new Error("فرمان قبلی برای یادگیری اصلاح پیدا نشد.");
+    return add(previous.input,value);
+  }
+  function resolve(input){
+    const value=clean(input,300).toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\\u200c\\u200f]/g," ").replace(/\\s+/g," ").trim();
+    const item=read().items.slice().reverse().find(x=>x.input.toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\\u200c\\u200f]/g," ").replace(/\\s+/g," ").trim()===value);
+    return item?{matched:true,command:item.correction,id:item.id}: {matched:false,command:value};
+  }
+    function status(){return {count:read().items.length,storage:"local-device",modelTraining:false};}
+  root.ELILearning=Object.freeze({add,list,recall,remove,clear,status,setLastCommand,learnCorrection,resolve});
 })(typeof window!=="undefined"?window:globalThis);
