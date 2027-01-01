@@ -8,7 +8,7 @@
   const MAX_STEPS=20,MAX_TEXT=7000;
   const clean=(v,n=240)=>String(v==null?"":v).replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,n);
   const norm=v=>clean(v,500).replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200f]/g,"").toLocaleLowerCase("fa");
-  const risky=/حذف|پاک(?:سازی|کردن)?|پنهان|مخفی|هیدن|برگردون|برگردان|آشکار|restore|unhide|hide|show|ارسال|انتشار|پرداخت|خرید|ثبت نهایی|لغو اشتراک|تغییر رمز|رمز عبور|تماس بگیر|حالت پرواز|هواپیما|داده همراه|خاموش|روشن|فعال|غیرفعال|تنظیم|وای.?فای|wifi|bluetooth|مجوز|دسترسی|تغییر تنظیم|delete|send|publish|pay|purchase|unsubscribe|password|enable|disable|permission|settings change|lock screen|screenshot/i;
+  const risky=/حذف|پاک(?:سازی|کردن)?|پنهان|مخفی|هیدن|برگردون|برگردان|آشکار|restore|unhide|hide|show|ارسال|انتشار|پرداخت|خرید|ثبت نهایی|لغو اشتراک|تغییر رمز|رمز عبور|تماس بگیر|حالت پرواز|هواپیما|داده همراه|خاموش|روشن|حالت پرواز|هواپیما|داده همراه|وای.?فای|wifi|bluetooth|مجوز|دسترسی|تغییر تنظیم|delete|send|publish|pay|purchase|unsubscribe|password|enable|disable|permission|settings change|lock screen|screenshot/i;
   function plugin(){
     const p=root.Capacitor&&root.Capacitor.Plugins&&root.Capacitor.Plugins.EliDeviceControl;
     if(!p)throw new Error("کنترل دسترس‌پذیری اندروید در این نسخه در دسترس نیست.");
