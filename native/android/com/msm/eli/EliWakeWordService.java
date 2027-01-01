@@ -510,6 +510,16 @@ public class EliWakeWordService extends Service {
         // Every accepted turn has passed the explicit ELI wake-word gate.
         followUpMode = false;
         awaitingCommand = false;
+        if (conversationMode && text.matches("(شنود را خاموش کن|شنود رو خاموش کن|گوش دادن را متوقف کن|گوش نده|دیگه گوش نده|دیگه گوش نکن|گفتگو را ببند|گفتگو رو ببند|مکالمه را تمام کن|مکالمه رو تموم کن|توقف کن)")) {
+            conversationMode = false;
+            followUpMode = false;
+            awaitingCommand = false;
+            getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit()
+                .putBoolean("conversation_mode_active", false).apply();
+            updateNotification("نشست صوتی به درخواست تو پایان یافت");
+            stopSelf();
+            return;
+        }
         if (conversationMode) {
             if (replyMonitoring || bargeInSignaled) {
                 boolean echo = isLikelyTtsEcho(text);
