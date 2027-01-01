@@ -208,6 +208,24 @@
       return true;
     }
     const agent=root.ELIScreenAgent;
+    const agent=root.ELIScreenAgent;
+    const searchIntent=q.match(/^(?:تو (?:این برنامه|برنامه|صفحه) )?(?:دنبال|جستجوی|جستجو کن|جستجو)\\s+(.{1,100}?)(?: رو)?(?: پیدا کن| بگرد| جستجو کن)?$/i);
+    if(searchIntent){
+      if(!agent||typeof agent.searchFor!=="function"){speak("جست‌وجوی هوشمند صفحه در این نسخه در دسترس نیست.");return true;}
+      const term=searchIntent[1].trim().replace(/\\s+(?:رو|را)$/,"");
+      agent.searchFor(term).then(result=>speak(result.verified?"عبارت در کادر جست‌وجو وارد شد و در صفحه قابل مشاهده است.":"عبارت وارد کادر جست‌وجو شد؛ نتیجهٔ جست‌وجو هنوز قابل تأیید نیست.")).catch(e=>speak("جست‌وجوی داخل برنامه انجام نشد: "+(e.message||"خطای صفحه")));
+      return true;
+    }
+    if(/^(?:پست بعدی|برو پست بعدی|بعدی رو بیار|مورد بعدی|برو مورد بعدی)$/i.test(q)){
+      if(!agent||typeof agent.nextItem!=="function"){speak("پیمایش هوشمند محتوا در دسترس نیست.");return true;}
+      agent.nextItem("next").then(result=>speak(result.changed?"محتوای بعدی نمایش داده شد.":"حرکت انجام شد، اما تغییر محتوا از اطلاعات صفحه قابل تأیید نیست.")).catch(e=>speak("رفتن به مورد بعدی ناموفق بود: "+e.message));
+      return true;
+    }
+    if(/^(?:پست قبلی|برو پست قبلی|مورد قبلی)$/i.test(q)){
+      if(!agent||typeof agent.nextItem!=="function"){speak("پیمایش هوشمند محتوا در دسترس نیست.");return true;}
+      agent.nextItem("previous").then(result=>speak(result.changed?"محتوای قبلی نمایش داده شد.":"حرکت انجام شد، اما تغییر محتوا قابل تأیید نیست.")).catch(e=>speak("رفتن به مورد قبلی ناموفق بود: "+e.message));
+      return true;
+    }
     const screenRead=/^(?:صفحه فعلی رو بخون|صفحه رو بخون|بگو تو کدوم صفحه ام|محتوای این صفحه رو بخون)$/i.test(q);
     if(screenRead){
       if(!agent){speak("عامل کنترل صفحه در این نسخه بارگذاری نشده است.");return true;}
