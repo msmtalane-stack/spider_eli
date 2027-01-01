@@ -54,7 +54,7 @@ public class EliAccessibilityService extends AccessibilityService {
         if (node == null || depth > 24 || out.size() >= 180) return;
         CharSequence text = node.getText();
         CharSequence desc = node.getContentDescription();
-        boolean useful = node.isClickable() || node.isEditable() || node.isCheckable() || node.isScrollable();
+        boolean useful = node.isClickable() || node.isEditable() || node.isCheckable() || node.isScrollable() || node.getRangeInfo() != null;
         String label = text == null ? "" : text.toString().trim();
         String description = desc == null ? "" : desc.toString().trim();
         if (useful || !label.isEmpty() || !description.isEmpty()) {
@@ -71,6 +71,12 @@ public class EliAccessibilityService extends AccessibilityService {
             item.putBoolean("checked", node.isChecked());
             item.putBoolean("scrollable", node.isScrollable());
             item.putBoolean("enabled", node.isEnabled());
+            AccessibilityNodeInfo.RangeInfo range = node.getRangeInfo();
+            if (range != null) {
+                item.putFloat("rangeMin", range.getMin());
+                item.putFloat("rangeMax", range.getMax());
+                item.putFloat("rangeCurrent", range.getCurrent());
+            }
             item.putInt("left", bounds.left);
             item.putInt("top", bounds.top);
             item.putInt("right", bounds.right);
@@ -105,7 +111,7 @@ public class EliAccessibilityService extends AccessibilityService {
         if (node == null || !node.isEnabled()) return false;
         AccessibilityNodeInfo.RangeInfo range = node.getRangeInfo();
         if (range == null) return false;
-        float value = Math.max(range.getMin(), Math.min(range.getMax(), progress));
+        float value = range.getMin() + (Math.max(0f, Math.min(100f, progress)) / 100f) * (range.getMax() - range.getMin());
         Bundle args = new Bundle();
         args.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value);
         return node.performAction(AccessibilityNodeInfo.ACTION_SET_PROGRESS, args);
