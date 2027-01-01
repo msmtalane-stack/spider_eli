@@ -4,6 +4,8 @@ import android.accessibilityservice.AccessibilityService;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.Rect;
 import android.graphics.Path;
 import android.accessibilityservice.GestureDescription;
@@ -73,6 +75,25 @@ public class EliAccessibilityService extends AccessibilityService {
         if (exact.size() == 1) return clickNearestEnabledAncestor(exact.get(0));
         if (exact.size() > 1 || nodes.size() != 1) return false;
         return clickNearestEnabledAncestor(nodes.get(0));
+    }
+
+    /** Opens a visible person's profile from a result/chat row without guessing coordinates. */
+    public boolean openProfile(String target) {
+        if (target == null || target.trim().isEmpty()) return false;
+        final String wanted = target.trim();
+        if (!clickText(wanted)) return false;
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            String context = getActiveScreenContext().toLowerCase(java.util.Locale.ROOT);
+            boolean profileDetails = context.contains("نام کاربری") || context.contains("شماره تلفن")
+                || context.contains("اطلاعات کاربر") || context.contains("shared media")
+                || context.contains("username") || context.contains("phone") || context.contains("bio");
+            if (!profileDetails && context.contains(wanted.toLowerCase(java.util.Locale.ROOT))) {
+                // In Telegram-like apps the first tap opens the conversation and the
+                // second tap on its exact header opens the person's profile.
+                clickText(wanted);
+            }
+        }, 650L);
+        return true;
     }
 
     private boolean clickNearestEnabledAncestor(AccessibilityNodeInfo node) {
