@@ -1115,7 +1115,7 @@
     const agent=window.ELIScreenAgent;
     if(!agent||typeof agent.inspect!=="function"||typeof agent.captureVisual!=="function")throw new Error("تصویر صفحه در دسترس نیست.");
     const context=await agent.inspect(),image=await agent.captureVisual(),safe=sanitizeScreenContextForCloud(context);
-    const prompt="در این تصویر فقط فهرست گفتگوها/چت‌ها را بررسی کن و گفتگوهایی را که نامشان با این هدف مطابقت دارد پیدا کن: "+String(query||"").slice(0,100)+". فقط JSON معتبر و بدون توضیح برگردان با ساختار {\\"candidates\\":[{\\"name\\":\\"نام دقیق قابل مشاهده\\",\\"x\\":عدد مرکز افقی،\\"y\\":عدد مرکز عمودی،\\"confidence\\":عدد بین 0 و 1}]}. مختصات بر حسب پیکسل تصویر اصلی باشند. اگر مطمئن نیستی candidates را خالی بگذار. هیچ نام یا مختصاتی را حدس نزن.";
+    const prompt="در این تصویر فقط فهرست گفتگوها/چت‌ها را بررسی کن و گفتگوهایی را که نامشان با این هدف مطابقت دارد پیدا کن: "+String(query||"").slice(0,100)+". فقط JSON معتبر و بدون توضیح با کلیدهای candidates و در هر مورد name و x و y و confidence برگردان. مختصات x و y مرکز عنصر بر حسب پیکسل تصویر اصلی باشند. confidence عددی بین صفر و یک باشد. اگر مطمئن نیستی فهرست candidates را خالی بگذار؛ هیچ نام یا مختصاتی را حدس نزن.";
     const reply=await postVision(prompt+"\nبرنامه: "+safe.packageName+"\nمتن قابل دسترس: "+safe.text,getConversationContext(),[image]);
     const start=reply.indexOf("{"),end=reply.lastIndexOf("}");
     if(start<0||end<=start)throw new Error("پاسخ بینایی ساختار قابل بررسی نداشت.");
