@@ -165,3 +165,22 @@ test("speakerphone and ringer mode commands use dedicated native controls", asyn
   assert.deepEqual(plain(calls[2].args),{mode:"normal"});
   assert.equal(replies.length,3);
 });
+
+
+test("outgoing calls require explicit owner confirmation before Android call permission", async () => {
+  const calls = [], approvals = [];
+  const plugin = { placeCall: async args => { calls.push(args); return {success:true,callRequested:true}; } };
+  const window = {
+    Capacitor:{Plugins:{EliDeviceControl:plugin}},
+    eliDeviceBrainReply:message=>calls.push(message),
+    eliDeviceBrainConfirm:(label,action)=>approvals.push({label,action})
+  };
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  assert.equal(window.ELIDeviceBrain.handle("به شماره 09123456789 زنگ بزن"),true);
+  assert.equal(approvals.length,1);
+  assert.match(approvals[0].label,/09123456789/);
+  assert.equal(calls.length,0);
+  await approvals[0].action();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(plain(calls[0]),{number:"09123456789"});
+});
