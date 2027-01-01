@@ -22,7 +22,7 @@
     const packageName=clean(raw&&raw.packageName,180);
     if(!packageName)throw new Error("برنامه فعال یا سرویس دسترس‌پذیری قابل شناسایی نیست.");
     const elements=Array.isArray(raw&&raw.elements)?raw.elements.slice(0,180).map((item,index)=>({
-      index,path:clean(item.path,120),text:clean(item.text,240),description:clean(item.description,240),
+      index,path:clean(item.path,120),text:clean(item.text,240),description:clean(item.description,240),hintText:clean(item.hintText,240),viewId:clean(item.viewId,240),
       className:clean(item.className,160),clickable:item.clickable===true,editable:item.editable===true,
       checkable:item.checkable===true,checked:item.checked===true,scrollable:item.scrollable===true,rangeMin:Number(item.rangeMin),rangeMax:Number(item.rangeMax),rangeCurrent:Number(item.rangeCurrent),
       enabled:item.enabled!==false,left:Number(item.left)||0,top:Number(item.top)||0,right:Number(item.right)||0,bottom:Number(item.bottom)||0
@@ -67,7 +67,7 @@
     };
     const re=rules[role]; if(!re)throw new Error("نقش عنصر ناشناخته است.");
     const candidates=screen.elements.filter(item=>item.enabled&&(role==="search"?item.editable:true)&&
-      re.test([item.text,item.description,item.className].join(" ")));
+      re.test([item.text,item.description,item.hintText,item.viewId,item.className].join(" ")));
     if(candidates.length===1)return candidates[0];
     if(candidates.length>1){
       const editable=candidates.filter(x=>x.editable);
