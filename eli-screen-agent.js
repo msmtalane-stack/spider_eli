@@ -21,7 +21,13 @@
     const text=clean(raw&&raw.text,MAX_TEXT);
     const packageName=clean(raw&&raw.packageName,180);
     if(!packageName)throw new Error("برنامه فعال یا سرویس دسترس‌پذیری قابل شناسایی نیست.");
-    return Object.freeze({packageName,text,observedAt:Date.now()});
+    const elements=Array.isArray(raw&&raw.elements)?raw.elements.slice(0,180).map((item,index)=>({
+      index,path:clean(item.path,120),text:clean(item.text,240),description:clean(item.description,240),
+      className:clean(item.className,160),clickable:item.clickable===true,editable:item.editable===true,
+      checkable:item.checkable===true,checked:item.checked===true,scrollable:item.scrollable===true,
+      enabled:item.enabled!==false,left:Number(item.left)||0,top:Number(item.top)||0,right:Number(item.right)||0,bottom:Number(item.bottom)||0
+    })):[];
+    return Object.freeze({packageName,text,elements,observedAt:Date.now()});
   }
   function validatePlan(plan){
     if(!plan||typeof plan!=="object")throw new Error("طرح اجرایی معتبر نیست.");
@@ -38,6 +44,41 @@
       return {action,target,value,appName,section,verifyContains:clean(s.verifyContains,180),title:clean(s.title||action,180),allowAppChange:s.allowAppChange===true};
     });
     return Object.freeze({objective,steps});
+  }
+  function findElement(screen,label,kind){
+    const wanted=norm(label);
+    if(!wanted)throw new Error("نام گزینه مشخص نیست.");
+    const pool=screen.elements.filter(item=>item.enabled&&(kind==="editable"?item.editable:kind==="clickable"?item.clickable:true));
+    const exact=pool.filter(item=>norm(item.text)===wanted||norm(item.description)===wanted);
+    if(exact.length===1)return exact[0];
+    if(exact.length>1)throw new Error("چند گزینه با همین نام وجود دارد؛ جزئیات بیشتری بده.");
+    const partial=pool.filter(item=>norm(item.text).includes(wanted)||norm(item.description).includes(wanted));
+    if(partial.length===1)return partial[0];
+    if(partial.length>1)throw new Error("چند گزینه مشابه پیدا شد؛ نام دقیق‌تر یا موقعیت گزینه را بگو.");
+    throw new Error("گزینه «"+label+"» در صفحه فعلی پیدا نشد؛ صفحه را بخوان یا پیمایش کن.");
+  }
+  async function tap(label){
+    const before=await inspect(),item=findElement(before,label,"clickable");
+    const result=await plugin().accessibilityCommand({action:"clickElement",path:item.path});
+    if(!result||result.success!==true)throw new Error("اندروید کلیک روی «"+label+"» را نپذیرفت.");
+    await new Promise(resolve=>setTimeout(resolve,500));
+    const after=await inspect();
+    return {success:true,packageName:after.packageName,screenText:after.text,selected:item.text||item.description};
+  }
+  async function typeInto(label,value){
+    const before=await inspect(),item=findElement(before,label,"editable");
+    const result=await plugin().accessibilityCommand({action:"setTextElement",path:item.path,value:String(value==null?"":value)});
+    if(!result||result.success!==true)throw new Error("نوشتن در فیلد «"+label+"» انجام نشد.");
+    await new Promise(resolve=>setTimeout(resolve,350));
+    const after=await inspect();
+    return {success:true,packageName:after.packageName,screenText:after.text,field:item.text||item.description};
+  }
+  async function scroll(direction){
+    if(!["up","down"].includes(direction))throw new Error("جهت پیمایش معتبر نیست.");
+    const result=await plugin().accessibilityCommand({action:direction==="down"?"scrollDown":"scrollUp"});
+    if(!result||result.success!==true)throw new Error("پیمایش صفحه انجام نشد.");
+    await new Promise(resolve=>setTimeout(resolve,400));
+    return inspect();
   }
   async function run(plan){
     const checked=validatePlan(plan),p=plugin(),history=[];
@@ -70,5 +111,5 @@
     }
     return Object.freeze({success:true,objective:checked.objective,completedSteps:history.length,history,finalScreen:current});
   }
-  root.ELIScreenAgent=Object.freeze({version:"1.0.0",inspect,validatePlan,run});
+  root.ELIScreenAgent=Object.freeze({version:"1.1.0",inspect,findElement,tap,typeInto,scroll,validatePlan,run});
 })(window);
