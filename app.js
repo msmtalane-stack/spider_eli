@@ -1114,7 +1114,19 @@
       .replace(longDigits, "[عدد حساس پنهان شد]")
       .replace(/([?&](?:token|key|code|auth|session)=)[^&\s]+/ig, "$1[پنهان شد]"))
       .join(" | ").slice(0, 4500);
-    return { ...context, text, elements: Array.isArray(context.elements) ? context.elements.slice(0,100) : [] };
+    const elements=Array.isArray(context.elements)?context.elements.slice(0,100).filter(item=>{
+      const label=String(item.text||"")+" "+String(item.description||"");
+      return !sensitive.test(label);
+    }).map(item=>({
+      path:String(item.path||"").slice(0,100),
+      text:String(item.text||"").replace(email,"[ایمیل پنهان شد]").replace(phone,"[شماره تماس پنهان شد]").slice(0,120),
+      description:String(item.description||"").replace(email,"[ایمیل پنهان شد]").replace(phone,"[شماره تماس پنهان شد]").slice(0,120),
+      className:String(item.className||"").slice(0,100),clickable:item.clickable===true,editable:item.editable===true,
+      checkable:item.checkable===true,checked:item.checked===true,scrollable:item.scrollable===true,enabled:item.enabled!==false,
+      rangeMin:Number(item.rangeMin),rangeMax:Number(item.rangeMax),rangeCurrent:Number(item.rangeCurrent),
+      left:Number(item.left)||0,top:Number(item.top)||0,right:Number(item.right)||0,bottom:Number(item.bottom)||0
+    })):[];
+    return { ...context, text, elements };
   }
 
   function isScreenActionIntent(message) {
