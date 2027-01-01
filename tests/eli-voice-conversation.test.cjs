@@ -14,7 +14,7 @@ test("foreground voice conversation still requires an explicit ELI wake phrase f
 
 test("background and foreground voice both reject ambient speech without wake phrase", () => {
   assert.match(service, /if \(wakeMatcher\.find\(\)\)/);
-  assert.match(service, /if \(!explicitWakePhrase && !commandAfterWake\)/);
+  assert.match(service, /else \{\s*\/\/ Outside an explicitly started foreground conversation, require ELI/);
   assert.match(service, /MIN_COMMAND_CONFIDENCE/);
 });
 
@@ -40,7 +40,7 @@ test("browser fallback marks its persistent conversation as voice-response mode"
   const end = app.indexOf('} else {', fallback);
   assert.notEqual(fallback, -1);
   assert.notEqual(end, -1);
-  assert.match(app.slice(fallback, end), /state\.voiceConversationEnabled = true;/);
+  assert.match(app.slice(fallback, end), /state\.voiceConversationEnabled = true;/);\n  assert.match(app, /if \(state\.handsFreeEnabled \|\| state\.voiceConversationEnabled\)/);
 });
 
 test("stopping listening clears continuous voice-response mode", () => {
