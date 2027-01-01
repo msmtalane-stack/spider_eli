@@ -12,10 +12,10 @@ test("foreground voice conversation accepts natural turns without repeating ELI"
   assert.match(service, /if \(text\.isEmpty\(\)\) \{\s*awaitingCommand = true;/);
 });
 
-test("background voice accepts chained follow-up commands only during an active conversation window", () => {
+test("background voice accepts continuous chained turns after the user starts a session", () => {
   assert.match(service, /if \(wakeMatcher\.find\(\)\)/);
-  assert.match(service, /conversationMode && followUpMode && now <= followUpDeadline/);
-  assert.match(service, /background speech still requires the explicit ELI wake phrase/);
+  assert.match(service, /else if \(conversationMode && followUpMode\)/);
+  assert.match(service, /Outside an explicitly started session, background speech still requires the wake phrase/);
   assert.match(service, /MIN_COMMAND_CONFIDENCE/);
 });
 
@@ -52,4 +52,13 @@ test("stopping listening clears continuous voice-response mode", () => {
   const end = app.indexOf("function shutdownELI()", stop);
   assert.notEqual(stop, -1);
   assert.match(app.slice(stop, end), /state\.voiceConversationEnabled = false;/);
+});
+
+
+test("a spoken stop command closes the persistent session in foreground and background", () => {
+  const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
+  assert.match(handler, /conversationMode && text\.matches\(/);
+  assert.match(handler, /دیگه گوش نده/);
+  assert.match(handler, /putBoolean\("conversation_mode_active", false\)/);
+  assert.match(handler, /نشست صوتی به درخواست تو پایان یافت/);
 });
