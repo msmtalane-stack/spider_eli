@@ -445,11 +445,11 @@ public class EliWakeWordService extends Service {
         boolean commandAfterWake = awaitingCommand && now <= commandDeadline;
         if (awaitingCommand && now > commandDeadline) awaitingCommand = false;
         if (conversationMode && followUpMode && now > followUpDeadline) followUpMode = false;
-        // The microphone session can remain open continuously, but ambient speech
-        // must never become a command. Require ELI for each new turn unless the
-        // user has just said the standalone wake word and is within the short
-        // command window. We do not yet have enrolled-speaker verification, so
-        // foreground conversation mode must not bypass this gate.
+        // A foreground conversation is an explicitly user-started, visible session:
+        // accept natural turns there without repeating the wake word. Background
+        // hands-free listening remains wake-word gated because speaker verification
+        // is not yet connected to this audio path.
+        boolean foregroundConversationTurn = conversationMode && isUiVisible();
         java.util.regex.Matcher wakeMatcher = java.util.regex.Pattern
             .compile("(^|[\\s،,؛.!؟])(?:الی|ایلی|eli)(?=$|[\\s،,؛.!؟])", java.util.regex.Pattern.CASE_INSENSITIVE)
             .matcher(text);
@@ -467,9 +467,11 @@ public class EliWakeWordService extends Service {
             awaitingCommand = false;
             followUpMode = false;
             text = text.trim();
+        } else if (foregroundConversationTurn) {
+            // The user deliberately opened the live-chat UI; accept the next natural turn.
+            text = text.trim();
         } else {
-            // Without an explicit wake phrase or its short command window, ignore audio
-            // so ambient speech cannot trigger actions in either conversation mode.
+            // Outside the visible conversation, background speech never becomes a command.
             return;
         }
         if (text.isEmpty()) {
