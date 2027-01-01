@@ -131,3 +131,17 @@ test("ELI opens apps from natural Persian destination-first and verb-first phras
   assert.deepEqual(calls.filter(x=>x.method==="settings").map(x=>x.section),["general","wifi"]);
   assert.equal(replies.length,7);
 });
+
+
+test("profile requests use the native accessibility profile opener and keep exact target text", async () => {
+  const calls = [], replies = [];
+  const plugin = {
+    accessibilityCommand: async args => { calls.push(args); return {success:true}; }
+  };
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}},eliDeviceBrainReply:m=>replies.push(m)};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  assert.equal(window.ELIDeviceBrain.handle("پروفایل سارا رو باز کن"),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(plain(calls[0]),{action:"openProfile",text:"سارا"});
+  assert.equal(replies.length,1);
+});
