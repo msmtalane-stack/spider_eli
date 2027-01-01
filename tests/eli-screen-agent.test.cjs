@@ -398,7 +398,7 @@ test("semantic screen search selects a unique editable search control and verifi
 test("semantic search refuses ambiguous editable controls rather than typing into a guess", async () => {
   const api=load({
     getActiveScreen:async()=>({packageName:"com.example.app",text:"",elements:[
-      {path:"0.1",description:"جستجو",className:"EditText",editable:true,enabled:true},
+      {path:"0.1",description:"عبارت",className:"EditText",editable:true,enabled:true},
       {path:"0.2",description:"پیام",className:"EditText",editable:true,enabled:true}
     ]}),
     accessibilityCommand:async()=>({success:true})
