@@ -548,6 +548,7 @@ public class EliDeviceControlPlugin extends Plugin {
             out.put("batteryPercent", battery == null ? -1 : battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY));
             PowerManager power = (PowerManager) getContext().getSystemService(android.content.Context.POWER_SERVICE);
             out.put("screenInteractive", power != null && power.isInteractive());
+            try { out.put("brightnessPercent", Math.round(Settings.System.getInt(getContext().getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128) * 100f / 255f)); } catch (Exception ignored) { out.put("brightnessPercent", -1); }
             out.put("ignoringBatteryOptimizations", power != null && Build.VERSION.SDK_INT >= 23 && power.isIgnoringBatteryOptimizations(getContext().getPackageName()));
             WifiManager wifi = (WifiManager) getContext().getApplicationContext().getSystemService(android.content.Context.WIFI_SERVICE);
             out.put("wifiState", wifi == null ? "unknown" : wifi.getWifiState());
