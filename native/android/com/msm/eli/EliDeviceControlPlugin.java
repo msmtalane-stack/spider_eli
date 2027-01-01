@@ -353,10 +353,27 @@ public class EliDeviceControlPlugin extends Plugin {
         String number = call.getString("number", "").replaceAll("[^+0-9]", "");
         String body = call.getString("body", "");
         if (getPermissionState("sendSms") != PermissionState.GRANTED) {
-            call.reject("مجوز پیامک صادر نشد؛ هیچ پیامی ارسال نشد.");
+            openSmsComposerFallback(call, number, body);
             return;
         }
         sendSmsWithGrantedPermission(call, number, body);
+    }
+
+    private void openSmsComposerFallback(PluginCall call, String number, String body) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number)));
+            intent.putExtra("sms_body", body);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            JSObject out = new JSObject();
+            out.put("success", false);
+            out.put("composerOpened", true);
+            out.put("needsUserAction", true);
+            out.put("message", "مجوز ارسال مستقیم صادر نشد؛ صفحه پیامک باز شد. برای ارسال نهایی، دکمه ارسال را بزن.");
+            call.resolve(out);
+        } catch (Exception error) {
+            call.reject("مجوز ارسال پیامک صادر نشد و بازکردن صفحه پیامک هم ناموفق بود.", error);
+        }
     }
 
     private void sendSmsWithGrantedPermission(PluginCall call, String number, String body) {
@@ -375,7 +392,7 @@ public class EliDeviceControlPlugin extends Plugin {
             out.put("deliveryConfirmed", false);
             call.resolve(out);
         } catch (SecurityException error) {
-            call.reject("اندروید اجازه ارسال پیامک نداد؛ پیام ارسال نشد.", error);
+            openSmsComposerFallback(call, number, body);
         } catch (Exception error) {
             call.reject("ارسال پیامک انجام نشد: " + error.getMessage(), error);
         }
