@@ -463,14 +463,13 @@ public class EliWakeWordService extends Service {
             text = text.replaceFirst("^[،,\\s]+", "").trim();
         } else if (commandAfterWake) {
             explicitWakePhrase = true;
-            // Accept the immediate command after the wake phrase, or a follow-up
-            // turn during the active in-app conversation window.
+            // Accept only the immediate command after the standalone wake phrase.
             awaitingCommand = false;
             followUpMode = false;
             text = text.trim();
         } else {
-            // Outside an explicitly started foreground conversation, require ELI
-            // as a standalone wake word so ambient speech cannot trigger actions.
+            // Without an explicit wake phrase or its short command window, ignore audio
+            // so ambient speech cannot trigger actions in either conversation mode.
             return;
         }
         if (text.isEmpty()) {
