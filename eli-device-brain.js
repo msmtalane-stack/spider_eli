@@ -208,7 +208,6 @@
       return true;
     }
     const agent=root.ELIScreenAgent;
-    const agent=root.ELIScreenAgent;
     const searchIntent=q.match(/^(?:تو (?:این برنامه|برنامه|صفحه) )?(?:(?:اسم|نام)\s+(.{1,100}?)\s+رو\s+پیدا کن|(?:دنبال|جستجوی|جستجو کن|جستجو)\s+(.{1,100}?)(?: رو)?(?: پیدا کن| بگرد| جستجو کن)?)$/i);
     if(searchIntent){
       if(!agent||typeof agent.searchFor!=="function"){speak("جست‌وجوی هوشمند صفحه در این نسخه در دسترس نیست.");return true;}
