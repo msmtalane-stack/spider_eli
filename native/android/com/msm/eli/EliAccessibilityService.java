@@ -64,6 +64,10 @@ public class EliAccessibilityService extends AccessibilityService {
             item.putString("path", path);
             item.putString("text", label);
             item.putString("description", description);
+            CharSequence hint = android.os.Build.VERSION.SDK_INT >= 26 ? node.getHintText() : null;
+            item.putString("hintText", hint == null ? "" : hint.toString());
+            String viewId = node.getViewIdResourceName();
+            item.putString("viewId", viewId == null ? "" : viewId);
             item.putString("className", node.getClassName() == null ? "" : node.getClassName().toString());
             item.putBoolean("clickable", node.isClickable());
             item.putBoolean("editable", node.isEditable());
