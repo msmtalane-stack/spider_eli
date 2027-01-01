@@ -112,3 +112,22 @@ test("ELI generic audio and brightness commands call native controls", async () 
   assert.deepEqual(plain(calls[2].args),{action:"next"});
   assert.equal(replies.length,3);
 });
+
+test("ELI opens apps from natural Persian destination-first and verb-first phrases", async () => {
+  const calls = [], replies = [];
+  const plugin = {
+    openApp: async ({name}) => { calls.push({method:"app",name}); return {opened:true,appName:name}; },
+    openSettings: async ({section}) => { calls.push({method:"settings",section}); return {opened:true}; }
+  };
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}},eliDeviceBrainReply:m=>replies.push(m)};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  for (const phrase of ["الی برو تلگرام","برو توی تلگرام","برو داخل برنامه تلگرام","تلگرام رو باز کن","برنامه تلگرام رو اجرا کن"]) {
+    assert.equal(window.ELIDeviceBrain.handle(phrase),true,phrase);
+  }
+  assert.equal(window.ELIDeviceBrain.handle("برو تنظیمات"),true);
+  assert.equal(window.ELIDeviceBrain.handle("برو تنظیمات وای فای"),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(calls.filter(x=>x.method==="app").map(x=>x.name),["تلگرام","تلگرام","تلگرام","تلگرام","تلگرام"]);
+  assert.deepEqual(calls.filter(x=>x.method==="settings").map(x=>x.section),["general","wifi"]);
+  assert.equal(replies.length,7);
+});
