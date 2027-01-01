@@ -12,7 +12,7 @@
     .replace(/[\u200c\u200f]/g," ").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[؟?!.،,؛;]+$/g,"").replace(/\s+/g," ").trim().toLowerCase();
   const METHODS=[
     "openApp","listLaunchableApps","openSettings","openAppDetails","getDeviceStatus",
-    "getActiveScreen","accessibilityCommand","openProfile","requestRuntimePermission",
+    "getActiveScreen","accessibilityCommand","openProfile","setCallSpeakerphone","setRingerMode","requestRuntimePermission",
     "openAccessibilitySettings","openNotificationSettings","openNotificationAccessSettings",
     "getRecentNotifications","adjustVolume","setBrightness","media","openFilePicker",
     "openSelectedFile","pickContact","dialNumber","composeSms","createContact",
@@ -37,7 +37,7 @@
     {id:"apps",label:"برنامه‌های نصب‌شده",methods:["listLaunchableApps","openApp","openAppDetails"],permission:"system"},
     {id:"screen",label:"کنترل عمومی صفحه",methods:["getActiveScreen","accessibilityCommand"],permission:"accessibility"},
     {id:"settings",label:"تنظیمات سیستم",methods:["openSettings"],permission:"system"},
-    {id:"audio",label:"صدا و رسانه",methods:["adjustVolume","media"],permission:"system"},
+    {id:"audio",label:"صدا، حالت زنگ و بلندگوی تماس",methods:["adjustVolume","media","setRingerMode","setCallSpeakerphone"],permission:"system_or_active_call"},
     {id:"display",label:"روشنایی نمایشگر",methods:["setBrightness"],permission:"writeSettings"},
     {id:"files",label:"انتخاب و بازکردن فایل",methods:["openFilePicker","openSelectedFile"],permission:"user_picker"},
     {id:"notifications",label:"اعلان‌ها",methods:["getRecentNotifications","openNotificationAccessSettings","clearRecentNotifications"],permission:"notification_listener"},
@@ -123,6 +123,28 @@
           (blocked.length?". بخش‌های نیازمند توسعه یا اتصال: "+blocked.join("، "):"")+
           ". فهرست بر اساس متدهای واقعی نسخه نصب‌شده ساخته شده است.");
       }).catch(e=>speak("کشف قابلیت‌ها ناموفق بود: "+(e?.message||"خطای اندروید")));
+      return true;
+    }
+    const speaker=q.match(/^(?:الی )?(?:بلندگو|اسپیکر)(?:ی تماس)? (رو )?(روشن کن|فعال کن|خاموش کن|غیرفعال کن)$/i);
+    if(speaker){
+      if(!p||typeof p.setCallSpeakerphone!=="function"){speak("کنترل مستقیم بلندگوی تماس در این نسخه در دسترس نیست.");return true;}
+      const enabled=/روشن|فعال/.test(speaker[2]);
+      execute(p.setCallSpeakerphone({enabled}),enabled?"بلندگوی تماس فعال شد.":"بلندگوی تماس غیرفعال شد.");
+      return true;
+    }
+    if(/^(?:الی )?(?:گوشی رو سایلنت کن|گوشی را سایلنت کن|حالت سکوت|گوشی رو بی صدا کن|زنگ گوشی رو قطع کن)$/i.test(q)){
+      if(!p||typeof p.setRingerMode!=="function"){speak("تغییر حالت زنگ در این نسخه در دسترس نیست.");return true;}
+      execute(p.setRingerMode({mode:"silent"}),"درخواست حالت سکوت انجام شد؛ اگر تنظیم مجوز باز شد، دسترسی مزاحم نشوید را تأیید کن.");
+      return true;
+    }
+    if(/^(?:الی )?(?:حالت عادی|سایلنت رو خاموش کن|گوشی رو از سکوت دربیار|زنگ گوشی رو روشن کن)$/i.test(q)){
+      if(!p||typeof p.setRingerMode!=="function"){speak("تغییر حالت زنگ در این نسخه در دسترس نیست.");return true;}
+      execute(p.setRingerMode({mode:"normal"}),"حالت زنگ عادی فعال شد.");
+      return true;
+    }
+    if(/^(?:الی )?(?:فقط لرزش|حالت لرزش|گوشی رو روی ویبره بذار)$/i.test(q)){
+      if(!p||typeof p.setRingerMode!=="function"){speak("تغییر حالت زنگ در این نسخه در دسترس نیست.");return true;}
+      execute(p.setRingerMode({mode:"vibrate"}),"حالت لرزش فعال شد.");
       return true;
     }
     const volume=q.match(/^(?:الی )?(?:صدا رو |صدای گوشی رو )?(زیاد کن|بیشتر کن|کم کن|پایین بیار|قطع کن|بی صدا کن|وصل کن|از بی صدایی دربیار)$/i);
