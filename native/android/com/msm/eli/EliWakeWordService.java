@@ -595,6 +595,16 @@ public class EliWakeWordService extends Service {
             updateNotification(ok ? "درخواست ثبت تصویر صفحه انجام شد" : "گرفتن تصویر صفحه در این نسخه اندروید یا تنظیمات دسترس‌پذیری در دسترس نیست");
             return true;
         }
+        if (command.matches("(تماس ورودی رو جواب بده|تماس رو جواب بده|به تماس پاسخ بده|پاسخ تماس رو بده|جواب تماس رو بده)")) {
+            updateNotification(accessibility != null && accessibility.answerIncomingCall()
+                ? "دکمه پاسخ تماس انتخاب شد" : "صفحه تماس ورودی شناسایی نشد یا دکمه پاسخ در دسترس نیست");
+            return true;
+        }
+        if (command.matches("(تماس ورودی رو رد کن|تماس رو رد کن|تماس رو قطع کن|رد تماس)")) {
+            updateNotification(accessibility != null && accessibility.rejectIncomingCall()
+                ? "دکمه رد تماس انتخاب شد" : "صفحه تماس ورودی شناسایی نشد یا دکمه رد در دسترس نیست");
+            return true;
+        }
         if (command.matches("(وضعیت گوشی رو بگو|وضعیت دستگاه رو بگو)")) {
             try {
                 android.os.BatteryManager battery = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE);
