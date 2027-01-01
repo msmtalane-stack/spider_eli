@@ -341,3 +341,26 @@ test("screen agent stops when visible typed text does not match the requested va
     {action:"type",target:"نام",value:"درست",title:"وارد کردن نام"}
   ]}),/با متن قابل مشاهده مطابقت ندارد/);
 });
+
+test("screen agent resolves editable fields exposed by accessibility descriptions even when aggregate screen text omits them", async () => {
+  let value = "";
+  const api = load({
+    getActiveScreen: async () => ({ packageName: "com.openai.chatgpt", text: "گفتگوی جدید", elements: [
+      { path: "0.4", text: "", description: "پیام خود را بنویسید", className: "android.widget.EditText", editable: true, enabled: true }
+    ] }),
+    accessibilityCommand: async args => { assert.equal(args.action, "setTextElement"); value = args.value; return { success: true }; }
+  });
+  const result = await api.run({ objective: "type into ChatGPT", steps: [
+    { action: "type", target: "پیام خود را بنویسید", value: "سلام، لطفاً این متن را بررسی کن", title: "نوشتن پیام" }
+  ]});
+  assert.equal(value, "سلام، لطفاً این متن را بررسی کن");
+  assert.equal(result.completedSteps, 1);
+  assert.equal(result.history[0].verification, "not_observable");
+});
+
+test("screen agent still rejects a target absent from both visible text and accessibility nodes", async () => {
+  const api = load({ getActiveScreen: async () => ({ packageName: "com.example", text: "صفحه اصلی", elements: [] }) });
+  await assert.rejects(api.run({ objective: "type into missing field", steps: [
+    { action: "type", target: "کادر پیام", value: "سلام", title: "نوشتن پیام" }
+  ]}), /فیلد «کادر پیام» در صفحه فعلی دیده نمی‌شود/);
+});
