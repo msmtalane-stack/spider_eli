@@ -70,7 +70,7 @@ jobs:
       - name: Verify generated Android GPS permissions
         working-directory: android
         run: |
-          node -e "const fs=require('fs'); const x=fs.readFileSync('app/src/main/AndroidManifest.xml','utf8'); for (const p of ['android.permission.ACCESS_COARSE_LOCATION','android.permission.ACCESS_FINE_LOCATION']) if (!x.includes('android:name=\\\"'+p+'\\\"')) throw new Error('Missing generated permission: '+p); if (x.includes('android.permission.ACCESS_BACKGROUND_LOCATION')) throw new Error('Unexpected background location permission'); console.log('Foreground GPS permissions verified in generated manifest.');"
+          node -e "const fs=require('fs'); const x=fs.readFileSync('app/src/main/AndroidManifest.xml','utf8'); for (const p of ['android.permission.ACCESS_COARSE_LOCATION','android.permission.ACCESS_FINE_LOCATION','android.permission.CALL_PHONE','android.permission.SEND_SMS']) if (!x.includes('android:name=\\\"'+p+'\\\"')) throw new Error('Missing generated permission: '+p); if (x.includes('android.permission.ACCESS_BACKGROUND_LOCATION')) throw new Error('Unexpected background location permission'); console.log('Foreground GPS permissions verified in generated manifest.');"
       - name: Compile native Android Java without packaging an APK
         working-directory: android
         run: ./gradlew :app:compileDebugJavaWithJavac
