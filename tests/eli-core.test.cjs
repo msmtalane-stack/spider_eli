@@ -777,19 +777,19 @@ test("WhatsApp voice aliases prefer Android app launch and use a direct WhatsApp
   assert.match(app, /"واتساپ": "https:\/\/wa\.me\/", "واتس اپ": "https:\/\/wa\.me\/", "whatsapp": "https:\/\/wa\.me\//);
 });
 
-test("foreground voice chat accepts natural turns while background remains wake-word gated", () => {
+test("user-started voice chat stays active across app switches until spoken stop", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
-  assert.ok(handler.includes("Pattern.CASE_INSENSITIVE"));
-  assert.ok(handler.includes("الی|ایلی|eli"));
   assert.match(handler, /boolean foregroundConversationTurn = conversationMode && isUiVisible\(\)/);
   assert.match(handler, /if \(wakeMatcher\.find\(\)\)/);
   assert.match(handler, /else if \(commandAfterWake\)/);
-  assert.match(handler, /else if \(foregroundConversationTurn\)/);
-  assert.match(handler, /Outside an active foreground session or its short follow-up window/);
+  assert.match(handler, /else if \(conversationMode && followUpMode\)/);
   assert.match(handler, /if \(conversationMode\) \{/);
   assert.match(handler, /sendWake\(text, true\)/);
-  assert.match(handler, /awaitingCommand = true/);
+  assert.match(handler, /followUpMode = true/);
+  assert.doesNotMatch(service, /followUpDeadline/);
+  assert.match(service, /putBoolean\("conversation_mode_active", false\)/);
+  assert.match(service, /conversationMode = false;[\s\S]*followUpMode = false;/);
 });
 
 test("ELI refreshes the browser command cache and replaces microphone notification sound with haptics", () => {
