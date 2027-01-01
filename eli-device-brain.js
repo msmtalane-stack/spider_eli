@@ -159,14 +159,14 @@
     // Natural app intents: accept the destination first or last, with or without
     // the words "برنامه/اپلیکیشن". Keep this intent ahead of generic screen actions.
     const appPatterns=[
-      /^(?:(?:الی )?(?:برو|برو به|برو تو|برو توی|برو داخل|وارد شو)\\s+)(?:(?:داخل|توی|تو|به)\\s+)?(?:(?:برنامه|اپلیکیشن)\\s+)?(.{2,70})$/i,
-      /^(?:(?:الی )?(?:برنامه|اپلیکیشن)\\s+)?(.{2,70}?)(?: رو| را)?\\s+(?:باز کن|بازش کن|اجرا کن|بیار بالا|برو داخلش|برو توش)$/i
+      /^(?:(?:الی )?(?:برو|برو به|برو تو|برو توی|برو داخل|وارد شو)\s+)(?:(?:داخل|توی|تو|به)\s+)?(?:(?:برنامه|اپلیکیشن)\s+)?(.{2,70})$/i,
+      /^(?:(?:الی )?(?:برنامه|اپلیکیشن)\s+)?(.{2,70}?)(?: رو| را)?\s+(?:باز کن|بازش کن|اجرا کن|بیار بالا|برو داخلش|برو توش)$/i
     ];
     const appMatch=appPatterns.map(pattern=>q.match(pattern)).find(Boolean);
     if(appMatch){
       if(!p||typeof p.openApp!=="function"){speak("بازکردن مستقیم برنامه‌ها به نسخه اندروید ELI نیاز دارد.");return true;}
       const name=appMatch[appMatch.length-1].trim().replace(/^(?:برنامه|اپلیکیشن) /,"").replace(/(?: رو| را)$/,"").trim();
-      const settingsIntent=name.match(/^(?:تنظیمات|تنظیمات گوشی|ستینگ|settings)(?:\\s+(.+))?$/i);
+      const settingsIntent=name.match(/^(?:تنظیمات|تنظیمات گوشی|ستینگ|settings)(?:\s+(.+))?$/i);
       if(settingsIntent){
         if(typeof p.openSettings!=="function"){speak("تنظیمات سیستمی فقط از نسخه اندروید قابل بازکردن است.");return true;}
         const sectionName=(settingsIntent[1]||"").trim();
@@ -186,7 +186,7 @@
       execute(p.openSettings({section:"general"}),"تنظیمات گوشی باز شد.");
       return true;
     }
-    const naturalSettings=q.match(/^(?:الی )?(?:برو به |برو |باز کن )?تنظیمات\\s+(.{2,45})$/i);
+    const naturalSettings=q.match(/^(?:الی )?(?:برو به |برو |باز کن )?تنظیمات\s+(.{2,45})$/i);
     if(naturalSettings){
       if(!p||typeof p.openSettings!=="function"){speak("تنظیمات سیستمی فقط از نسخه اندروید قابل بازکردن است.");return true;}
       const section=SETTINGS[naturalSettings[1].trim()];
