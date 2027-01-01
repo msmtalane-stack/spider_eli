@@ -461,15 +461,6 @@ public class EliWakeWordService extends Service {
             int wakeLength = wakeMatcher.group().trim().length();
             text = (text.substring(0, wakeAt) + " " + text.substring(wakeAt + wakeLength)).trim();
             text = text.replaceFirst("^[،,\\s]+", "").trim();
-        } else if (conversationMode && isUiVisible()) {
-            // Conversation mode is started by an explicit user gesture in the visible
-            // app. Treat every subsequent utterance as the next chat turn; requiring
-            // "ELI" before every sentence was the cause of the apparent no-response bug.
-            // Background wake-word mode remains protected by the explicit wake phrase.
-            explicitWakePhrase = true;
-            awaitingCommand = false;
-            followUpMode = false;
-            text = text.trim();
         } else if (commandAfterWake) {
             explicitWakePhrase = true;
             // Accept the immediate command after the wake phrase, or a follow-up
