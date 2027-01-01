@@ -40,7 +40,8 @@ import com.getcapacitor.PermissionState;
     @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO }),
     @Permission(alias = "location", strings = { Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION }),
     @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }),
-    @Permission(alias = "bluetoothConnect", strings = { Manifest.permission.BLUETOOTH_CONNECT })
+    @Permission(alias = "bluetoothConnect", strings = { Manifest.permission.BLUETOOTH_CONNECT }),
+    @Permission(alias = "callPhone", strings = { Manifest.permission.CALL_PHONE })
 })
 public class EliDeviceControlPlugin extends Plugin {
     private void launch(PluginCall call, Intent intent) {
@@ -286,6 +287,44 @@ public class EliDeviceControlPlugin extends Plugin {
         finally { if (cursor != null) cursor.close(); }
     }
 
+    @PluginMethod public void placeCall(PluginCall call) {
+        String number = call.getString("number", "").replaceAll("[^+0-9]", "");
+        if (!number.matches("\\+?[0-9]{7,15}")) { call.reject("شماره تلفن معتبر نیست."); return; }
+        if (getPermissionState("callPhone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("callPhone", call, "placeCallPermissionCallback");
+            return;
+        }
+        placeCallWithGrantedPermission(call, number);
+    }
+
+    @PermissionCallback
+    private void placeCallPermissionCallback(PluginCall call) {
+        if (call == null) return;
+        String number = call.getString("number", "").replaceAll("[^+0-9]", "");
+        if (getPermissionState("callPhone") != PermissionState.GRANTED) {
+            call.reject("مجوز تماس صادر نشد؛ هیچ تماسی برقرار نشد.");
+            return;
+        }
+        placeCallWithGrantedPermission(call, number);
+    }
+
+    private void placeCallWithGrantedPermission(PluginCall call, String number) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(number)));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            JSObject out = new JSObject();
+            out.put("success", true);
+            out.put("callRequested", true);
+            out.put("number", number);
+            call.resolve(out);
+        } catch (SecurityException error) {
+            call.reject("اندروید اجازه برقراری تماس مستقیم را نداد؛ تماس برقرار نشد.", error);
+        } catch (Exception error) {
+            call.reject("شروع تماس ممکن نشد: " + error.getMessage(), error);
+        }
+    }
+
     @PluginMethod public void dialNumber(PluginCall call) {
         String number = call.getString("number", "").replaceAll("[^+0-9]", "");
         if (!number.matches("\\+?[0-9]{7,15}")) { call.reject("شماره تلفن معتبر نیست."); return; }
@@ -404,7 +443,7 @@ public class EliDeviceControlPlugin extends Plugin {
     @PluginMethod public void requestRuntimePermission(PluginCall call) {
         String alias = call.getString("alias", "").trim();
         boolean supported = alias.equals("camera") || alias.equals("microphone") ||
-            alias.equals("location") || alias.equals("notifications") || alias.equals("bluetoothConnect");
+            alias.equals("location") || alias.equals("notifications") || alias.equals("bluetoothConnect") || alias.equals("callPhone");
         if (!supported) { call.reject("نوع مجوز درخواست‌شده پشتیبانی نمی‌شود."); return; }
         if (alias.equals("notifications") && Build.VERSION.SDK_INT < 33) {
             JSObject out = new JSObject(); out.put("alias", alias); out.put("granted", true);
