@@ -1084,3 +1084,13 @@ test("incoming call controls are restricted to recognized Android call UI packag
   assert.match(service,/accessibility\.answerIncomingCall\(\)/);
   assert.match(service,/accessibility\.rejectIncomingCall\(\)/);
 });
+
+
+test("outgoing call and SMS permissions are declared in the generated Android manifest", () => {
+  const patch = fs.readFileSync("scripts/patch-android-manifest.js","utf8");
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java","utf8");
+  assert.match(patch,/android\.permission\.CALL_PHONE/);
+  assert.match(patch,/android\.permission\.SEND_SMS/);
+  assert.match(plugin,/@Permission\(alias = "callPhone", strings = \{ Manifest\.permission\.CALL_PHONE \}\)/);
+  assert.match(plugin,/@Permission\(alias = "sendSms", strings = \{ Manifest\.permission\.SEND_SMS \}\)/);
+});
