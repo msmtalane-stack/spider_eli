@@ -102,7 +102,13 @@
   }
   async function findConversation(query){
     const screen=await inspect(),ranked=rankTargets(screen,query,"conversation");
-    return {...ranked,packageName:screen.packageName,screenText:screen.text};
+    if(!ranked.needsClarification)return {...ranked,packageName:screen.packageName,screenText:screen.text,source:"accessibility"};
+    if(typeof root.eliFindConversationVisually!=="function")return {...ranked,packageName:screen.packageName,screenText:screen.text,source:"accessibility"};
+    const visual=await root.eliFindConversationVisually(query);
+    const matches=(visual.candidates||[]).filter(x=>norm(x.name).includes(norm(query))||norm(query).includes(norm(x.name)));
+    if(matches.length!==1)return {selected:null,candidates:matches.map(x=>({label:x.name,x:x.x,y:x.y,score:x.confidence})),needsClarification:true,reason:matches.length?"visual_ambiguous":"visual_no_match",packageName:screen.packageName,source:"vision"};
+    const item=matches[0];
+    return {selected:{label:item.name,x:item.x,y:item.y,score:item.confidence},candidates:matches.map(x=>({label:x.name,x:x.x,y:x.y,score:x.confidence})),needsClarification:false,reason:"visual_unique",packageName:screen.packageName,source:"vision"};
   }
   async function captureVisual(){
     const p=plugin();if(typeof p.captureActiveScreen!=="function")throw new Error("گرفتن تصویر صفحه در این نسخه اندروید در دسترس نیست.");
@@ -114,7 +120,7 @@
     const match=await findConversation(query);
     if(match.needsClarification)return match;
     const before=await inspect();
-    const result=await plugin().accessibilityCommand({action:"clickElement",path:match.selected.path});
+    const result=match.selected.path?await plugin().accessibilityCommand({action:"clickElement",path:match.selected.path}):await plugin().accessibilityCommand({action:"tapAt",x:match.selected.x,y:match.selected.y});
     if(!result||result.success!==true)throw new Error("بازکردن گفتگوی انتخاب‌شده ناموفق بود.");
     await new Promise(resolve=>setTimeout(resolve,650));
     const after=await inspect();
