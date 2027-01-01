@@ -197,6 +197,16 @@
       root.eliDeviceBrainConfirm("تأیید تماس خروجی با شماره "+number,()=>execute(p.placeCall({number}),"درخواست تماس به اندروید ارسال شد."));
       return true;
     }
+    if(/^(?:الی )?(?:تماس ورودی رو جواب بده|تماس رو جواب بده|به تماس پاسخ بده|پاسخ تماس رو بده|جواب تماس رو بده)$/i.test(q)){
+      if(!p||typeof p.accessibilityCommand!=="function"){speak("برای پاسخ تماس، دسترس‌پذیری ELI باید فعال باشد.");return true;}
+      execute(p.accessibilityCommand({action:"answerCall"}),"دکمه پاسخ تماس انتخاب شد؛ وضعیت اتصال را از رابط گوشی بررسی می‌کنم.");
+      return true;
+    }
+    if(/^(?:الی )?(?:تماس ورودی رو رد کن|تماس رو رد کن|تماس رو قطع کن|رد تماس)$/i.test(q)){
+      if(!p||typeof p.accessibilityCommand!=="function"){speak("برای رد تماس، دسترس‌پذیری ELI باید فعال باشد.");return true;}
+      execute(p.accessibilityCommand({action:"rejectCall"}),"دکمه رد تماس انتخاب شد.");
+      return true;
+    }
     const profile=q.match(/^(?:پروفایل|صفحه شخصی|حساب کاربری) (.+?)(?: رو| را)? (?:باز کن|برو|نشون بده)$/i);
     if(profile){
       if(!p||typeof p.accessibilityCommand!=="function"){speak("برای بازکردن پروفایل، دسترس‌پذیری ELI باید در اندروید فعال باشد.");return true;}
