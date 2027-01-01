@@ -93,8 +93,18 @@
     }).catch(error=>speak("اجرای فرمان ناموفق بود: "+(error?.message||"خطای اندروید")));
   }
   function handle(input){
-    const q=normal(input),raw=String(input||"").normalize("NFC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\s+/g," ").trim(),p=plugin();
+    let q=normal(input);
+    const raw=String(input||"").normalize("NFC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\s+/g," ").trim(),p=plugin();
     if(!q) return false;
+    const correction=q.match(/^(?:نه[، ]*)?(?:منظورم|قصدم)\s+(.{2,240}?)(?:\s+بود)?$/i);
+    if(correction&&root.ELILearning&&typeof root.ELILearning.learnCorrection==="function"){
+      try{root.ELILearning.learnCorrection(correction[1]);speak("اصلاح را یاد گرفتم؛ دفعه بعد همین فرمان قبلی را با منظور درستت تطبیق می‌دهم.");}
+      catch(error){speak("برای یادگیری اصلاح، فرمان قبلی پیدا نشد: "+(error.message||"خطا"));}
+      return true;
+    }
+    const learned=root.ELILearning&&typeof root.ELILearning.resolve==="function"?root.ELILearning.resolve(q):null;
+    if(learned&&learned.matched)q=normal(learned.command);
+    if(root.ELILearning&&typeof root.ELILearning.setLastCommand==="function")root.ELILearning.setLastCommand(raw);
     const inspectIntent=/^(?:گزارش کامل گوشی|گزارش قابلیت های گوشی|قابلیت های گوشی رو بررسی کن|الی همه قابلیت های گوشی رو بررسی کن|خودت رو بررسی کن)$/i.test(q);
     if(inspectIntent){
       if(!p){speak("این بررسی کامل به نسخه اندروید ELI نیاز دارد؛ سایت به سخت‌افزار و تنظیمات سیستمی دسترسی ندارد.");return true;}
