@@ -260,3 +260,23 @@ test("screen agent supports native lock and screenshot actions with spoken appro
   assert.deepEqual(calls, ["lockScreen", "screenshot"]);
   assert.equal(result.completedSteps, 2);
 });
+
+
+test("screen agent can safely set Android toggles and sliders by visible element identity", async () => {
+  let checked=false, progress=50;
+  const api=load({
+    getActiveScreen:async()=>({packageName:"com.android.settings",text:"حالت پرواز | روشنایی",elements:[
+      {path:"0.1",text:"حالت پرواز",description:"",clickable:true,checkable:true,checked,enabled:true},
+      {path:"0.2",text:"روشنایی",description:"",clickable:true,enabled:true,rangeMin:0,rangeMax:255,rangeCurrent:progress*2.55}
+    ]}),
+    accessibilityCommand:async args=>{
+      if(args.action==="setCheckedElement"){checked=args.checked;return {success:true};}
+      if(args.action==="setProgressElement"){progress=args.progress;return {success:true};}
+      return {success:false};
+    }
+  });
+  const toggle=await api.setToggle("حالت پرواز",true);
+  assert.equal(toggle.checked,true);
+  await api.setProgress("روشنایی",30);
+  assert.equal(progress,30);
+});
