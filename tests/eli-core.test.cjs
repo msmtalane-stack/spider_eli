@@ -20,23 +20,24 @@ test("spoken permission decisions support allow, deny and wait while reducing co
 
 
 
-test("voice command router ignores ambient speech and accepts only explicit ELI wake phrase", () => {
+test("voice router separates natural foreground conversation from protected background wake-word mode", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   assert.match(service, /MIN_COMMAND_CONFIDENCE = 0\.62f/);
   assert.match(service, /confidence < MIN_COMMAND_CONFIDENCE/);
-  assert.match(service, /boolean commandAfterWake = \(awaitingCommand && now <= commandDeadline\)\s*\|\| \(conversationMode && followUpMode && now <= followUpDeadline\)/);
+  assert.match(service, /boolean commandAfterWake = awaitingCommand && now <= commandDeadline/);
   assert.match(service, /commandDeadline = System\.currentTimeMillis\(\) \+ 5000L/);
-  assert.match(service, /Accept the immediate command after the wake phrase, or a follow-up/);
+  assert.match(service, /Accept only the immediate command after the standalone wake phrase/);
   assert.match(service, /externalReplyPending = true;\s*sendWake\(text, true\)/);
   assert.match(service, /handleTranscript\(matches\.get\(0\), confidence\)/);
   assert.match(service, /CONFIDENCE_SCORES/);
   const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
   assert.match(handler, /if \(wakeMatcher\.find\(\)\)/);
+  assert.match(handler, /boolean foregroundConversationTurn = conversationMode && isUiVisible\(\)/);
+  assert.match(handler, /else if \(foregroundConversationTurn\)/);
+  assert.match(handler, /Outside the visible conversation, background speech never becomes a command/);
   assert.match(handler, /else if \(commandAfterWake\)/);
-  assert.match(handler, /Ignore conversations, TV, music and other sounds unless addressed to ELI/);
-  assert.doesNotMatch(handler, /else if \(conversationMode\) \{[\s\S]*?accept each spoken turn/);
   assert.match(handler, /answerInBackground\(text\)/);
-});
+});;
 
 test("app launching works from browser links when native Capacitor plugin is unavailable", () => {
   const app = fs.readFileSync("app.js", "utf8");
@@ -514,7 +515,7 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   assert.match(service, /ACTION_RESUME_AFTER_REPLY/);
   assert.ok(service.includes("followUpMode = true"));
   assert.ok(service.includes("followUpDeadline = System.currentTimeMillis() + 30000L"));
-  assert.ok(service.includes("boolean commandAfterWake = (awaitingCommand && now <= commandDeadline)"));
+  assert.ok(service.includes("boolean commandAfterWake = awaitingCommand && now <= commandDeadline"));
   const app = fs.readFileSync("app.js", "utf8");
   assert.ok(app.includes("if (nativeWakeActive && plugin && typeof plugin.resumeAfterReply"));
   assert.ok(app.includes("await plugin.resumeAfterReply();"));
@@ -774,16 +775,16 @@ test("WhatsApp voice aliases prefer Android app launch and use a direct WhatsApp
   assert.match(app, /"واتساپ": "https:\/\/wa\.me\/", "واتس اپ": "https:\/\/wa\.me\/", "whatsapp": "https:\/\/wa\.me\//);
 });
 
-test("continuous voice stays listening but only routes speech addressed to ELI", () => {
+test("foreground voice chat accepts natural turns while background remains wake-word gated", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
   assert.ok(handler.includes("Pattern.CASE_INSENSITIVE"));
   assert.ok(handler.includes("الی|ایلی|eli"));
-  assert.ok(handler.includes("(?=$|"));
+  assert.match(handler, /boolean foregroundConversationTurn = conversationMode && isUiVisible\(\)/);
+  assert.match(handler, /if \(wakeMatcher\.find\(\)\)/);
   assert.match(handler, /else if \(commandAfterWake\)/);
-  assert.match(handler, /Continuous mode controls session lifetime, not command authorization/);
-  assert.match(handler, /Ignore conversations, TV, music and other sounds unless addressed to ELI/);
-  assert.doesNotMatch(handler, /else if \(conversationMode\) \{[\s\S]*?accept each spoken turn/);
+  assert.match(handler, /else if \(foregroundConversationTurn\)/);
+  assert.match(handler, /Outside the visible conversation, background speech never becomes a command/);
   assert.match(handler, /if \(conversationMode\) \{/);
   assert.match(handler, /sendWake\(text, true\)/);
   assert.match(handler, /awaitingCommand = true/);
@@ -974,16 +975,18 @@ test("Owner voice enrollment and local speaker check live inside settings", () =
   assert.ok(app.includes("!action?.requiresBiometric && !state.ownerBiometricRequired"));
 });
 
-test("live voice remains silent until the standalone ELI wake word is spoken", () => {
+test("live voice prompt allows natural Persian turns and rejects obvious ambient audio", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
-  assert.match(worker, /فقط وقتی کاربر نام «الی» را به‌صورت کلمه مستقل صدا می‌زند/);
-  assert.match(worker, /هیچ واکنش، تأیید، متن یا صدایی نشان نده/);
-  assert.match(worker, /کلمه الی را داخل واژه‌هایی مثل عالی/);
-  assert.match(worker, /پس از هر فرمان، دوباره در حالت شنود بی‌واکنش بمان/);
+  assert.match(worker, /صدای واضح تلویزیون، موسیقی، مکالمه دوردست/);
+  assert.match(worker, /بدون نیاز به تکرار نام الی/);
+  assert.match(worker, /به‌جای حدس زدن کوتاه درخواست تکرار کن/);
+  assert.doesNotMatch(worker, /فقط وقتی گفتار به‌وضوح با نام/);
 });
 
-test("ELI live voice uses full-duplex model with supported thinking level", () => {
+test("ELI live voice uses multilingual Live 1 model and Persian continuous-turn instructions", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
-  assert.ok(worker.includes('model:"gemini-live-duplex-1"'));
+  assert.ok(worker.includes('model:"gemini-live-1"'));
+  assert.ok(worker.includes("بدون نیاز به تکرار نام الی"));
+  assert.ok(worker.includes("مکالمه زنده"));
   assert.ok(worker.includes('thinking_level:"medium"'));
 });

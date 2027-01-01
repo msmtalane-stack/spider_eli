@@ -156,14 +156,42 @@
       execute(p.accessibilityCommand({action:"screenshot"}),"درخواست تصویر صفحه ارسال شد.");
       return true;
     }
-    const appMatch=q.match(/^(?:(?:الی )?(?:برنامه|اپلیکیشن) )?(.{2,70}?)(?: رو| را)? (?:باز کن|اجرا کن|برو داخلش|برو توش)$/i);
+    // Natural app intents: accept the destination first or last, with or without
+    // the words "برنامه/اپلیکیشن". Keep this intent ahead of generic screen actions.
+    const appPatterns=[
+      /^(?:(?:الی )?(?:برو|برو به|برو تو|برو توی|برو داخل|وارد شو)\s+)(?:(?:داخل|توی|تو|به)\s+)?(?:(?:برنامه|اپلیکیشن)\s+)?(.{2,70})$/i,
+      /^(?:(?:الی )?(?:برنامه|اپلیکیشن)\s+)?(.{2,70}?)(?: رو| را)?\s+(?:باز کن|بازش کن|اجرا کن|بیار بالا|برو داخلش|برو توش)$/i
+    ];
+    const appMatch=appPatterns.map(pattern=>q.match(pattern)).find(Boolean);
     if(appMatch){
       if(!p||typeof p.openApp!=="function"){speak("بازکردن مستقیم برنامه‌ها به نسخه اندروید ELI نیاز دارد.");return true;}
-      const name=appMatch[1].trim().replace(/^(?:برنامه|اپلیکیشن) /,"");
+      const name=appMatch[appMatch.length-1].trim().replace(/^(?:برنامه|اپلیکیشن) /,"").replace(/(?: رو| را)$/,"").trim();
+      const settingsIntent=name.match(/^(?:تنظیمات|تنظیمات گوشی|ستینگ|settings)(?:\s+(.+))?$/i);
+      if(settingsIntent){
+        if(typeof p.openSettings!=="function"){speak("تنظیمات سیستمی فقط از نسخه اندروید قابل بازکردن است.");return true;}
+        const sectionName=(settingsIntent[1]||"").trim();
+        const section=sectionName?SETTINGS[sectionName]:"general";
+        if(!section){speak("بخش تنظیمات مشخص نیست؛ نام بخش را دقیق‌تر بگو.");return true;}
+        execute(p.openSettings({section}),sectionName?"تنظیمات "+sectionName+" باز شد.":"تنظیمات گوشی باز شد.");
+        return true;
+      }
       Promise.resolve(p.openApp({name})).then(result=>{
         if(result?.opened===false) throw new Error(result.message||"اندروید برنامه را باز نکرد.");
-        speak("درخواست بازکردن "+(result?.appName||name)+" به اندروید تحویل شد.");
+        speak("برنامه "+(result?.appName||name)+" باز شد.");
       }).catch(e=>speak("برنامه باز نشد: "+(e?.message||"برنامه پیدا نشد یا قابل اجرا نیست.")));
+      return true;
+    }
+    if(/^(?:الی )?(?:برو )?(?:به )?(?:تنظیمات|تنظیمات گوشی|ستینگ|settings)$/i.test(q)){
+      if(!p||typeof p.openSettings!=="function"){speak("تنظیمات سیستمی فقط از نسخه اندروید قابل بازکردن است.");return true;}
+      execute(p.openSettings({section:"general"}),"تنظیمات گوشی باز شد.");
+      return true;
+    }
+    const naturalSettings=q.match(/^(?:الی )?(?:برو به |برو |باز کن )?تنظیمات\s+(.{2,45})$/i);
+    if(naturalSettings){
+      if(!p||typeof p.openSettings!=="function"){speak("تنظیمات سیستمی فقط از نسخه اندروید قابل بازکردن است.");return true;}
+      const section=SETTINGS[naturalSettings[1].trim()];
+      if(!section){speak("بخش تنظیمات مشخص نیست؛ نام بخش را دقیق‌تر بگو.");return true;}
+      execute(p.openSettings({section}),"تنظیمات "+naturalSettings[1]+" باز شد.");
       return true;
     }
     const settingsMatch=q.match(/^(?:الی )?(?:برو به |باز کن )?(?:تنظیمات )?(.{2,45}?) تنظیمات(?: رو)? باز کن$/i);

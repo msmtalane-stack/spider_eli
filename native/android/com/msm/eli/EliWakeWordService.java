@@ -442,14 +442,14 @@ public class EliWakeWordService extends Service {
             return;
         }
         long now = System.currentTimeMillis();
-        boolean commandAfterWake = (awaitingCommand && now <= commandDeadline)
-            || (conversationMode && followUpMode && now <= followUpDeadline);
+        boolean commandAfterWake = awaitingCommand && now <= commandDeadline;
         if (awaitingCommand && now > commandDeadline) awaitingCommand = false;
         if (conversationMode && followUpMode && now > followUpDeadline) followUpMode = false;
-        // The microphone session can remain open continuously, but ambient speech
-        // must never become a command. Require ELI as a standalone wake word for
-        // every new turn; only the immediate follow-up after saying "ELI" alone
-        // is accepted without repeating the wake word.
+        // A foreground conversation is an explicitly user-started, visible session:
+        // accept natural turns there without repeating the wake word. Background
+        // hands-free listening remains wake-word gated because speaker verification
+        // is not yet connected to this audio path.
+        boolean foregroundConversationTurn = conversationMode && isUiVisible();
         java.util.regex.Matcher wakeMatcher = java.util.regex.Pattern
             .compile("(^|[\\s،,؛.!؟])(?:الی|ایلی|eli)(?=$|[\\s،,؛.!؟])", java.util.regex.Pattern.CASE_INSENSITIVE)
             .matcher(text);
@@ -463,14 +463,15 @@ public class EliWakeWordService extends Service {
             text = text.replaceFirst("^[،,\\s]+", "").trim();
         } else if (commandAfterWake) {
             explicitWakePhrase = true;
-            // Accept the immediate command after the wake phrase, or a follow-up
-            // turn during the active in-app conversation window.
+            // Accept only the immediate command after the standalone wake phrase.
             awaitingCommand = false;
             followUpMode = false;
             text = text.trim();
+        } else if (foregroundConversationTurn) {
+            // The user deliberately opened the live-chat UI; accept the next natural turn.
+            text = text.trim();
         } else {
-            // Continuous mode controls session lifetime, not command authorization.
-            // Ignore conversations, TV, music and other sounds unless addressed to ELI.
+            // Outside the visible conversation, background speech never becomes a command.
             return;
         }
         if (text.isEmpty()) {
