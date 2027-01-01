@@ -244,3 +244,16 @@ test("generic screen navigation commands are routed to screen agent", async () =
  assert.ok(calls.some(x=>x[0]==="tap"&&x[1]==="حریم خصوصی"));
  assert.ok(calls.some(x=>x[0]==="scroll"&&x[1]==="down"));
 });
+
+
+test("notification capability inventory includes the implemented clear action", () => {
+  const plugin = {
+    getRecentNotifications: async () => ({notifications:[]}),
+    clearRecentNotifications: async () => ({success:true})
+  };
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}}};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  const notification = window.ELIDeviceBrain.capabilityInventory().find(item=>item.id==="notifications");
+  assert.ok(notification.methods.includes("clearRecentNotifications"));
+  assert.ok(!notification.missing.includes("clearRecentNotifications"));
+});
