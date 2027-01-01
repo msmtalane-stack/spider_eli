@@ -477,6 +477,7 @@ public class EliDeviceControlPlugin extends Plugin {
         else if (action.equals("home")) ok = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
         else if (action.equals("recents")) ok = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS);
         else if (action.equals("clickText")) ok = service.clickText(call.getString("text", ""));
+        else if (action.equals("openProfile")) ok = service.openProfile(call.getString("text", ""));
         else if (action.equals("setText")) ok = service.setText(call.getString("text", ""), call.getString("value", ""));
         else if (action.equals("scrollDown")) ok = service.scroll(true);
         else if (action.equals("scrollUp")) ok = service.scroll(false);
