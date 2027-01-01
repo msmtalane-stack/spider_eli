@@ -145,3 +145,23 @@ test("profile requests use the native accessibility profile opener and keep exac
   assert.deepEqual(plain(calls[0]),{action:"openProfile",text:"سارا"});
   assert.equal(replies.length,1);
 });
+
+
+test("speakerphone and ringer mode commands use dedicated native controls", async () => {
+  const calls = [], replies = [];
+  const plugin = {
+    setCallSpeakerphone: async args => { calls.push({method:"speaker",args}); return {success:true}; },
+    setRingerMode: async args => { calls.push({method:"ringer",args}); return {success:true}; }
+  };
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}},eliDeviceBrainReply:m=>replies.push(m)};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  assert.equal(window.ELIDeviceBrain.handle("بلندگوی تماس رو روشن کن"),true);
+  assert.equal(window.ELIDeviceBrain.handle("گوشی رو سایلنت کن"),true);
+  assert.equal(window.ELIDeviceBrain.handle("گوشی رو از سکوت دربیار"),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(calls.map(x=>x.method),["speaker","ringer","ringer"]);
+  assert.deepEqual(plain(calls[0].args),{enabled:true});
+  assert.deepEqual(plain(calls[1].args),{mode:"silent"});
+  assert.deepEqual(plain(calls[2].args),{mode:"normal"});
+  assert.equal(replies.length,3);
+});
