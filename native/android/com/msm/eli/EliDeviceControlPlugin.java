@@ -630,6 +630,20 @@ public class EliDeviceControlPlugin extends Plugin {
         launch(call, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
     }
 
+    @PluginMethod public void captureActiveScreen(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 30) { call.reject("گرفتن تصویر صفحه به اندروید ۱۱ یا بالاتر نیاز دارد."); return; }
+        EliAccessibilityService service = EliAccessibilityService.getInstance();
+        if (service == null) { call.reject("سرویس دسترس‌پذیری ELI فعال نیست."); return; }
+        service.captureScreenPng((base64, error) -> {
+            if (error != null || base64 == null) { call.reject(error == null ? "گرفتن تصویر صفحه ناموفق بود." : error); return; }
+            JSObject out = new JSObject();
+            out.put("mimeType", "image/jpeg");
+            out.put("base64", base64);
+            out.put("packageName", service.getActivePackageName());
+            call.resolve(out);
+        });
+    }
+
     @PluginMethod public void getActiveScreen(PluginCall call) {
         EliAccessibilityService service = EliAccessibilityService.getInstance();
         if (service == null) { call.reject("سرویس دسترس‌پذیری ELI فعال نیست."); return; }
