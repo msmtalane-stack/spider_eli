@@ -15,7 +15,7 @@
     "getActiveScreen","accessibilityCommand","openProfile","setCallSpeakerphone","setRingerMode","requestRuntimePermission",
     "openAccessibilitySettings","openNotificationSettings","openNotificationAccessSettings",
     "getRecentNotifications","adjustVolume","setBrightness","media","openFilePicker",
-    "openSelectedFile","pickContact","dialNumber","composeSms","createContact",
+    "openSelectedFile","pickContact","dialNumber","placeCall","composeSms","createContact",
     "createReminder","openUrl","shareText","requestBatteryOptimizationExemption"
   ];
   const SETTINGS={
@@ -180,6 +180,14 @@
     }
     // Natural app intents: accept the destination first or last, with or without
     // the words "برنامه/اپلیکیشن". Keep this intent ahead of generic screen actions.
+    const outgoingCall=q.match(/^(?:به شماره |با شماره |شماره )?(\\+?[0-9۰-۹٠-٩][0-9۰-۹٠-٩ ()-]{5,22}) (?:زنگ بزن|تماس بگیر|تماس برقرار کن)$/i);
+    if(outgoingCall){
+      const number=outgoingCall[1].replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[ ()-]/g,"");
+      if(!p||typeof p.placeCall!=="function"){speak("تماس مستقیم در این نسخه در دسترس نیست؛ می‌توانم شماره را در شماره‌گیر باز کنم.");return true;}
+      if(typeof root.eliDeviceBrainConfirm!=="function"){speak("برای تماس خروجی، تأیید صریح داخل برنامه لازم است.");return true;}
+      root.eliDeviceBrainConfirm("تأیید تماس خروجی با شماره "+number,()=>execute(p.placeCall({number}),"درخواست تماس به اندروید ارسال شد."));
+      return true;
+    }
     const profile=q.match(/^(?:پروفایل|صفحه شخصی|حساب کاربری) (.+?)(?: رو| را)? (?:باز کن|برو|نشون بده)$/i);
     if(profile){
       if(!p||typeof p.accessibilityCommand!=="function"){speak("برای بازکردن پروفایل، دسترس‌پذیری ELI باید در اندروید فعال باشد.");return true;}
