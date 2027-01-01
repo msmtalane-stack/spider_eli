@@ -672,7 +672,8 @@ public class EliDeviceControlPlugin extends Plugin {
         if (service == null) { call.reject("ابتدا سرویس دسترس‌پذیری ELI را در تنظیمات اندروید فعال کن."); return; }
         String action = call.getString("action", "");
         boolean ok = false;
-        if (action.equals("back")) ok = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+        if (action.equals("tapAt")) ok = service.tapAt((float) call.getDouble("x", -1d).doubleValue(), (float) call.getDouble("y", -1d).doubleValue());
+        else if (action.equals("back")) ok = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
         else if (action.equals("home")) ok = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
         else if (action.equals("recents")) ok = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS);
         else if (action.equals("clickText")) ok = service.clickText(call.getString("text", ""));
