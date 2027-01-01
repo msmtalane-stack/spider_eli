@@ -12,7 +12,7 @@
     .replace(/[\u200c\u200f]/g," ").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[؟?!.،,؛;]+$/g,"").replace(/\s+/g," ").trim().toLowerCase();
   const METHODS=[
     "openApp","listLaunchableApps","openSettings","openAppDetails","getDeviceStatus",
-    "getActiveScreen","accessibilityCommand","openProfile","setCallSpeakerphone","setRingerMode","requestRuntimePermission",
+    "getActiveScreen","accessibilityCommand","openProfile","setBrightness","setCallSpeakerphone","setRingerMode","requestRuntimePermission",
     "openAccessibilitySettings","openNotificationSettings","openNotificationAccessSettings",
     "getRecentNotifications","adjustVolume","setBrightness","media","openFilePicker",
     "openSelectedFile","pickContact","dialNumber","placeCall","composeSms","sendSms","createContact",
@@ -206,6 +206,38 @@
       if(!p||typeof p.accessibilityCommand!=="function"){speak("برای رد تماس، دسترس‌پذیری ELI باید فعال باشد.");return true;}
       execute(p.accessibilityCommand({action:"rejectCall"}),"دکمه رد تماس انتخاب شد.");
       return true;
+    }
+    const agent=root.ELIScreenAgent;
+    const screenRead=/^(?:صفحه فعلی رو بخون|صفحه رو بخون|بگو تو کدوم صفحه ام|محتوای این صفحه رو بخون)$/i.test(q);
+    if(screenRead){
+      if(!agent){speak("عامل کنترل صفحه در این نسخه بارگذاری نشده است.");return true;}
+      agent.inspect().then(screen=>speak("برنامه فعال: "+screen.packageName+". محتوای قابل مشاهده: "+(screen.text||"متن قابل خواندن نیست.")+". "+screen.elements.length+" عنصر صفحه شناسایی شد.")).catch(e=>speak(e.message||"خواندن صفحه ناموفق بود."));
+      return true;
+    }
+    const tapIntent=q.match(/^(?:روی |رو |گزینه |دکمه )(.+?)(?: رو| را)? (?:بزن|انتخاب کن|باز کن|فعال کن)$/i);
+    if(tapIntent){
+      if(!agent){speak("عامل کنترل عمومی صفحه در دسترس نیست.");return true;}
+      const target=tapIntent[1].trim();
+      const action=()=>agent.tap(target).then(result=>speak("گزینه «"+target+"» انتخاب شد؛ صفحه دوباره بررسی شد.")).catch(e=>speak("انجام نشد: "+(e.message||"خطای صفحه")));
+      if(/حذف|ارسال|پرداخت|خرید|انتشار|تماس|رمز|فعال کن|غیرفعال کن/i.test(target)&&typeof root.eliDeviceBrainConfirm==="function")root.eliDeviceBrainConfirm("تأیید انتخاب گزینه "+target,action);
+      else action();
+      return true;
+    }
+    const typeIntent=raw.match(/^(?:داخل |توی |در )(.{1,100}?) بنویس(?:ه| )?[:： ]+(.+)$/i);
+    if(typeIntent){
+      if(!agent){speak("عامل کنترل عمومی صفحه در دسترس نیست.");return true;}
+      const field=typeIntent[1].trim(),value=typeIntent[2].trim();
+      if(typeof root.eliDeviceBrainConfirm!=="function"){speak("برای واردکردن اطلاعات، تأیید داخل برنامه لازم است.");return true;}
+      root.eliDeviceBrainConfirm("تأیید نوشتن در فیلد "+field+": "+value,()=>agent.typeInto(field,value).then(()=>speak("متن در فیلد وارد شد؛ صفحه بررسی شد.")).catch(e=>speak("نوشتن انجام نشد: "+(e.message||"خطای صفحه"))));
+      return true;
+    }
+    if(/^(?:صفحه رو |این صفحه رو )?(?:یکم )?(?:پایین|ببر پایین|اسکرول پایین)$/i.test(q)){
+      if(!agent){speak("عامل کنترل صفحه در دسترس نیست.");return true;}
+      agent.scroll("down").then(()=>speak("صفحه پایین رفت.")).catch(e=>speak(e.message));return true;
+    }
+    if(/^(?:صفحه رو |این صفحه رو )?(?:بالا|ببر بالا|اسکرول بالا)$/i.test(q)){
+      if(!agent){speak("عامل کنترل صفحه در دسترس نیست.");return true;}
+      agent.scroll("up").then(()=>speak("صفحه بالا رفت.")).catch(e=>speak(e.message));return true;
     }
     const profile=q.match(/^(?:پروفایل|صفحه شخصی|حساب کاربری) (.+?)(?: رو| را)? (?:باز کن|برو|نشون بده)$/i);
     if(profile){
