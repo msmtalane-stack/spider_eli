@@ -1,4 +1,4 @@
-const CACHE = "eli-integrated-assistant-20261231-v1";
+const CACHE = "eli-integrated-assistant-20270102-visual-learning-v6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,7 +7,7 @@ const ASSETS = [
   "./eli3d.js?v=20261217-3",
   "./eli-capabilities.js?v=20261226-module-state-v2",
   "./eli-evolution.js?v=20261231-evolution-v1",
-  "./eli-learning.js?v=20261231-owner-learning-v1",
+  "./eli-learning.js?v=20270102-correction-learning-v2",
   "./eli-situation-engine.js?v=20261231-situation-v1",
   "./eli-intelligence.js?v=20261231-adaptive-learning-v1",
   "./eli-network.js?v=20261230-quota-state-v2",
@@ -17,10 +17,10 @@ const ASSETS = [
   "./eli-execution.js?v=20261226-execution-v1",
   "./eli-mission-orchestrator.js?v=20261227-mission-memory-sync-v3",
   "./eli-mission-planner.js?v=20261230-intelligence-bridge-v2",
-  "./eli-screen-agent.js?v=20261230-screen-agent-v6",
+  "./eli-screen-agent.js?v=20270102-visual-learning-v6",
   "./eli-echo-calibration.js?v=20261227-echo-audit-v4",
   "./eli-command-normalizer.js?v=20261227-persian-commands-v2",
-  "./app.js?v=20261231-integrated-release-v1",
+  "./app.js?v=20270102-visual-learning-v6",
   "./manifest.webmanifest",
   "./icon.svg",
   "./eli_hologram_talking.gif"
