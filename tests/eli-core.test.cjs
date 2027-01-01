@@ -34,7 +34,7 @@ test("voice router separates natural foreground conversation from protected back
   assert.match(handler, /if \(wakeMatcher\.find\(\)\)/);
   assert.match(handler, /boolean foregroundConversationTurn = conversationMode && isUiVisible\(\)/);
   assert.match(handler, /else if \(foregroundConversationTurn\)/);
-  assert.match(handler, /conversationMode && followUpMode && now <= followUpDeadline/);
+  assert.match(service,/else if \\(conversationMode && followUpMode\\)/);
   assert.match(handler, /else if \(commandAfterWake\)/);
   assert.match(handler, /answerInBackground\(text\)/);
 });;
@@ -516,7 +516,8 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   assert.match(service, /ACTION_PAUSE_FOR_REPLY/);
   assert.match(service, /ACTION_RESUME_AFTER_REPLY/);
   assert.ok(service.includes("followUpMode = true"));
-  assert.ok(service.includes("followUpDeadline = System.currentTimeMillis() + 30000L"));
+  assert.doesNotMatch(service,/followUpDeadline/);
+  assert.match(service,/followUpMode = conversationMode/);
   assert.ok(service.includes("boolean commandAfterWake = awaitingCommand && now <= commandDeadline"));
   const app = fs.readFileSync("app.js", "utf8");
   assert.ok(app.includes("if (nativeWakeActive && plugin && typeof plugin.resumeAfterReply"));
@@ -994,14 +995,15 @@ test("ELI live voice uses multilingual Live 1 model and Persian continuous-turn 
 });
 
 
-test("voice follow-up command window survives app switching and profile action is wired", () => {
+test("persistent voice session survives app switching and profile action is wired", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java","utf8");
   const accessibility = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java","utf8");
   const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java","utf8");
   const brain = fs.readFileSync("eli-device-brain.js","utf8");
   const app = fs.readFileSync("app.js","utf8");
-  assert.match(service,/conversationMode && followUpMode && now <= followUpDeadline/);
-  assert.match(service,/followUpDeadline = System\.currentTimeMillis\(\) \+ 30000L/);
+  assert.match(service,/else if \\(conversationMode && followUpMode\\)/);
+  assert.doesNotMatch(service,/followUpDeadline/);
+  assert.match(service,/followUpMode = conversationMode/);
   assert.match(service,/برگرد صفحه قبل/);
   assert.match(service,/accessibility\.openProfile\(target\)/);
   assert.match(accessibility,/public boolean openProfile\(String target\)/);
