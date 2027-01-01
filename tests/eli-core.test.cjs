@@ -26,7 +26,7 @@ test("voice router separates natural foreground conversation from protected back
   assert.match(service, /confidence < MIN_COMMAND_CONFIDENCE/);
   assert.match(service, /boolean commandAfterWake = awaitingCommand && now <= commandDeadline/);
   assert.match(service, /commandDeadline = System\.currentTimeMillis\(\) \+ 5000L/);
-  assert.match(service, /Accept the immediate command after the wake phrase/);
+  assert.match(service, /Accept only the immediate command after the standalone wake phrase/);
   assert.match(service, /externalReplyPending = true;\s*sendWake\(text, true\)/);
   assert.match(service, /handleTranscript\(matches\.get\(0\), confidence\)/);
   assert.match(service, /CONFIDENCE_SCORES/);
