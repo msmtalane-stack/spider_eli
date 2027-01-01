@@ -1110,3 +1110,17 @@ test("universal screen plan receives element controls and supports toggle and sl
  assert.match(native,/ACTION_SET_PROGRESS/);
  assert.match(native,/setCheckedElementPath/);
 });
+
+test("visual screen capture is explicitly enabled and exposed through the Android bridge", () => {
+  const config=fs.readFileSync("native/android/res/xml/eli_accessibility_service.xml","utf8");
+  const service=fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java","utf8");
+  const plugin=fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java","utf8");
+  assert.match(config,/android:canTakeScreenshot="true"/);
+  assert.match(service,/takeScreenshot\(android\.view\.Display\.DEFAULT_DISPLAY/);
+  assert.match(service,/Bitmap\.wrapHardwareBuffer/);
+  assert.match(service,/SCREENSHOT_EXECUTOR/);
+  assert.match(plugin,/public void captureActiveScreen\(PluginCall call\)/);
+  assert.match(plugin,/service\.captureScreenJpeg/);
+  assert.match(service,/public boolean tapAt\(float x, float y\)/);
+  assert.match(plugin,/action\.equals\("tapAt"\)/);
+});
