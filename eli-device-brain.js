@@ -231,7 +231,7 @@
       root.eliDeviceBrainConfirm("تأیید نوشتن در فیلد "+field+": "+value,()=>agent.typeInto(field,value).then(()=>speak("متن در فیلد وارد شد؛ صفحه بررسی شد.")).catch(e=>speak("نوشتن انجام نشد: "+(e.message||"خطای صفحه"))));
       return true;
     }
-    if(/^(?:صفحه رو |این صفحه رو )?(?:یکم )?(?:پایین|ببر پایین|اسکرول پایین)$/i.test(q)){
+    if(/^(?:صفحه رو |این صفحه رو )?(?:یکم )?(?:پایین|پایین ببر|ببر پایین|اسکرول پایین)$/i.test(q)){
       if(!agent){speak("عامل کنترل صفحه در دسترس نیست.");return true;}
       agent.scroll("down").then(()=>speak("صفحه پایین رفت.")).catch(e=>speak(e.message));return true;
     }
