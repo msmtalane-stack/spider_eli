@@ -510,6 +510,8 @@ test("Android voice session supports Persian wake, one-shot input, reply handoff
   assert.doesNotMatch(service, /SpeechRecognizer\.createOnDeviceSpeechRecognizer/);
   assert.match(service, /scheduleRestart\(retryDelay\)/);
   assert.match(service, /consecutiveRecognitionErrors >= 3/);
+  assert.match(service, /handler\.postDelayed\(recognitionWatchdog, 12000L\)/);
+  assert.match(service, /پاسخ موتور گفتار نرسید؛ میکروفون در حال بازیابی است/);
   assert.match(service, /resetRecognizer\(\)/);
   assert.match(service, /ACTION_PAUSE_FOR_REPLY/);
   assert.match(service, /ACTION_RESUME_AFTER_REPLY/);
