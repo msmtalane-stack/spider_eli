@@ -450,3 +450,16 @@ test("visual fallback opens a unique conversation by validated screen coordinate
   assert.equal(tapped.x,150);
   assert.equal(result.verified,true);
 });
+
+test("screen agent records both successful and failed outcomes in the local learning ledger", async () => {
+  const rows=[];
+  const api=load({getActiveScreen:async()=>({packageName:"com.example",text:"صفحه"})},null,{
+    ELILearningEngine:{recordAttempt:entry=>rows.push(entry)}
+  });
+  await api.track("جستجوی مخاطب","screen.search",async()=>({success:true}));
+  await assert.rejects(api.track("بازکردن گفتگو","screen.openConversation",async()=>{throw new Error("دو نتیجه مشابه");}),/دو نتیجه مشابه/);
+  assert.equal(rows.length,2);
+  assert.equal(rows[0].success,true);
+  assert.equal(rows[1].success,false);
+  assert.equal(rows[1].reason,"دو نتیجه مشابه");
+});
