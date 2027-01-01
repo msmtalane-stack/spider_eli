@@ -974,13 +974,13 @@ test("Owner voice enrollment and local speaker check live inside settings", () =
   assert.ok(app.includes("!action?.requiresBiometric && !state.ownerBiometricRequired"));
 });
 
-test("live voice prompt tells ELI to ignore ambient speech and uncertain audio", () => {
+test("live voice prompt allows natural Persian turns and rejects obvious ambient audio", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
-  assert.match(worker, /صدای محیط، تلویزیون، مکالمه افراد دیگر/);
-  assert.match(worker, /اگر مطمئن نیستی سکوت کن/);
-  assert.match(worker, /فقط وقتی گفتار به‌وضوح با نام/);
-  assert.doesNotMatch(worker, /هرگز لازم نیست برای هر جمله دوباره نام/);
-});;
+  assert.match(worker, /صدای واضح تلویزیون، موسیقی، مکالمه دوردست/);
+  assert.match(worker, /بدون نیاز به تکرار نام الی/);
+  assert.match(worker, /به‌جای حدس زدن کوتاه درخواست تکرار کن/);
+  assert.doesNotMatch(worker, /فقط وقتی گفتار به‌وضوح با نام/);
+});
 
 test("ELI live voice uses multilingual Live 1 model and Persian continuous-turn instructions", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
