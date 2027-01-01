@@ -41,7 +41,8 @@ import com.getcapacitor.PermissionState;
     @Permission(alias = "location", strings = { Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION }),
     @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }),
     @Permission(alias = "bluetoothConnect", strings = { Manifest.permission.BLUETOOTH_CONNECT }),
-    @Permission(alias = "callPhone", strings = { Manifest.permission.CALL_PHONE })
+    @Permission(alias = "callPhone", strings = { Manifest.permission.CALL_PHONE }),
+    @Permission(alias = "sendSms", strings = { Manifest.permission.SEND_SMS })
 })
 public class EliDeviceControlPlugin extends Plugin {
     private void launch(PluginCall call, Intent intent) {
@@ -331,6 +332,54 @@ public class EliDeviceControlPlugin extends Plugin {
         launch(call, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))));
     }
 
+    @PluginMethod public void sendSms(PluginCall call) {
+        String number = call.getString("number", "").replaceAll("[^+0-9]", "");
+        String body = call.getString("body", "");
+        if (!number.matches("\\+?[0-9]{7,15}") || body.trim().isEmpty() || body.length() > 1600) {
+            call.reject("شماره یا متن پیام معتبر نیست؛ متن باید بین ۱ تا ۱۶۰۰ نویسه باشد.");
+            return;
+        }
+        if (getPermissionState("sendSms") != PermissionState.GRANTED) {
+            requestPermissionForAlias("sendSms", call, "sendSmsPermissionCallback");
+            return;
+        }
+        sendSmsWithGrantedPermission(call, number, body);
+    }
+
+    @PermissionCallback
+    private void sendSmsPermissionCallback(PluginCall call) {
+        if (call == null) return;
+        String number = call.getString("number", "").replaceAll("[^+0-9]", "");
+        String body = call.getString("body", "");
+        if (getPermissionState("sendSms") != PermissionState.GRANTED) {
+            call.reject("مجوز پیامک صادر نشد؛ هیچ پیامی ارسال نشد.");
+            return;
+        }
+        sendSmsWithGrantedPermission(call, number, body);
+    }
+
+    private void sendSmsWithGrantedPermission(PluginCall call, String number, String body) {
+        try {
+            android.telephony.SmsManager manager = android.telephony.SmsManager.getDefault();
+            if (manager == null) { call.reject("سرویس پیامک در دسترس نیست."); return; }
+            ArrayList<String> parts = manager.divideMessage(body);
+            if (parts.size() > 10) { call.reject("پیام بیش از حد طولانی است؛ آن را کوتاه‌تر کن."); return; }
+            if (parts.size() == 1) manager.sendTextMessage(number, null, body, null, null);
+            else manager.sendMultipartTextMessage(number, null, parts, null, null);
+            JSObject out = new JSObject();
+            out.put("success", true);
+            out.put("sentToSmsManager", true);
+            out.put("number", number);
+            out.put("parts", parts.size());
+            out.put("deliveryConfirmed", false);
+            call.resolve(out);
+        } catch (SecurityException error) {
+            call.reject("اندروید اجازه ارسال پیامک نداد؛ پیام ارسال نشد.", error);
+        } catch (Exception error) {
+            call.reject("ارسال پیامک انجام نشد: " + error.getMessage(), error);
+        }
+    }
+
     @PluginMethod public void composeSms(PluginCall call) {
         String number = call.getString("number", "").replaceAll("[^+0-9]", "");
         String body = call.getString("body", "");
@@ -443,7 +492,7 @@ public class EliDeviceControlPlugin extends Plugin {
     @PluginMethod public void requestRuntimePermission(PluginCall call) {
         String alias = call.getString("alias", "").trim();
         boolean supported = alias.equals("camera") || alias.equals("microphone") ||
-            alias.equals("location") || alias.equals("notifications") || alias.equals("bluetoothConnect") || alias.equals("callPhone");
+            alias.equals("location") || alias.equals("notifications") || alias.equals("bluetoothConnect") || alias.equals("callPhone") || alias.equals("sendSms");
         if (!supported) { call.reject("نوع مجوز درخواست‌شده پشتیبانی نمی‌شود."); return; }
         if (alias.equals("notifications") && Build.VERSION.SDK_INT < 33) {
             JSObject out = new JSObject(); out.put("alias", alias); out.put("granted", true);
