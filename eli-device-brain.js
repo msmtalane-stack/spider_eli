@@ -216,10 +216,10 @@
     }
     const tapIntent=q.match(/^(?:روی |رو |گزینه |دکمه )(.+?)(?: رو| را)? (?:بزن|انتخاب کن|باز کن|فعال کن)$/i);
     if(tapIntent){
-      if(!agent){speak("عامل کنترل عمومی صفحه در دسترس نیست.");return true;}
       const target=tapIntent[1].trim();
-      const action=()=>agent.tap(target).then(result=>speak("گزینه «"+target+"» انتخاب شد؛ صفحه دوباره بررسی شد.")).catch(e=>speak("انجام نشد: "+(e.message||"خطای صفحه")));
-      if(/حذف|ارسال|پرداخت|خرید|انتشار|تماس|رمز|فعال کن|غیرفعال کن/i.test(target)&&typeof root.eliDeviceBrainConfirm==="function")root.eliDeviceBrainConfirm("تأیید انتخاب گزینه "+target,action);
+      const action=()=>agent?agent.tap(target).then(result=>speak("گزینه «"+target+"» انتخاب شد؛ صفحه دوباره بررسی شد.")):
+        p&&typeof p.accessibilityCommand==="function"?execute(p.accessibilityCommand({action:"clickText",text:target}),"درخواست لمس گزینه «"+target+"» اجرا شد."):speak("کنترل صفحه در این نسخه در دسترس نیست.");
+      if(/حذف|ارسال|پرداخت|خرید|انتشار|تماس|رمز|فعال کن|غیرفعال کن/i.test(target)&&typeof root.eliDeviceBrainConfirm==="function")root.eliDeviceBrainConfirm("تأیید حساس برای انتخاب گزینه "+target,action);
       else action();
       return true;
     }
