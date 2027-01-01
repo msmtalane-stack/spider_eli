@@ -273,3 +273,17 @@ test("natural in-app search and next-post requests route through the semantic sc
   assert.deepEqual(plain(calls),[["search","مریم"],["search","سارا"],["next","next"]]);
   assert.equal(replies.length,3);
 });
+
+test("visual screen analysis and spoken conversation selection route to the screen and vision agents", async () => {
+  const calls=[],replies=[];
+  const agent={openConversation:async name=>{calls.push(["conversation",name]);return {needsClarification:false,verified:true};}};
+  const window={ELIScreenAgent:agent,Capacitor:{Plugins:{EliDeviceControl:{}}},eliDeviceBrainReply:m=>replies.push(m),
+    eliAnalyzeActiveScreen:async prompt=>{calls.push(["visual",prompt]);return "اینستاگرام؛ فهرست پست‌ها";}};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  assert.equal(window.ELIDeviceBrain.handle("صفحه رو تصویری تحلیل کن"),true);
+  assert.equal(window.ELIDeviceBrain.handle("گفتگوی سارا رو باز کن"),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(calls.some(x=>x[0]==="visual"));
+  assert.ok(calls.some(x=>x[0]==="conversation"&&x[1]==="سارا"));
+  assert.equal(replies.length,2);
+});
