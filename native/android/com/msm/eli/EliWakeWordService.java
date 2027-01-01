@@ -447,9 +447,10 @@ public class EliWakeWordService extends Service {
         if (awaitingCommand && now > commandDeadline) awaitingCommand = false;
         if (conversationMode && followUpMode && now > followUpDeadline) followUpMode = false;
         // The microphone session can remain open continuously, but ambient speech
-        // must never become a command. Require ELI as a standalone wake word for
-        // every new turn; only the immediate follow-up after saying "ELI" alone
-        // is accepted without repeating the wake word.
+        // must never become a command. Require ELI for each new turn unless the
+        // user has just said the standalone wake word and is within the short
+        // command window. We do not yet have enrolled-speaker verification, so
+        // foreground conversation mode must not bypass this gate.
         java.util.regex.Matcher wakeMatcher = java.util.regex.Pattern
             .compile("(^|[\\s،,؛.!؟])(?:الی|ایلی|eli)(?=$|[\\s،,؛.!؟])", java.util.regex.Pattern.CASE_INSENSITIVE)
             .matcher(text);
