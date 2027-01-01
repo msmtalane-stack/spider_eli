@@ -65,10 +65,8 @@ public class EliWakeWordService extends Service {
     private boolean listening = false;
     private boolean awaitingCommand = false;
     private long commandDeadline = 0L;
-    // After an in-app answer, briefly accept the next user turn without requiring
-    // the wake word again. The session returns to wake-word mode after 30 seconds.
+    // An explicitly started voice session stays active across app switches until the user stops it.
     private boolean followUpMode = false;
-    private long followUpDeadline = 0L;
     private boolean localRecognition = false;
     private boolean disableVoskForSession = false;
     // If the offline Vosk audio stream fails at runtime, use Android's recognizer
@@ -133,7 +131,7 @@ public class EliWakeWordService extends Service {
                             acknowledgementSpeaking = false;
                             replyMonitoring = false;
                             followUpMode = true;
-                            followUpDeadline = System.currentTimeMillis() + 30000L;
+
                             scheduleRestart(350);
                         });
                     }
@@ -141,7 +139,7 @@ public class EliWakeWordService extends Service {
                         handler.post(() -> {
                             acknowledgementSpeaking = false;
                             followUpMode = true;
-                            followUpDeadline = System.currentTimeMillis() + 30000L;
+
                             scheduleRestart(350);
                         });
                     }
@@ -179,7 +177,7 @@ public class EliWakeWordService extends Service {
         if (ACTION_RESUME_AFTER_REPLY.equals(action)) {
             externalReplyPending = false;
             followUpMode = true;
-            followUpDeadline = System.currentTimeMillis() + 30000L;
+
             if (voskSpeechService != null) {
                 voskSpeechService.setPause(false);
                 updateNotification("پاسخ تمام شد · تشخیص پیوسته فارسی فعال است");
@@ -469,11 +467,8 @@ public class EliWakeWordService extends Service {
         long now = System.currentTimeMillis();
         boolean commandAfterWake = awaitingCommand && now <= commandDeadline;
         if (awaitingCommand && now > commandDeadline) awaitingCommand = false;
-        if (conversationMode && followUpMode && now > followUpDeadline) followUpMode = false;
-        // A foreground conversation is an explicitly user-started, visible session:
-        // accept natural turns there without repeating the wake word. Background
-        // hands-free listening remains wake-word gated because speaker verification
-        // is not yet connected to this audio path.
+        // A user-started conversation session remains active across app switches.
+        // Before it starts, background speech still requires the explicit wake phrase.
         boolean foregroundConversationTurn = conversationMode && isUiVisible();
         java.util.regex.Matcher wakeMatcher = java.util.regex.Pattern
             .compile("(^|[\\s،,؛.!؟])(?:الی|ایلی|eli)(?=$|[\\s،,؛.!؟])", java.util.regex.Pattern.CASE_INSENSITIVE)
@@ -492,18 +487,15 @@ public class EliWakeWordService extends Service {
             awaitingCommand = false;
             followUpMode = false;
             text = text.trim();
-        } else if (conversationMode && followUpMode && now <= followUpDeadline) {
-            // A user-started voice session gets one chained follow-up turn after an
-            // app switch or settings launch; renew the short window after each action.
+        } else if (conversationMode && followUpMode) {
+            // Continue a user-started session until the user explicitly stops it.
             explicitWakePhrase = true;
-            followUpMode = false;
             text = text.trim();
         } else if (foregroundConversationTurn) {
             // The user deliberately opened the live-chat UI; accept the next natural turn.
             text = text.trim();
         } else {
-            // Outside an active foreground session or its short follow-up window,
-            // background speech still requires the explicit ELI wake phrase.
+            // Outside an explicitly started session, background speech still requires the wake phrase.
             return;
         }
         if (text.isEmpty()) {
@@ -533,14 +525,14 @@ public class EliWakeWordService extends Service {
                 externalReplyPending = true;
                 sendWake(text, true);
                 followUpMode = true;
-                followUpDeadline = System.currentTimeMillis() + 30000L;
+
                 updateNotification("گفتگوی پیوسته · نوبت جدید دریافت شد");
             } else {
-                // The voice session was explicitly started by the user. During its
-                // short follow-up window, execute only the reversible native allowlist.
+                // Continue the user-started session across apps. Sensitive actions remain
+                // gated by the foreground approval flow.
                 if (!tryHandleBackgroundDeviceCommand(text)) answerInBackground(text);
                 followUpMode = true;
-                followUpDeadline = System.currentTimeMillis() + 30000L;
+
             }
             return;
         }
@@ -691,6 +683,9 @@ public class EliWakeWordService extends Service {
         }
 
         if (command.matches("(الی )?(شنود را خاموش کن|شنود رو خاموش کن|گوش دادن را متوقف کن|گفتگو را ببند|گفتگو رو ببند)")) {
+            conversationMode = false;
+            followUpMode = false;
+            awaitingCommand = false;
             getSharedPreferences("eli_wake_word", MODE_PRIVATE).edit()
                 .putBoolean("conversation_mode_active", false).apply();
             updateNotification("شنود به درخواست تو خاموش شد");
@@ -1162,7 +1157,7 @@ public class EliWakeWordService extends Service {
         acknowledgementSpeaking = false;
         replyMonitoring = false;
         followUpMode = true;
-        followUpDeadline = System.currentTimeMillis() + 30000L;
+
         updateNotification("پاسخ تمام شد · آماده شنیدن ادامه گفتگو");
         scheduleRestart(350);
     }
