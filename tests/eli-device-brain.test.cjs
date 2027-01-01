@@ -231,3 +231,16 @@ test("capability inventory includes outgoing call and direct SMS methods", () =>
   assert.ok(messaging.methods.includes("sendSms"));
   assert.equal(messaging.permission,"send_sms_runtime_and_owner_confirmation");
 });
+
+
+test("generic screen navigation commands are routed to screen agent", async () => {
+ const calls=[],spoken=[];
+ const agent={inspect:async()=>({packageName:"com.instagram.android",text:"Settings",elements:[{}]}),tap:async label=>{calls.push(["tap",label]);return {success:true}},typeInto:async(label,value)=>{calls.push(["type",label,value]);return {success:true}},scroll:async direction=>{calls.push(["scroll",direction]);return {packageName:"com.instagram.android"}}};
+ const window={ELIScreenAgent:agent,Capacitor:{Plugins:{EliDeviceControl:{}}},eliDeviceBrainReply:m=>spoken.push(m),eliDeviceBrainConfirm:(label,action)=>{calls.push(["confirm",label]);return action();}};
+ vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+ assert.equal(window.ELIDeviceBrain.handle("روی حریم خصوصی بزن"),true);
+ assert.equal(window.ELIDeviceBrain.handle("صفحه رو پایین ببر"),true);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.ok(calls.some(x=>x[0]==="tap"&&x[1]==="حریم خصوصی"));
+ assert.ok(calls.some(x=>x[0]==="scroll"&&x[1]==="down"));
+});
