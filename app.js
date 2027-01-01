@@ -2384,7 +2384,7 @@
     const question = String(input || "").trim();
     const normalizedQuestion = normalizeEliCommand(question);
     if (!question || sending) return;
-    currentRequestWantsResponse = destination === "avatar" || isExplicitResponseRequest(question);
+    currentRequestWantsResponse = destination === "avatar" || nativeConversationActive || (listeningWanted && state.voiceConversationEnabled === true) || isExplicitResponseRequest(question);
     if (/^(?:الی )?(?:صدامو داری|صدای منو داری|صدای من رو داری|صدامو می\\s*شنوی|صدای منو می\\s*شنوی|صدای من رو می\\s*شنوی|منو می\\s*شنوی|من رو می\\s*شنوی)$/i.test(normalizedQuestion)) {
       say("بله، صدات به متن تبدیل شد و فرمانت رو دریافت کردم.", false);
       status("ورودی صوتی دریافت شد");
@@ -3589,6 +3589,8 @@
     }
     const fallbackStarted = startRecognition();
     if (fallbackStarted !== false && recognition) {
+      state.voiceConversationEnabled = true;
+      save();
       status("گفتگوی پیوسته مرورگر فعال شد؛ بدون گفتن نام الی صحبت کن.");
     } else {
       listeningWanted = false;
@@ -3964,6 +3966,7 @@
   }
   function getCurrentLocation() { locateOnMap(true); }
   function stopListening() {
+    const wasVoiceConversation = state.voiceConversationEnabled === true;
     if (nativeWakeActive) {
       const plugin = nativeWakePlugin();
       try { plugin?.stop(); } catch (_) {}
@@ -3972,6 +3975,8 @@
       save();
     }
     listeningWanted = false;
+    state.voiceConversationEnabled = false;
+    if (wasVoiceConversation) save();
     recognitionRetryAttempt = 0;
     if (recognitionRetryTimer) { clearTimeout(recognitionRetryTimer); recognitionRetryTimer = null; }
     const old = recognition; recognition = null;
