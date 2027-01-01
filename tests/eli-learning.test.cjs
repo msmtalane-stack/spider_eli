@@ -33,3 +33,13 @@ test("owner can remove or clear learned corrections",()=>{
  assert.equal(api.clear(),1);
  assert.equal(api.status().count,0);
 });
+
+test("spoken correction is learned locally and exact repeated command adapts next time",()=>{
+ const api=load();
+ api.setLastCommand("برو پایین");
+ const saved=api.learnCorrection("گفتگوی سارا رو باز کن");
+ assert.equal(saved.input,"برو پایین");
+ assert.equal(api.resolve("برو پایین").matched,true);
+ assert.equal(api.resolve("برو پایین").command,"گفتگوی سارا رو باز کن");
+ assert.equal(api.resolve("برو بالا").matched,false);
+});
