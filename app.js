@@ -1108,7 +1108,7 @@
     const image=await agent.captureVisual();
     const safe=sanitizeScreenContextForCloud(context);
     const prompt=String(message||"صفحه فعلی را تحلیل کن. برنامه، نوع صفحه، کادرهای جست‌وجو، فهرست‌ها، گفتگوها و گزینه‌های قابل انتخاب را توضیح بده.").slice(0,700);
-    return postVision(prompt+"\\nبرنامه فعال: "+safe.packageName+"\\nمتن قابل دسترس صفحه: "+safe.text, getConversationContext(), [image]);
+    return postVision(prompt+"\nبرنامه فعال: "+safe.packageName+"\nمتن قابل دسترس صفحه: "+safe.text, getConversationContext(), [image]);
   };
 
   function sanitizeScreenContextForCloud(context) {
