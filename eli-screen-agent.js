@@ -50,7 +50,8 @@
   async function track(goal,tool,action){
     try{
       const result=await action();
-      try{root.ELILearningEngine?.recordAttempt?.({goal:clean(goal,120),tool:clean(tool,120),success:true,evidence:"عامل صفحه نتیجه را برگرداند.",source:"screen-agent",context:{platform:"android",network:root.navigator&&root.navigator.onLine===false?"offline":"online",appState:root.document&&root.document.visibilityState==="hidden"?"background":"foreground"}});}catch(_){}
+      const verified=result&&result.verified===false||result&&result.needsClarification===true||result&&result.changed===false||result&&result.success===false;
+      try{root.ELILearningEngine?.recordAttempt?.({goal:clean(goal,120),tool:clean(tool,120),success:!verified,reason:verified?"نتیجه از صفحه به‌طور کافی تأیید نشد.":"",evidence:verified?"":"نتیجه قابل مشاهده و تأیید شد.",source:"screen-agent",context:{platform:"android",network:root.navigator&&root.navigator.onLine===false?"offline":"online",appState:root.document&&root.document.visibilityState==="hidden"?"background":"foreground"}});}catch(_){}
       return result;
     }catch(error){
       try{root.ELILearningEngine?.recordAttempt?.({goal:clean(goal,120),tool:clean(tool,120),success:false,reason:clean(error&&error.message,240),source:"screen-agent",context:{platform:"android",network:root.navigator&&root.navigator.onLine===false?"offline":"online",appState:root.document&&root.document.visibilityState==="hidden"?"background":"foreground"}});}catch(_){}
