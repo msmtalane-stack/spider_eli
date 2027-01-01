@@ -492,11 +492,18 @@ public class EliWakeWordService extends Service {
             awaitingCommand = false;
             followUpMode = false;
             text = text.trim();
+        } else if (conversationMode && followUpMode && now <= followUpDeadline) {
+            // A user-started voice session gets one chained follow-up turn after an
+            // app switch or settings launch; renew the short window after each action.
+            explicitWakePhrase = true;
+            followUpMode = false;
+            text = text.trim();
         } else if (foregroundConversationTurn) {
             // The user deliberately opened the live-chat UI; accept the next natural turn.
             text = text.trim();
         } else {
-            // Outside the visible conversation, background speech never becomes a command.
+            // Outside an active foreground session or its short follow-up window,
+            // background speech still requires the explicit ELI wake phrase.
             return;
         }
         if (text.isEmpty()) {
@@ -525,13 +532,15 @@ public class EliWakeWordService extends Service {
                 // Keep the full ELI command router available while its UI is alive.
                 externalReplyPending = true;
                 sendWake(text, true);
+                followUpMode = true;
+                followUpDeadline = System.currentTimeMillis() + 30000L;
                 updateNotification("گفتگوی پیوسته · نوبت جدید دریافت شد");
-            } else if (!explicitWakePhrase) {
-                // Until a real enrolled speaker-verification model is installed, background
-                // device actions in continuous mode still require the explicit ELI wake phrase.
-                answerInBackground(text);
-            } else if (!tryHandleBackgroundDeviceCommand(text)) {
-                answerInBackground(text);
+            } else {
+                // The voice session was explicitly started by the user. During its
+                // short follow-up window, execute only the reversible native allowlist.
+                if (!tryHandleBackgroundDeviceCommand(text)) answerInBackground(text);
+                followUpMode = true;
+                followUpDeadline = System.currentTimeMillis() + 30000L;
             }
             return;
         }
@@ -595,7 +604,7 @@ public class EliWakeWordService extends Service {
             return true;
         }
 
-        if (command.matches("(برگرد عقب|عقب برگرد|بازگشت|صفحه قبل|برو عقب)")) {
+        if (command.matches("(برگرد عقب|عقب برگرد|بازگشت|صفحه قبل|برو عقب|برگرد صفحه قبل|به صفحه قبل برگرد|صفحه قبلی)")) {
             if (accessibility == null) updateNotification("برای کنترل صفحه، دسترس‌پذیری ELI را در تنظیمات اندروید فعال کن");
             else updateNotification(accessibility.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
                 ? "بازگشت انجام شد" : "بازگشت در این صفحه ممکن نشد");
@@ -650,6 +659,15 @@ public class EliWakeWordService extends Service {
                 : direction.equals("چپ") ? "left" : "right";
             updateNotification(accessibility != null && accessibility.swipe(code)
                 ? "حرکت لمسی به " + direction + " اجرا شد" : "حرکت لمسی ممکن نشد؛ دسترس‌پذیری ELI را بررسی کن");
+            return true;
+        }
+        Matcher profile = Pattern.compile("^(?:پروفایل|صفحه شخصی|حساب کاربری) (.+?)(?: رو| را)? (?:باز کن|برو|نشون بده)$").matcher(command);
+        if (profile.matches()) {
+            String target = profile.group(1).trim();
+            boolean ok = accessibility != null && accessibility.openProfile(target);
+            updateNotification(ok
+                ? "درخواست بازکردن پروفایل «" + target + "» اجرا شد"
+                : "«" + target + "» در صفحه فعلی پیدا نشد؛ ابتدا نتیجه جست‌وجوی همان شخص را باز کن");
             return true;
         }
         Matcher tap = Pattern.compile("^(?:روی|روى) (.+?) (?:بزن|کلیک کن|انتخاب کن)$").matcher(command);
