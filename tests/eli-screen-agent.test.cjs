@@ -380,3 +380,38 @@ test("native scrolling searches visible scrollable containers and falls back to 
   assert.match(native, /return swipe\(down \? "up" : "down"\)/);
   assert.match(native, /node\.isVisibleToUser\(\) && node\.isScrollable\(\)/);
 });
+
+test("semantic screen search selects a unique editable search control and verifies visible result", async () => {
+  let value="";
+  const api=load({
+    getActiveScreen:async()=>({packageName:"com.example.app",text:"صفحه اصلی",elements:[
+      {path:"0.1",text:"",description:"جستجو",className:"android.widget.EditText",editable:true,enabled:true}
+    ]}),
+    accessibilityCommand:async args=>{assert.equal(args.action,"setTextElement");value=args.value;return {success:true};}
+  });
+  const result=await api.searchFor("مریم");
+  assert.equal(value,"مریم");
+  assert.equal(result.success,true);
+  assert.equal(result.verified,false);
+});
+
+test("semantic search refuses ambiguous editable controls rather than typing into a guess", async () => {
+  const api=load({
+    getActiveScreen:async()=>({packageName:"com.example.app",text:"",elements:[
+      {path:"0.1",description:"جستجو",className:"EditText",editable:true,enabled:true},
+      {path:"0.2",description:"پیام",className:"EditText",editable:true,enabled:true}
+    ]}),
+    accessibilityCommand:async()=>({success:true})
+  });
+  await assert.rejects(api.searchFor("مریم"),/چند کادر قابل نوشتن/);
+});
+
+test("next and previous content navigation are bounded to the active app", async () => {
+  let reads=0;
+  const api=load({
+    getActiveScreen:async()=>({packageName:"com.example.feed",text:++reads===1?"پست اول":"پست دوم"}),
+    accessibilityCommand:async args=>{assert.equal(args.action,"scrollDown");return {success:true};}
+  });
+  const result=await api.nextItem("next");
+  assert.equal(result.changed,true);
+});
