@@ -1,4 +1,4 @@
-name: ELI tests
+name: ELI tests - visual learning v2
 on:
   push:
     branches: [main, master]
