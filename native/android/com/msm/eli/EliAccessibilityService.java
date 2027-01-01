@@ -100,6 +100,40 @@ public class EliAccessibilityService extends AccessibilityService {
         return clickNearestEnabledAncestor(node);
     }
 
+    public boolean setProgressElementPath(String path, float progress) {
+        AccessibilityNodeInfo node = resolvePath(path);
+        if (node == null || !node.isEnabled()) return false;
+        AccessibilityNodeInfo.RangeInfo range = node.getRangeInfo();
+        if (range == null) return false;
+        float value = Math.max(range.getMin(), Math.min(range.getMax(), progress));
+        Bundle args = new Bundle();
+        args.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value);
+        return node.performAction(AccessibilityNodeInfo.ACTION_SET_PROGRESS, args);
+    }
+
+    public boolean setCheckedElementPath(String path, boolean desired) {
+        AccessibilityNodeInfo node = resolvePath(path);
+        if (node == null || !node.isEnabled() || !node.isCheckable()) return false;
+        if (node.isChecked() == desired) return true;
+        if (!node.isClickable()) return false;
+        return node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+    }
+
+    private AccessibilityNodeInfo resolvePath(String path) {
+        if (path == null || !path.matches("0(?:\\\\.[0-9]+){0,24}")) return null;
+        String[] parts = path.split("\\\\.");
+        AccessibilityNodeInfo node = getRootInActiveWindow();
+        if (node == null) return null;
+        for (int i = 1; i < parts.length; i++) {
+            int index;
+            try { index = Integer.parseInt(parts[i]); } catch (NumberFormatException e) { return null; }
+            if (index < 0 || index >= node.getChildCount()) return null;
+            node = node.getChild(index);
+            if (node == null) return null;
+        }
+        return node;
+    }
+
     public boolean setTextElementPath(String path, String value) {
         if (path == null || !path.matches("0(?:\\\\.[0-9]+){0,24}")) return false;
         String[] parts = path.split("\\\\.");
