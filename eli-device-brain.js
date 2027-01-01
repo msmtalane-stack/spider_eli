@@ -166,8 +166,14 @@
     if(appMatch){
       if(!p||typeof p.openApp!=="function"){speak("بازکردن مستقیم برنامه‌ها به نسخه اندروید ELI نیاز دارد.");return true;}
       const name=appMatch[appMatch.length-1].trim().replace(/^(?:برنامه|اپلیکیشن) /,"").replace(/(?: رو| را)$/,"").trim();
-      if(!name || /^(?:تنظیمات|تنظیمات گوشی|ستینگ|settings)$/i.test(name)){
-        if(typeof p.openSettings==="function"){execute(p.openSettings({section:"general"}),"تنظیمات گوشی باز شد.");return true;}
+      const settingsIntent=name.match(/^(?:تنظیمات|تنظیمات گوشی|ستینگ|settings)(?:\\s+(.+))?$/i);
+      if(settingsIntent){
+        if(typeof p.openSettings!=="function"){speak("تنظیمات سیستمی فقط از نسخه اندروید قابل بازکردن است.");return true;}
+        const sectionName=(settingsIntent[1]||"").trim();
+        const section=sectionName?SETTINGS[sectionName]:"general";
+        if(!section){speak("بخش تنظیمات مشخص نیست؛ نام بخش را دقیق‌تر بگو.");return true;}
+        execute(p.openSettings({section}),sectionName?"تنظیمات "+sectionName+" باز شد.":"تنظیمات گوشی باز شد.");
+        return true;
       }
       Promise.resolve(p.openApp({name})).then(result=>{
         if(result?.opened===false) throw new Error(result.message||"اندروید برنامه را باز نکرد.");
