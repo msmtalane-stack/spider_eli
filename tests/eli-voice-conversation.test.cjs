@@ -12,9 +12,10 @@ test("foreground voice conversation accepts natural turns without repeating ELI"
   assert.match(service, /if \(text\.isEmpty\(\)\) \{\s*awaitingCommand = true;/);
 });
 
-test("background hands-free voice remains wake-word gated and rejects low-confidence speech", () => {
+test("background voice accepts chained follow-up commands only during an active conversation window", () => {
   assert.match(service, /if \(wakeMatcher\.find\(\)\)/);
-  assert.match(service, /Outside the visible conversation, background speech never becomes a command/);
+  assert.match(service, /conversationMode && followUpMode && now <= followUpDeadline/);
+  assert.match(service, /background speech still requires the explicit ELI wake phrase/);
   assert.match(service, /MIN_COMMAND_CONFIDENCE/);
 });
 
