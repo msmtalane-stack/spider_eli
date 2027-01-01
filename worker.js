@@ -50,7 +50,7 @@ if(screenActionRequested){
     path:String(item.path||"").slice(0,100),text:String(item.text||"").slice(0,120),
     description:String(item.description||"").slice(0,120),className:String(item.className||"").slice(0,100),
     clickable:item.clickable===true,editable:item.editable===true,checkable:item.checkable===true,
-    checked:item.checked===true,scrollable:item.scrollable===true,enabled:item.enabled!==false,
+    checked:item.checked===true,scrollable:item.scrollable===true,enabled:item.enabled!==false,rangeMin:Number(item.rangeMin),rangeMax:Number(item.rangeMax),rangeCurrent:Number(item.rangeCurrent),
     left:Number(item.left)||0,top:Number(item.top)||0,right:Number(item.right)||0,bottom:Number(item.bottom)||0
   })):[];
   if(!packageName){
