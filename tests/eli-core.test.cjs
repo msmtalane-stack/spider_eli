@@ -992,3 +992,21 @@ test("ELI live voice uses multilingual Live 1 model and Persian continuous-turn 
   assert.ok(worker.includes("مکالمه زنده"));
   assert.ok(worker.includes('thinking_level:"medium"'));
 });
+
+
+test("voice follow-up command window survives app switching and profile action is wired", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java","utf8");
+  const accessibility = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java","utf8");
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java","utf8");
+  const brain = fs.readFileSync("eli-device-brain.js","utf8");
+  const app = fs.readFileSync("app.js","utf8");
+  assert.match(service,/conversationMode && followUpMode && now <= followUpDeadline/);
+  assert.match(service,/followUpDeadline = System\.currentTimeMillis\(\) \+ 30000L/);
+  assert.match(service,/برگرد صفحه قبل/);
+  assert.match(service,/accessibility\.openProfile\(target\)/);
+  assert.match(accessibility,/public boolean openProfile\(String target\)/);
+  assert.match(plugin,/action.equals\("openProfile"\)/);
+  assert.match(brain,/action:"openProfile",text:target/);
+  assert.match(app,/state\.speechRestoreV4/);
+  assert.match(app,/realtimeLiveAudio\.muted = true/);
+});
