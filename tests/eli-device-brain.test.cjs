@@ -257,3 +257,19 @@ test("notification capability inventory includes the implemented clear action", 
   assert.ok(notification.methods.includes("clearRecentNotifications"));
   assert.ok(!notification.missing.includes("clearRecentNotifications"));
 });
+
+test("natural in-app search and next-post requests route through the semantic screen agent", async () => {
+  const calls=[],replies=[];
+  const agent={
+    searchFor:async value=>{calls.push(["search",value]);return {verified:true}},
+    nextItem:async direction=>{calls.push(["next",direction]);return {changed:true}}
+  };
+  const window={ELIScreenAgent:agent,Capacitor:{Plugins:{EliDeviceControl:{}}},eliDeviceBrainReply:m=>replies.push(m)};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  assert.equal(window.ELIDeviceBrain.handle("دنبال مریم بگرد"),true);
+  assert.equal(window.ELIDeviceBrain.handle("اسم سارا رو پیدا کن"),true);
+  assert.equal(window.ELIDeviceBrain.handle("پست بعدی"),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(plain(calls),[["search","مریم"],["search","سارا"],["next","next"]]);
+  assert.equal(replies.length,3);
+});
