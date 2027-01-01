@@ -635,6 +635,18 @@ public class EliDeviceControlPlugin extends Plugin {
         JSObject out = new JSObject();
         out.put("text", service.getActiveScreenContext());
         out.put("packageName", service.getActivePackageName());
+        JSArray elements = new JSArray();
+        for (android.os.Bundle item : service.getInteractiveElements()) {
+            JSObject element = new JSObject();
+            for (String key : item.keySet()) {
+                Object value = item.get(key);
+                if (value instanceof String) element.put(key, (String) value);
+                else if (value instanceof Boolean) element.put(key, (Boolean) value);
+                else if (value instanceof Integer) element.put(key, (Integer) value);
+            }
+            elements.put(element);
+        }
+        out.put("elements", elements);
         call.resolve(out);
     }
 
@@ -647,6 +659,8 @@ public class EliDeviceControlPlugin extends Plugin {
         else if (action.equals("home")) ok = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
         else if (action.equals("recents")) ok = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS);
         else if (action.equals("clickText")) ok = service.clickText(call.getString("text", ""));
+        else if (action.equals("clickElement")) ok = service.clickElementPath(call.getString("path", ""));
+        else if (action.equals("setTextElement")) ok = service.setTextElementPath(call.getString("path", ""), call.getString("value", ""));
         else if (action.equals("answerCall")) ok = service.answerIncomingCall();
         else if (action.equals("rejectCall")) ok = service.rejectIncomingCall();
         else if (action.equals("openProfile")) {
