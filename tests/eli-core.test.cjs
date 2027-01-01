@@ -1068,3 +1068,19 @@ test("SMS permission denial opens a prepared composer instead of claiming delive
   assert.match(plugin,/out\.put\("needsUserAction", true\)/);
   assert.match(plugin,/برای ارسال نهایی، دکمه ارسال را بزن/);
 });
+
+
+test("incoming call controls are restricted to recognized Android call UI packages", () => {
+  const accessibility = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java","utf8");
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java","utf8");
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java","utf8");
+  assert.match(accessibility,/private boolean isIncomingCallUi\(\)/);
+  assert.match(accessibility,/com\.android\.incallui/);
+  assert.match(accessibility,/com\.google\.android\.dialer/);
+  assert.match(accessibility,/public boolean answerIncomingCall\(\)/);
+  assert.match(accessibility,/public boolean rejectIncomingCall\(\)/);
+  assert.match(plugin,/action\.equals\("answerCall"\)/);
+  assert.match(plugin,/action\.equals\("rejectCall"\)/);
+  assert.match(service,/accessibility\.answerIncomingCall\(\)/);
+  assert.match(service,/accessibility\.rejectIncomingCall\(\)/);
+});
