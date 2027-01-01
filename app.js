@@ -3410,6 +3410,9 @@
     if (realtimeLiveAudio) { try { realtimeLiveAudio.pause(); realtimeLiveAudio.srcObject = null; realtimeLiveAudio.remove(); } catch (_) {} }
     realtimeLiveAudio = null;
     listeningWanted = false;
+    state.voiceConversationEnabled = false;
+    state.handsFreeEnabled = false;
+    save();
     updateMic();
   }
   async function startRealtimeLiveVoice() {
