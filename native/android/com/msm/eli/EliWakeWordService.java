@@ -731,6 +731,58 @@ public class EliWakeWordService extends Service {
             return true;
         }
 
+        Matcher speaker = Pattern.compile("^(?:بلندگو|اسپیکر)(?:ی تماس)? (?:رو )?(روشن کن|فعال کن|خاموش کن|غیرفعال کن)$").matcher(command);
+        if (speaker.matches()) {
+            AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+            int mode = audio == null ? AudioManager.MODE_NORMAL : audio.getMode();
+            if (audio == null || (mode != AudioManager.MODE_IN_CALL && mode != AudioManager.MODE_IN_COMMUNICATION)) {
+                updateNotification("تماس فعالی برای تغییر بلندگو پیدا نشد؛ در تماس برنامه‌ای، دکمه بلندگو را در همان برنامه انتخاب کن");
+            } else {
+                boolean enabled = speaker.group(1).equals("روشن کن") || speaker.group(1).equals("فعال کن");
+                try {
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        android.media.AudioDeviceInfo device = null;
+                        for (android.media.AudioDeviceInfo candidate : audio.getAvailableCommunicationDevices()) {
+                            if (candidate.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { device = candidate; break; }
+                        }
+                        if (device != null) audio.setCommunicationDevice(enabled ? device : null);
+                        else audio.setSpeakerphoneOn(enabled);
+                    } else audio.setSpeakerphoneOn(enabled);
+                    updateNotification(enabled ? "بلندگوی تماس فعال شد" : "بلندگوی تماس خاموش شد");
+                } catch (Exception error) { updateNotification("تغییر بلندگوی تماس انجام نشد"); }
+            }
+            return true;
+        }
+        if (command.matches("(گوشی رو سایلنت کن|گوشی را سایلنت کن|حالت سکوت|گوشی رو بی صدا کن|زنگ گوشی رو قطع کن)")) {
+            AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 23 && nm != null && !nm.isNotificationPolicyAccessGranted()) {
+                try {
+                    Intent settings = new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
+                    settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(settings);
+                    updateNotification("برای فعال‌کردن سکوت، اجازه «مزاحم نشوید» را در تنظیمات اندروید به ELI بده");
+                } catch (Exception error) { updateNotification("تنظیم مجوز سکوت باز نشد"); }
+            } else if (audio != null) {
+                try { audio.setRingerMode(AudioManager.RINGER_MODE_SILENT); updateNotification("حالت سکوت گوشی فعال شد"); }
+                catch (Exception error) { updateNotification("فعال‌کردن حالت سکوت ممکن نشد"); }
+            }
+            return true;
+        }
+        if (command.matches("(حالت عادی|سایلنت رو خاموش کن|گوشی رو از سکوت دربیار|زنگ گوشی رو روشن کن)")) {
+            AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (audio == null) updateNotification("مدیریت حالت زنگ در دسترس نیست");
+            else try { audio.setRingerMode(AudioManager.RINGER_MODE_NORMAL); updateNotification("حالت زنگ عادی فعال شد"); }
+                catch (Exception error) { updateNotification("بازگرداندن حالت زنگ ممکن نشد"); }
+            return true;
+        }
+        if (command.matches("(فقط لرزش|حالت لرزش|گوشی رو روی ویبره بذار)")) {
+            AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (audio == null) updateNotification("مدیریت حالت زنگ در دسترس نیست");
+            else try { audio.setRingerMode(AudioManager.RINGER_MODE_VIBRATE); updateNotification("حالت لرزش فعال شد"); }
+                catch (Exception error) { updateNotification("فعال‌کردن حالت لرزش ممکن نشد"); }
+            return true;
+        }
         Matcher media = Pattern.compile("^(?:آهنگ|موسیقی)(?: رو)? (پخش کن|ادامه بده|متوقف کن|مکث کن|بعدی|قبلی)$").matcher(command);
         if (media.matches()) {
             AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
