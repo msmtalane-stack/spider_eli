@@ -442,8 +442,7 @@ public class EliWakeWordService extends Service {
             return;
         }
         long now = System.currentTimeMillis();
-        boolean commandAfterWake = (awaitingCommand && now <= commandDeadline)
-            || (conversationMode && followUpMode && now <= followUpDeadline);
+        boolean commandAfterWake = awaitingCommand && now <= commandDeadline;
         if (awaitingCommand && now > commandDeadline) awaitingCommand = false;
         if (conversationMode && followUpMode && now > followUpDeadline) followUpMode = false;
         // The microphone session can remain open continuously, but ambient speech
