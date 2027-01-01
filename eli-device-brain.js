@@ -209,10 +209,10 @@
     }
     const agent=root.ELIScreenAgent;
     const agent=root.ELIScreenAgent;
-    const searchIntent=q.match(/^(?:تو (?:این برنامه|برنامه|صفحه) )?(?:دنبال|جستجوی|جستجو کن|جستجو)\\s+(.{1,100}?)(?: رو)?(?: پیدا کن| بگرد| جستجو کن)?$/i);
+    const searchIntent=q.match(/^(?:تو (?:این برنامه|برنامه|صفحه) )?(?:(?:اسم|نام)\\s+(.{1,100}?)\\s+رو\\s+پیدا کن|(?:دنبال|جستجوی|جستجو کن|جستجو)\\s+(.{1,100}?)(?: رو)?(?: پیدا کن| بگرد| جستجو کن)?)$/i);
     if(searchIntent){
       if(!agent||typeof agent.searchFor!=="function"){speak("جست‌وجوی هوشمند صفحه در این نسخه در دسترس نیست.");return true;}
-      const term=searchIntent[1].trim().replace(/\\s+(?:رو|را)$/,"");
+      const term=(searchIntent[1]||searchIntent[2]||"").trim().replace(/\\s+(?:رو|را)$/,"");
       agent.searchFor(term).then(result=>speak(result.verified?"عبارت در کادر جست‌وجو وارد شد و در صفحه قابل مشاهده است.":"عبارت وارد کادر جست‌وجو شد؛ نتیجهٔ جست‌وجو هنوز قابل تأیید نیست.")).catch(e=>speak("جست‌وجوی داخل برنامه انجام نشد: "+(e.message||"خطای صفحه")));
       return true;
     }
