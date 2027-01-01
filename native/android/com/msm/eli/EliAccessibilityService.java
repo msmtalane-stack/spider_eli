@@ -18,6 +18,7 @@ import java.util.List;
 
 public class EliAccessibilityService extends AccessibilityService {
     private static EliAccessibilityService instance;
+    private static final Executor SCREENSHOT_EXECUTOR = Executors.newSingleThreadExecutor();
     public static EliAccessibilityService getInstance() { return instance; }
     @Override public void onServiceConnected() { super.onServiceConnected(); instance = this; }
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {}
@@ -28,8 +29,7 @@ public class EliAccessibilityService extends AccessibilityService {
     public interface ScreenshotCallback { void onComplete(String base64, String error); }
     public void captureScreenJpeg(ScreenshotCallback callback) {
         if (android.os.Build.VERSION.SDK_INT < 30) { callback.onComplete(null, "برای دریافت تصویر صفحه، اندروید ۱۱ یا بالاتر لازم است."); return; }
-        Executor executor = Executors.newSingleThreadExecutor();
-        takeScreenshot(android.view.Display.DEFAULT_DISPLAY, executor, new TakeScreenshotCallback() {
+        takeScreenshot(android.view.Display.DEFAULT_DISPLAY, SCREENSHOT_EXECUTOR, new TakeScreenshotCallback() {
             @Override public void onSuccess(ScreenshotResult result) {
                 Bitmap bitmap = null;
                 HardwareBuffer buffer = null;
