@@ -20,7 +20,7 @@ test("spoken permission decisions support allow, deny and wait while reducing co
 
 
 
-test("voice command router ignores ambient speech and accepts only explicit ELI wake phrase", () => {
+test("voice router separates natural foreground conversation from protected background wake-word mode", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   assert.match(service, /MIN_COMMAND_CONFIDENCE = 0\.62f/);
   assert.match(service, /confidence < MIN_COMMAND_CONFIDENCE/);
@@ -32,11 +32,10 @@ test("voice command router ignores ambient speech and accepts only explicit ELI 
   assert.match(service, /CONFIDENCE_SCORES/);
   const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
   assert.match(handler, /if \(wakeMatcher\.find\(\)\)/);
-  assert.match(handler, /else if \(commandAfterWake\)/);
-  assert.match(handler, /Ignore conversations, TV, music and other sounds unless addressed to ELI/);
-  assert.doesNotMatch(handler, /else if \(conversationMode\) \{[\s\S]*?accept each spoken turn/);
+  assert.match(handler, /conversationMode && isUiVisible\(\)/);
+  assert.match(handler, /Outside an explicitly started foreground conversation, require ELI/);
   assert.match(handler, /answerInBackground\(text\)/);
-});
+});;
 
 test("app launching works from browser links when native Capacitor plugin is unavailable", () => {
   const app = fs.readFileSync("app.js", "utf8");
@@ -774,20 +773,19 @@ test("WhatsApp voice aliases prefer Android app launch and use a direct WhatsApp
   assert.match(app, /"واتساپ": "https:\/\/wa\.me\/", "واتس اپ": "https:\/\/wa\.me\/", "whatsapp": "https:\/\/wa\.me\//);
 });
 
-test("continuous voice stays listening but only routes speech addressed to ELI", () => {
+test("continuous foreground voice chat accepts every user turn without repeating the wake word", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
   assert.ok(handler.includes("Pattern.CASE_INSENSITIVE"));
   assert.ok(handler.includes("الی|ایلی|eli"));
   assert.ok(handler.includes("(?=$|"));
-  assert.match(handler, /else if \(commandAfterWake\)/);
-  assert.match(handler, /Continuous mode controls session lifetime, not command authorization/);
-  assert.match(handler, /Ignore conversations, TV, music and other sounds unless addressed to ELI/);
-  assert.doesNotMatch(handler, /else if \(conversationMode\) \{[\s\S]*?accept each spoken turn/);
+  assert.match(handler, /conversationMode && isUiVisible\(\)/);
+  assert.match(handler, /Treat every subsequent utterance as the next chat turn/);
+  assert.match(handler, /Outside an explicitly started foreground conversation, require ELI/);
   assert.match(handler, /if \(conversationMode\) \{/);
   assert.match(handler, /sendWake\(text, true\)/);
   assert.match(handler, /awaitingCommand = true/);
-});
+});;
 
 test("ELI refreshes the browser command cache and replaces microphone notification sound with haptics", () => {
   const html = fs.readFileSync("index.html", "utf8");
@@ -974,13 +972,13 @@ test("Owner voice enrollment and local speaker check live inside settings", () =
   assert.ok(app.includes("!action?.requiresBiometric && !state.ownerBiometricRequired"));
 });
 
-test("live voice remains silent until the standalone ELI wake word is spoken", () => {
+test("live voice treats each utterance as a turn after the user starts the session", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
-  assert.match(worker, /فقط وقتی کاربر نام «الی» را به‌صورت کلمه مستقل صدا می‌زند/);
-  assert.match(worker, /هیچ واکنش، تأیید، متن یا صدایی نشان نده/);
-  assert.match(worker, /کلمه الی را داخل واژه‌هایی مثل عالی/);
-  assert.match(worker, /پس از هر فرمان، دوباره در حالت شنود بی‌واکنش بمان/);
-});
+  assert.match(worker, /فقط پس از لمس آگاهانه دکمه شروع توسط کاربر فعال شده است/);
+  assert.match(worker, /هرگز لازم نیست برای هر جمله دوباره نام/);
+  assert.match(worker, /اگر کاربر وسط پاسخ صحبت کرد، فوراً پاسخ را قطع کن/);
+  assert.doesNotMatch(worker, /فقط وقتی کاربر نام «الی» را به‌صورت کلمه مستقل صدا می‌زند/);
+});;
 
 test("ELI live voice uses full-duplex model with supported thinking level", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
