@@ -1023,3 +1023,13 @@ test("native audio controls include call speakerphone and ringer policy access",
   assert.match(manifestPatch,/android\.permission\.MODIFY_AUDIO_SETTINGS/);
   assert.match(manifestPatch,/android\.permission\.ACCESS_NOTIFICATION_POLICY/);
 });
+
+
+test("background voice session can control speakerphone and ringer mode", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java","utf8");
+  assert.match(service,/Matcher speaker = Pattern\.compile/);
+  assert.match(service,/ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS/);
+  assert.match(service,/setRingerMode\(AudioManager\.RINGER_MODE_SILENT\)/);
+  assert.match(service,/setRingerMode\(AudioManager\.RINGER_MODE_NORMAL\)/);
+  assert.match(service,/setCommunicationDevice/);
+});
