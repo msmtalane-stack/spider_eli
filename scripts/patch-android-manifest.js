@@ -8,6 +8,8 @@ const permissions = [
   { name: 'android.permission.RECORD_AUDIO' },
   { name: 'android.permission.MODIFY_AUDIO_SETTINGS' },
   { name: 'android.permission.CAMERA' },
+  { name: 'android.permission.CALL_PHONE' },
+  { name: 'android.permission.SEND_SMS' },
   // Foreground GPS access for the map and navigation workspace; no background tracking permission.
   { name: 'android.permission.ACCESS_COARSE_LOCATION' },
   { name: 'android.permission.ACCESS_FINE_LOCATION' },
