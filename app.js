@@ -3254,7 +3254,7 @@
     if (normalizedFinal && normalizedFinal === lastVoiceTranscript && now - lastVoiceTranscriptAt < 1800) return;
     lastVoiceTranscript = normalizedFinal; lastVoiceTranscriptAt = now;
     let finalCommand = commandText;
-    if (state.handsFreeEnabled) {
+    if (state.handsFreeEnabled || state.voiceConversationEnabled) {
       const wake = finalCommand.match(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i);
       if (!wake) return;
       finalCommand = finalCommand.replace(/(?:^|\s)(الی|ایلی)(?:[،,\s]+|$)/i, " ").trim();
