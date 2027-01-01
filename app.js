@@ -32,6 +32,12 @@
     state.speechRestoreV3 = true;
     try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (_) {}
   }
+  // Temporary user-requested mute: keep microphone input and command recognition active.
+  if (!state.speechRestoreV4) {
+    state.voiceEnabled = false;
+    state.speechRestoreV4 = true;
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (_) {}
+  }
   if (typeof state.buttonSoundsEnabled !== "boolean") state.buttonSoundsEnabled = false;
 
   let stream = null;
@@ -3472,6 +3478,8 @@
         if (!realtimeLiveAudio) {
           realtimeLiveAudio = document.createElement("audio");
           realtimeLiveAudio.autoplay = true;
+          realtimeLiveAudio.muted = true;
+          realtimeLiveAudio.volume = 0;
           realtimeLiveAudio.playsInline = true;
           realtimeLiveAudio.setAttribute("aria-label","صدای زنده الی");
           realtimeLiveAudio.style.display = "none";
