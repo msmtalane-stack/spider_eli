@@ -292,7 +292,7 @@ test("screen mission verifies the actual slider value instead of trusting an And
       if(args.action==="setProgressElement")return {success:true}; // Simulate a platform call that claims success but changes nothing.
       return {success:false};
     }
-  });
+  }, async (label, action) => action());
   await assert.rejects(api.run({objective:"set brightness",steps:[
     {action:"setProgress",target:"روشنایی",progress:25,title:"تنظیم روشنایی روی ۲۵ درصد"}
   ]}),/مقدار جدید «روشنایی» تأیید نشد/);
