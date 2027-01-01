@@ -8,7 +8,7 @@
   const MAX_STEPS=20,MAX_TEXT=7000;
   const clean=(v,n=240)=>String(v==null?"":v).replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,n);
   const norm=v=>clean(v,500).replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200f]/g,"").toLocaleLowerCase("fa");
-  const risky=/حذف|پاک(?:سازی|کردن)?|پنهان|مخفی|هیدن|برگردون|برگردان|آشکار|restore|unhide|hide|show|ارسال|انتشار|پرداخت|خرید|ثبت نهایی|لغو اشتراک|تغییر رمز|رمز عبور|تماس بگیر|فعال(?:سازی)?|غیرفعال(?:سازی)?|خاموش|روشن|قفل|اسکرین ?شات|مجوز|دسترسی|تغییر تنظیم|delete|send|publish|pay|purchase|unsubscribe|password|enable|disable|permission|settings change|lock screen|screenshot/i;
+  const risky=/حذف|پاک(?:سازی|کردن)?|پنهان|مخفی|هیدن|برگردون|برگردان|آشکار|restore|unhide|hide|show|ارسال|انتشار|پرداخت|خرید|ثبت نهایی|لغو اشتراک|تغییر رمز|رمز عبور|تماس بگیر|حالت پرواز|هواپیما|داده همراه|مجوز|دسترسی|تغییر تنظیم|delete|send|publish|pay|purchase|unsubscribe|password|enable|disable|permission|settings change|lock screen|screenshot/i;
   function plugin(){
     const p=root.Capacitor&&root.Capacitor.Plugins&&root.Capacitor.Plugins.EliDeviceControl;
     if(!p)throw new Error("کنترل دسترس‌پذیری اندروید در این نسخه در دسترس نیست.");
@@ -24,7 +24,7 @@
     const elements=Array.isArray(raw&&raw.elements)?raw.elements.slice(0,180).map((item,index)=>({
       index,path:clean(item.path,120),text:clean(item.text,240),description:clean(item.description,240),
       className:clean(item.className,160),clickable:item.clickable===true,editable:item.editable===true,
-      checkable:item.checkable===true,checked:item.checked===true,scrollable:item.scrollable===true,
+      checkable:item.checkable===true,checked:item.checked===true,scrollable:item.scrollable===true,rangeMin:Number(item.rangeMin),rangeMax:Number(item.rangeMax),rangeCurrent:Number(item.rangeCurrent),
       enabled:item.enabled!==false,left:Number(item.left)||0,top:Number(item.top)||0,right:Number(item.right)||0,bottom:Number(item.bottom)||0
     })):[];
     return Object.freeze({packageName,text,elements,observedAt:Date.now()});
@@ -36,19 +36,21 @@
     const steps=plan.steps.map((s,i)=>{
       if(!s||typeof s!=="object")throw new Error("گام "+(i+1)+" معتبر نیست.");
       const action=clean(s.action,30),target=clean(s.target,180),value=clean(s.value,1000),appName=clean(s.appName,180),section=clean(s.section,30);
-      if(!["tap","type","scrollDown","scrollUp","swipeUp","swipeDown","swipeLeft","swipeRight","back","home","recents","notifications","quickSettings","openApp","openSettings","lockScreen","screenshot"].includes(action))throw new Error("عملیات گام "+(i+1)+" مجاز نیست.");
-      if((action==="tap"||action==="type")&&!target)throw new Error("هدف گام "+(i+1)+" مشخص نیست.");
+      if(!["tap","type","setChecked","setProgress","scrollDown","scrollUp","swipeUp","swipeDown","swipeLeft","swipeRight","back","home","recents","notifications","quickSettings","openApp","openSettings","lockScreen","screenshot"].includes(action))throw new Error("عملیات گام "+(i+1)+" مجاز نیست.");
+      if((action==="tap"||action==="type"||action==="setChecked"||action==="setProgress")&&!target)throw new Error("هدف گام "+(i+1)+" مشخص نیست.");
+      if(action==="setChecked"&&typeof s.checked!=="boolean")throw new Error("وضعیت روشن/خاموش در گام "+(i+1)+" مشخص نیست.");
+      if(action==="setProgress"&&(!Number.isFinite(Number(s.progress))||Number(s.progress)<0||Number(s.progress)>100))throw new Error("مقدار نوار تنظیم باید بین صفر تا صد باشد.");
       if(action==="openApp"&&!appName)throw new Error("نام برنامه در گام "+(i+1)+" مشخص نیست.");
       if(action==="openSettings"&&!["general","display","sound","wifi","bluetooth","apps","location","battery"].includes(section||"general"))throw new Error("بخش تنظیمات در گام "+(i+1)+" مجاز نیست.");
       if(s.allowAppChange===true&&action!=="openApp"&&action!=="openSettings")throw new Error("تغییر برنامه فقط برای بازکردن برنامه یا تنظیمات مجاز است.");
-      return {action,target,value,appName,section,verifyContains:clean(s.verifyContains,180),title:clean(s.title||action,180),allowAppChange:s.allowAppChange===true};
+      return {action,target,value,appName,section,verifyContains:clean(s.verifyContains,180),title:clean(s.title||action,180),checked:s.checked,progress:Number(s.progress),allowAppChange:s.allowAppChange===true};
     });
     return Object.freeze({objective,steps});
   }
   function findElement(screen,label,kind){
     const wanted=norm(label);
     if(!wanted)throw new Error("نام گزینه مشخص نیست.");
-    const pool=screen.elements.filter(item=>item.enabled&&(kind==="editable"?item.editable:kind==="clickable"?item.clickable:true));
+    const pool=screen.elements.filter(item=>item.enabled&&(kind==="editable"?item.editable:kind==="clickable"?item.clickable:kind==="checkable"?item.checkable:kind==="range"?Number.isFinite(item.rangeMin)&&Number.isFinite(item.rangeMax):true));
     const exact=pool.filter(item=>norm(item.text)===wanted||norm(item.description)===wanted);
     if(exact.length===1)return exact[0];
     if(exact.length>1)throw new Error("چند گزینه با همین نام وجود دارد؛ جزئیات بیشتری بده.");
@@ -73,6 +75,22 @@
     const after=await inspect();
     return {success:true,packageName:after.packageName,screenText:after.text,field:item.text||item.description};
   }
+  async function setToggle(label,desired){
+    const before=await inspect(),item=findElement(before,label,"checkable");
+    const result=await plugin().accessibilityCommand({action:"setCheckedElement",path:item.path,checked:desired===true});
+    if(!result||result.success!==true)throw new Error("تغییر وضعیت «"+label+"» انجام نشد.");
+    await new Promise(resolve=>setTimeout(resolve,500));
+    const after=await inspect(),updated=findElement(after,label,"checkable");
+    if(updated.checked!==(desired===true))throw new Error("وضعیت جدید «"+label+"» تأیید نشد.");
+    return {success:true,checked:updated.checked,packageName:after.packageName,screenText:after.text};
+  }
+  async function setProgress(label,percent){
+    const before=await inspect(),item=findElement(before,label,"range");
+    const result=await plugin().accessibilityCommand({action:"setProgressElement",path:item.path,progress:Math.max(0,Math.min(100,Number(percent)))});
+    if(!result||result.success!==true)throw new Error("تنظیم مقدار «"+label+"» انجام نشد.");
+    await new Promise(resolve=>setTimeout(resolve,350));
+    return inspect();
+  }
   async function scroll(direction){
     if(!["up","down"].includes(direction))throw new Error("جهت پیمایش معتبر نیست.");
     const result=await plugin().accessibilityCommand({action:direction==="down"?"scrollDown":"scrollUp"});
@@ -92,6 +110,13 @@
         let result;
         if(step.action==="tap")result=await p.accessibilityCommand({action:"clickText",text:step.target});
         else if(step.action==="type")result=await p.accessibilityCommand({action:"setText",text:step.target,value:step.value});
+        else if(step.action==="setChecked"){
+          const item=findElement(current,step.target,"checkable");
+          result=await p.accessibilityCommand({action:"setCheckedElement",path:item.path,checked:step.checked});
+        }else if(step.action==="setProgress"){
+          const item=findElement(current,step.target,"range");
+          result=await p.accessibilityCommand({action:"setProgressElement",path:item.path,progress:step.progress});
+        }
         else if(step.action==="openApp")result=await p.openApp({name:step.appName});
         else if(step.action==="openSettings")result=await p.openSettings({section:step.section||"general"});
         else result=await p.accessibilityCommand({action:step.action});
@@ -111,5 +136,5 @@
     }
     return Object.freeze({success:true,objective:checked.objective,completedSteps:history.length,history,finalScreen:current});
   }
-  root.ELIScreenAgent=Object.freeze({version:"1.1.0",inspect,findElement,tap,typeInto,scroll,validatePlan,run});
+  root.ELIScreenAgent=Object.freeze({version:"1.1.0",inspect,findElement,tap,typeInto,setToggle,setProgress,scroll,validatePlan,run});
 })(window);
