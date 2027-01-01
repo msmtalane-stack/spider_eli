@@ -81,6 +81,29 @@
     }
     throw new Error("عنصر مناسب برای "+role+" در صفحه قابل دسترس نیست.");
   }
+  function rankTargets(screen,query,role){
+    const wanted=norm(query);if(!wanted)throw new Error("هدف گفتگو یا عنصر مشخص نیست.");
+    const words=Array.from(wanted.split(/\\s+/).filter(x=>x.length>1));
+    const pool=screen.elements.filter(item=>item.enabled&&item.clickable&&
+      (role!=="conversation"||item.text||item.description));
+    const ranked=pool.map(item=>{
+      const label=norm([item.text,item.description,item.hintText,item.viewId].join(" "));
+      const hits=words.filter(word=>label.includes(word)).length;
+      const exact=label===wanted?1:0;
+      const score=exact?1:hits/Math.max(1,words.length);
+      return {path:item.path,label:item.text||item.description||item.viewId||item.className,
+        score, bounds:{left:item.left,top:item.top,right:item.right,bottom:item.bottom},
+        evidence:{text:!!item.text,description:!!item.description,resourceId:!!item.viewId}};
+    }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+    if(!ranked.length)return {selected:null,candidates:[],needsClarification:true,reason:"no_match"};
+    const best=ranked[0],ties=ranked.filter(x=>x.score===best.score);
+    if(best.score<0.5||ties.length>1)return {selected:null,candidates:ranked.slice(0,6),needsClarification:true,reason:ties.length>1?"ambiguous":"weak_match"};
+    return {selected:best,candidates:ranked.slice(0,6),needsClarification:false,reason:"unique_match"};
+  }
+  async function findConversation(query){
+    const screen=await inspect(),ranked=rankTargets(screen,query,"conversation");
+    return {...ranked,packageName:screen.packageName,screenText:screen.text};
+  }
   async function searchFor(query){
     const value=clean(query,300); if(!value)throw new Error("عبارت جست‌وجو خالی است.");
     let before=await inspect(),field;
@@ -208,5 +231,5 @@
     }
     return Object.freeze({success:true,verified:history.every(item=>item.verified),completedSteps:history.length,verifiedSteps:history.filter(item=>item.verified).length,unverifiedSteps:history.filter(item=>!item.verified).length,history,finalScreen:current});
   }
-  root.ELIScreenAgent=Object.freeze({version:"1.2.0",inspect,findElement,findSemanticElement,searchFor,nextItem,tap,typeInto,setToggle,setProgress,scroll,validatePlan,run});
+  root.ELIScreenAgent=Object.freeze({version:"1.3.0",inspect,findElement,findSemanticElement,rankTargets,findConversation,searchFor,nextItem,tap,typeInto,setToggle,setProgress,scroll,validatePlan,run});
 })(window);
