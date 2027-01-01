@@ -1116,7 +1116,7 @@
     if(!agent||typeof agent.inspect!=="function"||typeof agent.captureVisual!=="function")throw new Error("تصویر صفحه در دسترس نیست.");
     const context=await agent.inspect(),image=await agent.captureVisual(),safe=sanitizeScreenContextForCloud(context);
     const prompt="در این تصویر فقط فهرست گفتگوها/چت‌ها را بررسی کن و گفتگوهایی را که نامشان با این هدف مطابقت دارد پیدا کن: "+String(query||"").slice(0,100)+". فقط JSON معتبر و بدون توضیح برگردان با ساختار {\\"candidates\\":[{\\"name\\":\\"نام دقیق قابل مشاهده\\",\\"x\\":عدد مرکز افقی،\\"y\\":عدد مرکز عمودی،\\"confidence\\":عدد بین 0 و 1}]}. مختصات بر حسب پیکسل تصویر اصلی باشند. اگر مطمئن نیستی candidates را خالی بگذار. هیچ نام یا مختصاتی را حدس نزن.";
-    const reply=await postVision(prompt+"\\nبرنامه: "+safe.packageName+"\\nمتن قابل دسترس: "+safe.text,getConversationContext(),[image]);
+    const reply=await postVision(prompt+"\nبرنامه: "+safe.packageName+"\nمتن قابل دسترس: "+safe.text,getConversationContext(),[image]);
     const start=reply.indexOf("{"),end=reply.lastIndexOf("}");
     if(start<0||end<=start)throw new Error("پاسخ بینایی ساختار قابل بررسی نداشت.");
     const parsed=JSON.parse(reply.slice(start,end+1));
@@ -2604,7 +2604,7 @@
           })) : [];
         const incidentSummary = window.ELIGuardian ? window.ELIGuardian.summary() : null;
         const situation = window.ELISituationEngine.assess(question, { capabilities: situationCapabilities, activeMissions, incidentSummary, visionRequested: wantsVisionForContext });
-        enrichedQuestion += "\\n\\nچارچوب هوشمندی موقعیت ELI: " + JSON.stringify(situation) + "\\nاین لایه فقط تحلیل و تداوم مأموریت را تقویت می‌کند؛ بر اساس داده واقعی پاسخ بده، نه فرض. برای مسئله پیچیده گزینه‌ها و ریسک‌ها را مقایسه کن؛ برای فرمان ساده کوتاه بمان. هیچ حسگر یا ابزار غیرموجود را در دسترس فرض نکن.";
+        enrichedQuestion += "\n\nچارچوب هوشمندی موقعیت ELI: " + JSON.stringify(situation) + "\nاین لایه فقط تحلیل و تداوم مأموریت را تقویت می‌کند؛ بر اساس داده واقعی پاسخ بده، نه فرض. برای مسئله پیچیده گزینه‌ها و ریسک‌ها را مقایسه کن؛ برای فرمان ساده کوتاه بمان. هیچ حسگر یا ابزار غیرموجود را در دسترس فرض نکن.";
       } catch (error) { console.warn("ELI situation engine:", error); }
     }
     // ELI Intelligence: prepare a local, non-executing plan and pass it to the core.
