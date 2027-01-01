@@ -1058,3 +1058,13 @@ test("profile navigation reports success only after a profile surface is verifie
   assert.match(plugin,/out\.put\("verified", verified\)/);
   assert.match(plugin,/if \(!verified\) out\.put\("message"/);
 });
+
+
+test("SMS permission denial opens a prepared composer instead of claiming delivery", () => {
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java","utf8");
+  assert.match(plugin,/private void openSmsComposerFallback\(PluginCall call, String number, String body\)/);
+  assert.match(plugin,/Intent\.ACTION_SENDTO/);
+  assert.match(plugin,/out\.put\("success", false\)/);
+  assert.match(plugin,/out\.put\("needsUserAction", true\)/);
+  assert.match(plugin,/برای ارسال نهایی، دکمه ارسال را بزن/);
+});
