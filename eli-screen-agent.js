@@ -108,8 +108,8 @@
       const isRisky=risky.test(step.action+" "+step.title+" "+step.target+" "+step.value);
       const execute=async()=>{
         let result;
-        if(step.action==="tap")result=await p.accessibilityCommand({action:"clickText",text:step.target});
-        else if(step.action==="type")result=await p.accessibilityCommand({action:"setText",text:step.target,value:step.value});
+        if(step.action==="tap"){const item=findElement(current,step.target,"clickable");result=await p.accessibilityCommand({action:"clickElement",path:item.path});}
+        else if(step.action==="type"){const item=findElement(current,step.target,"editable");result=await p.accessibilityCommand({action:"setTextElement",path:item.path,value:step.value});}
         else if(step.action==="setChecked"){
           const item=findElement(current,step.target,"checkable");
           result=await p.accessibilityCommand({action:"setCheckedElement",path:item.path,checked:step.checked});
@@ -125,6 +125,10 @@
         const after=await inspect();
         const mayChangePackage=step.allowAppChange||["home","recents","notifications","quickSettings","lockScreen"].includes(step.action);
         if(after.packageName!==current.packageName&&!mayChangePackage)throw new Error("برنامه فعال تغییر کرد، اما برای این گام مجوز تغییر برنامه داده نشده بود؛ ادامه مأموریت متوقف شد.");
+        if(step.action==="setChecked"){
+          const updated=findElement(after,step.target,"checkable");
+          if(updated.checked!==step.checked)throw new Error("وضعیت روشن/خاموش گزینه «"+step.target+"» تأیید نشد.");
+        }
         if(step.verifyContains&&!norm(after.text).includes(norm(step.verifyContains)))throw new Error("نشانه تأیید مورد انتظار پس از گام «"+step.title+"» پیدا نشد.");
         current=after;
         history.push({step:i+1,title:step.title,success:true,packageName:after.packageName});
