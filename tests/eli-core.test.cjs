@@ -1035,3 +1035,14 @@ test("background voice session can control speakerphone and ringer mode", () => 
   assert.match(service,/setRingerMode\(AudioManager\.RINGER_MODE_NORMAL\)/);
   assert.match(service,/setCommunicationDevice/);
 });
+
+
+test("spoken stop command ends the active voice session even while ELI is visible", () => {
+  const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java","utf8");
+  const handler = service.slice(service.indexOf("private void handleTranscript"),service.indexOf("private boolean isUiVisible"));
+  assert.match(handler,/conversationMode && text\.matches\(/);
+  assert.match(handler,/دیگه گوش نده/);
+  assert.match(handler,/putBoolean\("conversation_mode_active", false\)/);
+  assert.match(handler,/نشست صوتی به درخواست تو پایان یافت/);
+  assert.match(handler,/stopSelf\(\)/);
+});
