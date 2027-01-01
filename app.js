@@ -1101,6 +1101,16 @@
     }, 45000);
     return String(data.reply || "پاسخی دریافت نشد.");
   }
+  window.eliAnalyzeActiveScreen = async function(message) {
+    const agent=window.ELIScreenAgent;
+    if(!agent||typeof agent.inspect!=="function"||typeof agent.captureVisual!=="function")throw new Error("موتور تصویر صفحه هنوز در این نسخه بارگذاری نشده است.");
+    const context=await agent.inspect();
+    const image=await agent.captureVisual();
+    const safe=sanitizeScreenContextForCloud(context);
+    const prompt=String(message||"صفحه فعلی را تحلیل کن. برنامه، نوع صفحه، کادرهای جست‌وجو، فهرست‌ها، گفتگوها و گزینه‌های قابل انتخاب را توضیح بده.").slice(0,700);
+    return postVision(prompt+"\\nبرنامه فعال: "+safe.packageName+"\\nمتن قابل دسترس صفحه: "+safe.text, getConversationContext(), [image]);
+  };
+
   function sanitizeScreenContextForCloud(context) {
     if (!context || typeof context !== "object") return context;
     const sensitive = /رمز(?: عبور| ورود| یکبار مصرف)?|گذرواژه|password|passcode|otp|cvv|cvc|شماره کارت|کارت بانکی|شماره شبا|کد تایید|کد تأیید|verification code|security code|token|secret/i;
