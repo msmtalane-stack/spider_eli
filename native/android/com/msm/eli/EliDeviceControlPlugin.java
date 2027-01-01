@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import java.util.List;
+import java.util.ArrayList;
 import android.media.AudioManager;
 import android.media.session.MediaSessionManager;
 import android.os.Build;
