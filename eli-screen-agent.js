@@ -129,6 +129,14 @@
         const after=await inspect();
         const mayChangePackage=step.allowAppChange||["home","recents","notifications","quickSettings","lockScreen"].includes(step.action);
         if(after.packageName!==current.packageName&&!mayChangePackage)throw new Error("برنامه فعال تغییر کرد، اما برای این گام مجوز تغییر برنامه داده نشده بود؛ ادامه مأموریت متوقف شد.");
+        let verification="verified";
+        if(step.action==="type"){
+          const updated=findElement(after,step.target,"editable");
+          const observed=norm(updated.text),expected=norm(step.value);
+          if(/password/i.test(updated.className)||!observed)verification="not_observable";
+          else if(expected&&!observed.includes(expected))throw new Error("مقدار واردشده در فیلد «"+step.target+"» با متن قابل مشاهده مطابقت ندارد؛ ادامه مأموریت متوقف شد.");
+          else if(!expected&&observed)throw new Error("فیلد «"+step.target+"» پس از پاک‌سازی هنوز مقدار قابل مشاهده دارد.");
+        }
         if(step.action==="setChecked"){
           const updated=findElement(after,step.target,"checkable");
           if(updated.checked!==step.checked)throw new Error("وضعیت روشن/خاموش گزینه «"+step.target+"» تأیید نشد.");
@@ -140,14 +148,14 @@
         }
         if(step.verifyContains&&!norm(after.text).includes(norm(step.verifyContains)))throw new Error("نشانه تأیید مورد انتظار پس از گام «"+step.title+"» پیدا نشد.");
         current=after;
-        history.push({step:i+1,title:step.title,success:true,packageName:after.packageName});
+        history.push({step:i+1,title:step.title,success:true,verified:verification==="verified",verification,packageName:after.packageName});
       };
       if(isRisky){
         if(typeof root.eliScreenAgentConfirm!=="function")throw new Error("درگاه تأیید صوتی در دسترس نیست؛ عملیات حساس اجرا نشد.");
         await root.eliScreenAgentConfirm("گام "+(i+1)+" از "+checked.steps.length+": "+step.title,execute);
       }else await execute();
     }
-    return Object.freeze({success:true,objective:checked.objective,completedSteps:history.length,history,finalScreen:current});
+    return Object.freeze({success:true,verified:history.every(item=>item.verified),completedSteps:history.length,verifiedSteps:history.filter(item=>item.verified).length,unverifiedSteps:history.filter(item=>!item.verified).length,history,finalScreen:current});
   }
   root.ELIScreenAgent=Object.freeze({version:"1.1.0",inspect,findElement,tap,typeInto,setToggle,setProgress,scroll,validatePlan,run});
 })(window);
