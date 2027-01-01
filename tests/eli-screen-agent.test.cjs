@@ -415,3 +415,23 @@ test("next and previous content navigation are bounded to the active app", async
   const result=await api.nextItem("next");
   assert.equal(result.changed,true);
 });
+
+test("conversation matching selects a unique best result and asks when candidates are tied", async () => {
+  const api=load({getActiveScreen:async()=>({packageName:"org.telegram.messenger",text:"چت‌ها",elements:[
+    {path:"0.1",text:"سارا احمدی",clickable:true,enabled:true,left:0,top:100,right:300,bottom:180},
+    {path:"0.2",text:"مریم رضایی",clickable:true,enabled:true,left:0,top:190,right:300,bottom:270}
+  ]})});
+  const unique=await api.findConversation("سارا احمدی");
+  assert.equal(unique.needsClarification,false);
+  assert.equal(unique.selected.label,"سارا احمدی");
+  const ambiguous=await api.findConversation("سارا");
+  assert.equal(ambiguous.needsClarification,true);
+});
+
+test("visual capture returns the explicit Android screenshot without silently uploading it", async () => {
+  const api=load({captureActiveScreen:async()=>({mimeType:"image/jpeg",base64:"dGVzdA==",packageName:"com.example"})});
+  const image=await api.captureVisual();
+  assert.equal(image.mimeType,"image/jpeg");
+  assert.equal(image.data,"dGVzdA==");
+  assert.equal(image.packageName,"com.example");
+});
