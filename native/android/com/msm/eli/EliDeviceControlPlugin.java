@@ -634,7 +634,7 @@ public class EliDeviceControlPlugin extends Plugin {
         if (Build.VERSION.SDK_INT < 30) { call.reject("گرفتن تصویر صفحه به اندروید ۱۱ یا بالاتر نیاز دارد."); return; }
         EliAccessibilityService service = EliAccessibilityService.getInstance();
         if (service == null) { call.reject("سرویس دسترس‌پذیری ELI فعال نیست."); return; }
-        service.captureScreenPng((base64, error) -> {
+        service.captureScreenJpeg((base64, error) -> {
             if (error != null || base64 == null) { call.reject(error == null ? "گرفتن تصویر صفحه ناموفق بود." : error); return; }
             JSObject out = new JSObject();
             out.put("mimeType", "image/jpeg");
