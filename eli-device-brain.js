@@ -93,7 +93,7 @@
     }).catch(error=>speak("اجرای فرمان ناموفق بود: "+(error?.message||"خطای اندروید")));
   }
   function handle(input){
-    const q=normal(input),p=plugin();
+    const q=normal(input),raw=String(input||"").normalize("NFC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\\s+/g," ").trim(),p=plugin();
     if(!q) return false;
     const inspectIntent=/^(?:گزارش کامل گوشی|گزارش قابلیت های گوشی|قابلیت های گوشی رو بررسی کن|الی همه قابلیت های گوشی رو بررسی کن|خودت رو بررسی کن)$/i.test(q);
     if(inspectIntent){
@@ -180,7 +180,7 @@
     }
     // Natural app intents: accept the destination first or last, with or without
     // the words "برنامه/اپلیکیشن". Keep this intent ahead of generic screen actions.
-    const outgoingSms=q.match(/^(?:به شماره |برای شماره |شماره )?(\+?[0-9۰-۹٠-٩][0-9۰-۹٠-٩ ()-]{5,22}) (?:پیامک بفرست|پیامک بده|اس ام اس بفرست|sms بفرست)[:： ]+(.+)$/i);
+    const outgoingSms=raw.match(/^(?:به شماره |برای شماره |شماره )?(\+?[0-9۰-۹٠-٩][0-9۰-۹٠-٩ ()-]{5,22}) (?:پیامک بفرست|پیامک بده|اس ام اس بفرست|sms بفرست)[:： ]+(.+)$/i);
     if(outgoingSms){
       const number=outgoingSms[1].replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[ ()-]/g,"");
       const body=outgoingSms[2].trim();
