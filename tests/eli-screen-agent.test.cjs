@@ -440,7 +440,7 @@ test("visual capture returns the explicit Android screenshot without silently up
 test("visual fallback opens a unique conversation by validated screen coordinates", async () => {
   let reads=0, tapped=null;
   const api=load({
-    getActiveScreen:async()=>({packageName:"org.telegram.messenger",text:++reads<4?"فهرست گفتگوها":"گفتگوی سارا احمدی",elements:[]}),
+    getActiveScreen:async()=>({packageName:"org.telegram.messenger",text:++reads<3?"فهرست گفتگوها":"گفتگوی سارا احمدی",elements:[]}),
     accessibilityCommand:async args=>{tapped=args;return {success:true};}
   },null,{
     eliFindConversationVisually:async query=>({candidates:[{name:"سارا احمدی",x:150,y:240,confidence:0.96}]})
