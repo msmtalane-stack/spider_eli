@@ -664,7 +664,7 @@ public class EliDeviceControlPlugin extends Plugin {
         else if (action.equals("clickText")) ok = service.clickText(call.getString("text", ""));
         else if (action.equals("clickElement")) ok = service.clickElementPath(call.getString("path", ""));
         else if (action.equals("setTextElement")) ok = service.setTextElementPath(call.getString("path", ""), call.getString("value", ""));
-        else if (action.equals("setProgressElement")) ok = service.setProgressElementPath(call.getString("path", ""), (float) call.getDouble("progress", 0d));
+        else if (action.equals("setProgressElement")) ok = service.setProgressElementPath(call.getString("path", ""), call.getDouble("progress", 0d).floatValue());
         else if (action.equals("setCheckedElement")) ok = service.setCheckedElementPath(call.getString("path", ""), call.getBoolean("checked", false));
         else if (action.equals("answerCall")) ok = service.answerIncomingCall();
         else if (action.equals("rejectCall")) ok = service.rejectIncomingCall();
