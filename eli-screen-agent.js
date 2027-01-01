@@ -83,7 +83,7 @@
   }
   function rankTargets(screen,query,role){
     const wanted=norm(query);if(!wanted)throw new Error("هدف گفتگو یا عنصر مشخص نیست.");
-    const words=Array.from(wanted.split(/\\s+/).filter(x=>x.length>1));
+    const words=Array.from(wanted.split(/\s+/).filter(x=>x.length>1));
     const pool=screen.elements.filter(item=>item.enabled&&item.clickable&&
       (role!=="conversation"||item.text||item.description));
     const ranked=pool.map(item=>{
