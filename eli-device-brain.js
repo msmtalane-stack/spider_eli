@@ -216,7 +216,7 @@
     }
     const tapIntent=q.match(/^(?:روی |رو |گزینه |دکمه )(.+?)(?: رو| را)? (?:بزن|انتخاب کن|باز کن|فعال کن)$/i);
     if(tapIntent){
-      const target=tapIntent[1].trim().replace(/^(?:دکمه|گزینه)\\s+/,"");
+      const target=tapIntent[1].trim().replace(/^(?:دکمه|گزینه)\s+/,"");
       const action=()=>agent?agent.tap(target).then(result=>speak("گزینه «"+target+"» انتخاب شد؛ صفحه دوباره بررسی شد.")):
         p&&typeof p.accessibilityCommand==="function"?execute(p.accessibilityCommand({action:"clickText",text:target}),"درخواست لمس گزینه «"+target+"» اجرا شد."):speak("کنترل صفحه در این نسخه در دسترس نیست.");
       if(/حذف|ارسال|پرداخت|خرید|انتشار|تماس|رمز|فعال کن|غیرفعال کن/i.test(target)&&typeof root.eliDeviceBrainConfirm==="function")root.eliDeviceBrainConfirm("تأیید حساس برای انتخاب گزینه "+target,action);
