@@ -42,6 +42,82 @@ public class EliAccessibilityService extends AccessibilityService {
         }
     }
 
+    public java.util.List<android.os.Bundle> getInteractiveElements() {
+        java.util.List<android.os.Bundle> result = new java.util.ArrayList<>();
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return result;
+        collectInteractive(root, result, 0, "0");
+        return result;
+    }
+
+    private void collectInteractive(AccessibilityNodeInfo node, java.util.List<android.os.Bundle> out, int depth, String path) {
+        if (node == null || depth > 24 || out.size() >= 180) return;
+        CharSequence text = node.getText();
+        CharSequence desc = node.getContentDescription();
+        boolean useful = node.isClickable() || node.isEditable() || node.isCheckable() || node.isScrollable();
+        String label = text == null ? "" : text.toString().trim();
+        String description = desc == null ? "" : desc.toString().trim();
+        if (useful || !label.isEmpty() || !description.isEmpty()) {
+            Rect bounds = new Rect();
+            node.getBoundsInScreen(bounds);
+            android.os.Bundle item = new android.os.Bundle();
+            item.putString("path", path);
+            item.putString("text", label);
+            item.putString("description", description);
+            item.putString("className", node.getClassName() == null ? "" : node.getClassName().toString());
+            item.putBoolean("clickable", node.isClickable());
+            item.putBoolean("editable", node.isEditable());
+            item.putBoolean("checkable", node.isCheckable());
+            item.putBoolean("checked", node.isChecked());
+            item.putBoolean("scrollable", node.isScrollable());
+            item.putBoolean("enabled", node.isEnabled());
+            item.putInt("left", bounds.left);
+            item.putInt("top", bounds.top);
+            item.putInt("right", bounds.right);
+            item.putInt("bottom", bounds.bottom);
+            out.add(item);
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) collectInteractive(child, out, depth + 1, path + "." + i);
+        }
+    }
+
+    public boolean clickElementPath(String path) {
+        if (path == null || !path.matches("0(?:\\\\.[0-9]+){0,24}")) return false;
+        String[] parts = path.split("\\\\.");
+        AccessibilityNodeInfo node = getRootInActiveWindow();
+        if (node == null) return false;
+        for (int i = 1; i < parts.length; i++) {
+            int index;
+            try { index = Integer.parseInt(parts[i]); } catch (NumberFormatException e) { return false; }
+            if (index < 0 || index >= node.getChildCount()) return false;
+            node = node.getChild(index);
+            if (node == null) return false;
+        }
+        if (!node.isEnabled()) return false;
+        if (node.isClickable()) return node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        return clickNearestEnabledAncestor(node);
+    }
+
+    public boolean setTextElementPath(String path, String value) {
+        if (path == null || !path.matches("0(?:\\\\.[0-9]+){0,24}")) return false;
+        String[] parts = path.split("\\\\.");
+        AccessibilityNodeInfo node = getRootInActiveWindow();
+        if (node == null) return false;
+        for (int i = 1; i < parts.length; i++) {
+            int index;
+            try { index = Integer.parseInt(parts[i]); } catch (NumberFormatException e) { return false; }
+            if (index < 0 || index >= node.getChildCount()) return false;
+            node = node.getChild(index);
+            if (node == null) return false;
+        }
+        if (!node.isEditable() || !node.isEnabled()) return false;
+        Bundle args = new Bundle();
+        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value == null ? "" : value);
+        return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+    }
+
     public String getActivePackageName() {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null || root.getPackageName() == null) return "";
