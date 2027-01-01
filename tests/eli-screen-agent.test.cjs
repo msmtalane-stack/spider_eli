@@ -280,3 +280,20 @@ test("screen agent can safely set Android toggles and sliders by visible element
   await api.setProgress("روشنایی",30);
   assert.equal(progress,30);
 });
+
+
+test("screen mission verifies the actual slider value instead of trusting an Android success flag", async () => {
+  let progress=50;
+  const api=load({
+    getActiveScreen:async()=>({packageName:"com.android.settings",text:"روشنایی",elements:[
+      {path:"0.1",text:"روشنایی",clickable:true,enabled:true,rangeMin:0,rangeMax:100,rangeCurrent:progress}
+    ]}),
+    accessibilityCommand:async args=>{
+      if(args.action==="setProgressElement")return {success:true}; // Simulate a platform call that claims success but changes nothing.
+      return {success:false};
+    }
+  });
+  await assert.rejects(api.run({objective:"set brightness",steps:[
+    {action:"setProgress",target:"روشنایی",progress:25,title:"تنظیم روشنایی روی ۲۵ درصد"}
+  ]}),/مقدار جدید «روشنایی» تأیید نشد/);
+});
