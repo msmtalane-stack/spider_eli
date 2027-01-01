@@ -34,7 +34,7 @@ test("voice router separates natural foreground conversation from protected back
   assert.match(handler, /if \(wakeMatcher\.find\(\)\)/);
   assert.match(handler, /boolean foregroundConversationTurn = conversationMode && isUiVisible\(\)/);
   assert.match(handler, /else if \(foregroundConversationTurn\)/);
-  assert.match(handler, /Outside the visible conversation, background speech never becomes a command/);
+  assert.match(handler, /conversationMode && followUpMode && now <= followUpDeadline/);
   assert.match(handler, /else if \(commandAfterWake\)/);
   assert.match(handler, /answerInBackground\(text\)/);
 });;
@@ -904,7 +904,7 @@ test("Cross-app control refuses ambiguous clicks and never reports unsuccessful 
 test("Voice interruption prioritizes explicit stop phrases and protects sensitive background taps", () => {
   const service = fs.readFileSync("native/android/com/msm/eli/EliWakeWordService.java", "utf8");
   assert.match(service, /if \(!shortInterruption && \(heard\.length\(\) < 8 \|\| isLikelyTtsEcho\(heard\)\)\) return/);
-  assert.match(service, /if \(!explicitWakePhrase\) \{[\s\S]*?answerInBackground\(text\);/);
+  assert.match(service, /if \(!tryHandleBackgroundDeviceCommand\(text\)\) answerInBackground\(text\);/);
   assert.match(service, /این گزینه حساس است؛ برای جلوگیری از اجرای ناخواسته/);
   assert.match(service, /ارسال\|فرستادن\|پرداخت\|خرید\|حذف/);
 });
