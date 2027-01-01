@@ -89,7 +89,11 @@
     const result=await plugin().accessibilityCommand({action:"setProgressElement",path:item.path,progress:Math.max(0,Math.min(100,Number(percent)))});
     if(!result||result.success!==true)throw new Error("تنظیم مقدار «"+label+"» انجام نشد.");
     await new Promise(resolve=>setTimeout(resolve,350));
-    return inspect();
+    const after=await inspect(),updated=findElement(after,label,"range");
+    const actual=((updated.rangeCurrent-updated.rangeMin)/(updated.rangeMax-updated.rangeMin))*100;
+    const expected=Math.max(0,Math.min(100,Number(percent)));
+    if(!Number.isFinite(actual)||Math.abs(actual-expected)>5)throw new Error("مقدار جدید «"+label+"» تأیید نشد؛ مقدار مشاهده‌شده "+(Number.isFinite(actual)?Math.round(actual):"نامشخص")+" درصد است.");
+    return after;
   }
   async function scroll(direction){
     if(!["up","down"].includes(direction))throw new Error("جهت پیمایش معتبر نیست.");
@@ -128,6 +132,11 @@
         if(step.action==="setChecked"){
           const updated=findElement(after,step.target,"checkable");
           if(updated.checked!==step.checked)throw new Error("وضعیت روشن/خاموش گزینه «"+step.target+"» تأیید نشد.");
+        }
+        if(step.action==="setProgress"){
+          const updated=findElement(after,step.target,"range");
+          const actual=((updated.rangeCurrent-updated.rangeMin)/(updated.rangeMax-updated.rangeMin))*100;
+          if(!Number.isFinite(actual)||Math.abs(actual-step.progress)>5)throw new Error("مقدار جدید «"+step.target+"» تأیید نشد؛ مقدار مشاهده‌شده "+(Number.isFinite(actual)?Math.round(actual):"نامشخص")+" درصد است.");
         }
         if(step.verifyContains&&!norm(after.text).includes(norm(step.verifyContains)))throw new Error("نشانه تأیید مورد انتظار پس از گام «"+step.title+"» پیدا نشد.");
         current=after;
