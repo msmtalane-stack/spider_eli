@@ -1111,6 +1111,21 @@
     return postVision(prompt+"\nبرنامه فعال: "+safe.packageName+"\nمتن قابل دسترس صفحه: "+safe.text, getConversationContext(), [image]);
   };
 
+  window.eliFindConversationVisually = async function(query) {
+    const agent=window.ELIScreenAgent;
+    if(!agent||typeof agent.inspect!=="function"||typeof agent.captureVisual!=="function")throw new Error("تصویر صفحه در دسترس نیست.");
+    const context=await agent.inspect(),image=await agent.captureVisual(),safe=sanitizeScreenContextForCloud(context);
+    const prompt="در این تصویر فقط فهرست گفتگوها/چت‌ها را بررسی کن و گفتگوهایی را که نامشان با این هدف مطابقت دارد پیدا کن: "+String(query||"").slice(0,100)+". فقط JSON معتبر و بدون توضیح برگردان با ساختار {\\"candidates\\":[{\\"name\\":\\"نام دقیق قابل مشاهده\\",\\"x\\":عدد مرکز افقی،\\"y\\":عدد مرکز عمودی،\\"confidence\\":عدد بین 0 و 1}]}. مختصات بر حسب پیکسل تصویر اصلی باشند. اگر مطمئن نیستی candidates را خالی بگذار. هیچ نام یا مختصاتی را حدس نزن.";
+    const reply=await postVision(prompt+"\\nبرنامه: "+safe.packageName+"\\nمتن قابل دسترس: "+safe.text,getConversationContext(),[image]);
+    const start=reply.indexOf("{"),end=reply.lastIndexOf("}");
+    if(start<0||end<=start)throw new Error("پاسخ بینایی ساختار قابل بررسی نداشت.");
+    const parsed=JSON.parse(reply.slice(start,end+1));
+    const candidates=Array.isArray(parsed.candidates)?parsed.candidates.slice(0,8).map(x=>({
+      name:String(x.name||"").slice(0,100),x:Number(x.x),y:Number(x.y),confidence:Number(x.confidence)
+    })).filter(x=>x.name&&Number.isFinite(x.x)&&Number.isFinite(x.y)&&x.confidence>=0.75):[];
+    return {candidates,packageName:context.packageName,source:"vision"};
+  };
+
   function sanitizeScreenContextForCloud(context) {
     if (!context || typeof context !== "object") return context;
     const sensitive = /رمز(?: عبور| ورود| یکبار مصرف)?|گذرواژه|password|passcode|otp|cvv|cvc|شماره کارت|کارت بانکی|شماره شبا|کد تایید|کد تأیید|verification code|security code|token|secret/i;
