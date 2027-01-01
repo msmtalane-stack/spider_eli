@@ -1046,3 +1046,15 @@ test("spoken stop command ends the active voice session even while ELI is visibl
   assert.match(handler,/نشست صوتی به درخواست تو پایان یافت/);
   assert.match(handler,/stopSelf\(\)/);
 });
+
+
+test("profile navigation reports success only after a profile surface is verified", () => {
+  const accessibility = fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java","utf8");
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java","utf8");
+  assert.match(accessibility,/public void openProfileVerified\(String target, ProfileCallback callback\)/);
+  assert.match(accessibility,/handler\.postDelayed\(\(\) -> callback\.onComplete\(isProfileSurface\(\)\), 750L\)/);
+  assert.match(accessibility,/private boolean isProfileSurface\(\)/);
+  assert.match(plugin,/service\.openProfileVerified\(call\.getString\("text", ""\), verified ->/);
+  assert.match(plugin,/out\.put\("verified", verified\)/);
+  assert.match(plugin,/if \(!verified\) out\.put\("message"/);
+});
