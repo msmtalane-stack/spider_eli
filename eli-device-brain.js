@@ -218,6 +218,22 @@
       return true;
     }
     const agent=root.ELIScreenAgent;
+    if(/^(?:صفحه رو تصویری تحلیل کن|تصویر صفحه رو بررسی کن|صفحه فعلی رو ببین|با دوربین صفحه رو تحلیل کن)$/i.test(q)){
+      if(typeof root.eliAnalyzeActiveScreen!=="function"){speak("تحلیل تصویری صفحه در این نسخه بارگذاری نشده است.");return true;}
+      root.eliAnalyzeActiveScreen("صفحه فعال را تحلیل کن؛ نوع صفحه، فهرست‌ها، گفتگوها، کادرهای جست‌وجو و دکمه‌های قابل استفاده را شناسایی کن.").then(reply=>speak(reply||"تحلیل تصویر صفحه پاسخی نداشت.")).catch(e=>speak("تحلیل تصویری صفحه ناموفق بود: "+(e.message||"خطای تصویر")));
+      return true;
+    }
+    const conversationIntent=q.match(/^(?:گفتگوی|چت|مکالمه)\s+(.{2,100}?)(?:\s+رو)?\s+(?:باز کن|پیدا کن|برو داخلش)$/i);
+    if(conversationIntent){
+      if(!agent||typeof agent.openConversation!=="function"){speak("تشخیص گفتگو در این نسخه در دسترس نیست.");return true;}
+      agent.openConversation(conversationIntent[1]).then(result=>{
+        if(result.needsClarification){
+          const options=(result.candidates||[]).slice(0,4).map(x=>x.label).filter(Boolean);
+          speak(options.length?"چند گفتگوی مشابه پیدا کردم: "+options.join("، ")+"؛ نام دقیق‌تر را بگو.":"گفتگوی موردنظر در عناصر قابل دسترس صفحه پیدا نشد.");
+        }else speak(result.verified?"گفتگوی "+conversationIntent[1]+" باز شد و صفحه بررسی شد.":"گفتگو انتخاب شد، اما بازشدن آن هنوز از متن صفحه قابل تأیید نیست.");
+      }).catch(e=>speak("بازکردن گفتگو ناموفق بود: "+(e.message||"خطای صفحه")));
+      return true;
+    }
     const searchIntent=q.match(/^(?:تو (?:این برنامه|برنامه|صفحه) )?(?:(?:اسم|نام)\s+(.{1,100}?)\s+رو\s+پیدا کن|(?:دنبال|جستجوی|جستجو کن|جستجو)\s+(.{1,100}?)(?: رو)?(?: پیدا کن| بگرد| جستجو کن)?)$/i);
     if(searchIntent){
       if(!agent||typeof agent.searchFor!=="function"){speak("جست‌وجوی هوشمند صفحه در این نسخه در دسترس نیست.");return true;}
