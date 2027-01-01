@@ -47,6 +47,16 @@
     });
     return Object.freeze({objective,steps});
   }
+  async function track(goal,tool,action){
+    try{
+      const result=await action();
+      try{root.ELILearningEngine?.recordAttempt?.({goal:clean(goal,120),tool:clean(tool,120),success:true,evidence:"عامل صفحه نتیجه را برگرداند.",source:"screen-agent",context:{platform:"android",network:root.navigator&&root.navigator.onLine===false?"offline":"online",appState:root.document&&root.document.visibilityState==="hidden"?"background":"foreground"}});}catch(_){}
+      return result;
+    }catch(error){
+      try{root.ELILearningEngine?.recordAttempt?.({goal:clean(goal,120),tool:clean(tool,120),success:false,reason:clean(error&&error.message,240),source:"screen-agent",context:{platform:"android",network:root.navigator&&root.navigator.onLine===false?"offline":"online",appState:root.document&&root.document.visibilityState==="hidden"?"background":"foreground"}});}catch(_){}
+      throw error;
+    }
+  }
   function findElement(screen,label,kind){
     const wanted=norm(label);
     if(!wanted)throw new Error("نام گزینه مشخص نیست.");
@@ -258,5 +268,5 @@
     }
     return Object.freeze({success:true,verified:history.every(item=>item.verified),completedSteps:history.length,verifiedSteps:history.filter(item=>item.verified).length,unverifiedSteps:history.filter(item=>!item.verified).length,history,finalScreen:current});
   }
-  root.ELIScreenAgent=Object.freeze({version:"1.4.0",inspect,findElement,findSemanticElement,rankTargets,findConversation,openConversation,captureVisual,searchFor,nextItem,tap,typeInto,setToggle,setProgress,scroll,validatePlan,run});
+  root.ELIScreenAgent=Object.freeze({version:"1.5.0",inspect,track,findElement,findSemanticElement,rankTargets,findConversation,openConversation,captureVisual,searchFor,nextItem,tap,typeInto,setToggle,setProgress,scroll,validatePlan,run});
 })(window);
