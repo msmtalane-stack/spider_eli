@@ -102,13 +102,19 @@
     await new Promise(resolve=>setTimeout(resolve,400));
     return inspect();
   }
+  function targetObserved(screen,label){
+    const wanted=norm(label);
+    if(!wanted)return false;
+    if(norm(screen.text).includes(wanted))return true;
+    return screen.elements.some(item=>norm(item.text).includes(wanted)||norm(item.description).includes(wanted));
+  }
   async function run(plan){
     const checked=validatePlan(plan),p=plugin(),history=[];
     let current=await inspect();
     for(let i=0;i<checked.steps.length;i++){
       const step=checked.steps[i];
-      if(step.action==="tap"&&!current.text.includes(step.target))throw new Error("هدف «"+step.target+"» در صفحه فعلی دیده نمی‌شود؛ گام متوقف شد.");
-      if(step.action==="type"&&!current.text.includes(step.target))throw new Error("فیلد «"+step.target+"» در صفحه فعلی دیده نمی‌شود؛ گام متوقف شد.");
+      if(step.action==="tap"&&!targetObserved(current,step.target))throw new Error("هدف «"+step.target+"» در صفحه فعلی دیده نمی‌شود؛ گام متوقف شد.");
+      if(step.action==="type"&&!targetObserved(current,step.target))throw new Error("فیلد «"+step.target+"» در صفحه فعلی دیده نمی‌شود؛ گام متوقف شد.");
       const isRisky=step.action==="setChecked"||(!["openSettings","quickSettings","back","home","recents","notifications","scrollDown","scrollUp","swipeUp","swipeDown","swipeLeft","swipeRight"].includes(step.action)&&risky.test(step.action+" "+step.title+" "+step.target+" "+step.value));
       const execute=async()=>{
         let result;
