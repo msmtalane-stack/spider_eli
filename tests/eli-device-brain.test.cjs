@@ -287,3 +287,23 @@ test("visual screen analysis and spoken conversation selection route to the scre
   assert.ok(calls.some(x=>x[0]==="conversation"&&x[1]==="سارا"));
   assert.equal(replies.length,2);
 });
+
+test("ELI applies an owner correction to the exact repeated voice command", async () => {
+  const calls=[],replies=[];
+  const store=new Map();
+  const learning={
+    last:"",
+    setLastCommand:value=>{learning.last=value;store.set("last",value);},
+    learnCorrection:value=>{learning.mapping={input:learning.last,correction:value};},
+    resolve:value=>learning.mapping&&learning.mapping.input===value?{matched:true,command:learning.mapping.correction}:{matched:false,command:value}
+  };
+  const agent={nextItem:async direction=>{calls.push(["next",direction]);return {changed:true};},
+    openConversation:async name=>{calls.push(["conversation",name]);return {verified:true,needsClarification:false};}};
+  const window={ELILearning:learning,ELIScreenAgent:agent,Capacitor:{Plugins:{EliDeviceControl:{}}},eliDeviceBrainReply:m=>replies.push(m)};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  assert.equal(window.ELIDeviceBrain.handle("پست بعدی"),true);
+  assert.equal(window.ELIDeviceBrain.handle("نه منظورم گفتگوی سارا رو باز کن بود"),true);
+  assert.equal(window.ELIDeviceBrain.handle("پست بعدی"),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(plain(calls),[["next","next"],["conversation","سارا"]]);
+});
