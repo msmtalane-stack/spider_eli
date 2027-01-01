@@ -26,14 +26,15 @@ public class EliAccessibilityService extends AccessibilityService {
 
 
     public interface ScreenshotCallback { void onComplete(String base64, String error); }
-    public void captureScreenPng(ScreenshotCallback callback) {
+    public void captureScreenJpeg(ScreenshotCallback callback) {
         if (android.os.Build.VERSION.SDK_INT < 30) { callback.onComplete(null, "برای دریافت تصویر صفحه، اندروید ۱۱ یا بالاتر لازم است."); return; }
         Executor executor = Executors.newSingleThreadExecutor();
         takeScreenshot(android.view.Display.DEFAULT_DISPLAY, executor, new TakeScreenshotCallback() {
             @Override public void onSuccess(ScreenshotResult result) {
                 Bitmap bitmap = null;
+                HardwareBuffer buffer = null;
                 try {
-                    HardwareBuffer buffer = result.getHardwareBuffer();
+                    buffer = result.getHardwareBuffer();
                     if (buffer == null) { callback.onComplete(null, "تصویر صفحه در دسترس نیست."); return; }
                     bitmap = Bitmap.wrapHardwareBuffer(buffer, result.getColorSpace());
                     if (bitmap == null) { callback.onComplete(null, "تبدیل تصویر صفحه ناموفق بود."); return; }
@@ -43,7 +44,7 @@ public class EliAccessibilityService extends AccessibilityService {
                     callback.onComplete(android.util.Base64.encodeToString(output.toByteArray(), android.util.Base64.NO_WRAP), null);
                     copy.recycle();
                 } catch (Exception error) { callback.onComplete(null, error.getMessage()); }
-                finally { if (bitmap != null) bitmap.recycle(); result.getHardwareBuffer().close(); }
+                finally { if (bitmap != null) bitmap.recycle(); if (buffer != null) buffer.close(); }
             }
             @Override public void onFailure(int errorCode) { callback.onComplete(null, "اندروید گرفتن تصویر صفحه را نپذیرفت؛ کد " + errorCode); }
         });
