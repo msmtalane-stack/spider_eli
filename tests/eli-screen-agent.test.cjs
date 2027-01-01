@@ -297,3 +297,47 @@ test("screen mission verifies the actual slider value instead of trusting an And
     {action:"setProgress",target:"روشنایی",progress:25,title:"تنظیم روشنایی روی ۲۵ درصد"}
   ]}),/مقدار جدید «روشنایی» تأیید نشد/);
 });
+
+
+test("screen agent verifies visible text entry instead of trusting the Android success flag", async () => {
+  let value="نام";
+  const api=load({
+    getActiveScreen:async()=>({packageName:"com.example.form",text:"فرم | نام "+value,elements:[
+      {path:"0.1",text:value,description:"نام",className:"android.widget.EditText",editable:true,enabled:true}
+    ]}),
+    accessibilityCommand:async args=>{assert.equal(args.action,"setTextElement");value=args.value;return {success:true};}
+  });
+  const result=await api.run({objective:"enter name",steps:[
+    {action:"type",target:"نام",value:"علی",title:"وارد کردن نام"}
+  ]});
+  assert.equal(result.verified,true);
+  assert.equal(result.verifiedSteps,1);
+});
+
+test("screen agent marks masked password entry as unverified without exposing its value", async () => {
+  const api=load({
+    getActiveScreen:async()=>({packageName:"com.example.form",text:"رمز عبور",elements:[
+      {path:"0.1",text:"••••••",description:"رمز عبور",className:"android.widget.EditText.Password",editable:true,enabled:true}
+    ]}),
+    accessibilityCommand:async()=>({success:true})
+  });
+  const result=await api.run({objective:"enter password",steps:[
+    {action:"type",target:"رمز عبور",value:"secret",title:"وارد کردن رمز"}
+  ]});
+  assert.equal(result.success,true);
+  assert.equal(result.verified,false);
+  assert.equal(result.unverifiedSteps,1);
+  assert.equal(result.history[0].verification,"not_observable");
+});
+
+test("screen agent stops when visible typed text does not match the requested value", async () => {
+  const api=load({
+    getActiveScreen:async()=>({packageName:"com.example.form",text:"فرم | نام اشتباه",elements:[
+      {path:"0.1",text:"اشتباه",description:"نام",className:"android.widget.EditText",editable:true,enabled:true}
+    ]}),
+    accessibilityCommand:async()=>({success:true})
+  });
+  await assert.rejects(api.run({objective:"enter name",steps:[
+    {action:"type",target:"نام",value:"درست",title:"وارد کردن نام"}
+  ]}),/با متن قابل مشاهده مطابقت ندارد/);
+});
