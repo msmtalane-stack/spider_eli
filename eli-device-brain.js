@@ -12,7 +12,7 @@
     .replace(/[\u200c\u200f]/g," ").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[؟?!.،,؛;]+$/g,"").replace(/\s+/g," ").trim().toLowerCase();
   const METHODS=[
     "openApp","listLaunchableApps","openSettings","openAppDetails","getDeviceStatus",
-    "getActiveScreen","accessibilityCommand","requestRuntimePermission",
+    "getActiveScreen","accessibilityCommand","openProfile","requestRuntimePermission",
     "openAccessibilitySettings","openNotificationSettings","openNotificationAccessSettings",
     "getRecentNotifications","adjustVolume","setBrightness","media","openFilePicker",
     "openSelectedFile","pickContact","dialNumber","composeSms","createContact",
@@ -203,6 +203,14 @@
         .catch(e=>speak("بازکردن تنظیمات ناموفق بود: "+(e?.message||"خطای اندروید")));
       return true;
     }
+    const profile=q.match(/^(?:پروفایل|صفحه شخصی|حساب کاربری) (.+?)(?: رو| را)? (?:باز کن|برو|نشون بده)$/i);
+    if(profile){
+      if(!p||typeof p.accessibilityCommand!=="function"){speak("برای بازکردن پروفایل، دسترس‌پذیری ELI باید در اندروید فعال باشد.");return true;}
+      const target=profile[1].trim();
+      execute(p.accessibilityCommand({action:"openProfile",text:target}),
+        "درخواست بازکردن پروفایل «"+target+"» اجرا شد. اگر شخص در صفحه دیده نمی‌شود، ابتدا نتیجه جست‌وجوی او را باز کن.");
+      return true;
+    }
     const tap=q.match(/^(?:روی (?:متن |دکمه )?|دکمه |متن )(.{1,100}?) (?:بزن|کلیک کن|انتخاب کن)$/i);
     if(tap){
       if(!p||typeof p.accessibilityCommand!=="function"){speak("برای لمس عناصر برنامه‌ها، سرویس دسترس‌پذیری ELI باید در اندروید فعال باشد.");return true;}
@@ -222,7 +230,7 @@
       return true;
     }
     const gestures=[
-      [/^(?:الی )?(?:برگرد|بازگشت|صفحه قبل)$/i,"back","به صفحه قبل برگشتم."],
+      [/^(?:الی )?(?:برگرد|بازگشت|صفحه قبل|برگرد صفحه قبل|به صفحه قبل برگرد|صفحه قبلی)$/i,"back","به صفحه قبل برگشتم."],
       [/^(?:الی )?(?:برو خانه|صفحه اصلی گوشی|خانه گوشی)$/i,"home","به صفحه اصلی گوشی برگشتم."],
       [/^(?:الی )?(?:برنامه های اخیر|اپ های باز|برنامه های باز)$/i,"recents","نمای برنامه‌های اخیر باز شد."],
       [/^(?:الی )?(?:اعلان ها|پنل اعلان ها)(?: رو)? باز کن$/i,"notifications","پنل اعلان‌ها باز شد."],
