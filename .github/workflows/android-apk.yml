@@ -3,8 +3,6 @@ name: Build Eli Android APK
 # APK builds are manual only until the agreed ELI feature set is complete.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 permissions:
   contents: read
 
