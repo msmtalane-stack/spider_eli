@@ -153,11 +153,75 @@ public class EliDeviceControlPlugin extends Plugin {
 
     @PluginMethod public void adjustVolume(PluginCall call) {
         String direction = call.getString("direction", "down");
+        String streamName = call.getString("stream", "music");
         AudioManager audio = (AudioManager) getContext().getSystemService(android.content.Context.AUDIO_SERVICE);
         if (audio == null) { call.reject("کنترل صدا در دسترس نیست."); return; }
-        int adjust = direction.equals("up") ? AudioManager.ADJUST_RAISE : direction.equals("mute") ? AudioManager.ADJUST_MUTE : direction.equals("unmute") ? AudioManager.ADJUST_UNMUTE : AudioManager.ADJUST_LOWER;
-        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, adjust, AudioManager.FLAG_SHOW_UI);
-        JSObject out = new JSObject(); out.put("success", true); call.resolve(out);
+        int stream = streamName.equals("ring") ? AudioManager.STREAM_RING
+            : streamName.equals("notification") ? AudioManager.STREAM_NOTIFICATION
+            : streamName.equals("alarm") ? AudioManager.STREAM_ALARM
+            : streamName.equals("voice") ? AudioManager.STREAM_VOICE_CALL
+            : AudioManager.STREAM_MUSIC;
+        int adjust = direction.equals("up") ? AudioManager.ADJUST_RAISE
+            : direction.equals("mute") ? AudioManager.ADJUST_MUTE
+            : direction.equals("unmute") ? AudioManager.ADJUST_UNMUTE
+            : AudioManager.ADJUST_LOWER;
+        try {
+            audio.adjustStreamVolume(stream, adjust, AudioManager.FLAG_SHOW_UI);
+            JSObject out = new JSObject();
+            out.put("success", true);
+            out.put("stream", streamName);
+            out.put("volume", audio.getStreamVolume(stream));
+            out.put("maxVolume", audio.getStreamMaxVolume(stream));
+            call.resolve(out);
+        } catch (Exception e) { call.reject("تغییر صدای انتخاب‌شده انجام نشد: " + e.getMessage(), e); }
+    }
+
+    @PluginMethod public void setCallSpeakerphone(PluginCall call) {
+        boolean enabled = call.getBoolean("enabled", true);
+        AudioManager audio = (AudioManager) getContext().getSystemService(android.content.Context.AUDIO_SERVICE);
+        if (audio == null) { call.reject("مدیریت مسیر صدای تماس در دسترس نیست."); return; }
+        int mode = audio.getMode();
+        if (mode != AudioManager.MODE_IN_CALL && mode != AudioManager.MODE_IN_COMMUNICATION) {
+            call.reject("تماس فعالی برای تغییر بلندگوی تماس پیدا نشد. اگر تماس در تلگرام یا واتساپ است، کنترل بلندگو باید از رابط همان برنامه انجام شود.");
+            return;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= 31) {
+                android.media.AudioDeviceInfo speaker = null;
+                for (android.media.AudioDeviceInfo device : audio.getAvailableCommunicationDevices()) {
+                    if (device.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { speaker = device; break; }
+                }
+                if (speaker != null) audio.setCommunicationDevice(enabled ? speaker : null);
+                else audio.setSpeakerphoneOn(enabled);
+            } else {
+                audio.setSpeakerphoneOn(enabled);
+            }
+            JSObject out = new JSObject();
+            out.put("success", true);
+            out.put("speakerphone", enabled);
+            call.resolve(out);
+        } catch (Exception e) { call.reject("تغییر بلندگوی تماس انجام نشد: " + e.getMessage(), e); }
+    }
+
+    @PluginMethod public void setRingerMode(PluginCall call) {
+        String requested = call.getString("mode", "normal");
+        AudioManager audio = (AudioManager) getContext().getSystemService(android.content.Context.AUDIO_SERVICE);
+        android.app.NotificationManager notifications = (android.app.NotificationManager) getContext().getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+        if (audio == null) { call.reject("مدیریت حالت زنگ در دسترس نیست."); return; }
+        int mode = requested.equals("silent") ? AudioManager.RINGER_MODE_SILENT
+            : requested.equals("vibrate") ? AudioManager.RINGER_MODE_VIBRATE : AudioManager.RINGER_MODE_NORMAL;
+        if (mode == AudioManager.RINGER_MODE_SILENT && Build.VERSION.SDK_INT >= 23
+            && notifications != null && !notifications.isNotificationPolicyAccessGranted()) {
+            launch(call, new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+            return;
+        }
+        try {
+            audio.setRingerMode(mode);
+            JSObject out = new JSObject();
+            out.put("success", true);
+            out.put("mode", mode == AudioManager.RINGER_MODE_SILENT ? "silent" : mode == AudioManager.RINGER_MODE_VIBRATE ? "vibrate" : "normal");
+            call.resolve(out);
+        } catch (Exception e) { call.reject("تغییر حالت زنگ انجام نشد: " + e.getMessage(), e); }
     }
 
     @PluginMethod public void media(PluginCall call) {
