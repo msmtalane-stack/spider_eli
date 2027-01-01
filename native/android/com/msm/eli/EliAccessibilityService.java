@@ -114,7 +114,7 @@ public class EliAccessibilityService extends AccessibilityService {
         float value = range.getMin() + (Math.max(0f, Math.min(100f, progress)) / 100f) * (range.getMax() - range.getMin());
         Bundle args = new Bundle();
         args.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value);
-        return node.performAction(AccessibilityNodeInfo.ACTION_SET_PROGRESS, args);
+        return node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(), args);
     }
 
     public boolean setCheckedElementPath(String path, boolean desired) {
