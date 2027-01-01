@@ -6,6 +6,7 @@ if (!fs.existsSync(manifest)) throw new Error('AndroidManifest.xml not found aft
 let xml = fs.readFileSync(manifest, 'utf8');
 const permissions = [
   { name: 'android.permission.RECORD_AUDIO' },
+  { name: 'android.permission.MODIFY_AUDIO_SETTINGS' },
   { name: 'android.permission.CAMERA' },
   // Foreground GPS access for the map and navigation workspace; no background tracking permission.
   { name: 'android.permission.ACCESS_COARSE_LOCATION' },
@@ -14,6 +15,7 @@ const permissions = [
   { name: 'android.permission.FOREGROUND_SERVICE' },
   { name: 'android.permission.FOREGROUND_SERVICE_MICROPHONE' },
   { name: 'android.permission.WRITE_SETTINGS' },
+  { name: 'android.permission.ACCESS_NOTIFICATION_POLICY' },
   { name: 'android.permission.ACCESS_WIFI_STATE' },
   { name: 'android.permission.CHANGE_WIFI_STATE' },
   { name: 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' },
