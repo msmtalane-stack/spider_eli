@@ -93,7 +93,7 @@
     }).catch(error=>speak("اجرای فرمان ناموفق بود: "+(error?.message||"خطای اندروید")));
   }
   function handle(input){
-    const q=normal(input),raw=String(input||"").normalize("NFC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\\s+/g," ").trim(),p=plugin();
+    const q=normal(input),raw=String(input||"").normalize("NFC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\s+/g," ").trim(),p=plugin();
     if(!q) return false;
     const inspectIntent=/^(?:گزارش کامل گوشی|گزارش قابلیت های گوشی|قابلیت های گوشی رو بررسی کن|الی همه قابلیت های گوشی رو بررسی کن|خودت رو بررسی کن)$/i.test(q);
     if(inspectIntent){
