@@ -14,7 +14,7 @@ test("foreground voice conversation still requires an explicit ELI wake phrase f
 
 test("background and foreground voice both reject ambient speech without wake phrase", () => {
   assert.match(service, /if \(wakeMatcher\.find\(\)\)/);
-  assert.match(service, /else \{\s*\/\/ Outside an explicitly started foreground conversation, require ELI/);
+  assert.match(service, /else \{\s*\/\/ Without an explicit wake phrase or its short command window, ignore audio/);
   assert.match(service, /MIN_COMMAND_CONFIDENCE/);
 });
 
