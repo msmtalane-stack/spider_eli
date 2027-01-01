@@ -320,7 +320,7 @@ test("screen agent marks masked password entry as unverified without exposing it
       {path:"0.1",text:"••••••",description:"رمز عبور",className:"android.widget.EditText.Password",editable:true,enabled:true}
     ]}),
     accessibilityCommand:async()=>({success:true})
-  });
+  }, async (_label, action) => action());
   const result=await api.run({objective:"enter password",steps:[
     {action:"type",target:"رمز عبور",value:"secret",title:"وارد کردن رمز"}
   ]});
