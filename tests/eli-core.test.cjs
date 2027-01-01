@@ -1094,3 +1094,19 @@ test("outgoing call and SMS permissions are declared in the generated Android ma
   assert.match(plugin,/@Permission\(alias = "callPhone", strings = \{ Manifest\.permission\.CALL_PHONE \}\)/);
   assert.match(plugin,/@Permission\(alias = "sendSms", strings = \{ Manifest\.permission\.SEND_SMS \}\)/);
 });
+
+
+test("universal screen plan receives element controls and supports toggle and slider actions", () => {
+ const agent=fs.readFileSync("eli-screen-agent.js","utf8");
+ const worker=fs.readFileSync("worker.js","utf8");
+ const app=fs.readFileSync("app.js","utf8");
+ const native=fs.readFileSync("native/android/com/msm/eli/EliAccessibilityService.java","utf8");
+ assert.match(agent,/setChecked/);
+ assert.match(agent,/setProgress/);
+ assert.match(agent,/async function setToggle/);
+ assert.match(worker,/عناصر قابل تعامل/);
+ assert.match(worker,/setChecked\|setProgress/);
+ assert.match(app,/rangeMin/);
+ assert.match(native,/ACTION_SET_PROGRESS/);
+ assert.match(native,/setCheckedElementPath/);
+});
