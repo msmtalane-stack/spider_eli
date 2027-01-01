@@ -113,6 +113,23 @@ public class EliAccessibilityService extends AccessibilityService {
         return target != null && !target.trim().isEmpty() && clickText(target.trim());
     }
 
+    private boolean isIncomingCallUi() {
+        String pkg = getActivePackageName();
+        return pkg.equals("com.android.incallui") || pkg.equals("com.android.phone")
+            || pkg.equals("com.google.android.dialer") || pkg.equals("com.miui.incallui")
+            || pkg.startsWith("com.samsung.android.incallui");
+    }
+
+    public boolean answerIncomingCall() {
+        if (!isIncomingCallUi()) return false;
+        return clickFirstAvailable("پاسخ", "پاسخ دادن", "جواب", "قبول", "Answer", "Accept");
+    }
+
+    public boolean rejectIncomingCall() {
+        if (!isIncomingCallUi()) return false;
+        return clickFirstAvailable("رد", "رد تماس", "رد کردن", "قطع", "Decline", "Reject");
+    }
+
     private boolean clickNearestEnabledAncestor(AccessibilityNodeInfo node) {
         AccessibilityNodeInfo current = node;
         int depth = 0;
