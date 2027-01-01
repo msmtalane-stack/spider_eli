@@ -104,6 +104,25 @@
     const screen=await inspect(),ranked=rankTargets(screen,query,"conversation");
     return {...ranked,packageName:screen.packageName,screenText:screen.text};
   }
+  async function captureVisual(){
+    const p=plugin();if(typeof p.captureActiveScreen!=="function")throw new Error("گرفتن تصویر صفحه در این نسخه اندروید در دسترس نیست.");
+    const image=await p.captureActiveScreen();
+    if(!image||!image.base64||image.mimeType!=="image/jpeg")throw new Error("تصویر صفحه معتبر دریافت نشد.");
+    return {mimeType:image.mimeType,data:image.base64,packageName:clean(image.packageName,180)};
+  }
+  async function openConversation(query){
+    const match=await findConversation(query);
+    if(match.needsClarification)return match;
+    const before=await inspect();
+    const result=await plugin().accessibilityCommand({action:"clickElement",path:match.selected.path});
+    if(!result||result.success!==true)throw new Error("بازکردن گفتگوی انتخاب‌شده ناموفق بود.");
+    await new Promise(resolve=>setTimeout(resolve,650));
+    const after=await inspect();
+    if(after.packageName!==before.packageName)throw new Error("برنامه فعال تغییر کرد؛ بازکردن گفتگو تأیید نشد.");
+    const target=norm(match.selected.label);
+    const visible=after.elements.some(x=>norm(x.text+" "+x.description).includes(target))||norm(after.text).includes(target);
+    return {success:true,verified:visible,selected:match.selected,candidates:match.candidates,packageName:after.packageName,screenText:after.text};
+  }
   async function searchFor(query){
     const value=clean(query,300); if(!value)throw new Error("عبارت جست‌وجو خالی است.");
     let before=await inspect(),field;
@@ -231,5 +250,5 @@
     }
     return Object.freeze({success:true,verified:history.every(item=>item.verified),completedSteps:history.length,verifiedSteps:history.filter(item=>item.verified).length,unverifiedSteps:history.filter(item=>!item.verified).length,history,finalScreen:current});
   }
-  root.ELIScreenAgent=Object.freeze({version:"1.3.0",inspect,findElement,findSemanticElement,rankTargets,findConversation,searchFor,nextItem,tap,typeInto,setToggle,setProgress,scroll,validatePlan,run});
+  root.ELIScreenAgent=Object.freeze({version:"1.4.0",inspect,findElement,findSemanticElement,rankTargets,findConversation,openConversation,captureVisual,searchFor,nextItem,tap,typeInto,setToggle,setProgress,scroll,validatePlan,run});
 })(window);
