@@ -786,7 +786,7 @@ test("foreground voice chat accepts natural turns while background remains wake-
   assert.match(handler, /if \(wakeMatcher\.find\(\)\)/);
   assert.match(handler, /else if \(commandAfterWake\)/);
   assert.match(handler, /else if \(foregroundConversationTurn\)/);
-  assert.match(handler, /Outside the visible conversation, background speech never becomes a command/);
+  assert.match(handler, /Outside an active foreground session or its short follow-up window/);
   assert.match(handler, /if \(conversationMode\) \{/);
   assert.match(handler, /sendWake\(text, true\)/);
   assert.match(handler, /awaitingCommand = true/);
