@@ -158,6 +158,14 @@
     }
     // Natural app intents: accept the destination first or last, with or without
     // the words "برنامه/اپلیکیشن". Keep this intent ahead of generic screen actions.
+    const profile=q.match(/^(?:پروفایل|صفحه شخصی|حساب کاربری) (.+?)(?: رو| را)? (?:باز کن|برو|نشون بده)$/i);
+    if(profile){
+      if(!p||typeof p.accessibilityCommand!=="function"){speak("برای بازکردن پروفایل، دسترس‌پذیری ELI باید در اندروید فعال باشد.");return true;}
+      const target=profile[1].trim();
+      execute(p.accessibilityCommand({action:"openProfile",text:target}),
+        "درخواست بازکردن پروفایل «"+target+"» اجرا شد. اگر شخص در صفحه دیده نمی‌شود، ابتدا نتیجه جست‌وجوی او را باز کن.");
+      return true;
+    }
     const appPatterns=[
       /^(?:(?:الی )?(?:برو|برو به|برو تو|برو توی|برو داخل|وارد شو)\s+)(?:(?:داخل|توی|تو|به)\s+)?(?:(?:برنامه|اپلیکیشن)\s+)?(.{2,70})$/i,
       /^(?:(?:الی )?(?:برنامه|اپلیکیشن)\s+)?(.{2,70}?)(?: رو| را)?\s+(?:باز کن|بازش کن|اجرا کن|بیار بالا|برو داخلش|برو توش)$/i
@@ -201,14 +209,6 @@
       if(!section){speak("بخش تنظیمات مشخص نیست؛ نام بخش را دقیق‌تر بگو.");return true;}
       Promise.resolve(p.openSettings({section})).then(()=>speak("تنظیمات "+settingsMatch[1]+" باز شد."))
         .catch(e=>speak("بازکردن تنظیمات ناموفق بود: "+(e?.message||"خطای اندروید")));
-      return true;
-    }
-    const profile=q.match(/^(?:پروفایل|صفحه شخصی|حساب کاربری) (.+?)(?: رو| را)? (?:باز کن|برو|نشون بده)$/i);
-    if(profile){
-      if(!p||typeof p.accessibilityCommand!=="function"){speak("برای بازکردن پروفایل، دسترس‌پذیری ELI باید در اندروید فعال باشد.");return true;}
-      const target=profile[1].trim();
-      execute(p.accessibilityCommand({action:"openProfile",text:target}),
-        "درخواست بازکردن پروفایل «"+target+"» اجرا شد. اگر شخص در صفحه دیده نمی‌شود، ابتدا نتیجه جست‌وجوی او را باز کن.");
       return true;
     }
     const tap=q.match(/^(?:روی (?:متن |دکمه )?|دکمه |متن )(.{1,100}?) (?:بزن|کلیک کن|انتخاب کن)$/i);
