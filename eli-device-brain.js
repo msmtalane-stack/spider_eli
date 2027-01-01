@@ -218,6 +218,7 @@
       return true;
     }
     const agent=root.ELIScreenAgent;
+    const trackScreen=(goal,tool,action)=>agent&&typeof agent.track==="function"?agent.track(goal,tool,action):action();
     if(/^(?:صفحه رو تصویری تحلیل کن|تصویر صفحه رو بررسی کن|صفحه فعلی رو ببین|با دوربین صفحه رو تحلیل کن)$/i.test(q)){
       if(typeof root.eliAnalyzeActiveScreen!=="function"){speak("تحلیل تصویری صفحه در این نسخه بارگذاری نشده است.");return true;}
       root.eliAnalyzeActiveScreen("صفحه فعال را تحلیل کن؛ نوع صفحه، فهرست‌ها، گفتگوها، کادرهای جست‌وجو و دکمه‌های قابل استفاده را شناسایی کن.").then(reply=>speak(reply||"تحلیل تصویر صفحه پاسخی نداشت.")).catch(e=>speak("تحلیل تصویری صفحه ناموفق بود: "+(e.message||"خطای تصویر")));
@@ -226,7 +227,7 @@
     const conversationIntent=q.match(/^(?:گفتگوی|چت|مکالمه)\s+(.{2,100}?)(?:\s+رو)?\s+(?:باز کن|پیدا کن|برو داخلش)$/i);
     if(conversationIntent){
       if(!agent||typeof agent.openConversation!=="function"){speak("تشخیص گفتگو در این نسخه در دسترس نیست.");return true;}
-      agent.openConversation(conversationIntent[1]).then(result=>{
+      trackScreen("بازکردن گفتگوی "+conversationIntent[1],"screen.openConversation",()=>agent.openConversation(conversationIntent[1])).then(result=>{
         if(result.needsClarification){
           const options=(result.candidates||[]).slice(0,4).map(x=>x.label).filter(Boolean);
           speak(options.length?"چند گفتگوی مشابه پیدا کردم: "+options.join("، ")+"؛ نام دقیق‌تر را بگو.":"گفتگوی موردنظر در عناصر قابل دسترس صفحه پیدا نشد.");
@@ -238,17 +239,17 @@
     if(searchIntent){
       if(!agent||typeof agent.searchFor!=="function"){speak("جست‌وجوی هوشمند صفحه در این نسخه در دسترس نیست.");return true;}
       const term=(searchIntent[1]||searchIntent[2]||"").trim().replace(/\s+(?:رو|را)$/,"");
-      agent.searchFor(term).then(result=>speak(result.verified?"عبارت در کادر جست‌وجو وارد شد و در صفحه قابل مشاهده است.":"عبارت وارد کادر جست‌وجو شد؛ نتیجهٔ جست‌وجو هنوز قابل تأیید نیست.")).catch(e=>speak("جست‌وجوی داخل برنامه انجام نشد: "+(e.message||"خطای صفحه")));
+      trackScreen("جستجوی داخل برنامه: "+term,"screen.search",()=>agent.searchFor(term)).then(result=>speak(result.verified?"عبارت در کادر جست‌وجو وارد شد و در صفحه قابل مشاهده است.":"عبارت وارد کادر جست‌وجو شد؛ نتیجهٔ جست‌وجو هنوز قابل تأیید نیست.")).catch(e=>speak("جست‌وجوی داخل برنامه انجام نشد: "+(e.message||"خطای صفحه")));
       return true;
     }
     if(/^(?:پست بعدی|برو پست بعدی|بعدی رو بیار|مورد بعدی|برو مورد بعدی)$/i.test(q)){
       if(!agent||typeof agent.nextItem!=="function"){speak("پیمایش هوشمند محتوا در دسترس نیست.");return true;}
-      agent.nextItem("next").then(result=>speak(result.changed?"محتوای بعدی نمایش داده شد.":"حرکت انجام شد، اما تغییر محتوا از اطلاعات صفحه قابل تأیید نیست.")).catch(e=>speak("رفتن به مورد بعدی ناموفق بود: "+e.message));
+      trackScreen("رفتن به محتوای بعدی","screen.navigate.next",()=>agent.nextItem("next")).then(result=>speak(result.changed?"محتوای بعدی نمایش داده شد.":"حرکت انجام شد، اما تغییر محتوا از اطلاعات صفحه قابل تأیید نیست.")).catch(e=>speak("رفتن به مورد بعدی ناموفق بود: "+e.message));
       return true;
     }
     if(/^(?:پست قبلی|برو پست قبلی|مورد قبلی)$/i.test(q)){
       if(!agent||typeof agent.nextItem!=="function"){speak("پیمایش هوشمند محتوا در دسترس نیست.");return true;}
-      agent.nextItem("previous").then(result=>speak(result.changed?"محتوای قبلی نمایش داده شد.":"حرکت انجام شد، اما تغییر محتوا قابل تأیید نیست.")).catch(e=>speak("رفتن به مورد قبلی ناموفق بود: "+e.message));
+      trackScreen("رفتن به محتوای قبلی","screen.navigate.previous",()=>agent.nextItem("previous")).then(result=>speak(result.changed?"محتوای قبلی نمایش داده شد.":"حرکت انجام شد، اما تغییر محتوا قابل تأیید نیست.")).catch(e=>speak("رفتن به مورد قبلی ناموفق بود: "+e.message));
       return true;
     }
     const screenRead=/^(?:صفحه فعلی رو بخون|صفحه رو بخون|بگو تو کدوم صفحه ام|محتوای این صفحه رو بخون)$/i.test(q);
