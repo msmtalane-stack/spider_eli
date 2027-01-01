@@ -28,3 +28,26 @@ test("live voice session does not require repeating ELI before every sentence", 
   assert.match(prompt, /هرگز لازم نیست برای هر جمله دوباره نام/);
   assert.doesNotMatch(prompt, /فقط وقتی کاربر نام «الی»/);
 });
+
+
+const app = fs.readFileSync("app.js", "utf8");
+
+test("continuous voice turns request spoken replies while background wake mode stays silent by default", () => {
+  assert.match(app, /currentRequestWantsResponse = destination === "avatar" \|\| nativeConversationActive \|\| \(listeningWanted && state\.voiceConversationEnabled === true\) \|\| isExplicitResponseRequest\(question\)/);
+  assert.match(app, /if \(state\.silentExecutionEnabled !== false && !currentRequestWantsResponse && speak\) return/);
+});
+
+test("browser fallback marks its persistent conversation as voice-response mode", () => {
+  const fallback = app.indexOf('const fallbackStarted = startRecognition();');
+  const end = app.indexOf('} else {', fallback);
+  assert.notEqual(fallback, -1);
+  assert.notEqual(end, -1);
+  assert.match(app.slice(fallback, end), /state\.voiceConversationEnabled = true;/);
+});
+
+test("stopping listening clears continuous voice-response mode", () => {
+  const stop = app.indexOf("function stopListening()");
+  const end = app.indexOf("function shutdownELI()", stop);
+  assert.notEqual(stop, -1);
+  assert.match(app.slice(stop, end), /state\.voiceConversationEnabled = false;/);
+});
