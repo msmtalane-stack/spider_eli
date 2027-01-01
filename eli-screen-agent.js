@@ -87,13 +87,15 @@
     const pool=screen.elements.filter(item=>item.enabled&&item.clickable&&
       (role!=="conversation"||item.text||item.description));
     const ranked=pool.map(item=>{
-      const label=norm([item.text,item.description,item.hintText,item.viewId].join(" "));
+      const descendants=screen.elements.filter(child=>child.path&&item.path&&child.path.startsWith(item.path+"."));
+      const parts=[item.text,item.description,item.hintText,item.viewId,...descendants.flatMap(child=>[child.text,child.description])].filter(Boolean);
+      const label=norm(parts.join(" "));
       const hits=words.filter(word=>label.includes(word)).length;
       const exact=label===wanted?1:0;
       const score=exact?1:hits/Math.max(1,words.length);
-      return {path:item.path,label:item.text||item.description||item.viewId||item.className,
-        score, bounds:{left:item.left,top:item.top,right:item.right,bottom:item.bottom},
-        evidence:{text:!!item.text,description:!!item.description,resourceId:!!item.viewId}};
+      return {path:item.path,label:parts.join(" · ").slice(0,180)||item.className,
+        score,bounds:{left:item.left,top:item.top,right:item.right,bottom:item.bottom},
+        evidence:{text:!!item.text||descendants.some(x=>!!x.text),description:!!item.description||descendants.some(x=>!!x.description),resourceId:!!item.viewId}};
     }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
     if(!ranked.length)return {selected:null,candidates:[],needsClarification:true,reason:"no_match"};
     const best=ranked[0],ties=ranked.filter(x=>x.score===best.score);
