@@ -40,7 +40,8 @@ test("browser fallback marks its persistent conversation as voice-response mode"
   const end = app.indexOf('} else {', fallback);
   assert.notEqual(fallback, -1);
   assert.notEqual(end, -1);
-  assert.match(app.slice(fallback, end), /state\.voiceConversationEnabled = true;/);\n  assert.match(app, /if \(state\.handsFreeEnabled \|\| state\.voiceConversationEnabled\)/);
+  assert.match(app.slice(fallback, end), /state\.voiceConversationEnabled = true;/);
+  assert.match(app, /if \(state\.handsFreeEnabled \|\| state\.voiceConversationEnabled\)/);
 });
 
 test("stopping listening clears continuous voice-response mode", () => {
