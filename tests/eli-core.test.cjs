@@ -32,8 +32,9 @@ test("voice router separates natural foreground conversation from protected back
   assert.match(service, /CONFIDENCE_SCORES/);
   const handler = service.slice(service.indexOf("private void handleTranscript"), service.indexOf("private boolean isUiVisible"));
   assert.match(handler, /if \(wakeMatcher\.find\(\)\)/);
-  assert.doesNotMatch(handler, /else if \(conversationMode && isUiVisible\(\)\)/);
-  assert.match(handler, /Require ELI for each new turn/);
+  assert.match(handler, /boolean foregroundConversationTurn = conversationMode && isUiVisible\(\)/);
+  assert.match(handler, /else if \(foregroundConversationTurn\)/);
+  assert.match(handler, /Outside the visible conversation, background speech never becomes a command/);
   assert.match(handler, /else if \(commandAfterWake\)/);
   assert.match(handler, /answerInBackground\(text\)/);
 });;
