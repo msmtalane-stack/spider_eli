@@ -309,6 +309,15 @@ public class EliAccessibilityService extends AccessibilityService {
         return editable.get(0).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
     }
 
+    public boolean tapAt(float x, float y) {
+        if (android.os.Build.VERSION.SDK_INT < 24) return false;
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        if (x < 0 || y < 0 || x >= metrics.widthPixels || y >= metrics.heightPixels) return false;
+        Path path = new Path(); path.moveTo(x, y);
+        GestureDescription.StrokeDescription stroke = new GestureDescription.StrokeDescription(path, 0, 80);
+        return dispatchGesture(new GestureDescription.Builder().addStroke(stroke).build(), null, null);
+    }
+
     public boolean swipe(String direction) {
         if (android.os.Build.VERSION.SDK_INT < 24) return false;
         Path path = new Path();
