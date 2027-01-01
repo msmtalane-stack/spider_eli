@@ -59,6 +59,51 @@
     if(partial.length>1)throw new Error("چند گزینه مشابه پیدا شد؛ نام دقیق‌تر یا موقعیت گزینه را بگو.");
     throw new Error("گزینه «"+label+"» در صفحه فعلی پیدا نشد؛ صفحه را بخوان یا پیمایش کن.");
   }
+  function findSemanticElement(screen,role){
+    const rules={
+      search:/search|جستجو|جستجوگر|یافتن|پیدا کن|کادر جستجو|نوار جستجو/i,
+      message:/message|پیام|نوشتن پیام|متن پیام|type a message/i,
+      list:/recycler|listview|list|فهرست|لیست|گفتگو|مخاطب|نتیجه|feed/i
+    };
+    const re=rules[role]; if(!re)throw new Error("نقش عنصر ناشناخته است.");
+    const candidates=screen.elements.filter(item=>item.enabled&&(role==="search"?item.editable:true)&&
+      re.test([item.text,item.description,item.className].join(" ")));
+    if(candidates.length===1)return candidates[0];
+    if(candidates.length>1){
+      const editable=candidates.filter(x=>x.editable);
+      if(role==="search"&&editable.length===1)return editable[0];
+      throw new Error("چند عنصر محتمل برای این کار وجود دارد؛ صفحه مبهم است و اقدامی انجام نشد.");
+    }
+    if(role==="search"){
+      const editable=screen.elements.filter(item=>item.enabled&&item.editable);
+      if(editable.length===1)return editable[0];
+      if(editable.length>1)throw new Error("چند کادر قابل نوشتن وجود دارد؛ کادر جست‌وجو را نمی‌توان با اطمینان تشخیص داد.");
+    }
+    throw new Error("عنصر مناسب برای "+role+" در صفحه قابل دسترس نیست.");
+  }
+  async function searchFor(query){
+    const value=clean(query,300); if(!value)throw new Error("عبارت جست‌وجو خالی است.");
+    let before=await inspect(),field;
+    try{field=findElement(before,"جستجو","editable");}
+    catch(_){field=findSemanticElement(before,"search");}
+    const result=await plugin().accessibilityCommand({action:"setTextElement",path:field.path,value});
+    if(!result||result.success!==true)throw new Error("ورود عبارت به کادر جست‌وجو ناموفق بود.");
+    await new Promise(resolve=>setTimeout(resolve,650));
+    const after=await inspect();
+    const observed=after.elements.some(x=>x.editable&&norm(x.text).includes(norm(value)))||norm(after.text).includes(norm(value));
+    return {success:true,verified:observed,packageName:after.packageName,screenText:after.text};
+  }
+  async function nextItem(direction){
+    if(!["next","previous"].includes(direction))throw new Error("جهت حرکت معتبر نیست.");
+    const before=await inspect();
+    const action=direction==="next"?"scrollDown":"scrollUp";
+    const result=await plugin().accessibilityCommand({action:action==="scrollDown"?"scrollDown":"scrollUp"});
+    if(!result||result.success!==true)throw new Error("حرکت در محتوای صفحه انجام نشد.");
+    await new Promise(resolve=>setTimeout(resolve,500));
+    const after=await inspect();
+    if(after.packageName!==before.packageName)throw new Error("برنامه فعال تغییر کرده؛ حرکت متوقف شد.");
+    return {success:true,packageName:after.packageName,screenText:after.text,changed:after.text!==before.text};
+  }
   async function tap(label){
     const before=await inspect(),item=findElement(before,label,"clickable");
     const result=await plugin().accessibilityCommand({action:"clickElement",path:item.path});
@@ -163,5 +208,5 @@
     }
     return Object.freeze({success:true,verified:history.every(item=>item.verified),completedSteps:history.length,verifiedSteps:history.filter(item=>item.verified).length,unverifiedSteps:history.filter(item=>!item.verified).length,history,finalScreen:current});
   }
-  root.ELIScreenAgent=Object.freeze({version:"1.1.0",inspect,findElement,tap,typeInto,setToggle,setProgress,scroll,validatePlan,run});
+  root.ELIScreenAgent=Object.freeze({version:"1.2.0",inspect,findElement,findSemanticElement,searchFor,nextItem,tap,typeInto,setToggle,setProgress,scroll,validatePlan,run});
 })(window);
