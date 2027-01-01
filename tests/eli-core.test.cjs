@@ -1010,3 +1010,16 @@ test("voice follow-up command window survives app switching and profile action i
   assert.match(app,/state\.speechRestoreV4/);
   assert.match(app,/realtimeLiveAudio\.muted = true/);
 });
+
+
+test("native audio controls include call speakerphone and ringer policy access", () => {
+  const plugin = fs.readFileSync("native/android/com/msm/eli/EliDeviceControlPlugin.java","utf8");
+  const manifestPatch = fs.readFileSync("scripts/patch-android-manifest.js","utf8");
+  assert.match(plugin,/public void setCallSpeakerphone\(PluginCall call\)/);
+  assert.match(plugin,/MODE_IN_CALL && mode != AudioManager\.MODE_IN_COMMUNICATION/);
+  assert.match(plugin,/setCommunicationDevice/);
+  assert.match(plugin,/public void setRingerMode\(PluginCall call\)/);
+  assert.match(plugin,/ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS/);
+  assert.match(manifestPatch,/android\.permission\.MODIFY_AUDIO_SETTINGS/);
+  assert.match(manifestPatch,/android\.permission\.ACCESS_NOTIFICATION_POLICY/);
+});
