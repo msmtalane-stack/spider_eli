@@ -644,6 +644,8 @@ public class EliDeviceControlPlugin extends Plugin {
                 if (value instanceof String) element.put(key, (String) value);
                 else if (value instanceof Boolean) element.put(key, (Boolean) value);
                 else if (value instanceof Integer) element.put(key, (Integer) value);
+                else if (value instanceof Float) element.put(key, (Float) value);
+                else if (value instanceof Double) element.put(key, (Double) value);
             }
             elements.put(element);
         }
