@@ -77,23 +77,40 @@ public class EliAccessibilityService extends AccessibilityService {
         return clickNearestEnabledAncestor(nodes.get(0));
     }
 
-    /** Opens a visible person's profile from a result/chat row without guessing coordinates. */
-    public boolean openProfile(String target) {
-        if (target == null || target.trim().isEmpty()) return false;
+    public interface ProfileCallback { void onComplete(boolean verified); }
+
+    /** Opens a visible person's profile and reports success only after the profile surface is observed. */
+    public void openProfileVerified(String target, ProfileCallback callback) {
+        if (target == null || target.trim().isEmpty()) { callback.onComplete(false); return; }
         final String wanted = target.trim();
-        if (!clickText(wanted)) return false;
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+        if (!clickText(wanted)) { callback.onComplete(false); return; }
+        Handler handler = new Handler(Looper.getMainLooper());
+        handler.postDelayed(() -> {
+            if (isProfileSurface()) { callback.onComplete(true); return; }
             String context = getActiveScreenContext().toLowerCase(java.util.Locale.ROOT);
-            boolean profileDetails = context.contains("نام کاربری") || context.contains("شماره تلفن")
-                || context.contains("اطلاعات کاربر") || context.contains("shared media")
-                || context.contains("username") || context.contains("phone") || context.contains("bio");
-            if (!profileDetails && context.contains(wanted.toLowerCase(java.util.Locale.ROOT))) {
-                // In Telegram-like apps the first tap opens the conversation and the
-                // second tap on its exact header opens the person's profile.
-                clickText(wanted);
+            if (!context.contains(wanted.toLowerCase(java.util.Locale.ROOT)) || !clickText(wanted)) {
+                callback.onComplete(false);
+                return;
             }
+            // In Telegram-like apps, the first tap opens the conversation and the
+            // second tap on its visible header opens the profile.
+            handler.postDelayed(() -> callback.onComplete(isProfileSurface()), 750L);
         }, 650L);
-        return true;
+    }
+
+    private boolean isProfileSurface() {
+        String context = getActiveScreenContext().toLowerCase(java.util.Locale.ROOT);
+        String[] strongMarkers = {
+            "نام کاربری", "شماره تلفن", "اطلاعات کاربر", "اطلاعات تماس",
+            "username", "phone number", "shared media", "last seen", "bio", "about"
+        };
+        for (String marker : strongMarkers) if (context.contains(marker)) return true;
+        return false;
+    }
+
+    /** Compatibility entry point; callers needing a verified result should use openProfileVerified. */
+    public boolean openProfile(String target) {
+        return target != null && !target.trim().isEmpty() && clickText(target.trim());
     }
 
     private boolean clickNearestEnabledAncestor(AccessibilityNodeInfo node) {
