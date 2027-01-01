@@ -108,8 +108,8 @@
       const isRisky=risky.test(step.action+" "+step.title+" "+step.target+" "+step.value);
       const execute=async()=>{
         let result;
-        if(step.action==="tap"){const item=findElement(current,step.target,"clickable");result=await p.accessibilityCommand({action:"clickElement",path:item.path});}
-        else if(step.action==="type"){const item=findElement(current,step.target,"editable");result=await p.accessibilityCommand({action:"setTextElement",path:item.path,value:step.value});}
+        if(step.action==="tap"){if(current.elements.length){const item=findElement(current,step.target,"clickable");result=await p.accessibilityCommand({action:"clickElement",path:item.path});}else result=await p.accessibilityCommand({action:"clickText",text:step.target});}
+        else if(step.action==="type"){if(current.elements.length){const item=findElement(current,step.target,"editable");result=await p.accessibilityCommand({action:"setTextElement",path:item.path,value:step.value});}else result=await p.accessibilityCommand({action:"setText",text:step.target,value:step.value});}
         else if(step.action==="setChecked"){
           const item=findElement(current,step.target,"checkable");
           result=await p.accessibilityCommand({action:"setCheckedElement",path:item.path,checked:step.checked});
