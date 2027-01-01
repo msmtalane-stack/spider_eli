@@ -127,7 +127,7 @@
     await new Promise(resolve=>setTimeout(resolve,650));
     const after=await inspect();
     if(after.packageName!==before.packageName)throw new Error("برنامه فعال تغییر کرد؛ بازکردن گفتگو تأیید نشد.");
-    const target=norm(match.selected.label);
+    const target=norm(query);
     const visible=after.elements.some(x=>norm(x.text+" "+x.description).includes(target))||norm(after.text).includes(target);
     return {success:true,verified:visible,selected:match.selected,candidates:match.candidates,packageName:after.packageName,screenText:after.text};
   }
