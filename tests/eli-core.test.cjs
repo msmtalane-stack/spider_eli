@@ -1124,3 +1124,11 @@ test("visual screen capture is explicitly enabled and exposed through the Androi
   assert.match(service,/public boolean tapAt\(float x, float y\)/);
   assert.match(plugin,/action\.equals\("tapAt"\)/);
 });
+
+test("offline cache manifest includes every JavaScript asset loaded by the app shell", () => {
+  const html=fs.readFileSync("index.html","utf8");
+  const worker=fs.readFileSync("sw.js","utf8");
+  const scripts=[...html.matchAll(/src="([^"]+\\.js[^"]*)"/g)].map(match=>match[1]);
+  for(const script of scripts) assert.ok(worker.includes('"'+script+'"'),"Missing offline asset: "+script);
+  assert.ok(worker.includes("eli-integrated-assistant-20270102-visual-learning-v6"));
+});
