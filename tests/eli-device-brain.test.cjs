@@ -216,3 +216,18 @@ test("incoming call answer and reject use the verified Android call UI", async (
   assert.deepEqual(plain(calls),[{action:"answerCall"},{action:"rejectCall"}]);
   assert.equal(replies.length,2);
 });
+
+
+test("capability inventory includes outgoing call and direct SMS methods", () => {
+  const methods = ["pickContact","createContact","dialNumber","placeCall","composeSms","sendSms"];
+  const plugin = Object.fromEntries(methods.map(name=>[name,async()=>({success:true})]));
+  const window = {Capacitor:{Plugins:{EliDeviceControl:plugin}}};
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  const inventory = window.ELIDeviceBrain.capabilityInventory();
+  const contacts = inventory.find(item=>item.id==="contacts");
+  const messaging = inventory.find(item=>item.id==="messaging");
+  assert.ok(contacts.methods.includes("placeCall"));
+  assert.equal(contacts.permission,"call_phone_runtime_and_owner_confirmation");
+  assert.ok(messaging.methods.includes("sendSms"));
+  assert.equal(messaging.permission,"send_sms_runtime_and_owner_confirmation");
+});
