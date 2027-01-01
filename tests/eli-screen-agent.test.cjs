@@ -3,10 +3,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-function load(fakePlugin, confirm) {
+function load(fakePlugin, confirm, extras = {}) {
   const window = {
     Capacitor: { Plugins: { EliDeviceControl: fakePlugin } },
-    eliScreenAgentConfirm: confirm
+    eliScreenAgentConfirm: confirm,
+    ...extras
   };
   vm.runInNewContext(fs.readFileSync("eli-screen-agent.js", "utf8"), {
     window, Object, String, Array, Error, Promise, Date, RegExp, Math, setTimeout, clearTimeout
@@ -419,7 +420,7 @@ test("next and previous content navigation are bounded to the active app", async
 test("conversation matching selects a unique best result and asks when candidates are tied", async () => {
   const api=load({getActiveScreen:async()=>({packageName:"org.telegram.messenger",text:"چت‌ها",elements:[
     {path:"0.1",text:"سارا احمدی",clickable:true,enabled:true,left:0,top:100,right:300,bottom:180},
-    {path:"0.2",text:"مریم رضایی",clickable:true,enabled:true,left:0,top:190,right:300,bottom:270}
+    {path:"0.2",text:"سارا محمدی",clickable:true,enabled:true,left:0,top:190,right:300,bottom:270}
   ]})});
   const unique=await api.findConversation("سارا احمدی");
   assert.equal(unique.needsClarification,false);
@@ -434,4 +435,18 @@ test("visual capture returns the explicit Android screenshot without silently up
   assert.equal(image.mimeType,"image/jpeg");
   assert.equal(image.data,"dGVzdA==");
   assert.equal(image.packageName,"com.example");
+});
+
+test("visual fallback opens a unique conversation by validated screen coordinates", async () => {
+  let reads=0, tapped=null;
+  const api=load({
+    getActiveScreen:async()=>({packageName:"org.telegram.messenger",text:++reads<4?"فهرست گفتگوها":"گفتگوی سارا احمدی",elements:[]}),
+    accessibilityCommand:async args=>{tapped=args;return {success:true};}
+  },null,{
+    eliFindConversationVisually:async query=>({candidates:[{name:"سارا احمدی",x:150,y:240,confidence:0.96}]})
+  });
+  const result=await api.openConversation("سارا احمدی");
+  assert.equal(tapped.action,"tapAt");
+  assert.equal(tapped.x,150);
+  assert.equal(result.verified,true);
 });
