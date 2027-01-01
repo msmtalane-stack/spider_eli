@@ -18,14 +18,16 @@ test("background and foreground voice both reject ambient speech without wake ph
   assert.match(service, /MIN_COMMAND_CONFIDENCE/);
 });
 
-test("live voice prompt explicitly ignores ambient speech and uncertain audio", () => {
+test("live voice continues natural Persian turns while rejecting obvious background audio", () => {
   const liveStart = worker.indexOf("const system=");
   const liveEnd = worker.indexOf("+memoryText", liveStart);
   assert.notEqual(liveStart, -1);
   assert.notEqual(liveEnd, -1);
   const prompt = worker.slice(liveStart, liveEnd);
-  assert.match(prompt, /صدای محیط، تلویزیون، مکالمه افراد دیگر/);
-  assert.match(prompt, /اگر مطمئن نیستی سکوت کن/);
+  assert.match(prompt, /گفتار روشن و نزدیک کاربر/);
+  assert.match(prompt, /بدون نیاز به تکرار نام الی/);
+  assert.match(prompt, /صدای واضح تلویزیون، موسیقی، مکالمه دوردست/);
+  assert.match(prompt, /درخواست تکرار/);
 });
 
 const app = fs.readFileSync("app.js", "utf8");
