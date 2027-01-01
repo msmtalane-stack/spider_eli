@@ -184,3 +184,22 @@ test("outgoing calls require explicit owner confirmation before Android call per
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(plain(calls[0]),{number:"09123456789"});
 });
+
+
+test("SMS sending requires explicit confirmation and Android SEND_SMS permission", async () => {
+  const calls = [], approvals = [];
+  const plugin = { sendSms: async args => { calls.push(args); return {success:true,sentToSmsManager:true}; } };
+  const window = {
+    Capacitor:{Plugins:{EliDeviceControl:plugin}},
+    eliDeviceBrainReply:message=>calls.push(message),
+    eliDeviceBrainConfirm:(label,action)=>approvals.push({label,action})
+  };
+  vm.runInNewContext(fs.readFileSync("eli-device-brain.js","utf8"),{window,CustomEvent:function(type,init){this.type=type;this.detail=init.detail;}});
+  assert.equal(window.ELIDeviceBrain.handle("به شماره 09123456789 پیامک بفرست: سلام، حالت چطوره؟"),true);
+  assert.equal(approvals.length,1);
+  assert.match(approvals[0].label,/تأیید ارسال پیامک/);
+  assert.equal(calls.length,0);
+  await approvals[0].action();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(plain(calls[0]),{number:"09123456789",body:"سلام، حالت چطوره؟"});
+});
